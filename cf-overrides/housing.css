@@ -114,3 +114,13 @@ html:not([data-theme=light]) .hx-seg button[aria-selected=true]{background:#3a3a
  .hx-card{border-radius:18px}
 }
 @media (prefers-reduced-motion:reduce){.hx *{animation:none!important;transition:none!important}}
+/* guard against site-wide rules */
+.hx img{opacity:1!important;visibility:visible!important}
+.hx a{text-decoration:none}
+.hx a.hx-btn-p,.hx a.hx-btn-p:visited{color:var(--hx-acc-t)!important}
+.hx a.hx-btn-g{color:#fff!important}
+.hx .hx-sec a.hx-btn-g{color:var(--hx-t)!important}
+.hx .hx-cta a.hx-btn-g{color:#fff!important}
+.hx a.hx-card,.hx a.hx-card b{color:var(--hx-t)!important}
+.hx-btn{white-space:nowrap}
+.hx-hero h1,.hx-cta h2{color:#fff!important}
