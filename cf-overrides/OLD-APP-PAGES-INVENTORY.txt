@@ -1,0 +1,43 @@
+=== pg-home (24 KB)
+ headings: We don't sell dreams.We place students. | Four steps, and you're there. | Everything afterthe offer letter. | The parts studentsactually use. | Search, watch, express interest — done | Search, browse every university, apply — done | Orbuni in a minute.And a night off in Istanbul. | The universitiesyou can walk into. | Your placement startswith one message.
+ buttons: Check in 2 minutes → | Find your programme → | See all 48 → | Start your application | Who we are | →
+=== pg-progs (69 KB)
+ headings: What do you want to study? | Filters
+ buttons: 1 | 113 | 2 | 25%+ | 50%+ | 75%+ | Any | Any discount | Ask a question | Business Administration | Computer Engineering | Dentistry | Filters | Filters
+        Clear all | Medicine | Nursing | Pharmacy | Physiotherapy | Psychology | Search programs | ‹ | ›
+=== pg-unis (97 KB)
+ headings: Partner universities | Yasar University | Istanbul Nisantasi University | Beykoz University | Turkish Aeronautical Association University | Synergy University | Ibn Haldun University | Cyprus Aydin University | Istanbul Bilgi University | Istanbul Atlas University | Istanbul Galata University | Istanbul Medipol University | Istanbul Uskudar University | OSTIM Technical University | Istanbul Okan University | Istanbul Health and Technology University | Kadir Has University | TED University | Istanbul Kultur University | Istanbul Sabahattin Zaim University | İstanbul Beykent University | Istanbul Aydin University | Alanya University | Altinbas University | Avrasya University | Isik University | Grozny State Oil Technical University | Biruni University | Istinye University | Mersin Toros University | Istanbul Commerce University | Antalya Bilim University | Istanbul Gelisim University | Lok
+ buttons: 
+=== pg-fairs (2 KB)
+ headings: Meet us in person | Turkey Intake Webinar — Live Q&A | Lagos Study Abroad Fair | Pre-Departure Briefing — Istanbul | Accra Scholarship Clinic | Parents & Sponsors Evening
+ buttons: 
+=== pg-arts (0 KB)
+ headings: Everything we know, written down
+ buttons: 
+=== pg-team (14 KB)
+ headings: Built by people whomade this journey. | The team behind your file | It is about the team | Our story so far | We watched it happen | Become the partner, not the middleman | No fee until you are admitted | Publishing what others hide | Every partner university, fully verified | Help the next student get there.
+ buttons: @coolguyn94 | @lennswordjy | @wudaba_jnr | See open roles → | Talk to our team → | ‹ | ›
+=== pg-careers (6 KB)
+ headings: Do the work that gets a studentfrom a dream to a lecture hall. | Real responsibility from day one | Early enough to matter | You see the names | Honest by design | Four steps, about two weeks | Find your role
+ buttons: Admissions 1 | All roles 6 | Content 1 | Documentation 1 | Housing 1 | Marketing 1 | Operations 1 | Our story | See open roles ↓
+=== pg-about (5 KB)
+ headings: From searchto first lecture. | Search and compare | Apply through official channels | Scholarship matching | Visa preparation | Student housing | Arrival and registration | One dedicated counsellor, one portal.
+ buttons: Find your programme → | Free 2-minute assessment
+=== pg-terms (7 KB)
+ headings: Terms of service | 1. Who you are dealing with | 2. What we actually do | 3. Who makes which decision | 4. Free application, optional services | 5. Money, and who holds it | 6. Refunds | 7. What we need from you | 8. Your account and this website | 9. Partner agencies | 10. Complaints | 11. Liability, in plain words | 12. Contact, and the law that applies
+ buttons: hello@myorbuni.com
+=== pg-privacy (9 KB)
+ headings: What we do with your documents | What we collect, and why | Who sees it | Where it lives | How long we keep it | Your rights | Children | The free assessment | Cookies and similar storage | Services that handle data for us | If something goes wrong
+ buttons: open cookie settings | privacy@myorbuni.com
+=== pg-start (11 KB)
+ headings: Find out where you really stand in two minutes | Four steps from here to your first lecture | There is a right next step, and we tell you which | Everything you need to apply, free. | The Scholarship Masterclass | Before you start | Two minutes. An honest answer.
+ buttons: Cookie settings | EN | English | Français | Get the Masterclass — $10 | Log in | ORBUNI | Privacy | Take the 2-minute assessment → | Take the assessment | Take the assessment → | Terms | myorbuni.com | privacy notice | العربية
+=== pg-webinar (16 KB)
+ headings: How international students win 25% to 100% scholarships at universities in Türkiye | Why so many families pay more for a “free” scholarship | The Scholarship Ladder | This is what a scholarship looks like | What we cover, minute by minute | Ask the people who decide | Where you could study, and live | Made for students and the people paying | The VIP seat, $10 | Before you sign up | Your place in September 2027 starts here
+ buttons: Cookie settings | EN | English | Français | My seat | ORBUNI | Privacy | Save my free seat | Save my free seat → | Terms | myorbuni.com | العربية
+=== pg-agreement (0 KB)
+ headings: Student Service Agreement | Course terms
+ buttons: 
+=== pg-schol (4 KB)
+ headings: Pay once.Tuition covered. | A yearly fee is only this year's fee | All of it, paid once | Six steps, and you see the university's own paperwork before you pay a naira
+ buttons: Get my quote →
