@@ -2,4 +2,4 @@
 var st=document.createElement('style');st.textContent=C;document.head.appendChild(st);
 var o=document.querySelector('main');var t=document.createElement('div');t.innerHTML=M;o.replaceWith(t.firstElementChild);
 document.documentElement.setAttribute('data-theme',window.__T||'dark');
-new Function(J)();document.querySelectorAll(".hx img").forEach(function(i){i.loading="eager";i.src=i.src});})();
+new Function(J)();var L=[].slice.call(document.querySelectorAll(".hx img"));L.forEach(function(i){i.loading="eager";i.decoding="sync";i.src=i.src});Promise.all(L.map(function(i){return i.decode().catch(function(){i.setAttribute("data-bad","1")})})).then(function(){document.body.classList.add("hx-ready")});setTimeout(function(){document.body.classList.add("hx-ready")},20000);})();
