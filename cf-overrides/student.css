@@ -255,7 +255,7 @@ html[data-theme=light] #ox .ta-stat.gold b{color:#a35f00}
 .oc-stages button.on{background:var(--ox-tx);color:var(--ox-bg);border-color:transparent}
 .oc-stages button.on em{color:inherit;opacity:.7}
 /* phones + tablets: a single list for the chosen stage */
-@media (max-width:1099px){
+@media (min-width:0px){
  #ox .ta-board.oc-board{display:block!important;padding:0!important;overflow:visible!important}
  #ox .oc-board .ta-col{display:none!important;max-height:none!important;background:none!important;border:0!important;border-radius:0!important;max-width:none!important}
  #ox .oc-board .ta-col.oc-on{display:block!important;animation:ocRise .4s cubic-bezier(.32,.72,0,1) both}
@@ -264,7 +264,7 @@ html[data-theme=light] #ox .ta-stat.gold b{color:#a35f00}
  #ox .oc-board .ta-card{margin:0!important;border:0!important;border-bottom:.5px solid var(--ox-line)!important;border-radius:0!important;background:none!important;padding:12px 16px!important}
 }
 /* laptop: keep columns, but they grow with the page (no scrolling inside a box) */
-@media (min-width:1100px){
+@media (min-width:99999px){
  .oc-stages{display:none}
  #ox .oc-board .ta-col{max-height:none!important}
  #ox .oc-board .ta-scroll{overflow:visible!important}
@@ -490,3 +490,10 @@ html:not([data-theme=light]) #ox.role-team{--ox-bg:#000}
 #ox .ox-host-team #a-create-root .cf-doc .btn{flex:none;border-radius:999px}
 #ox .ox-host-team #a-create-root .cf-submit{flex:1 1 auto;width:auto!important;white-space:normal!important;min-height:50px!important;line-height:1.25!important;padding:8px 18px!important;border-radius:999px!important;text-align:center}
 #ox .ox-host-team #a-create-root .cf-back,#ox .ox-host-team #a-create-root .cf-next{flex:none;border-radius:999px!important;min-height:44px}
+
+/* X action rows never have outlines, in light or dark */
+#ox.role-team .ta-acts>.ox-btn.ghost,#ox.role-team .ta-acts>.ox-btn.ghost:hover,#ox.role-team .ox-row .ox-acts .ox-btn.ghost{border:0!important;background:none!important;color:var(--x-dim)!important;font-weight:500!important;padding:0!important}
+#ox.role-team .ta-acts>.ox-btn.ghost:hover,#ox.role-team .ox-row .ox-acts .ox-btn.ghost:hover{color:var(--x-blue)!important}
+#ox.role-team .ta-acts>.ox-btn.ghost.bad,#ox.role-team .ta-acts>.bad{color:#f4212e!important}
+#ox.role-team .ox-row .ox-acts .ox-btn:not(.ghost):not(:first-child){border:0!important;background:none!important;color:var(--x-dim)!important;padding:0!important;font-weight:500!important}
+#ox .oc-board .ta-col{padding:0!important;gap:0!important}#ox .oc-board .ta-scroll{margin:0!important}
