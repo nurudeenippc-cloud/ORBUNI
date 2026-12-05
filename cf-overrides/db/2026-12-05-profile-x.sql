@@ -1,0 +1,8 @@
+-- X-style profile page (applied to Supabase 2026-12-05)
+-- profiles.cover_path text: header photo, stored in the private avatars bucket under <uid>/cover-*.jpg
+-- profile_follows(follower_id, followee_id, created_at): RLS select for either side or staff; writes only via toggle_follow
+-- toggle_follow(p_id) -> boolean: follow/unfollow, only people profile_card lets you see
+-- profile_x(p_id) -> jsonb: profile_card + cover_path, posts, followers, following, am_following, follows_me,
+--   followed_by (people you follow who follow them), communities (with member faces)
+-- profile_posts(p_id, p_tab posts|replies|media, p_offset, p_limit) -> jsonb, same visibility as the feed
+-- feed_for_you: authors you follow get a 1.6x boost in For you

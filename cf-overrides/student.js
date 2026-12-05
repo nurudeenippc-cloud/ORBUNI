@@ -515,7 +515,7 @@ function fxPlayer(id){var list=[];FX.posts.forEach(function(p){(p.images||[]).fo
  d.addEventListener('wheel',function(e){if(Math.abs(e.deltaY)<30)return;if(e.deltaY>0&&k<list.length-1){k++;show(1)}else if(e.deltaY<0&&k>0){k--;show(-1)}},{passive:true});
  d.querySelector('.fx-lbx').onclick=close;document.addEventListener('keydown',function esc(e){if(e.key==='Escape'){close();document.removeEventListener('keydown',esc)}});}
 /* a person's profile: who they are in Orbuni */
-async function fxProfile(pid){try{if(window.OXMeet&&typeof OXMeet.profile==='function')return OXMeet.profile(pid,{from:'feed'})}catch(e){}
+async function fxProfile(pid){try{if(typeof pxPage==='function')return pxPage(pid)}catch(e){}try{if(window.OXMeet&&typeof OXMeet.profile==='function')return OXMeet.profile(pid,{from:'feed'})}catch(e){}
  try{var r=await sb().rpc('profile_card',{p_id:pid});var p=r.data;if(!p)return;OX.sheet('<div class="fx-pf">'+fxAv({author_name:p.name,author_photo_path:p.photo_path},'big')+'<h2>'+E(p.name||'')+'</h2><p>'+E(p.title||p.role||'')+'</p>'+(p.bio?'<p class="fx-pf-b">'+E(p.bio)+'</p>':'')+'</div>',{title:'Profile'})}catch(e){}}
 /* write a post: anyone on the team; everyone or team only; up to 4 photos or 1 short video */
 function fxShrink(file){return new Promise(function(ok){if(!/^image\/(jpe?g|png|webp)$/i.test(file.type)||file.size<1.5e6)return ok(file);var img=new Image(),u=URL.createObjectURL(file);img.onload=function(){var m=2048,w=img.naturalWidth,h=img.naturalHeight,sc=Math.min(1,m/Math.max(w,h));var c=document.createElement('canvas');c.width=Math.round(w*sc);c.height=Math.round(h*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(function(b){ok(b?new File([b],file.name.replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}):file)},'image/jpeg',.86)};img.onerror=function(){ok(file)};img.src=u})}
@@ -720,6 +720,106 @@ async function analyticsX(c){c.innerHTML='<div class="ax"><div class="fx-tabs ax
  load()}
 async function axOpenPost(id){try{var r=await sb().from('feed_posts').select('*').eq('id',id).maybeSingle();if(r.data)fxPostPage(r.data)}catch(e){}}
 window.orbAnalytics=function(){try{OX.closeSheet(true)}catch(e){}var c=OX.push('Analytics','');if(c)analyticsX(c)};
+/* ===== Profile page like X: header photo, big face over it, name, role, bio, joined, following/followers, Message + Follow, Communities, Posts · Replies · Media ===== */
+var PXI={back:'<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ dots:'<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg>',
+ share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>',
+ msg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 6.5 12 13l8.5-6.5"/></svg>',
+ cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>',
+ pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>',
+ cap:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 5 2 10l10 5 10-5z"/><path d="M6 12.2V16c1.7 1.5 3.8 2.3 6 2.3s4.3-.8 6-2.3v-3.8"/></svg>',
+ team:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.8 6.5-5.8s5.9 2.2 6.5 5.8M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.6c1.7.8 2.8 2.6 3 5.4"/></svg>',
+ globe:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg>',
+ cam:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M4 8h3l1.7-2.5h6.6L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4"/></svg>',
+ clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'};
+var PXR={student:'Student',partner:'Partner',admin:'Orbuni team',staff:'Orbuni team'};
+function pxDm(pid){var sec=(window.OXSP&&OXSP.cfg&&OXSP.cfg().sec)||'space';var list=window.OXSP&&OXSP.list?OXSP.list():[];var dm=list.filter(function(c){return OXSP.isOne&&OXSP.isOne(c)&&OXSP.counterpart(c)===pid})[0];
+ if(dm)return OX.go(sec,dm.id);sb().rpc('open_dm',{p_other:pid}).then(function(o){if(o.error)return OX.toast(OX.err(o.error),true);OX.go(sec,o.data)})}
+function pxComm(g){var ph=g.university_id&&typeof xpPhoto==='function'?xpPhoto(g.name):'';var faces=(g.faces||[]).map(function(f){return fxAv({author_name:f.name,author_photo_path:f.photo_path},'px-cf')}).join('');
+ return '<div class="px-cc" data-g="'+E(g.id)+'" role="button" tabindex="0"><div class="px-cc-r">'+(ph?'<img class="px-cc-i" src="'+E(ph)+'" alt="" loading="lazy" onerror="this.outerHTML=\''+commTile(g,true).replace(/'/g,'&#39;').replace(/"/g,'&quot;')+'\'">':'<span class="px-cc-t">'+commTile(g,true)+'</span>')
+  +'<div class="px-cc-b"><b>'+E(g.name)+'</b>'+(g.description?'<p>'+E(g.description)+'</p>':'')+'<div class="px-cc-m">'+(faces?'<span class="px-cfs">'+faces+'</span>':'')+'<span>'+(fxNum(g.member_count||0)||'0')+(g.member_count===1?' Member':' Members')+'</span></div></div></div><span class="px-cc-v">View</span></div>'}
+function pxReply(x,i){return '<article class="fx-post px-rep" data-post="'+E(x.post_id)+'" style="--i:'+(i%8)+'"><div class="fx-main"><p class="px-rep-to">Replying to <b>'+E(x.post_author?fxHandle(x.post_author):'a post')+'</b> · '+E(fxAgo(x.created_at))+'</p><div class="fx-body">'+fxBody(x.body)+'</div>'
+ +'<div class="px-rep-q"><b>'+E(x.post_title||x.post_author||'Post')+'</b><span>'+E(x.post_body||'')+'</span></div></div></article>'}
+async function pxPage(pid,seed){if(!pid)return;try{OX.closeSheet(true)}catch(e){}seed=seed||{};var c=OX.push(seed.name||'Profile','');if(!c)return;var pg=c.closest('.om-page');if(pg)pg.classList.add('px-page');
+ var uid=(me()||{}).id,self=pid===uid;var P=null,tab='posts',off=0,busy=false,done=false;
+ c.innerHTML='<div class="px"><div class="px-bar"><div class="px-bar-bg"></div><button type="button" class="px-ic px-back" aria-label="Back">'+PXI.back+'</button><div class="px-bar-t"><b>'+E(seed.name||'')+'</b><span></span></div><button type="button" class="px-ic px-more" aria-label="More">'+PXI.dots+'</button><span class="px-bar-f"></span></div>'
+  +'<div class="px-cover"><div class="px-cov-img"></div></div><div class="px-head"><div class="px-row"><span class="px-avw">'+fxAv({author_name:seed.name||'?',author_photo_path:seed.photo_path},'px-av')+'</span><div class="px-acts"></div></div><div class="px-info"><div class="fx-spin"></div></div></div><div class="px-body" hidden></div></div>';
+ var X=c.querySelector('.px'),bar=X.querySelector('.px-bar');
+ X.querySelector('.px-back').onclick=function(){history.back()};
+ var sc=pg&&pg.scrollHeight>pg.clientHeight?pg:null;function onScroll(){var y=sc?sc.scrollTop:window.scrollY;var nm=X.querySelector('.px-nm');var lim=nm?nm.getBoundingClientRect().bottom<70:y>200;bar.classList.toggle('on',lim);bar.classList.toggle('dim',y>20)}
+ (pg||window).addEventListener('scroll',onScroll,{passive:true});window.addEventListener('scroll',onScroll,{passive:true});
+ var r;try{r=await sb().rpc('profile_x',{p_id:pid})}catch(e){r={error:e}}
+ if(!r||r.error||!r.data){X.querySelector('.px-info').innerHTML='<p class="px-err">'+E(r&&r.error?'You can see someone’s profile once you share a chat or a community with them.':'This profile isn’t available.')+'</p>';return}
+ P=r.data;var first=String(P.name||'').split(' ')[0];var staff=P.role==='admin'||P.role==='staff';
+ /* header photo: their own, else their face blurred, else a colour from their name */
+ var cov=X.querySelector('.px-cover'),bg=X.querySelector('.px-bar-bg');var hue=FXH[(String(P.name||'O').charCodeAt(0)+String(P.name||'').length)%FXH.length];cov.style.setProperty('--h',hue);bg.style.setProperty('--h',hue);
+ function setCover(u,blur){cov.querySelector('.px-cov-img').innerHTML='<img src="'+E(u)+'" alt=""'+(blur?' class="blur"':'')+'>';bg.style.backgroundImage='url("'+u.replace(/"/g,'%22')+'")'}
+ var cp=P.cover_path||P.photo_path;if(cp&&OX.photo)OX.photo(cp).then(function(u){if(u)setCover(u,!P.cover_path)});
+ if(self)cov.insertAdjacentHTML('beforeend','<button type="button" class="px-cov-ed" aria-label="Change header photo">'+PXI.cam+'</button><input type="file" accept="image/*" hidden class="px-cov-in">');
+ var av=X.querySelector('.px-avw');av.innerHTML=fxAv({author_name:P.name,author_photo_path:P.photo_path},'px-av');
+ var canMsg=!self&&(OX.role==='team'||staff||P.linked);
+ X.querySelector('.px-acts').innerHTML=self?'<button type="button" class="px-pill px-edit">Edit profile</button>':(canMsg?'<button type="button" class="px-ic px-o" data-x="msg" aria-label="Message">'+PXI.msg+'</button>':'')+'<button type="button" class="px-ic px-o" data-x="share" aria-label="Share profile">'+PXI.share+'</button>';
+ var meta=[];if(staff&&P.departments&&P.departments.length)meta.push([PXI.team,P.departments.slice(0,2).join(', ')+(P.departments.length>2?' +'+(P.departments.length-2):'')]);
+ if(P.programme)meta.push([PXI.cap,P.programme]);if(P.agency)meta.push([PXI.team,P.agency]);if(P.country)meta.push([PXI.pin,P.country]);
+ if(staff&&P.languages&&P.languages.length)meta.push([PXI.globe,P.languages.join(', ')]);
+ if(staff&&P.response_mins!=null&&P.response_mins<1440)meta.push([PXI.clock,P.response_mins<60?'Usually replies within an hour':'Usually replies within a few hours']);
+ if(P.member_since)meta.push([PXI.cal,'Joined '+new Date(P.member_since).toLocaleDateString(undefined,{month:'long',year:'numeric'})]);
+ var fb=P.followed_by||[],fbn=P.followed_by_count||0;
+ function fbtn(){return P.am_following?'<button type="button" class="px-btn px-fol on" data-x="follow"><span class="a">Following</span><span class="b">Unfollow</span></button>':'<button type="button" class="px-btn px-fol" data-x="follow">'+(P.follows_me?'Follow back':'Follow')+'</button>'}
+ X.querySelector('.px-info').innerHTML='<h1 class="px-nm">'+E(P.name)+(P.verified&&P.role!=='student'?FXI.tick:'')+'</h1><p class="px-hd">'+E(fxHandle(P.name))+(P.follows_me?' <em>Follows you</em>':'')+'</p>'
+  +'<p class="px-role">'+(staff?PXI.team:P.role==='partner'?PXI.team:PXI.cap)+'<span>'+E(staff?(P.title?P.title+' · Orbuni':'Orbuni team'):(PXR[P.role]||''))+'</span></p>'
+  +(P.bio?'<p class="px-bio">'+fxBody(P.bio).replace(/<\/?p>/g,' ')+'</p>':(self?'<button type="button" class="px-addbio">Add a bio so people know who you are</button>':''))
+  +(meta.length?'<div class="px-meta">'+meta.map(function(m){return '<span>'+m[0]+E(m[1])+'</span>'}).join('')+'</div>':'')
+  +'<div class="px-cnt"><span><b class="px-n-fing">'+(fxNum(P.following)||'0')+'</b> Following</span><span><b class="px-n-fers">'+(fxNum(P.followers)||'0')+'</b> Followers</span><span><b>'+(fxNum(P.posts)||'0')+'</b> Posts</span></div>'
+  +(fb.length&&!self?'<div class="px-fb"><span class="px-cfs">'+fb.map(function(f){return fxAv({author_name:f.name,author_photo_path:f.photo_path},'px-cf')}).join('')+'</span><span>Followed by '+E(fb.map(function(f){return f.name}).slice(0,2).join(', '))+(fbn>2?', and '+(fbn-2)+' other'+(fbn-2>1?'s':''):'')+'</span></div>':'')
+  +(!self?'<div class="px-btns">'+(canMsg?'<button type="button" class="px-btn px-msg" data-x="msg">Message</button>':'')+fbtn()+'</div>':'');
+ X.querySelector('.px-bar-t b').textContent=P.name;X.querySelector('.px-bar-t span').textContent=(fxNum(P.posts)||'0')+(P.posts===1?' post':' posts');
+ if(!self)X.querySelector('.px-bar-f').innerHTML=fbtn();
+ var cm=P.communities||[];var B=X.querySelector('.px-body');B.hidden=false;
+ B.innerHTML=(cm.length?'<h2 class="px-h">Communities</h2><div class="px-ccs">'+cm.slice(0,1).map(pxComm).join('')+'</div>'+(cm.length>1?'<button type="button" class="px-all">Show all '+cm.length+' communities</button>':''):'')
+  +'<div class="fx-tabs px-tabs" role="tablist"><button type="button" role="tab" data-t="posts" class="on"><span>Posts</span></button><button type="button" role="tab" data-t="replies"><span>Replies</span></button><button type="button" role="tab" data-t="media"><span>Media</span></button></div>'
+  +'<div class="fx-pane px-pane"><div class="fx-list"></div><div class="fx-spin" hidden></div><div class="px-sent"></div></div>';
+ var pane=B.querySelector('.px-pane'),L=pane.querySelector('.fx-list'),sp=pane.querySelector('.fx-spin');
+ async function more(){if(busy||done)return;busy=true;sp.hidden=false;var t=tab;var q;try{q=await sb().rpc('profile_posts',{p_id:pid,p_tab:t,p_offset:off,p_limit:12})}catch(e){q={error:e}}sp.hidden=true;busy=false;if(t!==tab)return;
+  var rows=(q&&q.data)||[];if(q&&q.error){done=true;L.innerHTML='<p class="px-none">'+E(OX.err?OX.err(q.error):'Couldn’t load posts.')+'</p>';return}
+  if(t!=='replies')rows.forEach(function(p){if(!fxFind(p.id))FX.posts.push(p)});
+  L.insertAdjacentHTML('beforeend',rows.map(function(p,i){return t==='replies'?pxReply(p,off+i):fxCard(p,off+i)}).join(''));off+=rows.length;if(rows.length<12)done=true;
+  if(!off)L.innerHTML='<div class="px-empty"><b>'+(t==='replies'?(self?'You haven’t replied yet':first+' hasn’t replied yet'):t==='media'?(self?'No photos or videos yet':first+' hasn’t posted media yet'):(self?'You haven’t posted yet':first+' hasn’t posted yet'))+'</b><span>'+(t==='media'?'Photos and videos '+(self?'you':'they')+' post show up here.':'When '+(self?'you post':'they post')+', it shows up here.')+'</span></div>';
+  if(typeof fxVids==='function')try{fxVids(L)}catch(e){}}
+ if('IntersectionObserver' in window){new IntersectionObserver(function(es){if(es[0].isIntersecting)more()},{rootMargin:'700px 0px'}).observe(pane.querySelector('.px-sent'))}
+ more();
+ B.querySelector('.px-tabs').onclick=function(e){var b=e.target.closest('[data-t]');if(!b||b.dataset.t===tab)return;tab=b.dataset.t;B.querySelectorAll('.px-tabs button').forEach(function(x){x.classList.toggle('on',x===b)});off=0;done=false;L.innerHTML='';more()};
+ async function follow(){var was=P.am_following;P.am_following=!was;P.followers=Math.max(0,(P.followers||0)+(was?-1:1));paintFollow();
+  var q=await sb().rpc('toggle_follow',{p_id:pid});if(q.error){P.am_following=was;P.followers=Math.max(0,(P.followers||0)+(was?1:-1));paintFollow();try{OX.toast(OX.err(q.error),true)}catch(e){}return}
+  if(q.data!==P.am_following){P.am_following=!!q.data;paintFollow()}try{if(P.am_following)OX.toast('You’re following '+first)}catch(e){}}
+ function paintFollow(){X.querySelectorAll('.px-fol').forEach(function(b){b.outerHTML=fbtn()});var n=X.querySelector('.px-n-fers');if(n)n.textContent=fxNum(P.followers)||'0'}
+ X.onclick=function(e){var t=e.target,b;
+  if(t.closest('[data-x=follow]'))return follow();
+  if(t.closest('[data-x=msg]'))return pxDm(pid);
+  if(t.closest('[data-x=share]')){var url='https://myorbuni.com/app/';try{if(navigator.share){navigator.share({title:P.name+' on Orbuni',text:P.name+(P.title?', '+P.title:'')+' on Orbuni',url:url});return}}catch(_){}try{navigator.clipboard.writeText(P.name+' on Orbuni: '+url);OX.toast('Copied')}catch(_){}return}
+  if(t.closest('.px-more')){var rows=[];if(!self&&window.OXMeet&&OXMeet.profile)rows.push(['card','Contact details, calls and meetings']);rows.push(['share','Share profile']);if(self)rows.push(['edit','Edit profile']);
+   var sh=OX.sheet('<div class="ax-ml">'+rows.map(function(x){return '<button type="button" data-k="'+x[0]+'"><span><b>'+E(x[1])+'</b></span></button>'}).join('')+'</div>',{title:P.name});var Lm=document.querySelector('#ox-sheet .ax-ml')||sh;
+   if(Lm)Lm.onclick=function(ev){var o=ev.target.closest('[data-k]');if(!o)return;var k=o.dataset.k;try{OX.closeSheet(true)}catch(_){}if(k==='card')setTimeout(function(){OXMeet.profile(pid,{from:'profile'})},250);if(k==='edit')profileX();if(k==='share')X.querySelector('[data-x=share]')?X.querySelector('[data-x=share]').click():null};return}
+  if(t.closest('.px-edit,.px-addbio'))return profileX();
+  if(t.closest('.px-cov-ed')){X.querySelector('.px-cov-in').click();return}
+  if((b=t.closest('.px-cc[data-g]'))){commOpen(b.dataset.g);return}
+  if(t.closest('.px-all')){B.querySelector('.px-ccs').innerHTML=cm.map(pxComm).join('');t.closest('.px-all').remove();return}
+  if((b=t.closest('.px-rep[data-post]'))){axOpenPost(b.dataset.post);return}
+  var art=t.closest('.fx-post[data-id]');if(!art)return;
+  var pp=t.closest('[data-pid]');if(pp&&pp.dataset.pid){if(pp.dataset.pid!==pid)pxPage(pp.dataset.pid);return}
+  var gg=t.closest('[data-gid]');if(gg){commOpen(gg.dataset.gid);return}
+  var mu=t.closest('.fx-mute');if(mu){fxSound(mu);return}
+  if(t.closest('.fx-v')){fxPlayer(art.dataset.id);return}
+  if((b=t.closest('[data-a]'))){fxAct(b,art);return}
+  var mo=t.closest('.fx-more');if(mo){art.querySelector('.fx-body').classList.remove('clamp');mo.remove();return}
+  var z=t.closest('[data-zoom]');if(z){fxZoom(fxFind(art.dataset.id)||{},Number(z.dataset.zoom));return}
+  if(t.closest('a,button,video'))return;var pz=fxFind(art.dataset.id);if(pz)fxPostPage(pz,false)};
+ var ci=X.querySelector('.px-cov-in');if(ci)ci.onchange=async function(){var f=ci.files&&ci.files[0];if(!f)return;try{OX.toast('Uploading…')}catch(e){}
+  try{var file=await fxShrink(f);var path=uid+'/cover-'+Date.now()+'.jpg';var up=await sb().storage.from('avatars').upload(path,file,{contentType:file.type||'image/jpeg',upsert:true});if(up.error)throw up.error;
+   var u2=await sb().from('profiles').update({cover_path:path}).eq('id',uid);if(u2.error)throw u2.error;P.cover_path=path;var url=await OX.photo(path);if(url)setCover(url,false);try{OX.toast('Header photo updated')}catch(e){}}
+  catch(e){try{OX.toast(OX.err?OX.err(e):'Couldn’t upload that photo',true)}catch(_){}}ci.value=''};
+ onScroll();}
+window.orbProfile=function(pid,seed){return pxPage(pid,seed)};
 /* ===== Notifications as their own page, like X: All · Unread, a coloured icon per kind, the person's face, unread dot ===== */
 var NXK=[[/offer|accept|enrol|visa_ok|admit/,'star','#a855f7'],[/pay|receipt|invoice|refund/,'money','#00ba7c'],[/doc|upload|passport|file/,'doc','#1d9bf0'],[/message|chat|reply|comment|mention/,'chat','#1d9bf0'],[/meet|call|webinar/,'cal','#f59e0b'],[/lead|enquir|signup|student/,'user','#f97316'],[/app|status|stage/,'cap','#f97316'],[/like|repost|feed|post/,'heart','#f91880']];
 var NXI={star:'<svg viewBox="0 0 24 24"><path d="M12 2.5l2.5 6.3 6.8.4-5.2 4.4 1.7 6.6L12 16.6l-5.8 3.6 1.7-6.6-5.2-4.4 6.8-.4z" fill="currentColor"/></svg>',
