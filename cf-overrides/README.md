@@ -12,3 +12,17 @@
 - Paul (signed up 3 Dec) could not sign in: "Email not confirmed". His link had expired; the screen had no way to get a new one.
 - Confirmed his account in Supabase (auth.users.email_confirmed_at).
 - `app-guard.js?v=c2` now turns "Check your inbox…" into "Your email is not confirmed yet" + a **Send me a new link** button (Turnstile + supabase.auth.resend). Falls back to a WhatsApp line if sending fails.
+
+## 5 Dec 2026: cookies for everyone, agreement 2026-12-05
+- **Cookies** (`consent.js`, live as `/assets/orb-consent.js` on every page and first in the `/app/` head):
+  every first-time visitor in every country is asked; Meta/Whop pixels are held until "Accept all"
+  (or Ad measurement switched on); Reject all is the same size; EN/FR/AR; asked again after 12 months.
+  Each choice is logged without IP in `cookie_consents` via `log_cookie_consent()` (proof of consent).
+  Undo: delete the 2 `/assets/orb-consent.js*` routes (the site's own old file comes back).
+- **Agreement** (`agreement.js`): version 2026-12-05 (upgrades pay the difference, local currency,
+  refunds after an upgrade, how you sign). `/agreement/` shows it in full; `/docs/Orbuni-Student-Service-Agreement.pdf`
+  is served from `docs/` (rebuild: `node cf-overrides/tests/build-agreement-pdf.js`).
+  `whop_config.agreement_version` = 2026-12-05, so checkout only accepts signatures of this version.
+- **Signing**: the package checkout's first step is a signing screen (3 key points to tap, typed
+  name, live signature) and still records through `accept_agreement()`. Services → Your signed agreement
+  opens the signed copy (Save as PDF).
