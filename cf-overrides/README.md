@@ -7,3 +7,8 @@
   - Every other path under those routes passes straight through.
 - Undo: delete the 12 `orbuni-edge` routes on the zone (instant). Nothing in `orbuni-site` needs changing.
 - `OLD-APP-PAGES-INVENTORY.txt`: what each old /app/ page contains, so nothing is lost when it is rebuilt.
+
+## 5 Dec 2026: unconfirmed-email sign-in
+- Paul (signed up 3 Dec) could not sign in: "Email not confirmed". His link had expired; the screen had no way to get a new one.
+- Confirmed his account in Supabase (auth.users.email_confirmed_at).
+- `app-guard.js?v=c2` now turns "Check your inbox…" into "Your email is not confirmed yet" + a **Send me a new link** button (Turnstile + supabase.auth.resend). Falls back to a WhatsApp line if sending fails.
