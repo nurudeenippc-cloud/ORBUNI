@@ -1,0 +1,5 @@
+const {open}=require('./browser.js');
+(async()=>{const {browser,context,page}=await open('student',{width:390,height:844},{device:{isMobile:true,hasTouch:true},inject:'<link rel="stylesheet" href="/assets/claude/student.css"><script src="/assets/claude/student.js"></script>'});
+ await page.goto('https://myorbuni.com/app/',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.OX&&OX.el,null,{timeout:30000});await page.waitForTimeout(3500);
+ const r=await page.evaluate(()=>[...document.querySelectorAll('#ox .np-rail')].map(s=>{const row=s.querySelector('.np-row');const cs=getComputedStyle(row);const c=row.firstElementChild;return {h2:s.querySelector('h2').textContent.slice(0,20),rail:Math.round(s.getBoundingClientRect().height),row:Math.round(row.getBoundingClientRect().height),pad:cs.padding,first:c&&Math.round(c.getBoundingClientRect().height),mb:getComputedStyle(s).marginBottom,pb:getComputedStyle(s).paddingBottom}}));
+ console.log(JSON.stringify(r,null,0));await browser.close();})();

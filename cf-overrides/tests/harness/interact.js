@@ -1,0 +1,21 @@
+const {open}=require('./browser.js');const path=require('path');
+const INJ='<link rel="stylesheet" href="/assets/claude/student.css"><script src="/assets/claude/student.js"></script>';
+(async()=>{const th=process.argv[2]||'dark';const {browser,context,page,log}=await open('student',{width:390,height:844},{device:{isMobile:true,hasTouch:true,deviceScaleFactor:2},inject:INJ});
+ await context.addInitScript(t=>{localStorage.setItem('orb-theme',t)},th);await page.emulateMedia({colorScheme:th});
+ await page.goto('https://myorbuni.com/app/',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.OX&&OX.el,null,{timeout:30000});await page.waitForTimeout(3000);
+ const S=n=>page.screenshot({path:path.join(__dirname,'..','shots','ix-'+th+'-'+n+'.png')});const R={};
+ const dots=await page.$$('#np-hero .np-dots button');R.slides=dots.length;
+ for(let i=1;i<dots.length;i++){await dots[i].click();await page.waitForTimeout(1100);await S('slide'+i);}
+ R.slideTexts=await page.evaluate(()=>[...document.querySelectorAll('#np-hero .np-slide')].map(s=>s.querySelector('.np-k').textContent+' | '+s.querySelector('h2').textContent+' | '+(s.querySelector('.np-pill')||{}).textContent));
+ const di=Math.min(2,dots.length-1);await dots[di].click();await page.waitForTimeout(900);
+ await page.evaluate(()=>document.querySelectorAll("#np-hero .np-slide")[document.querySelectorAll("#np-hero .np-slide").length>2?2:1].querySelector('.np-pill').click());await page.waitForTimeout(1200);
+ R.afterExplore=await page.evaluate(()=>location.hash);
+ await page.evaluate(()=>OX.go('home'));await page.waitForTimeout(1800);
+ await page.evaluate(()=>document.querySelector('#oc-news').scrollIntoView({block:'center'}));await page.waitForTimeout(500);await S('newsrail');
+ await page.click('.oc-news-card');await page.waitForTimeout(1200);await S('post');
+ R.sheet=await page.evaluate(()=>!!document.querySelector('#ox-sheet .oc-post'));
+ R.video=await page.evaluate(async()=>{const v=document.querySelector('#ox-sheet video');if(!v)return 'none';v.muted=true;try{await v.play()}catch(e){return 'play err '+e.message}await new Promise(r=>setTimeout(r,1200));return {played:v.currentTime>0,w:v.videoWidth}});
+ const lk=await page.$('#ox-sheet .oc-like');const before=await lk.textContent();await lk.click();await page.waitForTimeout(600);R.like=[before,await lk.textContent(),await lk.getAttribute('aria-pressed')];
+ await page.evaluate(()=>{const g=document.querySelector('#ox-sheet .oc-gal');g.scrollTo({left:g.clientWidth,behavior:'instant'})});await page.waitForTimeout(700);await S('post-photo');
+ R.writes=log.writes;R.errors=log.errors.filter(e=>!/websocket|Failed to load/i.test(e));
+ console.log(JSON.stringify(R,null,1));await browser.close();})();

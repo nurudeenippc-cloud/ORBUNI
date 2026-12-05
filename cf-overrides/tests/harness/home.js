@@ -1,0 +1,11 @@
+const {open}=require('./browser.js');const path=require('path');
+const INJ='<link rel="stylesheet" href="/assets/claude/student.css"><script src="/assets/claude/student.js"></script>';
+const DEV={iphone:{vp:{width:390,height:844},dev:{isMobile:true,hasTouch:true,deviceScaleFactor:2}},android:{vp:{width:412,height:915},dev:{isMobile:true,hasTouch:true,deviceScaleFactor:2}},tablet:{vp:{width:820,height:1180},dev:{isMobile:true,hasTouch:true,deviceScaleFactor:1}},laptop:{vp:{width:1440,height:900},dev:{deviceScaleFactor:1}}};
+(async()=>{const which=(process.argv[2]||'iphone').split(','),themes=(process.argv[3]||'dark').split(','),sec=process.argv[4]||'home',full=process.argv[5]!=='0',tag=process.argv[6]||'new';
+ for(const d of which)for(const th of themes){const D=DEV[d];const {browser,context,page,log}=await open('student',D.vp,{device:D.dev,inject:tag==='old'?'':INJ});
+  await context.addInitScript(t=>{localStorage.setItem('orb-theme',t)},th);await page.emulateMedia({colorScheme:th});
+  await page.goto('https://myorbuni.com/app/',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.OX&&OX.el,null,{timeout:30000}).catch(()=>{});
+  await page.evaluate(s=>OX.go(s),sec);await page.waitForTimeout(3500);
+  if(full)await page.evaluate(async()=>{for(let y=0;y<document.body.scrollHeight;y+=500){scrollTo(0,y);await new Promise(r=>setTimeout(r,120))}scrollTo(0,0)});await page.waitForTimeout(800);
+  const f=path.join(__dirname,'..','shots',`${tag}-${sec}-${d}-${th}.png`);await page.screenshot({path:f,fullPage:full});
+  console.log(f,log.errors.filter(e=>!/websocket|Failed to load/i.test(e)).slice(0,5));await browser.close();}})();
