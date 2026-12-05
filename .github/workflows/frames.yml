@@ -37,4 +37,4 @@ jobs:
           git config user.email "frames-bot@users.noreply.github.com"
           git add ref/frames.tgz.age
           git commit -m "Encrypted reference frames"
-          git push
+          for i in 1 2 3 4; do git pull --rebase -q origin claude/website-review-fixes-dn069c && git push && break; sleep 5; done
