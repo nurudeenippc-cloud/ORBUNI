@@ -392,20 +392,24 @@ var FXI={reply:'<svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 0 1 7.5-7.5h
  share:'<svg viewBox="0 0 24 24"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"/></svg>',
  tick:'<svg class="fx-tick" viewBox="0 0 24 24" aria-label="Verified"><path fill="#1d9bf0" d="M22.5 12.5c0-1.6-.9-3-2.2-3.6.5-1.4.2-3-.9-4.1s-2.7-1.4-4.1-.9C14.6 2.6 13.3 1.7 11.7 1.7s-2.9.9-3.6 2.2c-1.4-.5-3-.2-4.1.9s-1.4 2.7-.9 4.1C1.8 9.5.9 10.9.9 12.5s.9 2.9 2.2 3.6c-.5 1.4-.2 3 .9 4.1s2.7 1.4 4.1.9c.7 1.3 2 2.2 3.6 2.2s2.9-.9 3.6-2.2c1.4.5 3 .2 4.1-.9s1.4-2.7.9-4.1c1.3-.7 2.2-2 2.2-3.6z"/><path d="m8 12.6 2.8 2.7L16.2 9.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
  up:'<svg viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>',
- plus:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',done:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m7.8 12.3 2.8 2.8 5.6-5.8"/></svg>'};
+ plus:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',mute:'<svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></svg>',sound:'<svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9a4.5 4.5 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>',img:'<svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m20.5 16-5-5-8 8.5"/></svg>',globe:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.5 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.5-3.5-8.5s1-5.9 3.5-8.5z"/></svg>',done:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m7.8 12.3 2.8 2.8 5.6-5.8"/></svg>'};
 function fxSrc(src){src=String(src||'');if(/^(https?:|data:|blob:|\/)/.test(src))return src;if(/^(photos|video)\//.test(src))return '/'+src;try{return sb().storage.from('article-images').getPublicUrl(src).data.publicUrl}catch(e){return src}}
 function fxAgo(t){var s=(Date.now()-new Date(t).getTime())/1000;if(!isFinite(s))return '';if(s<60)return 'now';if(s<3600)return Math.floor(s/60)+'m';if(s<86400)return Math.floor(s/3600)+'h';if(s<604800)return Math.floor(s/86400)+'d';return new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'})}
 function fxNum(n){n=Number(n||0);return n>=1e6?(n/1e6).toFixed(1).replace(/\.0$/,'')+'M':n>=1000?(n/1000).toFixed(n>=1e4?0:1).replace(/\.0$/,'')+'K':n?String(n):''}
 function fxHandle(n){return '@'+String(n||'orbuni').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'').slice(0,15)}
 function fxBody(t){var h=E(t||'').replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');return h.split(/\n{2,}/).map(function(x){return '<p>'+x.replace(/\n/g,'<br>')+'</p>'}).join('')}
 function fxMedia(imgs){imgs=(Array.isArray(imgs)?imgs:[]).filter(function(m){return m&&m.src}).slice(0,4);if(!imgs.length)return '';
- return '<div class="fx-media n'+imgs.length+'">'+imgs.map(function(m,i){if(m.type==='video')return '<div class="fx-m"><video src="'+E(fxSrc(m.src))+'"'+(m.poster?' poster="'+E(fxSrc(m.poster))+'"':'')+' controls playsinline preload="none"></video></div>';
+ return '<div class="fx-media n'+imgs.length+'">'+imgs.map(function(m,i){if(m.type==='video')return '<div class="fx-m fx-v" data-vid="'+i+'"><video src="'+E(fxSrc(m.src))+'"'+(m.poster?' poster="'+E(fxSrc(m.poster))+'"':'')+' muted playsinline loop preload="metadata"></video><button type="button" class="fx-mute" aria-label="Sound">'+FXI.mute+'</button><span class="fx-vt"></span></div>';
   return '<button type="button" class="fx-m" data-zoom="'+i+'"><img src="'+E(fxSrc(m.src))+'" alt="'+E(m.alt||'')+'" loading="lazy" decoding="async"></button>'}).join('')+'</div>';}
-function fxAv(p){var ini=String(p.author_name||'O').split(/\s+/).map(function(w){return w.charAt(0)}).join('').slice(0,2).toUpperCase();return '<span class="fx-av">'+(p.author_photo?'<img src="'+E(fxSrc(p.author_photo))+'" alt="" loading="lazy" onerror="this.remove()">':'')+'<i>'+E(ini)+'</i></span>'}
+var FXH=[12,28,200,265,150,330,45,180];
+function fxAv(p,cls){var nm=String(p.author_name||'O');var ini=nm.split(/\s+/).filter(Boolean).map(function(w){return w.charAt(0)}).join('').slice(0,2).toUpperCase();var hue=FXH[(nm.charCodeAt(0)+nm.length)%FXH.length];
+ var id='fxa'+Math.random().toString(36).slice(2,9),path=p.author_photo_path;
+ if(path&&window.OX&&OX.photo)OX.photo(path).then(function(u){var el=document.getElementById(id);if(el&&u&&!el.querySelector('img'))el.insertAdjacentHTML('afterbegin','<img src="'+u+'" alt="">')});
+ return '<span class="fx-av'+(cls?' '+cls:'')+'" id="'+id+'" style="--h:'+hue+'"'+(p.author_id?' data-pid="'+E(p.author_id)+'" role="button" tabindex="0" aria-label="'+E(nm)+', profile"':'')+'>'+(!path&&p.author_photo?'<img src="'+E(fxSrc(p.author_photo))+'" alt="" loading="lazy" onerror="this.remove()">':'')+'<i>'+E(ini)+'</i></span>'}
 function fxCard(p,i){var long=(p.body||'').length>420;
  return '<article class="fx-post" data-id="'+E(p.id)+'" style="--i:'+(i%8)+'">'+fxAv(p)+'<div class="fx-main">'
   +(p.pinned?'<div class="fx-pin">Pinned</div>':'')
-  +'<div class="fx-who"><b>'+E(p.author_name||'Orbuni')+'</b>'+(FX.badgeOff[p.author_id]?'':FXI.tick)+'<span>'+E(fxHandle(p.author_name))+' · '+E(fxAgo(p.created_at))+'</span></div>'
+  +'<div class="fx-who"><b data-pid="'+E(p.author_id||'')+'" role="button">'+E(p.author_name||'Orbuni')+'</b>'+(FX.badgeOff[p.author_id]||p.author_role==='student'?'':FXI.tick)+'<span>'+E(p.author_title||fxHandle(p.author_name))+' · '+E(fxAgo(p.created_at))+'</span>'+(p.audience==='team'?'<em class="fx-aud">Team only</em>':'')+'</div>'
   +(p.title?'<h3 class="fx-t">'+E(p.title)+'</h3>':'')
   +'<div class="fx-body'+(long?' clamp':'')+'">'+fxBody(p.body)+'</div>'+(long?'<button type="button" class="fx-more">Show more</button>':'')
   +fxMedia(p.images)
@@ -420,7 +424,7 @@ async function fxPage(){if(FX.busy||FX.done)return;FX.busy=true;var list=FX.box&
   if(!FX.box||!list)return;var html='';rows.forEach(function(p,k){var prev=FX.posts[FX.posts.length-1];if(FX.tab==='foryou'&&p.seen&&(!prev||!prev.seen)&&FX.posts.length)html+=fxCaught();FX.posts.push(p);html+=fxCard(p,FX.off+k)});
   if(!FX.posts.length)html='<div class="fx-empty"><b>Nothing here yet</b><span>Posts from Orbuni appear here as they are shared.</span></div>';
   list.insertAdjacentHTML('beforeend',html);FX.off+=rows.length;if(rows.length<8){FX.done=true;if(FX.posts.length)list.insertAdjacentHTML('beforeend','<div class="fx-end">You’ve seen every post · '+FX.posts.length+'</div>')}
-  FX.posts.forEach(function(p){if(!FX.newest||p.created_at>FX.newest)FX.newest=p.created_at});fxWatch(list);}
+  FX.posts.forEach(function(p){if(!FX.newest||p.created_at>FX.newest)FX.newest=p.created_at});fxWatch(list);fxVids(list);}
  catch(e){if(list&&!FX.posts.length)list.innerHTML='<div class="fx-empty"><b>The feed did not load</b><span>'+E(OX.err?OX.err(e):String(e.message||e))+'</span></div>';FX.done=true;}
  finally{FX.busy=false;if(sp)sp.hidden=true;}}
 function fxWatch(list){if(!('IntersectionObserver' in window))return;if(!FX.io)FX.io=new IntersectionObserver(function(es){es.forEach(function(e){var id=e.target.dataset.id;if(e.isIntersecting&&e.intersectionRatio>=.5&&id){FX.seenQ[id]=1;clearTimeout(FX.seenT);FX.seenT=setTimeout(fxFlushSeen,1200)}})},{threshold:[.5]});
@@ -452,12 +456,12 @@ function fxZoom(p,i){var im=(p.images||[]).filter(function(m){return m&&m.src&&m
  var show=function(){d.querySelector('img').src=fxSrc(im[k].src);d.querySelector('img').alt=im[k].alt||'';var n=d.querySelector('.fx-lbn');if(n)n.textContent=(k+1)+' / '+im.length};show();requestAnimationFrame(function(){d.classList.add('on')});
  var x0=null;d.addEventListener('touchstart',function(e){x0=e.touches[0].clientX},{passive:true});d.addEventListener('touchend',function(e){if(x0==null)return;var dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>40){k=(k+(dx<0?1:-1)+im.length)%im.length;show()}});
  d.onclick=function(e){if(e.target===d||e.target.classList.contains('fx-lbx')){d.classList.remove('on');setTimeout(function(){d.remove()},250)}else if(e.target.tagName==='IMG'&&im.length>1){k=(k+1)%im.length;show()}};}
-function fxTabs(cur){var t=[['foryou','For you'],['latest','Latest'],['today',OX.role==='partner'?'Home':'Today']];
+function fxTabs(cur){var t=[['today',OX.role==='partner'?'Home':'Today'],['foryou','For you'],['latest','Latest']];
  return '<div class="fx-tabs" role="tablist">'+t.map(function(x){return '<button type="button" role="tab" data-t="'+x[0]+'" aria-selected="'+(x[0]===cur)+'" class="'+(x[0]===cur?'on':'')+'"><span>'+x[1]+'</span></button>'}).join('')+'</div>'}
-function fxCanPost(){try{var pf=OX.prof()||{};return OX.role==='team'&&(pf.is_owner||pf.role==='admin')}catch(e){return false}}
-function feedHome(c,arg,col,orig){var cur=FX.tab||LS.get('oc-fx-tab')||'foryou';FX.tab=cur;
+function fxCanPost(){try{return OX.role==='team'}catch(e){return false}}
+function feedHome(c,arg,col,orig){var cur=FX.tab||'today';FX.tab=cur;document.documentElement.classList.toggle('fx-feed',cur!=='today');
  c.innerHTML=fxTabs(cur)+'<div class="fx-pane"></div>';var pane=c.querySelector('.fx-pane');
- c.querySelector('.fx-tabs').onclick=function(e){var b=e.target.closest('[data-t]');if(!b)return;var t=b.dataset.t;if(t===FX.tab){if(t!=='today'){window.scrollTo({top:0,behavior:'smooth'})}return}FX.tab=t;LS.set('oc-fx-tab',t);feedHome(c,arg,col,orig);try{window.scrollTo(0,0)}catch(_){}};
+ c.querySelector('.fx-tabs').onclick=function(e){var b=e.target.closest('[data-t]');if(!b)return;var t=b.dataset.t;if(t===FX.tab){if(t!=='today'){window.scrollTo({top:0,behavior:'smooth'})}return}FX.tab=t;feedHome(c,arg,col,orig);try{window.scrollTo(0,0)}catch(_){}};
  if(cur==='today'){clearInterval(FX.poll);FX.poll=null;return orig.call(this,pane,arg,col);}
  pane.innerHTML='<button type="button" class="fx-new" aria-live="polite"></button><div class="fx-list"></div><div class="fx-spin" hidden></div><div class="fx-sent" aria-hidden="true"></div>'+(fxCanPost()?'<button type="button" class="fx-fab" aria-label="New post">'+FXI.plus+'</button>':'');
  FX.box=pane;fxReset();
@@ -467,12 +471,57 @@ function feedHome(c,arg,col,orig){var cur=FX.tab||LS.get('oc-fx-tab')||'foryou';
  clearInterval(FX.poll);FX.poll=setInterval(fxCheckNew,60000);
  pane.onclick=function(e){var t=e.target;var art=t.closest('.fx-post');
   if(t.closest('.fx-new')){var pl=pane.querySelector('.fx-new');pl.classList.remove('on');fxReset();fxPage();window.scrollTo({top:0,behavior:'smooth'});return}
-  if(t.closest('.fx-fab')){try{OX.classic('feed','Feed')}catch(_){}return}
+  if(t.closest('.fx-fab')){fxCompose();return}
+  var pp=t.closest('[data-pid]');if(pp&&pp.dataset.pid){fxProfile(pp.dataset.pid);return}
+  var mu=t.closest('.fx-mute');if(mu){fxSound(mu);return}
+  var vv=t.closest('.fx-v');if(vv&&art){fxPlayer(art.dataset.id);return}
   if(!art)return;var b=t.closest('[data-a]');if(b){fxAct(b,art);return}
   var mo=t.closest('.fx-more');if(mo){art.querySelector('.fx-body').classList.remove('clamp');mo.remove();return}
   var z=t.closest('[data-zoom]');if(z){fxZoom(fxFind(art.dataset.id)||{},Number(z.dataset.zoom));return}};
  pane.addEventListener('dblclick',function(e){var art=e.target.closest('.fx-post');if(!art)return;var lb=art.querySelector('[data-a=like]');if(lb&&!lb.classList.contains('on'))fxAct(lb,art)});}
-function hookFeedX(){try{if(!window.OX||(OX.role!=='team'&&OX.role!=='partner')||!OX.R||!OX.R.byId||!OX.R.byId.home)return;var s=OX.R.byId.home;if(s.__fx)return;s.__fx=1;var orig=s.render;s.render=function(c,arg,col){return feedHome(c,arg,col,orig)};if(OX.cur==='home'||!/#x\//.test(location.hash))OX.refresh();}catch(e){}}
+/* videos play by themselves (muted) while on screen, like X; tap = full-screen player with sound */
+function fxVids(list){if(!('IntersectionObserver' in window))return;if(!FX.vio)FX.vio=new IntersectionObserver(function(es){es.forEach(function(e){var v=e.target.querySelector('video');if(!v)return;if(e.isIntersecting&&e.intersectionRatio>=.6){var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}else v.pause()})},{threshold:[0,.6]});
+ list.querySelectorAll('.fx-v:not([data-w])').forEach(function(d){d.dataset.w=1;FX.vio.observe(d);var v=d.querySelector('video'),t=d.querySelector('.fx-vt');v.addEventListener('timeupdate',function(){var r=Math.max(0,(v.duration||0)-(v.currentTime||0));if(isFinite(r)&&t)t.textContent=Math.floor(r/60)+':'+String(Math.floor(r%60)).padStart(2,'0')})});}
+function fxSound(btn){var v=btn.parentNode.querySelector('video');if(!v)return;v.muted=!v.muted;btn.innerHTML=v.muted?FXI.mute:FXI.sound;if(!v.muted){var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}}
+function fxPlayer(id){var list=[];FX.posts.forEach(function(p){(p.images||[]).forEach(function(m){if(m&&m.type==='video'&&m.src)list.push({p:p,m:m})})});var k=Math.max(0,list.findIndex(function(x){return x.p.id===id}));if(!list.length)return;
+ document.querySelectorAll('#ox .fx-v video').forEach(function(v){v.pause()});
+ var d=document.createElement('div');d.className='fx-vp';d.innerHTML='<button type="button" class="fx-lbx" aria-label="Close">×</button><video playsinline controls autoplay></video><div class="fx-vp-i"></div>';document.body.appendChild(d);document.documentElement.style.overflow='hidden';
+ var v=d.querySelector('video');
+ function show(dir){var x=list[k];v.src=fxSrc(x.m.src);if(x.m.poster)v.poster=fxSrc(x.m.poster);v.muted=false;var pr=v.play();if(pr&&pr.catch)pr.catch(function(){v.muted=true;v.play().catch(function(){})});
+  d.querySelector('.fx-vp-i').innerHTML=fxAv(x.p)+'<div><b>'+E(x.p.author_name||'Orbuni')+'</b><span>'+E(x.p.title||'')+'</span></div>'+(list.length>1?'<small>'+(k+1)+' / '+list.length+'</small>':'');
+  if(dir){v.classList.remove('up','dn');void v.offsetWidth;v.classList.add(dir>0?'up':'dn')}}
+ show(0);requestAnimationFrame(function(){d.classList.add('on')});
+ function close(){d.classList.remove('on');v.pause();document.documentElement.style.overflow='';setTimeout(function(){d.remove()},260)}
+ var y0=null;d.addEventListener('touchstart',function(e){y0=e.touches[0].clientY},{passive:true});
+ d.addEventListener('touchend',function(e){if(y0==null)return;var dy=e.changedTouches[0].clientY-y0;y0=null;if(Math.abs(dy)<60)return;if(dy<0&&k<list.length-1){k++;show(1)}else if(dy>0&&k>0){k--;show(-1)}else if(dy>140)close()});
+ d.addEventListener('wheel',function(e){if(Math.abs(e.deltaY)<30)return;if(e.deltaY>0&&k<list.length-1){k++;show(1)}else if(e.deltaY<0&&k>0){k--;show(-1)}},{passive:true});
+ d.querySelector('.fx-lbx').onclick=close;document.addEventListener('keydown',function esc(e){if(e.key==='Escape'){close();document.removeEventListener('keydown',esc)}});}
+/* a person's profile: who they are in Orbuni */
+async function fxProfile(pid){try{if(window.OXMeet&&typeof OXMeet.profile==='function')return OXMeet.profile(pid,{from:'feed'})}catch(e){}
+ try{var r=await sb().rpc('profile_card',{p_id:pid});var p=r.data;if(!p)return;OX.sheet('<div class="fx-pf">'+fxAv({author_name:p.name,author_photo_path:p.photo_path},'big')+'<h2>'+E(p.name||'')+'</h2><p>'+E(p.title||p.role||'')+'</p>'+(p.bio?'<p class="fx-pf-b">'+E(p.bio)+'</p>':'')+'</div>',{title:'Profile'})}catch(e){}}
+/* write a post: anyone on the team; everyone or team only; up to 4 photos or 1 short video */
+function fxShrink(file){return new Promise(function(ok){if(!/^image\/(jpe?g|png|webp)$/i.test(file.type)||file.size<1.5e6)return ok(file);var img=new Image(),u=URL.createObjectURL(file);img.onload=function(){var m=2048,w=img.naturalWidth,h=img.naturalHeight,sc=Math.min(1,m/Math.max(w,h));var c=document.createElement('canvas');c.width=Math.round(w*sc);c.height=Math.round(h*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(function(b){ok(b?new File([b],file.name.replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}):file)},'image/jpeg',.86)};img.onerror=function(){ok(file)};img.src=u})}
+function fxCompose(){var pf={};try{pf=OX.prof()||{}}catch(e){}var m=me()||{};var files=[];
+ OX.sheet('<div class="fx-cp"><div class="fx-cp-r">'+fxAv({author_name:OX.name?OX.name(pf):((pf.first_name||'')+' '+(pf.last_name||'')),author_photo_path:pf.photo_path})+'<div class="fx-cp-m"><button type="button" class="fx-cp-aud" data-aud="everyone">'+FXI.globe+'<span>Everyone</span></button><textarea id="fx-cp-t" maxlength="4000" placeholder="What’s happening at Orbuni?" rows="4"></textarea><div class="fx-cp-pv"></div></div></div>'
+  +'<div class="fx-cp-bar"><label class="fx-cp-pick" aria-label="Add photos or a video">'+FXI.img+'<input type="file" accept="image/*,video/mp4,video/quicktime,video/webm" multiple hidden></label><span class="fx-cp-n"></span><p class="fx-cp-err" role="alert"></p><button type="button" class="fx-cp-go" disabled>Post</button></div></div>',{title:'New post'});
+ var root=document.querySelector('#ox-sheet .fx-cp');if(!root)return;var ta=root.querySelector('#fx-cp-t'),go=root.querySelector('.fx-cp-go'),pv=root.querySelector('.fx-cp-pv'),err=root.querySelector('.fx-cp-err'),aud=root.querySelector('.fx-cp-aud'),n=root.querySelector('.fx-cp-n');
+ setTimeout(function(){try{ta.focus()}catch(e){}},300);
+ function upd(){var len=(ta.value||'').trim().length;go.disabled=!(len||files.length);n.textContent=ta.value.length>3500?(4000-ta.value.length)+'':'';ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight,320)+'px'}
+ ta.addEventListener('input',upd);
+ aud.onclick=function(){var t=aud.dataset.aud==='everyone'?'team':'everyone';aud.dataset.aud=t;aud.querySelector('span').textContent=t==='team'?'Team only':'Everyone'};
+ function paint(){pv.innerHTML=files.map(function(f,i){var u=URL.createObjectURL(f);return '<div class="fx-cp-th">'+(/^video/.test(f.type)?'<video src="'+u+'" muted playsinline></video>':'<img src="'+u+'" alt="">')+'<button type="button" data-rm="'+i+'" aria-label="Remove">×</button></div>'}).join('');pv.className='fx-cp-pv n'+files.length;upd()}
+ pv.onclick=function(e){var b=e.target.closest('[data-rm]');if(b){files.splice(Number(b.dataset.rm),1);paint()}};
+ root.querySelector('input[type=file]').onchange=function(e){err.textContent='';var add=[].slice.call(e.target.files||[]);e.target.value='';
+  var vid=add.filter(function(f){return /^video/.test(f.type)});if(vid.length){if(vid[0].size>8e6){err.textContent='That video is over 8 MB. Trim it shorter, then try again.';return}files=[vid[0]]}
+  else{if(files.some(function(f){return /^video/.test(f.type)}))files=[];files=files.concat(add.filter(function(f){return /^image/.test(f.type)})).slice(0,4)}paint()};
+ go.onclick=async function(){var body=(ta.value||'').trim();if(!body&&!files.length)return;go.disabled=true;go.textContent='Posting…';err.textContent='';
+  try{var imgs=[];for(var i=0;i<files.length;i++){var f=await fxShrink(files[i]);var ext=(f.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,5)||'jpg';var path='feed/'+m.id+'/'+Date.now()+'-'+i+'.'+ext;
+    var up=await sb().storage.from('article-images').upload(path,f,{contentType:f.type||undefined,upsert:false});if(up.error)throw up.error;imgs.push(/^video/.test(f.type)?{src:path,type:'video',alt:''}:{src:path,alt:''})}
+   var nm=((pf.first_name||'')+' '+(pf.last_name||'')).trim()||'Orbuni team';
+   var r=await sb().from('feed_posts').insert({author_id:m.id,author_name:nm,author_title:pf.job_title||'Orbuni team',author_photo:null,audience:aud.dataset.aud,pinned:false,title:null,body:body,images:imgs});if(r.error)throw r.error;
+   OX.closeSheet();try{OX.toast('Posted')}catch(e){}FX.tab='latest';try{OX.refresh()}catch(e){}}
+  catch(e){go.disabled=false;go.textContent='Post';err.textContent=OX.err?OX.err(e):String(e.message||e)}};}
+function hookFeedX(){try{if(window.OX&&(OX.cur!=='home'||FX.tab==='today'))document.documentElement.classList.remove('fx-feed');if(!window.OX||(OX.role!=='team'&&OX.role!=='partner')||!OX.R||!OX.R.byId||!OX.R.byId.home)return;var s=OX.R.byId.home;if(s.__fx)return;s.__fx=1;var orig=s.render;s.render=function(c,arg,col){return feedHome(c,arg,col,orig)};if(OX.cur==='home'||!/#x\//.test(location.hash))OX.refresh();}catch(e){}}
 
 /* ===== Signing the Student Service Agreement (checkout step 1 for a package) and the signed copy.
    The old checkout (inside the portal's closed code) still records the signature through accept_agreement()
