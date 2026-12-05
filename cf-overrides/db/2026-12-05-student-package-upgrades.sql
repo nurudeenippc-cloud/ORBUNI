@@ -1,0 +1,5 @@
+-- Applied to production on 2026-12-05 (migration "student_package_upgrades").
+-- Students can upgrade a paid package and pay only the difference; buying the same or a smaller package is refused.
+-- Cashback applies to a first package only. Switching a pending choice uses the existing cancel_my_order(p_id).
+-- Functions changed: student_paid_package_price (new), student_order_prices (trigger), order_due.
+-- To undo: restore the previous bodies of student_order_prices and order_due (no upgrade credit) and drop student_paid_package_price.

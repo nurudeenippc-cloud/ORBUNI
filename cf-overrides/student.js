@@ -221,7 +221,7 @@ window.OCJ={story:story,paid:function(){storyRaw(STORY_PAID,{id:'demo-paid-'+Dat
    photo that the app writes inline. Re-assert the inline photo with priority so team, partner and student faces always show. */
 function pinPhoto(a){var bi=a.style.backgroundImage;if(!bi||bi==='none'||!/url\(/.test(bi))return;if(a.style.getPropertyPriority('background-image')==='important'&&a.dataset.ocbi===bi)return;a.dataset.ocbi=bi;a.style.setProperty('background-image',bi,'important');a.style.setProperty('background-size','cover','important');a.style.setProperty('background-position','center','important');a.style.setProperty('background-repeat','no-repeat','important');}
 function pinAll(root){(root||document).querySelectorAll('.ox-av.pic,.oxm-g.pic,[class*="-av"].pic').forEach(pinPhoto);}
-var _pinT=null;new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='attributes'){var t=m.target;if(t.classList&&t.classList.contains('pic'))pinPhoto(t);}}clearTimeout(_pinT);_pinT=setTimeout(function(){pinAll();teamTidy();xMore();hookFinance()},60);}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
+var _pinT=null;new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='attributes'){var t=m.target;if(t.classList&&t.classList.contains('pic'))pinPhoto(t);}}clearTimeout(_pinT);_pinT=setTimeout(function(){pinAll();teamTidy();xMore();hookFinance();hookServices()},60);}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
 
 /* ===== Team portal (X style): Leads pipeline without boxes-in-boxes.
    Phones/tablets: one row of stage chips (with counts) and a single list that scrolls with the page. Laptop: columns grow with the page (no inner scroll).
@@ -315,6 +315,68 @@ async function financeX(box){var m=me()||{};var pf={};try{pf=OX.prof()||{}}catch
   }
  draw();}
 function hookFinance(){try{if(!window.OX||OX.role!=='team'||!OX.R||!OX.R.byId||!OX.R.byId.finance||OX.R.byId.finance.__oc)return;OX.R.byId.finance.__oc=1;OX.R.byId.finance.render=financeX;if(/#x\/finance/.test(location.hash))OX.go('finance');}catch(e){}}
+
+/* ===== Student Services (replaces OXS.packages): choose, switch or upgrade a package; book extra services.
+   Prices always come from the server (student_order_prices / order_due: upgrades pay the difference). */
+var SVC={};var AIRPORTS=['Istanbul (IST)','Istanbul Sabiha Gökçen (SAW)','Ankara (ESB)','İzmir (ADB)','Antalya (AYT)','Other — tell us in the note'];
+async function svcLoad(){var m=me()||{};var q=await Promise.all([sb().from('service_packages').select('id,name,tagline,price,currency,features,sort').eq('active',true).eq('approved',true).order('sort'),
+ sb().from('student_orders').select('id,status,total,currency,paid_at,created_at,package_id,addon_ids,package_price,profile_id,reference').eq('profile_id',m.id).order('created_at',{ascending:false}).limit(20),
+ sb().from('service_addons').select('*').eq('active',true).eq('approved',true).eq('bookable',true).order('sort'),
+ sb().from('service_bookings').select('*').eq('profile_id',m.id).order('scheduled_at',{ascending:true})]);
+ SVC.pk=q[0].data||[];SVC.orders=q[1].data||[];SVC.ex=q[2].data||[];SVC.bk=(q[3].data||[]).filter(function(b){return b.status!=='cancelled'});
+ var paid=SVC.orders.filter(function(o){return o.paid_at||o.status==='paid'});SVC.paid=null;paid.forEach(function(o){var p=SVC.pk.filter(function(x){return x.id===o.package_id})[0];var pr=Number(o.package_price||(p&&p.price)||0);if(!SVC.paid||pr>SVC.paid.price)SVC.paid={id:o.package_id,price:pr,name:p?p.name:'Your package',o:o}});
+ SVC.pend=SVC.orders.filter(function(o){return !o.paid_at&&o.status==='pending'})[0]||null;}
+function svcPay(o){try{OXS._od=o;OXS._pkgs=SVC.pk;OXS.pay()}catch(e){try{window.orbPayOrder(o)}catch(_){}}}
+async function svcChoose(id,btn){var m=me();if(!m)return;var cur=SVC.pend;btn.disabled=true;var lbl=btn.textContent;btn.textContent='One moment…';
+ try{if(cur&&cur.package_id!==id){var c=await sb().rpc('cancel_my_order',{p_id:cur.id});if(c.error)throw c.error;}
+  if(!(cur&&cur.package_id===id)){var r=await sb().from('student_orders').insert({profile_id:m.id,package_id:id,addon_ids:[],package_price:0,addons_price:0,total:0,currency:'USD',status:'pending'}).select('id,status,total,currency,package_id,addon_ids,paid_at,created_at,profile_id').single();if(r.error)throw r.error;cur=r.data;}
+  await svcLoad();svcPaint();var o=SVC.pend||cur;if(o)setTimeout(function(){svcPay(o)},250);}
+ catch(e){btn.disabled=false;btn.textContent=lbl;try{OX.toast(OX.err?OX.err(e):String(e.message||e),true)}catch(_){}}}
+function svcCard(p){var paid=SVC.paid,pend=SVC.pend;var f=Array.isArray(p.features)?p.features:[];var price=Number(p.price);var tag='',act='';
+ if(paid&&paid.id===p.id){tag='<span class="oc-svc-tag ok">'+IC.check+'Your package</span>';act='';}
+ else if(paid&&price<=paid.price){tag='<span class="oc-svc-tag">Included in '+E(paid.name)+'</span>';}
+ else if(paid){act='<button type="button" class="oc-btn gold" data-pick="'+E(p.id)+'">Upgrade · pay '+E(fmoney(price-paid.price,p.currency))+'</button><small class="oc-svc-n">You only pay the difference from '+E(paid.name)+'.</small>';}
+ else if(pend&&pend.package_id===p.id){tag='<span class="oc-svc-tag blue">Your choice</span>';act='<button type="button" class="oc-btn gold" data-pay>Pay securely · '+E(fmoney(Number(pend.total),pend.currency))+'</button>';}
+ else if(pend){act='<button type="button" class="oc-btn ghost" data-pick="'+E(p.id)+'">Switch to '+E(p.name)+'</button>';}
+ else{act='<button type="button" class="oc-btn gold" data-pick="'+E(p.id)+'">Choose '+E(p.name)+'</button>';}
+ return '<article class="oc-svc'+(pend&&pend.package_id===p.id||paid&&paid.id===p.id?' on':'')+'"><div class="oc-svc-h"><div><b>'+E(p.name)+'</b>'+tag+'</div><span class="oc-svc-p">'+E(fmoney(price,p.currency))+'</span></div>'
+  +(p.tagline?'<p>'+E(p.tagline)+'</p>':'')+(f.length?'<ul>'+f.slice(0,7).map(function(x){return '<li>'+IC.check+E(typeof x==='string'?x:(x.label||x.name||''))+'</li>'}).join('')+'</ul>':'')+act+'</article>';}
+function exWhen(t){try{return new Date(t).toLocaleString(undefined,{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Istanbul'})+' (Türkiye)'}catch(e){return ''}}
+function svcPaint(){var c=SVC.box;if(!c)return;var paid=SVC.paid,pend=SVC.pend;
+ var head=paid?'<div class="oc-svc-now"><span class="ok">'+IC.check+'</span><div><small>Your package</small><b>'+E(paid.name)+'</b><p>Paid. Want more help? Upgrade below and pay only the difference.</p></div></div>'
+  :pend?'<div class="oc-svc-now"><span>'+IC.flag+'</span><div><small>Waiting for payment</small><b>'+E((SVC.pk.filter(function(x){return x.id===pend.package_id})[0]||{}).name||'Your package')+' · '+E(fmoney(Number(pend.total),pend.currency))+'</b><p>Nothing is charged until you pay. You can still switch package below.</p></div></div>'
+  :'<div class="oc-svc-intro"><h2>Choose your package</h2><p>Applying is free. You pay Orbuni’s service fee only for the help you choose. Tuition always goes to the university.</p></div>';
+ var inc=function(a){return !!(paid&&(a.included_in||[]).indexOf(paid.id)>=0)};
+ var ex=SVC.ex.length?'<h3 class="oc-svc-sec">Extra services</h3>'+SVC.ex.map(function(a){return '<article class="oc-ex"><div class="oc-ex-h"><b>'+E(a.name)+'</b>'+(inc(a)?'<span class="oc-svc-tag ok">Included</span>':'<span class="oc-svc-p">'+E(fmoney(Number(a.price)))+'</span>')+'</div>'+(a.blurb?'<p>'+E(a.blurb)+'</p>':'')+'<button type="button" class="oc-btn ghost" data-book="'+E(a.id)+'">'+(inc(a)?'Book my date':'Book')+'</button></article>'}).join(''):'';
+ var bk=SVC.bk.length?'<h3 class="oc-svc-sec">My bookings</h3>'+SVC.bk.map(function(b){var a=SVC.ex.filter(function(x){return x.id===b.addon_id})[0]||{name:b.addon_id};var d=b.details||{};var st={pending_payment:'Waiting for payment',requested:'Booked',confirmed:'Confirmed',done:'Done'}[b.status]||b.status;
+  return '<article class="oc-ex"><div class="oc-ex-h"><b>'+E(a.name)+'</b><span class="oc-svc-tag'+(b.status==='pending_payment'?' blue':' ok')+'">'+E(st)+'</span></div><p>'+E(exWhen(b.scheduled_at))+(d.flight?' · '+E(d.flight):'')+(d.airport?' · '+E(d.airport):'')+'</p>'+(b.status==='pending_payment'?'<button type="button" class="oc-btn gold" data-bpay="'+E(b.id)+'">Pay '+E(fmoney(Number(b.price)))+'</button>':'')+(b.status==='pending_payment'||(new Date(b.scheduled_at).getTime()-Date.now()>48*36e5)?'<button type="button" class="oc-btn ghost" data-bcancel="'+E(b.id)+'">Cancel booking</button>':'')+'</article>'}).join(''):'';
+ c.innerHTML='<div class="oc-svcs">'+head+'<h3 class="oc-svc-sec">Packages</h3>'+SVC.pk.map(svcCard).join('')+ex+bk+'<p class="oc-svc-fine">Prices in US dollars. Secure checkout by Whop. 10% comes back if your file cannot be completed.</p></div>';
+ c.querySelectorAll('[data-pick]').forEach(function(b){b.onclick=function(){var id=b.dataset.pick;if(SVC.pend&&SVC.pend.package_id!==id&&!SVC.paid&&!confirm('Switch your choice to '+((SVC.pk.filter(function(x){return x.id===id})[0]||{}).name||'this package')+'?'))return;svcChoose(id,b)}});
+ c.querySelectorAll('[data-pay]').forEach(function(b){b.onclick=function(){svcPay(SVC.pend)}});
+ c.querySelectorAll('[data-book]').forEach(function(b){b.onclick=function(){svcBook(b.dataset.book)}});
+ c.querySelectorAll('[data-bpay]').forEach(function(b){b.onclick=function(){exPayX(b.dataset.bpay)}});
+ c.querySelectorAll('[data-bcancel]').forEach(function(b){b.onclick=async function(){if(!confirm('Cancel this booking?'))return;var r=await sb().rpc('cancel_booking',{p_id:b.dataset.bcancel});if(r.error){try{OX.toast(OX.err(r.error),true)}catch(e){}return;}try{OX.toast('Cancelled.')}catch(e){}await svcLoad();svcPaint();}});}
+function exPayX(id){var b=SVC.bk.filter(function(x){return x.id===id})[0];if(!b)return;var a=SVC.ex.filter(function(x){return x.id===b.addon_id})[0]||{name:'Extra service'};var d=b.details||{};
+ if(typeof window.orbCheckout!=='function'){try{OX.toast('Payment is loading, try again in a moment.')}catch(e){}return;}
+ window.orbCheckout({kind:'extra',booking:b,title:a.name,amount:Number(b.price),meta:[exWhen(b.scheduled_at).replace(' (Türkiye)',''),d.airport||'Türkiye'].filter(Boolean),detailHtml:'<div><b>'+E(exWhen(b.scheduled_at))+'</b><span>'+E([d.flight,d.airport,d.to].filter(Boolean).join(' · '))+'</span></div>',onDone:function(){setTimeout(async function(){await svcLoad();svcPaint()},500)}});}
+function svcBook(id){var a=SVC.ex.filter(function(x){return x.id===id})[0];if(!a)return;var inc=!!(SVC.paid&&(a.included_in||[]).indexOf(SVC.paid.id)>=0);var pf={};try{pf=OX.prof()||{}}catch(e){}
+ var min=new Date(Date.now()+2*864e5+36e5).toISOString().slice(0,10);
+ OX.sheet('<div class="oc-rec oc-bk"><div class="oc-rec-f"><label>Arrival date<input id="bk-date" type="date" min="'+min+'"></label><label>Landing time (Türkiye)<input id="bk-time" type="time"></label></div>'
+  +'<div class="oc-rec-f"><label>Flight number<input id="bk-flight" maxlength="20" placeholder="e.g. TK 624"></label><label>Airport<select id="bk-air">'+AIRPORTS.map(function(x){return '<option>'+E(x)+'</option>'}).join('')+'</select></label></div>'
+  +'<label class="oc-rec-l">'+(a.id==='escort'?'Your university':'Where are you staying?')+'<input id="bk-to" maxlength="160" placeholder="'+(a.id==='escort'?'e.g. Istanbul Kent University':'Residence or address')+'"></label>'
+  +'<label class="oc-rec-l">Your WhatsApp number<input id="bk-phone" type="tel" maxlength="30" value="'+E(pf.phone||'')+'"></label>'
+  +'<label class="oc-rec-l">Anything we should know? (optional)<input id="bk-note" maxlength="240" placeholder="Luggage, someone travelling with you…"></label>'
+  +'<p class="oc-bk-err" role="alert"></p><button type="button" class="oc-btn gold oc-bk-go">'+(inc?'Book — included':'Continue to pay '+E(fmoney(Number(a.price))))+'</button><p class="oc-rec-n">Book at least 48 hours ahead. Cancel 48 hours before and you get the full price back.</p></div>',{title:a.name});
+ var root=document.querySelector('#ox-sheet .oc-bk');var err=root.querySelector('.oc-bk-err'),go=root.querySelector('.oc-bk-go');var v=function(i){return (root.querySelector(i).value||'').trim()};
+ go.onclick=async function(){var date=v('#bk-date'),time=v('#bk-time'),to=v('#bk-to'),ph=v('#bk-phone');
+  if(!date||!time){err.textContent='Add the date and time your flight lands.';return;}if(to.length<3){err.textContent=a.id==='escort'?'Which university are you registering at?':'Where should we take you?';return;}if(ph.replace(/[^\d]/g,'').length<7){err.textContent='Add a WhatsApp number we can reach you on when you land.';return;}
+  var when=new Date(date+'T'+time+':00+03:00');if(isNaN(when.getTime())||when.getTime()<Date.now()+48*36e5){err.textContent='Please book at least 48 hours ahead. For anything sooner, message your counsellor.';return;}
+  err.textContent='';go.disabled=true;go.textContent='Booking…';
+  var r=await sb().rpc('book_extra',{p_addon:a.id,p_when:when.toISOString(),p_details:{flight:v('#bk-flight').slice(0,20),airport:root.querySelector('#bk-air').value,to:to.slice(0,160),phone:ph.slice(0,30),note:v('#bk-note').slice(0,240)}});
+  if(r.error){go.disabled=false;go.textContent='Try again';err.textContent=(OX.err?OX.err(r.error):r.error.message);return;}
+  OX.closeSheet();await svcLoad();svcPaint();var nb=SVC.bk.filter(function(x){return x.id===r.data})[0];if(nb&&nb.status==='pending_payment')setTimeout(function(){exPayX(nb.id)},300);else try{OX.toast('Booked. You will get the name and number of the person coming for you before you land.')}catch(e){}};}
+async function servicesX(){try{OX.closeSheet(true)}catch(e){}var c=OX.push('Services',OX.skel?OX.skel(4):'');if(!c)return;SVC.box=c;try{await svcLoad()}catch(e){c.innerHTML='<p class="ox-p">Could not load the packages. Pull to refresh or try again.</p>';return;}svcPaint();}
+function hookServices(){if(!window.OXS||OX.role!=='student'||OXS.__oc)return;OXS.__oc=1;OXS.packages=servicesX;OXS.services=servicesX;}
 function watch(){var root=document.getElementById('ox');if(!root)return setTimeout(watch,300);patchHome();new MutationObserver(function(){if(document.documentElement.classList.contains('ox-on')){patchHome();patchStage();fixLabels();patchPay();patchChoices();patchJourneyLinks();patchStories();hookOXN();}}).observe(root,{childList:true,subtree:true});}
 window.addEventListener('hashchange',function(){setTimeout(fixLabels,250);setTimeout(fixLabels,900);tipRoute()});setTimeout(tipRoute,2500);setTimeout(paidReturn,1500);var _hk=setInterval(function(){if(window.OXN){hookOXN();clearInterval(_hk)}},300);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watch);else watch();
