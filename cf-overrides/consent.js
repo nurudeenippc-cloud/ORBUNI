@@ -1,7 +1,7 @@
 /* ORBUNI cookie consent (v2, 5 Dec 2026).
    Served as /assets/orb-consent.js on every page of the site (orbuni-edge) and loaded first in the /app/ head.
    - Every first-time visitor, in every country, is asked. Nothing that is not necessary runs until they choose.
-   - "Accept all" and "Reject all" are the same size (no nudging); "Choose" opens the per-category settings.
+   - "Accept all" and "Reject all" are the same size (no nudging). Accepting covers every cookie, ad measurement included.
    - The choice is kept in localStorage "orb-consent-v1" (same key as before, so earlier choices still count),
      asked again after 12 months, and logged (no IP) through log_cookie_consent() as proof.
    - Global Privacy Control counts as "no" and the banner is not shown.
@@ -49,15 +49,15 @@
 
   /* ---- words ---- */
   var T={
-    en:{t:"Your privacy, your choice",p:"We use necessary cookies to keep you signed in and the site working. With your permission we also use the Meta and Whop pixels to learn which of our adverts help students find us. Nothing extra runs until you choose.",
+    en:{t:"Your privacy, your choice",p:"We use cookies to keep you signed in, make the site work, and see which of our adverts help students find us (Meta and Whop). Accept all, or reject the ones that are not needed.",sA:"You have accepted all cookies.",sR:"You have rejected the cookies that are not needed. The site still works.",sN:"You have not chosen yet.",
       yes:"Accept all",no:"Reject all",more:"Choose",st:"Cookie settings",nec:"Necessary",necS:"Sign-in, light or dark mode, language, the robot check and payments. The site cannot work without them.",on:"Always on",
-      ad:"Ad measurement",adS:"Meta Pixel and Whop Pixel: which adverts brought you here. Never used to see your documents or messages.",save:"Save my choices",gp:"Your browser sends Global Privacy Control, so this stays off.",
+      ad:"Ad measurement",adS:"Meta Pixel and Whop Pixel: which adverts brought you here. Never used to see your documents or messages.",save:"Save my choices",gp:"Your browser sends Global Privacy Control, so only the cookies the site needs are used.",
       pol:"Privacy policy",ck:"Cookie policy",foot:"Change your mind any time from Cookie settings at the bottom of every page.",done:"Saved"},
-    fr:{t:"Votre vie privée, votre choix",p:"Nous utilisons des cookies nécessaires pour vous garder connecté et faire fonctionner le site. Avec votre accord, nous utilisons aussi les pixels Meta et Whop pour savoir quelles publicités aident les étudiants à nous trouver. Rien de plus ne se lance avant votre choix.",
+    fr:{t:"Votre vie privée, votre choix",p:"Nous utilisons des cookies pour vous garder connecté, faire fonctionner le site et savoir quelles publicités aident les étudiants à nous trouver (Meta et Whop). Acceptez tout, ou refusez ceux qui ne sont pas nécessaires.",sA:"Vous avez accepté tous les cookies.",sR:"Vous avez refusé les cookies non nécessaires. Le site fonctionne quand même.",sN:"Vous n'avez pas encore choisi.",
       yes:"Tout accepter",no:"Tout refuser",more:"Choisir",st:"Paramètres des cookies",nec:"Nécessaires",necS:"Connexion, mode clair ou sombre, langue, vérification anti-robot et paiements. Le site ne fonctionne pas sans eux.",on:"Toujours actifs",
       ad:"Mesure publicitaire",adS:"Pixel Meta et pixel Whop : quelles publicités vous ont amené ici. Jamais utilisés pour voir vos documents ou messages.",save:"Enregistrer mes choix",gp:"Votre navigateur envoie Global Privacy Control : cette option reste désactivée.",
       pol:"Politique de confidentialité",ck:"Politique cookies",foot:"Changez d'avis à tout moment depuis « Paramètres des cookies » en bas de chaque page.",done:"Enregistré"},
-    ar:{t:"خصوصيتك، اختيارك",p:"نستخدم ملفات تعريف الارتباط الضرورية لإبقائك مسجّل الدخول وليعمل الموقع. وبإذنك نستخدم أيضًا بكسل Meta وبكسل Whop لمعرفة أي إعلاناتنا تساعد الطلاب على إيجادنا. لا يعمل شيء إضافي قبل أن تختار.",
+    ar:{t:"خصوصيتك، اختيارك",p:"نستخدم ملفات تعريف الارتباط لإبقائك مسجّل الدخول وليعمل الموقع ولمعرفة أي إعلاناتنا تساعد الطلاب على إيجادنا (Meta وWhop). اقبل الكل، أو ارفض غير الضروري منها.",sA:"لقد قبلت كل ملفات تعريف الارتباط.",sR:"لقد رفضت ملفات تعريف الارتباط غير الضرورية. الموقع يعمل كالمعتاد.",sN:"لم تختر بعد.",
       yes:"قبول الكل",no:"رفض الكل",more:"اختيار",st:"إعدادات ملفات الارتباط",nec:"ضرورية",necS:"تسجيل الدخول، الوضع الفاتح أو الداكن، اللغة، التحقق من الروبوت والمدفوعات. لا يعمل الموقع بدونها.",on:"مفعّلة دائمًا",
       ad:"قياس الإعلانات",adS:"بكسل Meta وبكسل Whop: أي إعلان أوصلك إلينا. لا تُستخدم أبدًا للاطلاع على مستنداتك أو رسائلك.",save:"حفظ اختياراتي",gp:"متصفحك يرسل إشارة Global Privacy Control، لذا يبقى هذا الخيار متوقفًا.",
       pol:"سياسة الخصوصية",ck:"سياسة ملفات الارتباط",foot:"يمكنك تغيير رأيك في أي وقت من «إعدادات ملفات الارتباط» أسفل كل صفحة.",done:"تم الحفظ"}};
@@ -97,6 +97,7 @@
   +"#oc-ck .ck-tg[aria-checked=true]{background:var(--ck-on)}#oc-ck .ck-tg[aria-checked=true]::after{transform:translateX(20px)}"
   +"#oc-ck .ck-tg[disabled]{opacity:.45}"
   +"#oc-ck .ck-gp{font-size:12.5px;color:var(--ck-t2);margin:-6px 0 6px}"
+  +"#oc-ck .ck-st{margin-top:12px;font-weight:600;color:var(--ck-t)}#oc-ck .ck-b[disabled]{opacity:.4}"
   +"#oc-ck .ck-note{font-size:12.5px;color:var(--ck-t2);text-align:center;margin-top:10px}"
   +"#oc-ck .ck-x{position:absolute;top:14px;right:14px;width:30px;height:30px;border-radius:50%;border:0;background:var(--ck-b2);display:grid;place-items:center}"
   +"#oc-ck .ck-x svg{width:14px;height:14px;stroke:var(--ck-t2);stroke-width:2.4;stroke-linecap:round}"
@@ -129,14 +130,12 @@
       +(detail?'<button type="button" class="ck-x" data-ck="close" aria-label="Close">'+X+'</button>':'')
       +'<div class="ck-ic" aria-hidden="true">'+IC+'</div>'
       +(detail
-        ?'<h2 id="oc-ck-h">'+esc(L.st)+'</h2>'
-          +'<div class="ck-rw"><span><b>'+esc(L.nec)+'</b><small>'+esc(L.necS)+'</small></span><span class="ck-on">'+esc(L.on)+'</span></div>'
-          +'<div class="ck-rw"><span><b>'+esc(L.ad)+'</b><small id="oc-ck-p">'+esc(L.adS)+'</small></span><button type="button" class="ck-tg" role="switch" aria-checked="'+on+'" aria-label="'+esc(L.ad)+'"'+(g?' disabled':'')+'></button></div>'
-          +(g?'<p class="ck-gp">'+esc(L.gp)+'</p>':'')
-          +'<div class="ck-bt"><button type="button" class="ck-b" data-ck="no">'+esc(L.no)+'</button><button type="button" class="ck-b y" data-ck="save">'+esc(L.save)+'</button></div>'
+        ?'<h2 id="oc-ck-h">'+esc(L.st)+'</h2><p id="oc-ck-p">'+esc(L.p)+'</p>'
+          +'<p class="ck-st">'+esc(g?L.gp:!c?L.sN:on?L.sA:L.sR)+'</p>'
+          +'<div class="ck-bt"><button type="button" class="ck-b" data-ck="no">'+esc(L.no)+'</button><button type="button" class="ck-b y" data-ck="yes"'+(g?' disabled':'')+'>'+esc(L.yes)+'</button></div>'
         :'<h2 id="oc-ck-h">'+esc(L.t)+'</h2><p id="oc-ck-p">'+esc(L.p)+'</p>'
           +'<div class="ck-bt"><button type="button" class="ck-b" data-ck="no">'+esc(L.no)+'</button><button type="button" class="ck-b y" data-ck="yes">'+esc(L.yes)+'</button></div>')
-      +'<div class="ck-ft">'+(detail?'':'<button type="button" class="ck-l" data-ck="more">'+esc(L.more)+'</button>')
+      +'<div class="ck-ft">'
       +'<a class="ck-l" href="/privacy/">'+esc(L.pol)+'</a><a class="ck-l" href="/privacy/#cookies">'+esc(L.ck)+'</a></div>'
       +(detail?'<p class="ck-note">'+esc(L.foot)+'</p>':'')
       +'</div>';
@@ -153,7 +152,7 @@
   document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest('[data-cookie-settings],.cks,a[href$="#cookies"]:not([href^="/privacy"])');if(t){e.preventDefault();settings()}},true);
   /* the privacy page still describes the old rule (EU-only asking): say what the site does now */
   function fixPolicy(){try{var re=/If you visit from the European Union[\s\S]*?switch them off at any time below\./;
-    [].forEach.call(document.querySelectorAll("p"),function(p){if(re.test(p.innerHTML))p.innerHTML=p.innerHTML.replace(re,"They do not load at all until you press <b>Accept all</b> (or switch on Ad measurement) in the cookie banner, wherever you visit from. Every new visitor is asked once, and again after 12 months; your choice is recorded, without your IP address, so we can show that you gave it.")})}catch(e){}}
+    [].forEach.call(document.querySelectorAll("p"),function(p){if(re.test(p.innerHTML))p.innerHTML=p.innerHTML.replace(re,"They do not load at all until you press <b>Accept all</b> in the cookie banner, wherever you visit from. Every new visitor is asked once, and again after 12 months; your choice is recorded, without your IP address, so we can show that you gave it.")})}catch(e){}}
   function start(){
     fixPolicy();setTimeout(fixPolicy,1500);
     try{if(!/^\/app\//.test(location.pathname))track("page")}catch(e){}
