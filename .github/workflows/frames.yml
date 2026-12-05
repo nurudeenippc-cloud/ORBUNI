@@ -1,0 +1,40 @@
+name: Reference video frames
+on:
+  push:
+    branches: [claude/website-review-fixes-dn069c]
+    paths: [.github/workflows/frames.yml]
+permissions:
+  contents: write
+jobs:
+  frames:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg age fonts-dejavu-core >/dev/null
+      - name: Download and cut
+        run: |
+          mkdir -p out
+          i=0
+          for id in 1jW-3HQh7o9AV30auB5H6XR_adEyM6d9E 16OUw4J__bZpkqGDdeHHNbR7myHi1Dyop 19PMmlHN-Qh9I3vkWibg0n5difr8JOJCS 1uY5rYf-Bg1CoKv_9jVgNFuE9GqaL11dJ 11WjpExYwUK62WslOOqyqi8okkI0kUnXv; do
+            i=$((i+1))
+            curl -sSL -o v$i.mp4 "https://drive.usercontent.google.com/download?id=$id&export=download&confirm=t" || true
+            ls -la v$i.mp4
+            ffprobe -v error -show_entries format=duration:stream=codec_name,width,height -of compact v$i.mp4 > out/v$i-info.txt 2>&1 || true
+            mkdir -p out/v$i
+            ffmpeg -hide_banner -loglevel error -i v$i.mp4 -vf "fps=1/2,scale=440:-2,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='%{pts\:hms}':fontcolor=yellow:fontsize=26:box=1:boxcolor=black@0.7:x=6:y=6,tile=6x2:padding=6:color=0x333333" -q:v 4 out/v$i/sheet-%03d.jpg || ffmpeg -hide_banner -loglevel error -i v$i.mp4 -vf "fps=1/2,scale=440:-2,tile=6x2" -q:v 4 out/v$i/sheet-%03d.jpg || true
+            ls out/v$i | wc -l
+            rm -f v$i.mp4
+          done
+          tar czf frames.tgz out
+          age -r age1jve8zsfgl333kva3fyu4r4kfs4r0snrn4kjxhmg8v0pm5cj3h43sxdx8jt -o frames.tgz.age frames.tgz
+          ls -la frames.tgz.age
+      - name: Commit encrypted frames
+        run: |
+          mkdir -p ref
+          mv frames.tgz.age ref/
+          git config user.name "frames-bot"
+          git config user.email "frames-bot@users.noreply.github.com"
+          git add ref/frames.tgz.age
+          git commit -m "Encrypted reference frames"
+          git push
