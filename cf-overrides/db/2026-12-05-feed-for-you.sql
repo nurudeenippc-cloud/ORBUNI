@@ -1,0 +1,3 @@
+-- Applied 5 Dec 2026 (migration feed_for_you_ranking): public.feed_for_you(p_mode, p_offset, p_limit)
+-- ranks feed posts for the signed-in person, X-style. See the function comment in the database.
+-- Undo: drop function public.feed_for_you(text,int,int);  (the portal then shows "The feed did not load" on For you; Today still works)

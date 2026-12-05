@@ -223,7 +223,7 @@ window.OCJ={story:story,paid:function(){storyRaw(STORY_PAID,{id:'demo-paid-'+Dat
    photo that the app writes inline. Re-assert the inline photo with priority so team, partner and student faces always show. */
 function pinPhoto(a){var bi=a.style.backgroundImage;if(!bi||bi==='none'||!/url\(/.test(bi))return;if(a.style.getPropertyPriority('background-image')==='important'&&a.dataset.ocbi===bi)return;a.dataset.ocbi=bi;a.style.setProperty('background-image',bi,'important');a.style.setProperty('background-size','cover','important');a.style.setProperty('background-position','center','important');a.style.setProperty('background-repeat','no-repeat','important');}
 function pinAll(root){(root||document).querySelectorAll('.ox-av.pic,.oxm-g.pic,[class*="-av"].pic').forEach(pinPhoto);}
-var _pinT=null;new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='attributes'){var t=m.target;if(t.classList&&t.classList.contains('pic'))pinPhoto(t);}}clearTimeout(_pinT);_pinT=setTimeout(function(){pinAll();teamTidy();xMore();hookFinance();hookServices();hookSign();signTick()},60);}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
+var _pinT=null;new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='attributes'){var t=m.target;if(t.classList&&t.classList.contains('pic'))pinPhoto(t);}}clearTimeout(_pinT);_pinT=setTimeout(function(){pinAll();teamTidy();xMore();hookFinance();hookServices();hookSign();signTick();hookFeedX()},60);}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
 
 /* ===== Team portal (X style): Leads pipeline without boxes-in-boxes.
    Phones/tablets: one row of stage chips (with counts) and a single list that scrolls with the page. Laptop: columns grow with the page (no inner scroll).
@@ -381,6 +381,99 @@ function svcBook(id){var a=SVC.ex.filter(function(x){return x.id===id})[0];if(!a
   var r=await sb().rpc('book_extra',{p_addon:a.id,p_when:when.toISOString(),p_details:{flight:v('#bk-flight').slice(0,20),airport:root.querySelector('#bk-air').value,to:to.slice(0,160),phone:ph.slice(0,30),note:v('#bk-note').slice(0,240)}});
   if(r.error){go.disabled=false;go.textContent='Try again';err.textContent=(OX.err?OX.err(r.error):r.error.message);return;}
   OX.closeSheet();await svcLoad();svcPaint();var nb=SVC.bk.filter(function(x){return x.id===r.data})[0];if(nb&&nb.status==='pending_payment')setTimeout(function(){exPayX(nb.id)},300);else try{OX.toast('Booked. You will get the name and number of the person coming for you before you land.')}catch(e){}};}
+/* ===== X-style Feed for the team and partners: Home gets "For you · Latest · Today" (partners: "For you · Latest · Home").
+   For you = feed_for_you() ranks posts for each person (engagement, freshness, authors you like, not seen yet first);
+   it loads 8 at a time as you scroll, marks what you have seen, and shows "N new posts" when something arrives. */
+var FX={tab:null,posts:[],off:0,busy:false,done:false,newest:null,seenQ:{},seenT:null,io:null,poll:null,box:null,badgeOff:{}};
+var FXI={reply:'<svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 0 1 7.5-7.5h.5a7 7 0 0 1 7 7c0 3.9-3.1 7-7 7H9.8L5.5 21v-4.4A7.4 7.4 0 0 1 4.5 12z"/></svg>',
+ repost:'<svg viewBox="0 0 24 24"><path d="M4.5 9.5 7.5 6.5l3 3M7.5 6.5V15a2.5 2.5 0 0 0 2.5 2.5h3.5M19.5 14.5l-3 3-3-3M16.5 17.5V9A2.5 2.5 0 0 0 14 6.5h-3.5"/></svg>',
+ like:'<svg viewBox="0 0 24 24"><path d="M12 20.3s-7.6-4.5-9.3-9.3C1.5 7.6 3.7 4.3 7.1 4.3c2 0 3.4 1.1 4.9 3 1.5-1.9 2.9-3 4.9-3 3.4 0 5.6 3.3 4.4 6.7-1.7 4.8-9.3 9.3-9.3 9.3z"/></svg>',
+ views:'<svg viewBox="0 0 24 24"><path d="M5 20V11M10 20V5M15 20v-7M20 20V9"/></svg>',
+ share:'<svg viewBox="0 0 24 24"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"/></svg>',
+ tick:'<svg class="fx-tick" viewBox="0 0 24 24" aria-label="Verified"><path fill="#1d9bf0" d="M22.5 12.5c0-1.6-.9-3-2.2-3.6.5-1.4.2-3-.9-4.1s-2.7-1.4-4.1-.9C14.6 2.6 13.3 1.7 11.7 1.7s-2.9.9-3.6 2.2c-1.4-.5-3-.2-4.1.9s-1.4 2.7-.9 4.1C1.8 9.5.9 10.9.9 12.5s.9 2.9 2.2 3.6c-.5 1.4-.2 3 .9 4.1s2.7 1.4 4.1.9c.7 1.3 2 2.2 3.6 2.2s2.9-.9 3.6-2.2c1.4.5 3 .2 4.1-.9s1.4-2.7.9-4.1c1.3-.7 2.2-2 2.2-3.6z"/><path d="m8 12.6 2.8 2.7L16.2 9.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ up:'<svg viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>',
+ plus:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',done:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m7.8 12.3 2.8 2.8 5.6-5.8"/></svg>'};
+function fxSrc(src){src=String(src||'');if(/^(https?:|data:|blob:|\/)/.test(src))return src;if(/^(photos|video)\//.test(src))return '/'+src;try{return sb().storage.from('article-images').getPublicUrl(src).data.publicUrl}catch(e){return src}}
+function fxAgo(t){var s=(Date.now()-new Date(t).getTime())/1000;if(!isFinite(s))return '';if(s<60)return 'now';if(s<3600)return Math.floor(s/60)+'m';if(s<86400)return Math.floor(s/3600)+'h';if(s<604800)return Math.floor(s/86400)+'d';return new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'})}
+function fxNum(n){n=Number(n||0);return n>=1e6?(n/1e6).toFixed(1).replace(/\.0$/,'')+'M':n>=1000?(n/1000).toFixed(n>=1e4?0:1).replace(/\.0$/,'')+'K':n?String(n):''}
+function fxHandle(n){return '@'+String(n||'orbuni').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'').slice(0,15)}
+function fxBody(t){var h=E(t||'').replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');return h.split(/\n{2,}/).map(function(x){return '<p>'+x.replace(/\n/g,'<br>')+'</p>'}).join('')}
+function fxMedia(imgs){imgs=(Array.isArray(imgs)?imgs:[]).filter(function(m){return m&&m.src}).slice(0,4);if(!imgs.length)return '';
+ return '<div class="fx-media n'+imgs.length+'">'+imgs.map(function(m,i){if(m.type==='video')return '<div class="fx-m"><video src="'+E(fxSrc(m.src))+'"'+(m.poster?' poster="'+E(fxSrc(m.poster))+'"':'')+' controls playsinline preload="none"></video></div>';
+  return '<button type="button" class="fx-m" data-zoom="'+i+'"><img src="'+E(fxSrc(m.src))+'" alt="'+E(m.alt||'')+'" loading="lazy" decoding="async"></button>'}).join('')+'</div>';}
+function fxAv(p){var ini=String(p.author_name||'O').split(/\s+/).map(function(w){return w.charAt(0)}).join('').slice(0,2).toUpperCase();return '<span class="fx-av">'+(p.author_photo?'<img src="'+E(fxSrc(p.author_photo))+'" alt="" loading="lazy" onerror="this.remove()">':'')+'<i>'+E(ini)+'</i></span>'}
+function fxCard(p,i){var long=(p.body||'').length>420;
+ return '<article class="fx-post" data-id="'+E(p.id)+'" style="--i:'+(i%8)+'">'+fxAv(p)+'<div class="fx-main">'
+  +(p.pinned?'<div class="fx-pin">Pinned</div>':'')
+  +'<div class="fx-who"><b>'+E(p.author_name||'Orbuni')+'</b>'+(FX.badgeOff[p.author_id]?'':FXI.tick)+'<span>'+E(fxHandle(p.author_name))+' · '+E(fxAgo(p.created_at))+'</span></div>'
+  +(p.title?'<h3 class="fx-t">'+E(p.title)+'</h3>':'')
+  +'<div class="fx-body'+(long?' clamp':'')+'">'+fxBody(p.body)+'</div>'+(long?'<button type="button" class="fx-more">Show more</button>':'')
+  +fxMedia(p.images)
+  +'<div class="fx-acts"><button type="button" class="fx-a" data-a="reply" aria-label="Reply">'+FXI.reply+'<span>'+fxNum(p.comment_count)+'</span></button>'
+  +'<button type="button" class="fx-a rp'+(p.reposted?' on':'')+'" data-a="repost" aria-label="Repost">'+FXI.repost+'<span>'+fxNum(p.repost_count)+'</span></button>'
+  +'<button type="button" class="fx-a lk'+(p.liked?' on':'')+'" data-a="like" aria-label="Like">'+FXI.like+'<span>'+fxNum(p.like_count)+'</span></button>'
+  +'<span class="fx-a vw" aria-label="Views">'+FXI.views+'<span>'+fxNum(p.view_count)+'</span></span>'
+  +'<button type="button" class="fx-a" data-a="share" aria-label="Share">'+FXI.share+'</button></div></div></article>';}
+function fxCaught(){return '<div class="fx-caught">'+FXI.done+'<b>You’re all caught up</b><span>Earlier posts you’ve already seen</span></div>'}
+async function fxPage(){if(FX.busy||FX.done)return;FX.busy=true;var list=FX.box&&FX.box.querySelector('.fx-list');var sp=FX.box&&FX.box.querySelector('.fx-spin');if(sp)sp.hidden=false;
+ try{var r=await sb().rpc('feed_for_you',{p_mode:FX.tab==='latest'?'latest':'foryou',p_offset:FX.off,p_limit:8});if(r.error)throw r.error;var rows=r.data||[];
+  if(!FX.box||!list)return;var html='';rows.forEach(function(p,k){var prev=FX.posts[FX.posts.length-1];if(FX.tab==='foryou'&&p.seen&&(!prev||!prev.seen)&&FX.posts.length)html+=fxCaught();FX.posts.push(p);html+=fxCard(p,FX.off+k)});
+  if(!FX.posts.length)html='<div class="fx-empty"><b>Nothing here yet</b><span>Posts from Orbuni appear here as they are shared.</span></div>';
+  list.insertAdjacentHTML('beforeend',html);FX.off+=rows.length;if(rows.length<8){FX.done=true;if(FX.posts.length)list.insertAdjacentHTML('beforeend','<div class="fx-end">You’ve seen every post · '+FX.posts.length+'</div>')}
+  FX.posts.forEach(function(p){if(!FX.newest||p.created_at>FX.newest)FX.newest=p.created_at});fxWatch(list);}
+ catch(e){if(list&&!FX.posts.length)list.innerHTML='<div class="fx-empty"><b>The feed did not load</b><span>'+E(OX.err?OX.err(e):String(e.message||e))+'</span></div>';FX.done=true;}
+ finally{FX.busy=false;if(sp)sp.hidden=true;}}
+function fxWatch(list){if(!('IntersectionObserver' in window))return;if(!FX.io)FX.io=new IntersectionObserver(function(es){es.forEach(function(e){var id=e.target.dataset.id;if(e.isIntersecting&&e.intersectionRatio>=.5&&id){FX.seenQ[id]=1;clearTimeout(FX.seenT);FX.seenT=setTimeout(fxFlushSeen,1200)}})},{threshold:[.5]});
+ list.querySelectorAll('.fx-post:not([data-w])').forEach(function(a){a.dataset.w=1;FX.io.observe(a)});}
+function fxFlushSeen(){var ids=Object.keys(FX.seenQ);FX.seenQ={};if(!ids.length)return;try{sb().rpc('feed_seen',{p_ids:ids}).then(function(){},function(){})}catch(e){}}
+async function fxCheckNew(){if(!FX.box||!document.body.contains(FX.box)){clearInterval(FX.poll);FX.poll=null;return}if(!FX.newest)return;
+ try{var r=await sb().from('feed_posts').select('id,author_photo,author_name',{count:'exact'}).is('deleted_at',null).is('group_id',null).gt('created_at',FX.newest).order('created_at',{ascending:false}).limit(3);var n=r.count||0;var pill=FX.box.querySelector('.fx-new');
+  if(n>0&&pill){pill.innerHTML=FXI.up+(r.data||[]).map(function(p){return fxAv(p)}).join('')+'<span>'+n+' new post'+(n>1?'s':'')+'</span>';pill.classList.add('on')}}catch(e){}}
+function fxReset(){FX.posts=[];FX.off=0;FX.done=false;FX.newest=null;var l=FX.box&&FX.box.querySelector('.fx-list');if(l)l.innerHTML='';}
+function fxFind(id){return FX.posts.filter(function(p){return p.id===id})[0]}
+async function fxAct(btn,art){var id=art.dataset.id,p=fxFind(id);if(!p)return;var a=btn.dataset.a,uid=(me()||{}).id;
+ if(a==='like'){var on=!p.liked;p.liked=on;p.like_count=Math.max(0,(p.like_count||0)+(on?1:-1));btn.classList.toggle('on',on);btn.classList.remove('pop');void btn.offsetWidth;if(on)btn.classList.add('pop');btn.querySelector('span').textContent=fxNum(p.like_count);
+  var r=on?await sb().from('feed_likes').insert({post_id:id,profile_id:uid}):await sb().from('feed_likes').delete().eq('post_id',id).eq('profile_id',uid);if(r.error&&!/duplicate/i.test(r.error.message||'')){p.liked=!on;btn.classList.toggle('on',!on);try{OX.toast(OX.err(r.error),true)}catch(e){}}return;}
+ if(a==='repost'){var on2=!p.reposted;p.reposted=on2;p.repost_count=Math.max(0,(p.repost_count||0)+(on2?1:-1));btn.classList.toggle('on',on2);btn.querySelector('span').textContent=fxNum(p.repost_count);
+  var r2=on2?await sb().from('feed_reposts').insert({post_id:id,profile_id:uid}):await sb().from('feed_reposts').delete().eq('post_id',id).eq('profile_id',uid);if(r2.error&&!/duplicate/i.test(r2.error.message||'')){p.reposted=!on2;btn.classList.toggle('on',!on2)}else try{OX.toast(on2?'Reposted':'Repost removed')}catch(e){}return;}
+ if(a==='share'){var url='https://myorbuni.com/#post-'+id;try{if(navigator.share){await navigator.share({title:p.title||'Orbuni',url:url});return}}catch(e){return}try{await navigator.clipboard.writeText(url);OX.toast('Link copied')}catch(e){OX.toast(url)}return;}
+ if(a==='reply')return fxComments(p,art);}
+async function fxComments(p,art){var pf={};try{pf=OX.prof()||{}}catch(e){}
+ OX.sheet('<div class="fx-cm"><div class="fx-cm-l"><div class="fx-spin"></div></div><div class="fx-cm-f"><input id="fx-cm-in" maxlength="1000" placeholder="Post your reply"><button type="button" class="fx-cm-go">Reply</button></div></div>',{title:'Replies'});
+ var root=document.querySelector('#ox-sheet .fx-cm');if(!root)return;var L=root.querySelector('.fx-cm-l');
+ async function load(){var r=await sb().from('feed_comments').select('id,author_name,author_role,body,created_at').eq('post_id',p.id).is('deleted_at',null).order('created_at',{ascending:true}).limit(100);var c=r.data||[];
+  L.innerHTML=c.length?c.map(function(x){return '<div class="fx-cmr">'+fxAv({author_name:x.author_name})+'<div><div class="fx-who"><b>'+E(x.author_name||'Someone')+'</b><span>'+E(x.author_role||'')+' · '+E(fxAgo(x.created_at))+'</span></div><div class="fx-body">'+fxBody(x.body)+'</div></div></div>'}).join(''):'<p class="fx-cm-e">No replies yet. Start the conversation.</p>';}
+ await load();var inp=root.querySelector('#fx-cm-in'),go=root.querySelector('.fx-cm-go');
+ go.onclick=async function(){var b=(inp.value||'').trim();if(!b)return;go.disabled=true;var nm=((pf.first_name||'')+' '+(pf.last_name||'')).trim()||'Orbuni';
+  var r=await sb().from('feed_comments').insert({post_id:p.id,author_id:(me()||{}).id,author_name:nm,author_role:OX.role==='team'?'Orbuni team':OX.role==='partner'?'Partner':'Student',body:b.slice(0,1000)});go.disabled=false;
+  if(r.error){try{OX.toast(OX.err(r.error),true)}catch(e){}return}inp.value='';p.comment_count=(p.comment_count||0)+1;var s=art&&art.querySelector('[data-a=reply] span');if(s)s.textContent=fxNum(p.comment_count);await load();};}
+function fxZoom(p,i){var im=(p.images||[]).filter(function(m){return m&&m.src&&m.type!=='video'});if(!im.length)return;var k=Math.min(i,im.length-1);
+ var d=document.createElement('div');d.className='fx-lb';d.innerHTML='<button type="button" class="fx-lbx" aria-label="Close">×</button><img alt="">'+(im.length>1?'<div class="fx-lbn"></div>':'');document.body.appendChild(d);
+ var show=function(){d.querySelector('img').src=fxSrc(im[k].src);d.querySelector('img').alt=im[k].alt||'';var n=d.querySelector('.fx-lbn');if(n)n.textContent=(k+1)+' / '+im.length};show();requestAnimationFrame(function(){d.classList.add('on')});
+ var x0=null;d.addEventListener('touchstart',function(e){x0=e.touches[0].clientX},{passive:true});d.addEventListener('touchend',function(e){if(x0==null)return;var dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>40){k=(k+(dx<0?1:-1)+im.length)%im.length;show()}});
+ d.onclick=function(e){if(e.target===d||e.target.classList.contains('fx-lbx')){d.classList.remove('on');setTimeout(function(){d.remove()},250)}else if(e.target.tagName==='IMG'&&im.length>1){k=(k+1)%im.length;show()}};}
+function fxTabs(cur){var t=[['foryou','For you'],['latest','Latest'],['today',OX.role==='partner'?'Home':'Today']];
+ return '<div class="fx-tabs" role="tablist">'+t.map(function(x){return '<button type="button" role="tab" data-t="'+x[0]+'" aria-selected="'+(x[0]===cur)+'" class="'+(x[0]===cur?'on':'')+'"><span>'+x[1]+'</span></button>'}).join('')+'</div>'}
+function fxCanPost(){try{var pf=OX.prof()||{};return OX.role==='team'&&(pf.is_owner||pf.role==='admin')}catch(e){return false}}
+function feedHome(c,arg,col,orig){var cur=FX.tab||LS.get('oc-fx-tab')||'foryou';FX.tab=cur;
+ c.innerHTML=fxTabs(cur)+'<div class="fx-pane"></div>';var pane=c.querySelector('.fx-pane');
+ c.querySelector('.fx-tabs').onclick=function(e){var b=e.target.closest('[data-t]');if(!b)return;var t=b.dataset.t;if(t===FX.tab){if(t!=='today'){window.scrollTo({top:0,behavior:'smooth'})}return}FX.tab=t;LS.set('oc-fx-tab',t);feedHome(c,arg,col,orig);try{window.scrollTo(0,0)}catch(_){}};
+ if(cur==='today'){clearInterval(FX.poll);FX.poll=null;return orig.call(this,pane,arg,col);}
+ pane.innerHTML='<button type="button" class="fx-new" aria-live="polite"></button><div class="fx-list"></div><div class="fx-spin" hidden></div><div class="fx-sent" aria-hidden="true"></div>'+(fxCanPost()?'<button type="button" class="fx-fab" aria-label="New post">'+FXI.plus+'</button>':'');
+ FX.box=pane;fxReset();
+ sb().from('feed_badges').select('profile_id,verified').then(function(r){(r.data||[]).forEach(function(x){if(!x.verified)FX.badgeOff[x.profile_id]=1})},function(){});
+ fxPage();
+ if('IntersectionObserver' in window){var so=new IntersectionObserver(function(es){if(es[0].isIntersecting)fxPage()},{rootMargin:'900px 0px'});so.observe(pane.querySelector('.fx-sent'));}
+ clearInterval(FX.poll);FX.poll=setInterval(fxCheckNew,60000);
+ pane.onclick=function(e){var t=e.target;var art=t.closest('.fx-post');
+  if(t.closest('.fx-new')){var pl=pane.querySelector('.fx-new');pl.classList.remove('on');fxReset();fxPage();window.scrollTo({top:0,behavior:'smooth'});return}
+  if(t.closest('.fx-fab')){try{OX.classic('feed','Feed')}catch(_){}return}
+  if(!art)return;var b=t.closest('[data-a]');if(b){fxAct(b,art);return}
+  var mo=t.closest('.fx-more');if(mo){art.querySelector('.fx-body').classList.remove('clamp');mo.remove();return}
+  var z=t.closest('[data-zoom]');if(z){fxZoom(fxFind(art.dataset.id)||{},Number(z.dataset.zoom));return}};
+ pane.addEventListener('dblclick',function(e){var art=e.target.closest('.fx-post');if(!art)return;var lb=art.querySelector('[data-a=like]');if(lb&&!lb.classList.contains('on'))fxAct(lb,art)});}
+function hookFeedX(){try{if(!window.OX||(OX.role!=='team'&&OX.role!=='partner')||!OX.R||!OX.R.byId||!OX.R.byId.home)return;var s=OX.R.byId.home;if(s.__fx)return;s.__fx=1;var orig=s.render;s.render=function(c,arg,col){return feedHome(c,arg,col,orig)};if(OX.cur==='home'||!/#x\//.test(location.hash))OX.refresh();}catch(e){}}
+
 /* ===== Signing the Student Service Agreement (checkout step 1 for a package) and the signed copy.
    The old checkout (inside the portal's closed code) still records the signature through accept_agreement()
    with whop_config.agreement_version; this only gives it a clear signing screen and the new text (agreement.js). */
