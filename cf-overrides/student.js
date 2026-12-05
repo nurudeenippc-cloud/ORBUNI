@@ -62,7 +62,10 @@ function patchHome(){var box=document.querySelector('#ox .np');if(!box||box.data
  if(duo&&duo.parentNode)duo.parentNode.insertBefore(sec,duo.nextSibling);else box.appendChild(sec);paintNews(box);}
 var KMAP={certificate:'Certificate',passport_photo:'Passport photo',profile_photo:'Profile photo',english_test:'English test',birth_certificate:'Birth certificate',other:'Other document',offer_letter:'Offer letter',acceptance_letter:'Acceptance letter',visa_document:'Visa document',payment_receipt:'Payment receipt',transcript:'Transcript',passport:'Passport'};
 function fixLabels(){var r=document.getElementById('ox');if(!r)return;r.querySelectorAll('b,h3,strong,.np-doc b').forEach(function(el){if(el.children.length)return;var t=(el.textContent||'').trim();if(KMAP[t]&&t!==KMAP[t])el.textContent=KMAP[t];});}
-function watch(){var root=document.getElementById('ox');if(!root)return setTimeout(watch,300);patchHome();new MutationObserver(function(){if(document.documentElement.classList.contains('ox-on')){patchHome();fixLabels();}}).observe(root,{childList:true,subtree:true});}
+function patchStage(){var st=document.querySelector('#ox .np-stage');if(!st||st.dataset.oc)return;st.dataset.oc='1';var ph=st.querySelector('.np-ph');if(!ph)return;
+ var meta=(st.querySelector('.np-meta')||{}).textContent||'';var key=(!meta||/istanbul/i.test(meta))?'galata':'campus';ph.innerHTML=hq(key,true);
+ var cr=st.querySelector('.np-credit');if(cr)cr.remove();}
+function watch(){var root=document.getElementById('ox');if(!root)return setTimeout(watch,300);patchHome();new MutationObserver(function(){if(document.documentElement.classList.contains('ox-on')){patchHome();patchStage();fixLabels();}}).observe(root,{childList:true,subtree:true});}
 window.addEventListener('hashchange',function(){setTimeout(fixLabels,250);setTimeout(fixLabels,900)});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watch);else watch();
 })();
