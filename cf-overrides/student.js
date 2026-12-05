@@ -1,5 +1,7 @@
 /* Orbuni student portal, Home: sharp hero photos, "From ORBUNI" news feed, calmer motion. Data: feed_posts / feed_likes, as the classic feed. */
 (function(){if(window.__ocs)return;window.__ocs=1;
+/* cookies: every visitor is asked (consent.js); the old EU-only rule is switched off here too */
+try{window.orbNeedsAsk=function(){return true};if(window.__orbCkSettings)window.orbCookieSettings=window.__orbCkSettings;}catch(e){}
 var E=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var UN=function(id,w){return 'https://images.unsplash.com/'+id+'?auto=format&fit=crop&w='+w+'&q=78'};
 var PH={galata:['photo-1726808260756-ec1d4eceaf71','Galata Tower above Istanbul rooftops'],grad:['photo-1624727828618-ee42ef2ec5cf','A graduate throwing a cap in the air'],campus:['photo-1741528803192-5cb5412faa19','Students walking across a university campus'],bosphorus:['photo-1608677662924-8b83590f474e','The Bosphorus Bridge in Istanbul at night']};
@@ -221,7 +223,7 @@ window.OCJ={story:story,paid:function(){storyRaw(STORY_PAID,{id:'demo-paid-'+Dat
    photo that the app writes inline. Re-assert the inline photo with priority so team, partner and student faces always show. */
 function pinPhoto(a){var bi=a.style.backgroundImage;if(!bi||bi==='none'||!/url\(/.test(bi))return;if(a.style.getPropertyPriority('background-image')==='important'&&a.dataset.ocbi===bi)return;a.dataset.ocbi=bi;a.style.setProperty('background-image',bi,'important');a.style.setProperty('background-size','cover','important');a.style.setProperty('background-position','center','important');a.style.setProperty('background-repeat','no-repeat','important');}
 function pinAll(root){(root||document).querySelectorAll('.ox-av.pic,.oxm-g.pic,[class*="-av"].pic').forEach(pinPhoto);}
-var _pinT=null;new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='attributes'){var t=m.target;if(t.classList&&t.classList.contains('pic'))pinPhoto(t);}}clearTimeout(_pinT);_pinT=setTimeout(function(){pinAll();teamTidy();xMore();hookFinance();hookServices()},60);}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
+var _pinT=null;new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='attributes'){var t=m.target;if(t.classList&&t.classList.contains('pic'))pinPhoto(t);}}clearTimeout(_pinT);_pinT=setTimeout(function(){pinAll();teamTidy();xMore();hookFinance();hookServices();hookSign();signTick()},60);}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
 
 /* ===== Team portal (X style): Leads pipeline without boxes-in-boxes.
    Phones/tablets: one row of stage chips (with counts) and a single list that scrolls with the page. Laptop: columns grow with the page (no inner scroll).
@@ -325,7 +327,8 @@ async function svcLoad(){var m=me()||{};var q=await Promise.all([sb().from('serv
  sb().from('service_bookings').select('*').eq('profile_id',m.id).order('scheduled_at',{ascending:true})]);
  SVC.pk=q[0].data||[];SVC.orders=q[1].data||[];SVC.ex=q[2].data||[];SVC.bk=(q[3].data||[]).filter(function(b){return b.status!=='cancelled'});
  var paid=SVC.orders.filter(function(o){return o.paid_at||o.status==='paid'});SVC.paid=null;paid.forEach(function(o){var p=SVC.pk.filter(function(x){return x.id===o.package_id})[0];var pr=Number(o.package_price||(p&&p.price)||0);if(!SVC.paid||pr>SVC.paid.price)SVC.paid={id:o.package_id,price:pr,name:p?p.name:'Your package',o:o}});
- SVC.pend=SVC.orders.filter(function(o){return !o.paid_at&&o.status==='pending'})[0]||null;}
+ SVC.pend=SVC.orders.filter(function(o){return !o.paid_at&&o.status==='pending'})[0]||null;
+ try{var g=await sb().from('agreement_acceptances').select('id,doc,version,full_name,email,created_at,context').eq('profile_id',m.id).eq('doc','service').order('created_at',{ascending:false}).limit(10);SVC.sg=g.data||[];}catch(e){SVC.sg=[];}}
 function svcPay(o){try{OXS._od=o;OXS._pkgs=SVC.pk;OXS.pay()}catch(e){try{window.orbPayOrder(o)}catch(_){}}}
 async function svcChoose(id,btn){var m=me();if(!m)return;var cur=SVC.pend;btn.disabled=true;var lbl=btn.textContent;btn.textContent='One moment…';
  try{if(cur&&cur.package_id!==id){var c=await sb().rpc('cancel_my_order',{p_id:cur.id});if(c.error)throw c.error;}
@@ -350,7 +353,10 @@ function svcPaint(){var c=SVC.box;if(!c)return;var paid=SVC.paid,pend=SVC.pend;
  var ex=SVC.ex.length?'<h3 class="oc-svc-sec">Extra services</h3>'+SVC.ex.map(function(a){return '<article class="oc-ex"><div class="oc-ex-h"><b>'+E(a.name)+'</b>'+(inc(a)?'<span class="oc-svc-tag ok">Included</span>':'<span class="oc-svc-p">'+E(fmoney(Number(a.price)))+'</span>')+'</div>'+(a.blurb?'<p>'+E(a.blurb)+'</p>':'')+'<button type="button" class="oc-btn ghost" data-book="'+E(a.id)+'">'+(inc(a)?'Book my date':'Book')+'</button></article>'}).join(''):'';
  var bk=SVC.bk.length?'<h3 class="oc-svc-sec">My bookings</h3>'+SVC.bk.map(function(b){var a=SVC.ex.filter(function(x){return x.id===b.addon_id})[0]||{name:b.addon_id};var d=b.details||{};var st={pending_payment:'Waiting for payment',requested:'Booked',confirmed:'Confirmed',done:'Done'}[b.status]||b.status;
   return '<article class="oc-ex"><div class="oc-ex-h"><b>'+E(a.name)+'</b><span class="oc-svc-tag'+(b.status==='pending_payment'?' blue':' ok')+'">'+E(st)+'</span></div><p>'+E(exWhen(b.scheduled_at))+(d.flight?' · '+E(d.flight):'')+(d.airport?' · '+E(d.airport):'')+'</p>'+(b.status==='pending_payment'?'<button type="button" class="oc-btn gold" data-bpay="'+E(b.id)+'">Pay '+E(fmoney(Number(b.price)))+'</button>':'')+(b.status==='pending_payment'||(new Date(b.scheduled_at).getTime()-Date.now()>48*36e5)?'<button type="button" class="oc-btn ghost" data-bcancel="'+E(b.id)+'">Cancel booking</button>':'')+'</article>'}).join(''):'';
- c.innerHTML='<div class="oc-svcs">'+head+'<h3 class="oc-svc-sec">Packages</h3>'+SVC.pk.map(svcCard).join('')+ex+bk+'<p class="oc-svc-fine">Prices in US dollars. Secure checkout by Whop. 10% comes back if your file cannot be completed.</p></div>';
+ var sgs=(SVC.sg||[]);var paidIds=SVC.orders.filter(function(o){return o.paid_at||o.status==='paid'}).map(function(o){return o.id});var sgl=sgs.filter(function(a){return paidIds.indexOf((a.context||{}).order_id)>=0});if(!sgl.length)sgl=sgs.slice(0,1);
+ var sgH=sgl.length?'<h3 class="oc-svc-sec">Your signed agreement</h3>'+sgl.map(function(a){var cx=a.context||{};return '<button type="button" class="oc-sgr" data-sg="'+E(a.id)+'"><span class="oc-sgr-i">'+IC.check+'</span><span class="oc-sgr-t"><b>Student Service Agreement</b><small>Signed as “'+E(a.full_name)+'” · '+E(OX.date?OX.date(a.created_at):String(a.created_at).slice(0,10))+' · '+E(TIERN[cx.tier]||'')+' · v'+E(a.version)+'</small></span><i aria-hidden="true">›</i></button>'}).join(''):'';
+ c.innerHTML='<div class="oc-svcs">'+head+'<h3 class="oc-svc-sec">Packages</h3>'+SVC.pk.map(svcCard).join('')+ex+bk+sgH+'<p class="oc-svc-fine">Prices in US dollars; Whop may show your own currency. If your file cannot be completed, part of the fee comes back: 10% on Standard, 20% on Plus, 30–40% on Premier. <a href="/agreement/" target="_blank" rel="noopener">Student Service Agreement</a></p></div>';
+ c.querySelectorAll('[data-sg]').forEach(function(b){b.onclick=function(){var a=(SVC.sg||[]).filter(function(x){return x.id===b.dataset.sg})[0];if(a)sgCopy(a)}});
  c.querySelectorAll('[data-pick]').forEach(function(b){b.onclick=function(){var id=b.dataset.pick;if(SVC.pend&&SVC.pend.package_id!==id&&!SVC.paid&&!confirm('Switch your choice to '+((SVC.pk.filter(function(x){return x.id===id})[0]||{}).name||'this package')+'?'))return;svcChoose(id,b)}});
  c.querySelectorAll('[data-pay]').forEach(function(b){b.onclick=function(){svcPay(SVC.pend)}});
  c.querySelectorAll('[data-book]').forEach(function(b){b.onclick=function(){svcBook(b.dataset.book)}});
@@ -375,6 +381,39 @@ function svcBook(id){var a=SVC.ex.filter(function(x){return x.id===id})[0];if(!a
   var r=await sb().rpc('book_extra',{p_addon:a.id,p_when:when.toISOString(),p_details:{flight:v('#bk-flight').slice(0,20),airport:root.querySelector('#bk-air').value,to:to.slice(0,160),phone:ph.slice(0,30),note:v('#bk-note').slice(0,240)}});
   if(r.error){go.disabled=false;go.textContent='Try again';err.textContent=(OX.err?OX.err(r.error):r.error.message);return;}
   OX.closeSheet();await svcLoad();svcPaint();var nb=SVC.bk.filter(function(x){return x.id===r.data})[0];if(nb&&nb.status==='pending_payment')setTimeout(function(){exPayX(nb.id)},300);else try{OX.toast('Booked. You will get the name and number of the person coming for you before you land.')}catch(e){}};}
+/* ===== Signing the Student Service Agreement (checkout step 1 for a package) and the signed copy.
+   The old checkout (inside the portal's closed code) still records the signature through accept_agreement()
+   with whop_config.agreement_version; this only gives it a clear signing screen and the new text (agreement.js). */
+var SG={o:null};var TIERN={standard:'Standard',plus:'Plus',premier:'Premier'};
+function sgFont(){if(document.getElementById('oc-sg-font'))return;var l=document.createElement('link');l.id='oc-sg-font';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Caveat:wght@500&display=swap';document.head.appendChild(l);}
+function hookSign(){var f=window.orbCheckout;if(typeof f!=='function'||f.__sg)return;var w=function(opts){SG.o=opts||{};return f.apply(this,arguments)};w.__sg=1;window.orbCheckout=w;}
+function sgWhen(d){try{return d.toLocaleString(undefined,{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}catch(e){return d.toISOString().slice(0,16).replace('T',' ')}}
+function signTick(){var b=document.getElementById('wsx-body');if(!b||!SG.o||SG.o.kind!=='service'||!window.ORB_AGR)return;var ok=document.getElementById('wsx-ok');if(!ok||b.querySelector('.oc-sg'))return;
+ var A=window.ORB_AGR,o=SG.o,name=b.querySelector('#wsx-name'),em=b.querySelector('#wsx-email'),go=b.querySelector('#wsx-go'),err=b.querySelector('#wsx-err');if(!name||!go)return;sgFont();
+ var pkg=TIERN[o.tier]||o.title||'Your package';var amt=o.amount?(o.parts===2?fmoney(Math.round(o.amount*50)/100)+' now, then the same in 30 days':fmoney(o.amount)):'';
+ var w=document.createElement('div');w.className='oc-sg';
+ w.innerHTML='<div class="oc-sg-top"><h2>Sign your service agreement</h2><p>'+E(pkg)+(amt?' · '+E(amt):'')+' · version '+E(A.versionLabel)+'</p></div>'
+  +'<div class="oc-sg-lbl">Tap each one to confirm</div><div class="oc-sg-keys">'+A.keys.map(function(k,i){return '<button type="button" class="oc-sg-k" data-k="'+i+'" aria-pressed="false"><span class="oc-sg-kt"><b>'+E(k[0])+'</b><small>'+E(k[1])+'</small></span><i class="oc-sg-c" aria-hidden="true">'+IC.check+'</i></button>'}).join('')+'</div>'
+  +'<details class="oc-sg-doc"><summary><span><b>Read the full agreement</b><small>'+A.sections.length+' short sections · '+E(A.versionLabel)+'</small></span><i aria-hidden="true">›</i></summary><div class="oc-sg-txt">'+A.sections.map(function(x){return '<h4>'+E(x.h)+'</h4>'+x.b}).join('')+'<a class="oc-sg-pdf" href="/docs/Orbuni-Student-Service-Agreement.pdf?v='+E(A.version)+'" target="_blank" rel="noopener">Download the PDF</a></div></details>'
+  +'<div class="oc-sg-lbl">Your signature</div><div class="oc-sg-card"><div class="oc-sg-in"></div><div class="oc-sg-hand" aria-hidden="true"></div><div class="oc-sg-line"><span>Signed electronically</span><span>'+E(sgWhen(new Date()))+'</span></div></div>'
+  +'<div class="oc-sg-go"></div><p class="oc-sg-fine">Your signed copy is kept in Services → Your signed agreement. Secure checkout by Whop.</p>';
+ var keep=[name.closest('label')||name];if(em)keep.push(em.closest('label')||em);
+ var hid=document.createElement('div');hid.hidden=true;hid.appendChild(ok.closest('label')||ok);
+ b.innerHTML='';b.appendChild(w);var slot=w.querySelector('.oc-sg-in');keep.forEach(function(k){slot.appendChild(k)});
+ var lb=slot.querySelector('.lb');if(lb)lb.innerHTML='Type your full name';name.setAttribute('placeholder','First and last name');name.setAttribute('autocapitalize','words');
+ var g=w.querySelector('.oc-sg-go');if(err)g.appendChild(err);g.appendChild(go);w.appendChild(hid);
+ go.innerHTML='Sign and continue'+(o.amount?' · '+E(o.parts===2?fmoney(Math.round(o.amount*50)/100):fmoney(o.amount)):'')+' <span aria-hidden="true">→</span>';
+ var hand=w.querySelector('.oc-sg-hand');var paint=function(){var v=(name.value||'').trim();hand.textContent=v;hand.classList.toggle('on',!!v);ready()};
+ var keys=[].slice.call(w.querySelectorAll('.oc-sg-k'));
+ function ready(){var all=keys.every(function(k){return k.getAttribute('aria-pressed')==='true'});var nm=(name.value||'').trim().length>=2;ok.checked=all;go.classList.toggle('oc-sg-dim',!(all&&nm));return all&&nm}
+ keys.forEach(function(k){k.onclick=function(){k.setAttribute('aria-pressed',k.getAttribute('aria-pressed')==='true'?'false':'true');if(err)err.textContent='';ready()}});
+ name.addEventListener('input',paint);paint();
+ go.addEventListener('click',function(e){var all=keys.every(function(k){return k.getAttribute('aria-pressed')==='true'});if(!all){e.stopImmediatePropagation();e.preventDefault();if(err)err.textContent='Tap the three points above to confirm you have read them.';var f=keys.filter(function(k){return k.getAttribute('aria-pressed')!=='true'})[0];if(f){f.classList.remove('oc-sg-shake');void f.offsetWidth;f.classList.add('oc-sg-shake')}}},true);}
+/* the signed copy: a full document with the signature block, to read or save as PDF */
+function sgCopy(a){var A=window.ORB_AGR;if(!A)return;var ctx=a.context||{};var html=A.docHtml({name:a.full_name,email:a.email||((me()||{}).email)||'',when:a.created_at,pkg:TIERN[ctx.tier]||ctx.tier||'',amount:ctx.amount,order:ctx.order_id,version:a.version});
+ OX.sheet('<div class="oc-sgc"><iframe title="Your signed agreement" class="oc-sgc-f"></iframe><div class="oc-sgc-a"><button type="button" class="oc-btn gold" data-sgp>Save as PDF</button></div><p class="oc-rec-n">Signed as “'+E(a.full_name)+'” · version '+E(a.version)+'</p></div>',{title:'Your signed agreement'});
+ var f=document.querySelector('#ox-sheet .oc-sgc-f');if(!f)return;f.srcdoc=html;
+ var bt=document.querySelector('#ox-sheet [data-sgp]');if(bt)bt.onclick=function(){try{f.contentWindow.focus();f.contentWindow.print()}catch(e){var u=URL.createObjectURL(new Blob([html],{type:'text/html'}));window.open(u,'_blank')}};}
 async function servicesX(){try{OX.closeSheet(true)}catch(e){}var c=OX.push('Services',OX.skel?OX.skel(4):'');if(!c)return;SVC.box=c;try{await svcLoad()}catch(e){c.innerHTML='<p class="ox-p">Could not load the packages. Pull to refresh or try again.</p>';return;}svcPaint();}
 function hookServices(){if(!window.OXS||OX.role!=='student'||OXS.__oc)return;OXS.__oc=1;OXS.packages=servicesX;OXS.services=servicesX;}
 function watch(){var root=document.getElementById('ox');if(!root)return setTimeout(watch,300);patchHome();new MutationObserver(function(){if(document.documentElement.classList.contains('ox-on')){patchHome();patchStage();fixLabels();patchPay();patchChoices();patchJourneyLinks();patchStories();hookOXN();}}).observe(root,{childList:true,subtree:true});}

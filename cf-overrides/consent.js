@@ -1,0 +1,163 @@
+/* ORBUNI cookie consent (v2, 5 Dec 2026).
+   Served as /assets/orb-consent.js on every page of the site (orbuni-edge) and loaded first in the /app/ head.
+   - Every first-time visitor, in every country, is asked. Nothing that is not necessary runs until they choose.
+   - "Accept all" and "Reject all" are the same size (no nudging); "Choose" opens the per-category settings.
+   - The choice is kept in localStorage "orb-consent-v1" (same key as before, so earlier choices still count),
+     asked again after 12 months, and logged (no IP) through log_cookie_consent() as proof.
+   - Global Privacy Control counts as "no" and the banner is not shown.
+   - Tracker scripts (Meta Pixel, Whop Pixel) that any other code tries to add before a "yes" are held, not loaded,
+     and released only if the visitor accepts.
+   Public API kept from the old script: window.orbTrack(event, data), window.orbCookieSettings(). */
+(function(){
+  if(window.__orbCk2)return;window.__orbCk2=1;
+  var KEY="orb-consent-v1",VER="2026-12-05",WHOP_SCOPE="biz_340OHdZOPCa81N",META_ID="1662842908878793",YEAR=365*864e5;
+  var SB="https://ytsebzdykfeiiuxbdtvr.supabase.co",SBK="sb_publishable_mG66ec2eJvB1MCkfVTI8vA_6b-cZYmG";
+  var TRK=/(^|\/\/)(connect\.facebook\.net|t\.whop\.tw)\//i;
+  function read(){try{var c=JSON.parse(localStorage.getItem(KEY)||"null");return c&&typeof c==="object"?c:null}catch(e){return null}}
+  function gpc(){try{return navigator.globalPrivacyControl===true}catch(e){return false}}
+  function fresh(c){if(!c)return false;var t=Date.parse(c.ts||"");return !t||Date.now()-t<YEAR}
+  function consent(){var c=read();return fresh(c)?c:null}
+  function ok(){return !gpc()&&!!(consent()&&consent().marketing===true)}
+  window.orbConsentOk=ok;
+
+  /* ---- hold tracker scripts until "yes" ---- */
+  var HELD=[];
+  function isTrk(n){try{return n&&n.tagName==="SCRIPT"&&TRK.test(n.src||"")}catch(e){return false}}
+  var ap=Node.prototype.appendChild,ib=Node.prototype.insertBefore;
+  Node.prototype.appendChild=function(n){if(isTrk(n)&&!ok()){HELD.push(n);return n}return ap.call(this,n)};
+  Node.prototype.insertBefore=function(n,r){if(isTrk(n)&&!ok()){HELD.push(n);return n}return ib.call(this,n,r)};
+  function release(){var h=HELD;HELD=[];h.forEach(function(n){try{ap.call(document.head||document.documentElement,n)}catch(e){}})}
+
+  /* ---- pixels ---- */
+  function loadWhop(){if(window.__orbWhopPix)return;window.__orbWhopPix=1;try{
+    !function(w,d,s,u,n,a,b){if(w[n])return;a=w[n]={q:[],t:+new Date,s:[],o:u,track:function(){a.q.push([+new Date].concat([].slice.call(arguments)))},setScope:function(){a.s=[].slice.call(arguments).filter(function(x){return typeof x==="string"});a.q.push([+new Date,"setScope"].concat(a.s))},scope:function(){var c=[].slice.call(arguments);return{track:function(){a.q.push([+new Date].concat([].slice.call(arguments)).concat([{__scope:c}]))}}}};b=d.createElement(s);b.async=1;b.src=u+"/s.js";d.getElementsByTagName(s)[0].parentNode.insertBefore(b,d.getElementsByTagName(s)[0])}(window,document,"script","https://t.whop.tw","whop");
+    window.whop.setScope(WHOP_SCOPE)}catch(e){}}
+  function loadMeta(){if(window.__orbMetaPix||!ok())return;window.__orbMetaPix=1;try{
+    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version="2.0";n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,"script","https://connect.facebook.net/en_US/fbevents.js");
+    fbq("init",META_ID)}catch(e){}}
+  var META={page:"PageView",lead:"Lead",contact:"Contact",schedule:"Schedule",checkout_start:"InitiateCheckout",purchase:"Purchase",view_content:"ViewContent",submit_application:"SubmitApplication"};
+  var STD={page:1,purchase:1,lead:1,contact:1,schedule:1,checkout_start:1,view_content:1};
+  function send(ev,data){data=data||{};
+    try{window.whop&&window.whop.track(ev,data)}catch(e){}
+    try{if(window.fbq&&META[ev]){var p={};if(data.value!=null){p.value=Number(data.value);p.currency=data.currency||"USD"}
+      if(data.content_name)p.content_name=String(data.content_name).slice(0,60);
+      fbq(STD[ev]?"track":"trackCustom",META[ev],p,data.event_id?{eventID:data.event_id}:undefined)}}catch(e){}}
+  var Q=[];
+  function track(ev,data){if(ok()){loadWhop();loadMeta();send(ev,data);return}if(!consent()&&!gpc()&&Q.length<40)Q.push([ev,data])}
+  /* the portal (/app/) has its own tracker; on the public pages this one is used */
+  if(!/^\/app\//.test(location.pathname))window.orbTrack=track;
+
+  /* ---- words ---- */
+  var T={
+    en:{t:"Your privacy, your choice",p:"We use necessary cookies to keep you signed in and the site working. With your permission we also use the Meta and Whop pixels to learn which of our adverts help students find us. Nothing extra runs until you choose.",
+      yes:"Accept all",no:"Reject all",more:"Choose",st:"Cookie settings",nec:"Necessary",necS:"Sign-in, light or dark mode, language, the robot check and payments. The site cannot work without them.",on:"Always on",
+      ad:"Ad measurement",adS:"Meta Pixel and Whop Pixel: which adverts brought you here. Never used to see your documents or messages.",save:"Save my choices",gp:"Your browser sends Global Privacy Control, so this stays off.",
+      pol:"Privacy policy",ck:"Cookie policy",foot:"Change your mind any time from Cookie settings at the bottom of every page.",done:"Saved"},
+    fr:{t:"Votre vie privée, votre choix",p:"Nous utilisons des cookies nécessaires pour vous garder connecté et faire fonctionner le site. Avec votre accord, nous utilisons aussi les pixels Meta et Whop pour savoir quelles publicités aident les étudiants à nous trouver. Rien de plus ne se lance avant votre choix.",
+      yes:"Tout accepter",no:"Tout refuser",more:"Choisir",st:"Paramètres des cookies",nec:"Nécessaires",necS:"Connexion, mode clair ou sombre, langue, vérification anti-robot et paiements. Le site ne fonctionne pas sans eux.",on:"Toujours actifs",
+      ad:"Mesure publicitaire",adS:"Pixel Meta et pixel Whop : quelles publicités vous ont amené ici. Jamais utilisés pour voir vos documents ou messages.",save:"Enregistrer mes choix",gp:"Votre navigateur envoie Global Privacy Control : cette option reste désactivée.",
+      pol:"Politique de confidentialité",ck:"Politique cookies",foot:"Changez d'avis à tout moment depuis « Paramètres des cookies » en bas de chaque page.",done:"Enregistré"},
+    ar:{t:"خصوصيتك، اختيارك",p:"نستخدم ملفات تعريف الارتباط الضرورية لإبقائك مسجّل الدخول وليعمل الموقع. وبإذنك نستخدم أيضًا بكسل Meta وبكسل Whop لمعرفة أي إعلاناتنا تساعد الطلاب على إيجادنا. لا يعمل شيء إضافي قبل أن تختار.",
+      yes:"قبول الكل",no:"رفض الكل",more:"اختيار",st:"إعدادات ملفات الارتباط",nec:"ضرورية",necS:"تسجيل الدخول، الوضع الفاتح أو الداكن، اللغة، التحقق من الروبوت والمدفوعات. لا يعمل الموقع بدونها.",on:"مفعّلة دائمًا",
+      ad:"قياس الإعلانات",adS:"بكسل Meta وبكسل Whop: أي إعلان أوصلك إلينا. لا تُستخدم أبدًا للاطلاع على مستنداتك أو رسائلك.",save:"حفظ اختياراتي",gp:"متصفحك يرسل إشارة Global Privacy Control، لذا يبقى هذا الخيار متوقفًا.",
+      pol:"سياسة الخصوصية",ck:"سياسة ملفات الارتباط",foot:"يمكنك تغيير رأيك في أي وقت من «إعدادات ملفات الارتباط» أسفل كل صفحة.",done:"تم الحفظ"}};
+  function lang(){var l="";try{l=(document.documentElement.getAttribute("lang")||localStorage.getItem("orb-lang")||navigator.language||"en").slice(0,2).toLowerCase()}catch(e){}return T[l]?l:"en"}
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+
+  /* ---- look ---- */
+  var CSS=""
+  +"#oc-ck,#oc-ck *{box-sizing:border-box}"
+  +"#oc-ck{--ck-bg:rgba(255,255,255,.86);--ck-t:#1d1d1f;--ck-t2:#6e6e73;--ck-line:rgba(0,0,0,.08);--ck-b1:#1d1d1f;--ck-b1t:#fff;--ck-b2:rgba(118,118,128,.14);--ck-b2t:#1d1d1f;--ck-on:#34c759;--ck-off:rgba(120,120,128,.24);--ck-ring:rgba(0,0,0,.06);"
+  +"position:fixed;z-index:2147483000;left:0;right:0;bottom:0;padding:0 10px calc(10px + env(safe-area-inset-bottom));pointer-events:none;font:15px/1.45 -apple-system,BlinkMacSystemFont,'SF Pro Text',Inter,'Segoe UI',Roboto,system-ui,sans-serif;-webkit-font-smoothing:antialiased;color:var(--ck-t)}"
+  +"@media (prefers-color-scheme:dark){html:not([data-theme=light]) #oc-ck{--ck-bg:rgba(28,28,30,.86);--ck-t:#f5f5f7;--ck-t2:#a1a1a6;--ck-line:rgba(255,255,255,.1);--ck-b1:#f5f5f7;--ck-b1t:#000;--ck-b2:rgba(118,118,128,.28);--ck-b2t:#f5f5f7;--ck-ring:rgba(255,255,255,.08)}}"
+  +"html[data-theme=dark] #oc-ck{--ck-bg:rgba(28,28,30,.86);--ck-t:#f5f5f7;--ck-t2:#a1a1a6;--ck-line:rgba(255,255,255,.1);--ck-b1:#f5f5f7;--ck-b1t:#000;--ck-b2:rgba(118,118,128,.28);--ck-b2t:#f5f5f7;--ck-ring:rgba(255,255,255,.08)}"
+  +"#oc-ck .ck-c{pointer-events:auto;max-width:440px;margin:0 auto;background:var(--ck-bg);-webkit-backdrop-filter:saturate(180%) blur(28px);backdrop-filter:saturate(180%) blur(28px);border-radius:26px;box-shadow:0 0 0 .5px var(--ck-ring),0 24px 60px -12px rgba(0,0,0,.35);padding:22px 20px 16px;"
+  +"transform:translateY(calc(100% + 40px));opacity:0;transition:transform .6s cubic-bezier(.32,.72,0,1),opacity .35s ease}"
+  +"#oc-ck.in .ck-c{transform:none;opacity:1}"
+  +"@media (min-width:760px){#oc-ck{left:24px;right:auto;bottom:24px;padding:0}#oc-ck .ck-c{width:420px;margin:0}}"
+  +"#oc-ck .ck-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--ck-b2);margin-bottom:12px}"
+  +"#oc-ck .ck-ic svg{width:22px;height:22px;fill:none;stroke:var(--ck-t);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}"
+  +"#oc-ck h2{margin:0 0 6px;font-size:20px;line-height:1.2;font-weight:700;letter-spacing:-.022em;color:var(--ck-t)}"
+  +"#oc-ck p{margin:0;color:var(--ck-t2);font-size:14.5px}"
+  +"#oc-ck .ck-bt{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}"
+  +"#oc-ck button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}"
+  +"#oc-ck .ck-b{min-height:50px;border:0;border-radius:14px;font-size:16px;font-weight:600;letter-spacing:-.01em;background:var(--ck-b2);color:var(--ck-b2t);transition:transform .15s ease,opacity .15s ease}"
+  +"#oc-ck .ck-b:active{transform:scale(.97);opacity:.85}"
+  +"#oc-ck .ck-b.y{background:var(--ck-b1);color:var(--ck-b1t)}"
+  +"#oc-ck .ck-b:focus-visible,#oc-ck .ck-l:focus-visible,#oc-ck .ck-tg:focus-visible{outline:3px solid #0a84ff;outline-offset:2px}"
+  +"#oc-ck .ck-ft{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 14px;margin-top:12px;font-size:13px}"
+  +"#oc-ck .ck-l{background:none;border:0;padding:6px 2px;color:var(--ck-t);font-weight:600;text-decoration:none}"
+  +"#oc-ck a.ck-l{color:var(--ck-t2);font-weight:500}"
+  +"#oc-ck .ck-rw{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:14px 0;border-top:.5px solid var(--ck-line)}"
+  +"#oc-ck .ck-rw:first-of-type{border-top:0}"
+  +"#oc-ck .ck-rw b{display:block;font-size:15.5px;font-weight:600;color:var(--ck-t)}#oc-ck .ck-rw small{display:block;font-size:13px;color:var(--ck-t2);margin-top:2px}"
+  +"#oc-ck .ck-on{font-size:13px;color:var(--ck-t2);white-space:nowrap}"
+  +"#oc-ck .ck-tg{flex:none;position:relative;width:51px;height:31px;border-radius:31px;border:0;background:var(--ck-off);transition:background .25s ease}"
+  +"#oc-ck .ck-tg::after{content:'';position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15),0 1px 1px rgba(0,0,0,.16);transition:transform .3s cubic-bezier(.32,.72,0,1)}"
+  +"#oc-ck .ck-tg[aria-checked=true]{background:var(--ck-on)}#oc-ck .ck-tg[aria-checked=true]::after{transform:translateX(20px)}"
+  +"#oc-ck .ck-tg[disabled]{opacity:.45}"
+  +"#oc-ck .ck-gp{font-size:12.5px;color:var(--ck-t2);margin:-6px 0 6px}"
+  +"#oc-ck .ck-note{font-size:12.5px;color:var(--ck-t2);text-align:center;margin-top:10px}"
+  +"#oc-ck .ck-x{position:absolute;top:14px;right:14px;width:30px;height:30px;border-radius:50%;border:0;background:var(--ck-b2);display:grid;place-items:center}"
+  +"#oc-ck .ck-x svg{width:14px;height:14px;stroke:var(--ck-t2);stroke-width:2.4;stroke-linecap:round}"
+  +"#oc-ck .ck-c{position:relative}"
+  +"#oc-ck[dir=rtl] .ck-x{right:auto;left:14px}#oc-ck[dir=rtl] .ck-tg::after{left:auto;right:2px}#oc-ck[dir=rtl] .ck-tg[aria-checked=true]::after{transform:translateX(-20px)}"
+  +"#oc-ck .ck-toast{text-align:center;font-weight:600;padding:6px 0 2px}"
+  +"@media (prefers-reduced-motion:reduce){#oc-ck .ck-c,#oc-ck .ck-tg,#oc-ck .ck-tg::after{transition:none}}"
+  /* the old banners never show again */
+  +"#orb-cc,#orb-ck,#orb-cks,#orb-ck-dim{display:none!important}";
+  var IC='<svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>';
+  var X='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+  function root(){var r=document.getElementById("oc-ck");if(r)return r;
+    if(!document.getElementById("oc-ck-css")){var st=document.createElement("style");st.id="oc-ck-css";st.textContent=CSS;(document.head||document.documentElement).appendChild(st)}
+    r=document.createElement("div");r.id="oc-ck";document.body.appendChild(r);return r}
+  function shut(){var r=document.getElementById("oc-ck");if(!r)return;r.classList.remove("in");setTimeout(function(){if(r.parentNode&&!r.classList.contains("in"))r.remove()},500)}
+  function vid(){try{var v=localStorage.getItem("orb-vid");if(!v){v=(crypto.randomUUID?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2)));localStorage.setItem("orb-vid",v)}return v}catch(e){return ""}}
+  function log(m){try{var v=vid();if(!v)return;fetch(SB+"/rest/v1/rpc/log_cookie_consent",{method:"POST",keepalive:true,headers:{"Content-Type":"application/json",apikey:SBK,Authorization:"Bearer "+SBK},
+    body:JSON.stringify({p_visitor:v,p_marketing:!!m,p_version:VER,p_page:location.pathname.slice(0,120),p_lang:lang(),p_ua:navigator.userAgent.slice(0,300)})}).catch(function(){})}catch(e){}}
+  function save(m){var had=ok();m=!!m&&!gpc();
+    try{localStorage.setItem(KEY,JSON.stringify({v:2,marketing:m,necessary:true,ver:VER,ts:new Date().toISOString()}))}catch(e){}
+    log(m);
+    try{window.dispatchEvent(new CustomEvent("orb:consent",{detail:{marketing:m}}))}catch(e){}
+    if(m){release();loadWhop();loadMeta();var q=Q;Q=[];q.forEach(function(x){send(x[0],x[1])});try{if(typeof window.orbPixelsStart==="function")window.orbPixelsStart()}catch(e){}}
+    else{Q=[];HELD=[];if(had)setTimeout(function(){location.reload()},350)}}
+
+  function show(detail){var L=T[lang()],r=root(),g=gpc(),c=consent(),on=!g&&!!(c&&c.marketing===true);
+    r.setAttribute("dir",lang()==="ar"?"rtl":"ltr");
+    r.innerHTML='<div class="ck-c" role="dialog" aria-modal="false" aria-labelledby="oc-ck-h" aria-describedby="oc-ck-p">'
+      +(detail?'<button type="button" class="ck-x" data-ck="close" aria-label="Close">'+X+'</button>':'')
+      +'<div class="ck-ic" aria-hidden="true">'+IC+'</div>'
+      +(detail
+        ?'<h2 id="oc-ck-h">'+esc(L.st)+'</h2>'
+          +'<div class="ck-rw"><span><b>'+esc(L.nec)+'</b><small>'+esc(L.necS)+'</small></span><span class="ck-on">'+esc(L.on)+'</span></div>'
+          +'<div class="ck-rw"><span><b>'+esc(L.ad)+'</b><small id="oc-ck-p">'+esc(L.adS)+'</small></span><button type="button" class="ck-tg" role="switch" aria-checked="'+on+'" aria-label="'+esc(L.ad)+'"'+(g?' disabled':'')+'></button></div>'
+          +(g?'<p class="ck-gp">'+esc(L.gp)+'</p>':'')
+          +'<div class="ck-bt"><button type="button" class="ck-b" data-ck="no">'+esc(L.no)+'</button><button type="button" class="ck-b y" data-ck="save">'+esc(L.save)+'</button></div>'
+        :'<h2 id="oc-ck-h">'+esc(L.t)+'</h2><p id="oc-ck-p">'+esc(L.p)+'</p>'
+          +'<div class="ck-bt"><button type="button" class="ck-b" data-ck="no">'+esc(L.no)+'</button><button type="button" class="ck-b y" data-ck="yes">'+esc(L.yes)+'</button></div>')
+      +'<div class="ck-ft">'+(detail?'':'<button type="button" class="ck-l" data-ck="more">'+esc(L.more)+'</button>')
+      +'<a class="ck-l" href="/privacy/">'+esc(L.pol)+'</a><a class="ck-l" href="/privacy/#cookies">'+esc(L.ck)+'</a></div>'
+      +(detail?'<p class="ck-note">'+esc(L.foot)+'</p>':'')
+      +'</div>';
+    r.onclick=function(e){var t=e.target.closest&&e.target.closest("[data-ck],.ck-tg");if(!t)return;
+      if(t.classList.contains("ck-tg")){if(!t.disabled)t.setAttribute("aria-checked",t.getAttribute("aria-checked")!=="true");return}
+      var k=t.getAttribute("data-ck");
+      if(k==="yes")done(true);else if(k==="no")done(false);else if(k==="more")show(true);
+      else if(k==="save"){var tg=r.querySelector(".ck-tg");done(!!tg&&tg.getAttribute("aria-checked")==="true")}
+      else if(k==="close"){if(consent())shut();else show(false)}};
+    requestAnimationFrame(function(){requestAnimationFrame(function(){r.classList.add("in")})})}
+  function done(m){save(m);var r=document.getElementById("oc-ck");if(r){var c=r.querySelector(".ck-c");if(c)c.innerHTML='<div class="ck-toast">✓ '+esc(T[lang()].done)+'</div>'}setTimeout(shut,700)}
+  function settings(){show(true);return false}
+  window.orbCookieSettings=window.__orbCkSettings=settings;
+  document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest('[data-cookie-settings],.cks,a[href$="#cookies"]:not([href^="/privacy"])');if(t){e.preventDefault();settings()}},true);
+  /* the privacy page still describes the old rule (EU-only asking): say what the site does now */
+  function fixPolicy(){try{var re=/If you visit from the European Union[\s\S]*?switch them off at any time below\./;
+    [].forEach.call(document.querySelectorAll("p"),function(p){if(re.test(p.innerHTML))p.innerHTML=p.innerHTML.replace(re,"They do not load at all until you press <b>Accept all</b> (or switch on Ad measurement) in the cookie banner, wherever you visit from. Every new visitor is asked once, and again after 12 months; your choice is recorded, without your IP address, so we can show that you gave it.")})}catch(e){}}
+  function start(){
+    fixPolicy();setTimeout(fixPolicy,1500);
+    try{if(!/^\/app\//.test(location.pathname))track("page")}catch(e){}
+    if(consent()||gpc())return;
+    setTimeout(function(){if(!consent())show(false)},600)}
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
+})();
