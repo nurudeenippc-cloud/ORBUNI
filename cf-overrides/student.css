@@ -395,3 +395,98 @@ html:not([data-theme=light]) #ox .ox-host-team .gc-path *{color:inherit}
 html:not([data-theme=light]) #ox .ox-host-team .gc-path h4,html:not([data-theme=light]) #ox .ox-host-team .gc-path .gc-ph b{color:var(--ox-tx)!important;opacity:1!important}
 html:not([data-theme=light]) #ox .ox-host-team .gc-path small,html:not([data-theme=light]) #ox .ox-host-team .gc-path .gc-fine{color:var(--ox-dim)!important}
 html:not([data-theme=light]) #ox .ox-host-team .gc-path .gc-ph span{background:rgba(255,255,255,.14)!important;color:var(--ox-tx)!important}
+/* =====================================================================================
+   TEAM PORTAL = X. Studied from the owner's X recording: edge-to-edge rows on pure black/white,
+   centred sub-page titles, text tabs with a short blue underline, post-style rows, quiet grey actions,
+   monochrome pill buttons, blue only for links and the round compose button. No cards, no tinted boxes.
+   ===================================================================================== */
+#ox.role-team{--x-blue:#1d9bf0;--x-line:rgba(239,243,244,.14);--x-dim:#71767b}
+html[data-theme=light] #ox.role-team{--x-line:rgb(239,243,244);--x-dim:#536471}
+html:not([data-theme=light]) #ox.role-team{--ox-bg:#000}
+/* sub-page header: back left, title centred (X: History, Communities, Follower requests) */
+#ox.role-team .ox-h{justify-content:center;min-height:53px}
+#ox.role-team .ox-h h1{font:700 17px/1.2 var(--ox-font)!important;letter-spacing:0;text-align:center;flex:1;margin:0 48px!important}
+#ox.role-team .ox-h .ox-back{margin-right:-40px}
+/* tabs: equal, grey; active bold with a short rounded blue underline */
+#ox.role-team .om-tabbar,#ox.role-team .ox-tabbar{border-bottom:.5px solid var(--x-line)!important;display:flex}
+#ox.role-team .om-tabbar>button{flex:1 1 0;justify-content:center;font:500 15px/1 var(--ox-font)!important;color:var(--x-dim)!important;min-height:53px;padding:0 10px!important;white-space:nowrap}
+#ox.role-team .om-tabbar>button.on,#ox.role-team .om-tabbar>button[aria-selected=true]{color:var(--ox-tx)!important;font-weight:700!important}
+#ox.role-team .om-tabbar>button em{font:500 13px/1 var(--ox-font)!important;background:none!important;color:var(--x-dim)!important;padding:0 0 0 5px!important;min-width:0!important}
+#ox.role-team .om-tab-u{height:4px!important;border-radius:2px!important;background:var(--x-blue)!important;bottom:0!important}
+/* rows read like posts */
+#ox.role-team .ta-card{display:grid!important;grid-template-columns:40px 1fr;column-gap:12px;row-gap:2px;padding:12px 16px!important;margin:0!important;border:0!important;border-bottom:.5px solid var(--x-line)!important;border-radius:0!important;background:none!important;box-shadow:none!important;transition:background .2s}
+#ox.role-team .ta-card:active{background:rgba(127,127,127,.08)!important}
+#ox.role-team .ta-card>.ox-av{grid-row:1 / span 6;width:40px!important;height:40px!important;align-self:start}
+#ox.role-team .ta-card>*:not(.ox-av){grid-column:2}
+#ox.role-team .ta-card-h{display:flex;align-items:baseline;gap:4px;min-width:0}
+#ox.role-team .ta-card-h b{font:700 15px/1.3 var(--ox-font)!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ox.role-team .ta-card-h time,#ox.role-team .ta-card-h span{font:400 15px/1.3 var(--ox-font)!important;color:var(--x-dim)!important;margin-left:0!important;white-space:nowrap}
+#ox.role-team .ta-card-h time::before{content:"· "}
+#ox.role-team .ta-meta{font:400 15px/1.35 var(--ox-font)!important;color:var(--x-dim)!important}
+#ox.role-team .ta-card p,#ox.role-team .ta-body{font:400 15px/1.4 var(--ox-font)!important;color:var(--ox-tx)}
+/* tags become quiet inline text: "Waiting · Ghana" */
+#ox.role-team .ta-tags{display:flex;flex-wrap:wrap;gap:0;margin:2px 0 0!important}
+#ox.role-team .ta-tags .ta-pill{height:auto!important;padding:0!important;border:0!important;background:none!important;border-radius:0!important;font:500 13.5px/1.4 var(--ox-font)!important;color:var(--x-dim)!important}
+#ox.role-team .ta-tags .ta-pill+.ta-pill::before{content:"\00a0·\00a0";color:var(--x-dim)}
+#ox.role-team .ta-tags .ta-pill.gold{color:#e3a72f!important}html[data-theme=light] #ox.role-team .ta-tags .ta-pill.gold{color:#a35f00!important}
+#ox.role-team .ta-tags .ta-pill.blue{color:var(--x-blue)!important}
+#ox.role-team .ta-tags .ta-pill.ok{color:#00ba7c!important}
+#ox.role-team .ta-tags .ta-pill.bad{color:#f4212e!important}
+/* actions: X's quiet grey action row; the main action is a small monochrome pill (like Follow) */
+#ox.role-team .ta-acts{display:flex!important;flex-wrap:wrap;align-items:center;gap:4px 18px!important;margin:8px 0 0!important}
+#ox.role-team .ta-acts>button,#ox.role-team .ta-acts>a{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:32px;font:500 13.5px/1 var(--ox-font);color:var(--x-dim);transition:color .2s}
+#ox.role-team .ta-acts>button svg,#ox.role-team .ta-acts>a svg{width:18px;height:18px}
+#ox.role-team .ta-acts>button:hover,#ox.role-team .ta-acts>a:hover{color:var(--x-blue)}
+#ox.role-team .ta-acts>.ox-btn:not(.ghost):first-child,#ox.role-team .ta-acts>.ox-btn.gold{padding:0 16px!important;border-radius:999px;background:var(--ox-tx)!important;color:var(--ox-bg)!important;font-weight:700!important;min-height:32px}
+#ox.role-team .ta-acts>.ox-btn:not(.ghost):first-child svg{display:none}
+#ox.role-team .ta-acts>.bad{color:#f4212e!important}
+#ox.role-team .ta-acts>.ta-wa:hover{color:#00ba7c}
+/* tips: X's dismissible banner (neutral card, thin border) */
+#ox.role-team .ta-hint,#ox.role-team .tm-hint{background:none!important;border:.5px solid var(--x-line)!important;border-radius:16px!important;margin:12px 16px!important;padding:14px 40px 14px 14px!important;font:400 14px/1.45 var(--ox-font)!important;color:var(--x-dim)!important}
+#ox.role-team .ta-hint b,#ox.role-team .tm-hint b{color:var(--ox-tx);font-weight:700}
+#ox.role-team .ta-hint .oxi,#ox.role-team .tm-hint .oxi{color:var(--ox-tx)!important}
+/* buttons: monochrome pills; blue compose button */
+#ox.role-team .ox-btn.gold,#ox.role-team .tm-page .ox-btn.gold{background:var(--ox-tx)!important;color:var(--ox-bg)!important;border-color:transparent!important;font-weight:700}
+#ox.role-team .ox-fab{background:var(--x-blue)!important;color:#fff!important;box-shadow:0 4px 14px rgba(29,155,240,.35),0 1px 3px rgba(0,0,0,.2)!important;width:56px!important;height:56px!important}
+#ox.role-team .ox-fab .oxi{color:#fff}
+#ox.role-team a:not(.ox-btn):not(.ta-wa):not([class*=ox-]){color:var(--x-blue)}
+/* empty states: icon, bold line, grey line */
+#ox.role-team .ox-empty b,#ox.role-team .ox-empty h3{font:800 20px/1.2 var(--ox-font)!important}
+#ox.role-team .ox-empty p{color:var(--x-dim)!important;font-size:15px!important}
+/* More: X side-menu rows */
+#ox.role-team .oc-more-search{display:flex;align-items:center;gap:8px;margin:10px 16px 6px;padding:0 14px;height:40px;border-radius:999px;background:var(--ox-p2);color:var(--x-dim)}
+#ox.role-team .oc-more-search input{all:unset;flex:1;font:400 15px/1 var(--ox-font);color:var(--ox-tx)}
+#ox.role-team .oc-more-search .oc-i{width:18px;height:18px}
+#ox.role-team .oc-more-g{font:800 20px/1.2 var(--ox-font);margin:18px 16px 4px}
+#ox.role-team .oc-more-row{display:flex!important;align-items:center;gap:16px;padding:12px 16px!important;border:0!important;cursor:pointer;transition:background .2s}
+#ox.role-team .oc-more-row:active{background:rgba(127,127,127,.08)}
+#ox.role-team .oc-more-row .ox-ib{all:unset;display:grid;place-items:center;width:26px;height:26px;color:var(--ox-tx)}
+#ox.role-team .oc-more-row .ox-ib .oxi{width:24px;height:24px}
+#ox.role-team .oc-more-row div{flex:1;min-width:0}
+#ox.role-team .oc-more-row b{display:block;font:700 17px/1.25 var(--ox-font)}
+#ox.role-team .oc-more-row small{display:block;font:400 14px/1.35 var(--ox-font);color:var(--x-dim);margin-top:2px}
+#ox.role-team .oc-more-row .ox-chev{color:var(--x-dim);width:18px;height:18px}
+#ox.role-team .oc-more-row.lock b{color:var(--x-dim)}
+
+/* rows built with OX.row (Docs, Applications...): same quiet X actions */
+#ox.role-team .ox-row .ox-acts{display:flex!important;flex-wrap:wrap;align-items:center;gap:4px 18px!important;margin-top:8px!important}
+#ox.role-team .ox-row .ox-acts .ox-btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:32px;font:500 13.5px/1 var(--ox-font);color:var(--x-dim);transition:color .2s}
+#ox.role-team .ox-row .ox-acts .ox-btn svg{width:18px;height:18px}
+#ox.role-team .ox-row .ox-acts .ox-btn:first-child:not(.ghost){padding:0 16px;border-radius:999px;background:var(--ox-tx);color:var(--ox-bg);font-weight:700}
+#ox.role-team .ox-row .ox-acts .ox-btn:hover{color:var(--x-blue)}
+#ox.role-team .ox-row .ox-acts .ox-btn:first-child:not(.ghost):hover{color:var(--ox-bg)}
+#ox.role-team .ox-row{border-bottom:.5px solid var(--x-line)!important}
+/* compose bar: X's blue post pill */
+#ox.role-team .ox-compose .ox-btn,#ox.role-team .ox-compose button:last-child{background:var(--x-blue)!important;color:#fff!important;border-color:transparent!important;font-weight:700!important}
+#ox.role-team .ox-btn:not(.ghost):not(.bad):not(.ox-ib){background:var(--ox-tx)!important;color:var(--ox-bg)!important;border-color:transparent!important;font-weight:700!important}
+#ox.role-team .ox-btn:not(.ghost):not(.bad):not(.ox-ib) .oxi{color:var(--ox-bg)!important}
+#ox.role-team .ox-btn.ghost{background:none!important;border:1px solid var(--x-line)!important;color:var(--ox-tx)!important;font-weight:700!important}
+/* Create a student: no repeated title, document rows like X settings rows, final button on its own row */
+#ox .ox-host-team #a-create-root .ph h3{display:none}
+#ox .ox-host-team #a-create-root .cf-doc{display:flex!important;align-items:center;gap:12px;padding:12px 0!important;border:0!important;border-bottom:.5px solid var(--ox-line)!important;border-radius:0!important;background:none!important}
+#ox .ox-host-team #a-create-root .cf-doc .di{display:none}
+#ox .ox-host-team #a-create-root .cf-doc b{font:600 15px/1.3 var(--ox-font)}
+#ox .ox-host-team #a-create-root .cf-doc .cf-doc-status{font:400 13.5px/1.3 var(--ox-font);color:var(--ox-dim)}
+#ox .ox-host-team #a-create-root .cf-doc .btn{flex:none;border-radius:999px}
+#ox .ox-host-team #a-create-root .cf-submit{flex:1 1 auto;width:auto!important;white-space:normal!important;min-height:50px!important;line-height:1.25!important;padding:8px 18px!important;border-radius:999px!important;text-align:center}
+#ox .ox-host-team #a-create-root .cf-back,#ox .ox-host-team #a-create-root .cf-next{flex:none;border-radius:999px!important;min-height:44px}
