@@ -14,7 +14,7 @@ function enhance(err){if(err.dataset.rs)return;err.dataset.rs='1';
   b.disabled=true;b.textContent='Sending…';var c=cl();
   (c?token(b.parentNode):Promise.reject(new Error('not ready'))).then(function(t){return c.auth.resend({type:'signup',email:e,options:{captchaToken:t}})}).then(function(r){if(r&&r.error)throw r.error;
    err.textContent='New link sent to '+e+'. Open it within the hour, then come back and sign in. Look in Spam and Promotions too.';b.remove();})
-  .catch(function(x){b.disabled=false;b.textContent='Send me a new link';var m=String((x&&x.message)||x);
+  .catch(function(x){window.__oxrErr=String((x&&x.message)||x);b.disabled=false;b.textContent='Send me a new link';var m=String((x&&x.message)||x);
    err.textContent=/rate|second|too many/i.test(m)?'We just sent one. Wait a minute, then try again.':'We could not send it right now. Message us on WhatsApp (+1 443 448 1577) and we will confirm your account.';});
  });}
 function scan(){var c=document.getElementById('acard');if(!c)return;var er=c.querySelector('.err');if(er&&!er.dataset.rs&&/check your inbox and click the link/i.test(er.textContent))enhance(er)}
