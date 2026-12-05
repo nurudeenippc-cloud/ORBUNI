@@ -1,0 +1,5 @@
+-- feed_analytics(p_days int): staff-only numbers for the team Analytics page (applied to Supabase 2026-12-05).
+-- Returns json: days, daily[{d,views,likes,replies,reposts,posts,signups,joins}], prev{same totals for the period before},
+-- top[10 posts with in-range views/likes/replies/reposts], audience{viewer role: views}, members{role: count}.
+-- security definer, raises 42501 unless public.is_staff(). Role enums are cast to text for json keys.
+-- Source of truth: pg_get_functiondef('public.feed_analytics(int)'::regprocedure).
