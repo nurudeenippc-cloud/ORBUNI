@@ -6,7 +6,7 @@
  if(/[?&]classic=1/.test(location.search))return;
  var T0=Date.now(),K='orb-boot-retry',H=document.documentElement;
  function signed(){try{for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i)))return true}}catch(e){}return false}
- function authScreen(){var a=document.getElementById('acard');return !!(a&&a.hasAttribute('data-screen')&&a.childElementCount&&!document.querySelector('#portal .shell.on'))}
+ function authScreen(){if(H.classList.contains('ox-restoring'))return false;var a=document.getElementById('acard');return !!(a&&a.hasAttribute('data-screen')&&a.childElementCount&&!document.querySelector('#portal .shell.on'))}
  function cleanup(){try{sessionStorage.removeItem(K)}catch(e){}var s=document.getElementById('orb-stall');if(s)s.remove();H.classList.remove('orb-stall')}
  function show(){if(document.getElementById('orb-stall')||!document.body)return;H.classList.add('orb-stall');
   var dark=H.getAttribute('data-theme')!=='light',bg=dark?'#000':'#fff',fg=dark?'#e7e9ea':'#0f1419',mute=dark?'#71767b':'#536471';

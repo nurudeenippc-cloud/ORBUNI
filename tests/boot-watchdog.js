@@ -20,4 +20,12 @@ function ok(c,m){if(!c){console.error('✗ '+m);process.exitCode=1}else console.
    ok(st.stall&&/Still connecting/.test(st.text),'stalled start: shows "Still connecting"');
    ok(st.old!=='visible','stalled start: old portal stays hidden ('+st.old+')');
    await page.screenshot({path:path.join(__dirname,'out','boot-stall.png')}).catch(()=>{});await browser.close(); }
+ { const {browser,context,page}=await open('student',{width:390,height:844},{inject:INJ,headInject:WD});
+   const M=require('./harness/mock.js');
+   await context.route(new RegExp('rest/v1/profiles\\?.*id=eq\\.'+M.IDS.student),r=>{if(r.request().method()!=='GET')return r.fallback();const row=Object.assign({},require('./harness/browser.js').ROLES.student,{onboarding_step:9,onboarded_at:new Date().toISOString(),must_change_password:true,ui_seen:{}});const one=(r.request().headers()['accept']||'').includes('vnd.pgrst.object');return r.fulfill({status:200,headers:{'access-control-allow-origin':'*','content-type':'application/json'},body:JSON.stringify(one?row:[row])})});
+   let loads=0;page.on('request',r=>{if(r.resourceType()==='document'&&/\/app\//.test(r.url()))loads++});
+   await page.goto('https://myorbuni.com/app/',{waitUntil:'domcontentloaded'});await page.waitForTimeout(14000);
+   const st=await page.evaluate(()=>({stall:!!document.getElementById('orb-stall'),screen:(document.getElementById('acard')||{}).getAttribute&&document.getElementById('acard').getAttribute('data-screen'),ox:document.documentElement.classList.contains('ox-on')}));
+   ok(loads===1&&!st.stall,'must set a new password: no retry, no "Still connecting" (loads '+loads+', screen '+st.screen+', portal on '+st.ox+')');
+   await browser.close(); }
 })().catch(e=>{console.error(e);process.exit(1)});
