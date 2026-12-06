@@ -1203,3 +1203,67 @@ html:not([data-theme=light]) #ox .ox-c .gc-chip.t-peach{background:rgba(249,115,
 #ox .tm-empty b{font-size:22px;font-weight:800;color:var(--ox-tx)}#ox .tm-empty svg{width:40px;height:40px;color:#1d9bf0;margin-bottom:6px}
 html body #ox .ox-c .gc-paths .gc-path.t-sky,html body #ox .ox-c .gc-paths .gc-path.t-butter,html body #ox .ox-c .gc-paths .gc-path.t-mint,html body #ox .ox-c .gc-paths .gc-path{background:transparent!important}
 html[data-theme=light] body #ox .ox-c .gc-path h4{color:#0f1419!important}html[data-theme=light] body #ox .ox-c .gc-path li{color:#536471!important}
+
+/* ===== University photos on community tiles ===== */
+#ox .cm-tile.ph{position:relative;overflow:hidden;color:transparent}
+#ox .cm-tile.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#ox .sx-ic .cm-tile{width:44px;height:44px;border-radius:12px;font-size:16px}
+
+/* ===== Feed: bars hide while scrolling down ===== */
+#ox .ox-tabs,#ox .fx-fab,#ox .ox-fab{transition:transform .32s cubic-bezier(.32,.72,0,1),opacity .25s ease}
+html.fx-bars-off #ox .ox-tabs{transform:translateY(calc(100% + 30px));opacity:0;pointer-events:none}
+html.fx-bars-off #ox .fx-fab,html.fx-bars-off #ox .ox-fab{transform:translateY(calc(100% + 110px)) scale(.9);opacity:0;pointer-events:none}
+@media (min-width:1000px){html.fx-bars-off #ox .ox-tabs{transform:none;opacity:1;pointer-events:auto}}
+
+/* ===== iPhone-style sheets: a slower, smooth rise (no bounce), a quicker close ===== */
+.om-sheetwrap .om-sheet{transition:transform .52s cubic-bezier(.32,.72,0,1),opacity .3s ease!important}
+.om-sheetwrap:not(.on) .om-sheet{transition-duration:.36s!important}
+.om-sheetwrap .om-dim{transition:opacity .45s ease!important}
+.om-sheetwrap:not(.on) .om-dim{transition-duration:.32s!important}
+html .om-behind,html.om-sheet-on .om-behind{transition:transform .52s cubic-bezier(.32,.72,0,1),border-radius .52s cubic-bezier(.32,.72,0,1)!important}
+@media (prefers-reduced-motion:reduce){.om-sheetwrap .om-sheet,.om-sheetwrap .om-dim{transition:opacity .15s linear!important}}
+
+/* ===== Student search like X ===== */
+.np-find.sx .np-fin svg{width:18px;height:18px;flex:none;color:var(--ox-dim,#8b98a5)}
+.np-find.sx .np-clr{font-size:18px;line-height:1}
+.sx-b{padding-bottom:40px}
+.sx-sugs:not(:empty){border-bottom:1px solid var(--ox-line,rgba(127,127,127,.2));padding:4px 0 6px}
+.sx-sug,.sx-prog{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:14px;width:100%;padding:10px 16px;cursor:pointer;color:var(--ox-tx);-webkit-tap-highlight-color:transparent;transition:background .15s}
+.sx-sug:active,.sx-prog:active{background:rgba(127,127,127,.12)}
+.sx-ic{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--ox-dim,#8b98a5);position:relative;overflow:hidden}
+.sx-ic svg{width:20px;height:20px}
+.sx-ic.ph{width:44px;height:44px;border-radius:12px;background:rgba(127,127,127,.15)}
+.sx-ic.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sx-ic.ph svg{width:22px;height:22px;fill:none;stroke:currentColor}
+.sx-t{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.sx-t>span{font-size:16px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sx-t>span b{font-weight:700}
+.sx-t small{font-size:13.5px;color:var(--ox-dim,#8b98a5);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sx-fill{flex:none;width:32px;height:32px;display:grid;place-items:center;color:var(--ox-dim,#8b98a5);border-radius:50%}
+.sx-fill svg{width:18px;height:18px;transform:rotate(-90deg)}
+.sx-fee{flex:none;text-align:right;display:flex;flex-direction:column;align-items:flex-end;line-height:1.2}.sx-fee s{font-size:12px;color:var(--ox-dim)}.sx-fee b{font-size:15px;font-weight:800}.sx-fee small{font-size:12px;color:var(--ox-dim)}
+.sx-h{display:flex;align-items:center;justify-content:space-between;margin:0;padding:18px 16px 6px;font:800 20px/1.2 -apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,sans-serif;color:var(--ox-tx)}
+.sx-h span{font-size:14px;font-weight:600;color:var(--ox-dim)}
+.sx-h button{all:unset;cursor:pointer;color:#1d9bf0;font-size:15px;font-weight:500}
+.sx-chips{display:flex;gap:8px;padding:12px 16px 4px;overflow-x:auto;scrollbar-width:none}.sx-chips.wrap{flex-wrap:wrap}
+.sx-chips button{all:unset;cursor:pointer;flex:none;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:1px solid var(--ox-line,rgba(127,127,127,.25));font-size:15px;font-weight:600;color:var(--ox-tx);transition:transform .15s,background .15s}
+.sx-chips button:active{transform:scale(.96)}
+.sx-chips button svg{width:16px;height:16px}.sx-chips button span{color:var(--ox-dim);font-weight:500}
+.sx-tiles{padding:6px 16px}
+.sx-load{padding:24px 0;display:grid;place-items:center}
+.sx-empty{display:flex;flex-direction:column;gap:6px;padding:40px 32px;text-align:center;color:var(--ox-dim)}.sx-empty b{font-size:22px;font-weight:800;color:var(--ox-tx)}
+.sx-posts{border-top:1px solid var(--ox-line,rgba(127,127,127,.2))}
+.sx-sugs .sx-sug,.sx-res>*{animation:sxIn .22s cubic-bezier(.32,.72,0,1) both}
+@keyframes sxIn{from{opacity:0;transform:translateY(4px)}}
+@media (prefers-reduced-motion:reduce){.sx-sugs .sx-sug,.sx-res>*{animation:none}}
+.np-find .cm-tile{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,hsl(var(--h,210) 60% 52%),hsl(calc(var(--h,210) + 40) 60% 38%));color:#fff;font-weight:800;font-size:16px;position:relative;overflow:hidden}
+.np-find .cm-tile.ph{color:transparent}.np-find .cm-tile.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+/* ===== Student light mode: light page behind the app, Apple frosted top bar, flat document rows ===== */
+html[data-theme=light].ox-on:not(.orb-splash),html[data-theme=light].ox-on:not(.orb-splash) body{background:#f5f5f7!important}
+html[data-theme=light] #ox.role-student .ox-top{background:rgba(245,245,247,.78)!important;-webkit-backdrop-filter:saturate(180%) blur(20px)!important;backdrop-filter:saturate(180%) blur(20px)!important;border-bottom:.5px solid rgba(0,0,0,.08)}
+html[data-theme=light] #ox.role-student.tv-onhero .ox-top{background:linear-gradient(rgba(245,245,247,.92),rgba(245,245,247,.6))!important}
+#ox .np-card2 .np-docs{gap:0!important;display:flex;flex-direction:column}
+#ox .np-card2 .np-doc{background:transparent!important;border:0!important;border-bottom:1px solid var(--ox-line)!important;border-radius:0!important;padding-left:0!important;padding-right:0!important;box-shadow:none!important}
+#ox .np-card2 .np-doc:last-child{border-bottom:0!important}
+html[data-theme=light].st-top #ox.role-student.tv-onhero .ox-top{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-bottom-color:transparent}
+#ox.role-student .ox-top{transition:background-color .25s ease,border-color .25s ease}
