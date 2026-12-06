@@ -1553,3 +1553,7 @@ html[data-theme=light] #ox .ap-lg{color:#536471}html[data-theme=light] #ox .ap-l
 #ox .nx-bell-n[hidden]{display:none}
 #ox .nx-nav .ox-nav-ic{position:relative}
 #ox .nx-nav .nx-bell-n{top:-4px;right:-8px}
+
+/* swipe back: soft edge shadow on the page being dragged */
+html.sb-drag #ox #ox-stack>.om-page:last-child{box-shadow:-10px 0 28px rgba(0,0,0,.35)}
+[dir=rtl] html.sb-drag #ox #ox-stack>.om-page:last-child,html[dir=rtl].sb-drag #ox #ox-stack>.om-page:last-child{box-shadow:10px 0 28px rgba(0,0,0,.35)}

@@ -63,6 +63,8 @@ jobs:
         run: node tests/boot-watchdog.js
       - name: Every Space group shows a photo (phone + laptop)
         run: node tests/space-groups.js
+      - name: Swipe back like iPhone / X (real touch)
+        run: node tests/swipe-back.js
       - name: Every section × phone / tablet / laptop / desktop × dark / light
         run: node tests/device-matrix.js "${{ inputs.roles || 'student,admin,partner' }}" "${{ inputs.themes || 'dark,light' }}"
       - uses: actions/upload-artifact@v4
