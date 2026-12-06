@@ -30,3 +30,7 @@ revoke execute on function public.block_test_outbox() from public, anon, authent
 -- Also: partner_payout_details (bank details) readable only by the partner and finance (was: any team member).
 -- Paying with Whop: edge function payout-whop (cf-overrides/edge/payout-whop/index.ts, verify_jwt on, finance only,
 -- request id as the Whop idempotence key).
+
+-- payout_requests_no_whop_for_requesters (later the same day) ------------------------------------------------
+-- Partners and the team never need a Whop account: request_payout now accepts only 'bank' or 'mobile';
+-- team members must say where to send it (partners' saved payout details are used). ORBUNI pays them.

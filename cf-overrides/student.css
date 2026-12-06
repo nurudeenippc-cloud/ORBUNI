@@ -1607,3 +1607,9 @@ html.ofx-pt #ox{animation:ofxRise .55s cubic-bezier(.2,.9,.1,1) .08s both}
 .pw-m.on{background:var(--ox-fg,#e7e9ea);color:var(--ox-bg,#000);border-color:transparent}
 .pw-l{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ox-mute,#71767b)}
 .pw-lnk{margin-left:auto}
+
+/* student top bar: bell + search on the far left, the account photo alone on the far right */
+#ox .ox-top>.nx-bell,#ox .ox-top>.nx-bell~.ox-top-s{order:-1}
+#ox .ox-top>.nx-bell{margin-left:-6px}
+#ox .ox-top>.nx-bell~.ox-top-av{margin-left:auto}
+#ox .ox-top>.nx-bell~.ox-top-t{margin-left:10px}

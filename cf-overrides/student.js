@@ -1529,7 +1529,7 @@ async function payDraw(c){var s=sb(),uid=(me()||{}).id;var b=await s.rpc('payout
       :(r.method==='whop'?'<button type="button" class="ox-btn" data-a="whop">Pay with Whop</button>':'<button type="button" class="ox-btn" data-a="paid">Mark paid</button>'))
     +'</div></div></div>'}).join(''):'<p class="ox-p dim pw-pad">Nothing waiting.</p>');
  var M=mine.data||[];h+='<h2 class="pw-h">Your withdrawals</h2>'+(M.length?M.map(function(r){return '<div class="pw-row"><span class="pw-st '+E(r.status)+'">'+E(PAY_S[r.status]||r.status)+'</span><div class="pw-b"><b>'+E(payMoney(r.amount,r.currency))+'</b> by '+E(PAY_M[r.method]||r.method)+'<div class="pw-dim">'+E(payWhen(r.paid_at||r.created_at))+(r.paid_ref?' · ref '+E(r.paid_ref):'')+(r.decision_note?' · '+E(r.decision_note):'')+'</div></div></div>'}).join(''):'<p class="ox-p dim pw-pad">No withdrawals yet.</p>');
- h+='<p class="pw-fine">Whop: the money arrives in your Whop balance and you withdraw it from Whop to your bank. Bank transfer or mobile money: finance sends it and marks it paid. You can only have one withdrawal waiting at a time.</p>';
+ h+='<p class="pw-fine">'+(B.finance?'Approve, send the money by bank transfer or mobile money, then tap Mark paid. The person is told straight away. ':'Finance sends it to your bank or mobile money and you are told when it is paid. ')+'One withdrawal can wait at a time.</p>';
  c.innerHTML='<div class="pw">'+h+'</div>';
  var go=c.querySelector('.pw-go');if(go)go.onclick=function(){payAsk(c,B)};
  var cx=c.querySelector('.pw-cancel');if(cx)cx.onclick=async function(){if(!(await dxAsk('Cancel this withdrawal?','You can ask again any time.','Cancel it')))return;var r=await sb().rpc('cancel_payout',{p_id:o.id});if(r.error)OX.toast(OX.err(r.error),true);payDraw(c)};
@@ -1539,17 +1539,14 @@ async function payDraw(c){var s=sb(),uid=(me()||{}).id;var b=await s.rpc('payout
   else if(a==='paid'){OX.ask('Mark as paid','Payment reference (optional)',async function(v){var x=await sb().rpc('mark_payout_paid',{p_id:id,p_ref:v||null});try{OX.closeSheet()}catch(e){}if(x.error)OX.toast(OX.err(x.error),true);else OX.toast('Marked paid');payDraw(c)},{optional:true,btn:'Mark paid'});btn.disabled=false;return}
   if(r&&r.error){var m=r.error.message||'';try{if(r.error.context&&r.error.context.json){var j=await r.error.context.json();m=j.error||m}}catch(e){}OX.toast(m||'That didn’t work',true)}else OX.toast(a==='no'?'Not approved':a==='whop'?'Paid with Whop':'Approved');payDraw(c)}})}
 function payAsk(c,B){var role=OX.role,b=OX.sheet('<div class="pw-form"><p class="ox-p">You are asking for <b>'+E(payMoney(B.available,B.currency))+'</b>.</p>'
-  +'<div class="pw-ms" role="radiogroup">'+['whop','bank','mobile'].map(function(k,i){return '<button type="button" role="radio" class="pw-m'+(i?'':' on')+'" data-k="'+k+'" aria-checked="'+(i?'false':'true')+'">'+E(PAY_M[k])+'</button>'}).join('')+'</div>'
-  +'<label class="pw-l pw-dest"><span>Your Whop username</span><input class="ox-in" maxlength="40" autocomplete="off" placeholder="e.g. orbuni"></label>'
-  +'<label class="pw-l"><span class="pw-nl">Note for finance (optional)</span><textarea class="ox-in" rows="3" maxlength="500"></textarea></label>'
+  +'<div class="pw-ms" role="radiogroup">'+['bank','mobile'].map(function(k,i){return '<button type="button" role="radio" class="pw-m'+(i?'':' on')+'" data-k="'+k+'" aria-checked="'+(i?'false':'true')+'">'+E(PAY_M[k])+'</button>'}).join('')+'</div>'
+  +'<label class="pw-l"><span class="pw-nl"></span><textarea class="ox-in" rows="3" maxlength="500"></textarea></label>'
   +'<button type="button" class="ox-btn wide pw-send">Ask to withdraw</button></div>',{title:'Withdraw'});if(!b)return;
- var m='whop',dest=b.querySelector('.pw-dest'),nl=b.querySelector('.pw-nl');
- b.querySelectorAll('.pw-m').forEach(function(x){x.onclick=function(){m=x.dataset.k;b.querySelectorAll('.pw-m').forEach(function(y){var on=y===x;y.classList.toggle('on',on);y.setAttribute('aria-checked',on)});dest.style.display=m==='whop'?'':'none';
-  nl.textContent=m==='whop'?'Note for finance (optional)':role==='partner'?'Anything finance should know (we use the payout details saved in your profile)':(m==='bank'?'Account name, bank and account number':'Provider and mobile number')}});
- b.querySelector('.pw-send').onclick=async function(){var btn=this,d=dest.querySelector('input').value.trim(),n=b.querySelector('textarea').value.trim();
-  if(m==='whop'&&!/^[A-Za-z0-9_.-]{2,40}$/.test(d)){dest.querySelector('input').focus();OX.toast('Enter your Whop username',true);return}
-  if(m!=='whop'&&role!=='partner'&&n.length<6){b.querySelector('textarea').focus();OX.toast('Say where to send it',true);return}
-  btn.disabled=true;var r=await sb().rpc('request_payout',{p_method:m,p_destination:m==='whop'?d:null,p_note:n||null});btn.disabled=false;
+ var m='bank',nl=b.querySelector('.pw-nl');function lab(){nl.textContent=role==='partner'?'Anything finance should know (optional). We use the payout details saved in your profile.':(m==='bank'?'Account name, bank and account number':'Mobile money provider and number')}lab();
+ b.querySelectorAll('.pw-m').forEach(function(x){x.onclick=function(){m=x.dataset.k;b.querySelectorAll('.pw-m').forEach(function(y){var on=y===x;y.classList.toggle('on',on);y.setAttribute('aria-checked',on)});lab()}});
+ b.querySelector('.pw-send').onclick=async function(){var btn=this,n=b.querySelector('textarea').value.trim();
+  if(role!=='partner'&&n.length<6){b.querySelector('textarea').focus();OX.toast('Say where to send it',true);return}
+  btn.disabled=true;var r=await sb().rpc('request_payout',{p_method:m,p_destination:null,p_note:n||null});btn.disabled=false;
   if(r.error){OX.toast(OX.err(r.error),true);return}try{OX.closeSheet()}catch(e){}OX.toast('Sent to finance');payDraw(c)}}
 /* entry points: a "Withdraw" button on the partner Earnings card, and "Withdrawals" in the team's More menu */
 function payEntry(){try{if(!window.OX)return;if(OX.role==='partner'){document.querySelectorAll('#ox .pnr-earn:not([data-pw]) header').forEach(function(hd){var sec=hd.parentNode;sec.dataset.pw='1';var x=document.createElement('button');x.type='button';x.className='pnr-lnk pw-lnk';x.textContent='Withdraw';x.onclick=function(e){e.stopPropagation();payoutsX()};hd.appendChild(x)})}
