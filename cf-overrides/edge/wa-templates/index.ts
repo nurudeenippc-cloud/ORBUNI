@@ -26,6 +26,9 @@ type Btn = { title: string; id?: string; url?: string };
 export const TEMPLATES: { key: string; category: "UTILITY" | "MARKETING"; body: string; vars?: Record<string, string>; quick?: Btn[]; link?: Btn }[] = [
   { key: "orbuni_welcome", category: "UTILITY",
     body: "Hello {{1}}, thank you for contacting Orbuni. We help international students apply to universities in Türkiye, Northern Cyprus and Germany. Reply to this message with your question and our team will help you." },
+  // sent once to registered students and recent WhatsApp contacts, so they save the new number (wa-followups "newnumber")
+  { key: "orbuni_new_number", category: "UTILITY",
+    body: "Hello {{1}}, this is Orbuni. This is our new WhatsApp number for your application updates and messages from your counsellor. Please save it, and reply here any time if you need help." },
   { key: "orbuni_team_reply", category: "UTILITY",
     body: "Hello {{1}}, this is the Orbuni team following up on your message. Reply here and we will continue where we left off." },
   { key: "orbuni_application_update", category: "UTILITY",

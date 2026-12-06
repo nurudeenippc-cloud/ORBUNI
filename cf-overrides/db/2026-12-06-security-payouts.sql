@@ -45,3 +45,8 @@ revoke execute on function public.block_test_outbox() from public, anon, authent
 -- wa_templates_new_number_reset: copy in public.wa_templates_main_backup; all old templates 'retired'; 13 plain ones
 --   rebuilt by wa-templates (cf-overrides/edge/wa-templates/index.ts) and submitted to Meta; cron job 9 re-enabled.
 -- Website: the edge worker swaps the old number for the new one everywhere (cf-overrides/worker-wa-switch.js).
+-- followup_blocked_ids: public.followup_blocked(profile ids, lead ids) -> archived / test ids (service_role only);
+--   wa-followups skips them (it runs with the service role, which bypasses the "archived hidden" policies).
+-- wa-followups (cf-overrides/edge/wa-followups): + one-time "newnumber" message (orbuni_new_number) to registered
+--   students and WhatsApp contacts of the last 90 days; poster / payment-chasing paths removed; cron job 10 re-enabled
+--   (it sends only Meta-approved templates, 07:00-19:00 UTC, max 40 per hourly run).
