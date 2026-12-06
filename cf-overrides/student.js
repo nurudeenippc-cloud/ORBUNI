@@ -223,7 +223,7 @@ window.OCJ={story:story,paid:function(){storyRaw(STORY_PAID,{id:'demo-paid-'+Dat
    photo that the app writes inline. Re-assert the inline photo with priority so team, partner and student faces always show. */
 function pinPhoto(a){var bi=a.style.backgroundImage;if(!bi||bi==='none'||!/url\(/.test(bi))return;if(a.style.getPropertyPriority('background-image')==='important'&&a.dataset.ocbi===bi)return;a.dataset.ocbi=bi;a.style.setProperty('background-image',bi,'important');a.style.setProperty('background-size','cover','important');a.style.setProperty('background-position','center','important');a.style.setProperty('background-repeat','no-repeat','important');}
 function pinAll(root){(root||document).querySelectorAll('.ox-av.pic,.oxm-g.pic,[class*="-av"].pic').forEach(pinPhoto);}
-var _pinT=null;new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='attributes'){var t=m.target;if(t.classList&&t.classList.contains('pic'))pinPhoto(t);}}clearTimeout(_pinT);_pinT=setTimeout(function(){pinAll();teamTidy();xMore();hookFinance();hookServices();hookSign();signTick();hookFeedX();hookStudentFeed();hookProfileX();hookExplore();hookNotifX();hookDrawer();hookTeamSearch();hookBye();opsEmpty();hookStudentSearch();fxBarsTidy()},60);}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
+var _pinT=null;new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='attributes'){var t=m.target;if(t.classList&&t.classList.contains('pic'))pinPhoto(t);}}clearTimeout(_pinT);_pinT=setTimeout(function(){pinAll();teamTidy();xMore();hookFinance();hookServices();hookSign();signTick();hookFeedX();hookStudentFeed();hookProfileX();hookExplore();hookNotifX();hookDrawer();hookTeamSearch();hookBye();opsEmpty();hookStudentSearch();fxBarsTidy();hookAIX();aixTidy();freshWelcome()},60);}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
 
 /* ===== Team portal (X style): Leads pipeline without boxes-in-boxes.
    Phones/tablets: one row of stage chips (with counts) and a single list that scrolls with the page. Laptop: columns grow with the page (no inner scroll).
@@ -242,7 +242,7 @@ function teamTidy(){if(!window.OX||OX.role!=='team')return;var root=document.get
  root.querySelectorAll('.ta-hint:not([data-oc]),.tm-hint:not([data-oc])').forEach(function(h){h.dataset.oc='1';var key='oc-hint-'+((h.textContent||'').trim().slice(0,40));if(LS.get(key,0)){h.remove();return;}var x=document.createElement('button');x.type='button';x.className='oc-hint-x';x.setAttribute('aria-label','Dismiss');x.innerHTML=IC.x;x.onclick=function(){LS.set(key,1);h.classList.add('oc-gone');setTimeout(function(){h.remove()},320)};h.appendChild(x);});}
 
 /* Team "More" as X's side menu: grouped, searchable, plain descriptions (no "classic tool" jargon). Rows keep their own tap action. */
-var MORE_G=[['Students','create,projects,askuni,housing,schol'],['Messages','wa,enq,reach'],['Growth','marketing,content,chall,arts'],['Team','partners,jobs,team,ops']];
+var MORE_G=[['Students','create,projects,askuni,housing,schol'],['Messages','wa,enq'],['Team','partners,jobs,team,ops']];var MORE_STUDIO={reach:1,marketing:1,content:1,chall:1,arts:1};
 var MORE_D={create:'Add a student on their behalf',projects:'Placements from lead to arrival',askuni:'Applications the AskUni bot checks',housing:'Residences and who asked for a room',schol:'The 100% scholarship places on the website',wa:'Every WhatsApp conversation',enq:'Messages from the contact form',reach:'Email and WhatsApp to many people',marketing:'Your funnel, videos and groups',content:'Content pieces and ads',chall:'The student cashback programme',arts:'Guides and films on the website',partners:'Agencies asking to work with Orbuni',jobs:'Open roles and applicants',team:'People, access and alerts',ops:'Tools the company pays for'};
 var MORE_K={'Create a student':'create','Projects':'projects','WhatsApp inbox':'wa','Challenges':'chall','AskUni pipeline':'askuni','Partner requests':'partners','Enquiries':'enq','Careers':'jobs','Marketing engine':'marketing','Reach':'reach','Content & ads':'content','Housing':'housing','100% scholarship places':'schol','Guides':'arts','The stack':'ops','Team & alerts':'team'};
 function xMore(){if(!window.OX||OX.role!=='team')return;var c=document.querySelector('#ox .ox-c');if(!c||c.dataset.ocm)return;var rows=[].slice.call(c.querySelectorAll(':scope > .ox-li'));if(rows.length<8)return;
@@ -250,8 +250,8 @@ function xMore(){if(!window.OX||OX.role!=='team')return;var c=document.querySele
  if(Object.keys(by).length<8)return;c.dataset.ocm='1';var intro=c.querySelector('.ox-sec');if(intro)intro.remove();
  var sr=document.createElement('label');sr.className='oc-more-search';sr.innerHTML=IC.search+'<input type="search" placeholder="Search tools" aria-label="Search tools">';c.insertBefore(sr,c.firstChild);
  var after=sr;MORE_G.forEach(function(g){var h=document.createElement('h2');h.className='oc-more-g';h.textContent=g[0];after.parentNode.insertBefore(h,after.nextSibling);after=h;g[1].split(',').forEach(function(k){var r=by[k];if(!r)return;after.parentNode.insertBefore(r,after.nextSibling);after=r;delete by[k];});});
- Object.keys(by).forEach(function(k){c.appendChild(by[k])});
- var ah=document.createElement('h2');ah.className='oc-more-g';ah.textContent='Insights';sr.parentNode.insertBefore(ah,sr.nextSibling);var ar=document.createElement('div');ar.className='ox-li oc-more-row oc-ax-row';ar.setAttribute('role','button');ar.setAttribute('tabindex','0');ar.onclick=function(){try{orbAnalytics()}catch(e){}};ar.innerHTML='<span class="ox-ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><div><b>Analytics</b><small>Impressions, engagement and top posts</small></div>'+(IC.chev||'');ah.parentNode.insertBefore(ar,ah.nextSibling);
+ Object.keys(by).forEach(function(k){if(MORE_STUDIO[k]){by[k].remove();return}c.appendChild(by[k])});
+ var ah=document.createElement('h2');ah.className='oc-more-g';ah.textContent='Studio';sr.parentNode.insertBefore(ah,sr.nextSibling);var ar=document.createElement('div');ar.className='ox-li oc-more-row oc-ax-row';ar.setAttribute('role','button');ar.setAttribute('tabindex','0');ar.onclick=function(){try{studioX()}catch(e){}};ar.innerHTML='<span class="ox-ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><div><b>Orbuni Studio</b><small>Analytics, marketing, reach, content, challenges and guides</small></div>'+(IC.chev||'');ah.parentNode.insertBefore(ar,ah.nextSibling);
  var sh=document.createElement('h2');sh.className='oc-more-g';sh.textContent='Support';c.appendChild(sh);[['Help & Support','Answers, contact and report a problem','orbHelp()',IC.chat],['Replay the welcome tour','A quick look around the portal','orbOnboarding()',IC.flag]].forEach(function(x){var d=document.createElement('div');d.className='ox-li oc-more-row';d.setAttribute('onclick','try{'+x[2]+'}catch(e){}');d.innerHTML='<span class="ox-ib">'+x[3]+'</span><div><b>'+x[0]+'</b><small>'+x[1]+'</small></div>'+(IC.chev||'');c.appendChild(d)});
  var inp=sr.querySelector('input');inp.addEventListener('input',function(){var q=inp.value.trim().toLowerCase();c.querySelectorAll('.oc-more-row').forEach(function(r){r.style.display=!q||r.textContent.toLowerCase().indexOf(q)>-1?'':'none'});c.querySelectorAll('.oc-more-g').forEach(function(h){var n=h.nextElementSibling,any=false;while(n&&!n.classList.contains('oc-more-g')){if(n.style.display!=='none')any=true;n=n.nextElementSibling}h.style.display=any?'':'none'});});}
 
@@ -519,12 +519,12 @@ async function fxProfile(pid){try{if(typeof pxPage==='function')return pxPage(pi
  try{var r=await sb().rpc('profile_card',{p_id:pid});var p=r.data;if(!p)return;OX.sheet('<div class="fx-pf">'+fxAv({author_name:p.name,author_photo_path:p.photo_path},'big')+'<h2>'+E(p.name||'')+'</h2><p>'+E(p.title||p.role||'')+'</p>'+(p.bio?'<p class="fx-pf-b">'+E(p.bio)+'</p>':'')+'</div>',{title:'Profile'})}catch(e){}}
 /* write a post: anyone on the team; everyone or team only; up to 4 photos or 1 short video */
 function fxShrink(file){return new Promise(function(ok){if(!/^image\/(jpe?g|png|webp)$/i.test(file.type)||file.size<1.5e6)return ok(file);var img=new Image(),u=URL.createObjectURL(file);img.onload=function(){var m=2048,w=img.naturalWidth,h=img.naturalHeight,sc=Math.min(1,m/Math.max(w,h));var c=document.createElement('canvas');c.width=Math.round(w*sc);c.height=Math.round(h*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(function(b){ok(b?new File([b],file.name.replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}):file)},'image/jpeg',.86)};img.onerror=function(){ok(file)};img.src=u})}
-function fxCompose(opt){opt=opt||{};var pf={};try{pf=OX.prof()||{}}catch(e){}var m=me()||{};var files=[];var team=OX.role==='team';var par=OX.role==='partner';var aud='everyone';
+function fxCompose(opt){opt=opt||{};var pf={};try{pf=OX.prof()||{}}catch(e){}var m=me()||{};var files=[];var team=OX.role==='team';var par=OX.role==='partner';var stu=OX.role==='student';var aud=stu?'students':'everyone';
  var d=document.createElement('div');d.className='fx-cpx';d.setAttribute('role','dialog');d.setAttribute('aria-label','New post');
  d.innerHTML='<div class="fx-cpx-top"><button type="button" class="fx-cpx-x">Cancel</button><button type="button" class="fx-cpx-go" disabled>Post</button></div>'
   +'<div class="fx-cpx-b"><div class="fx-cpx-r">'+fxAv({author_name:((pf.first_name||'')+' '+(pf.last_name||'')).trim(),author_photo_path:pf.photo_path})+'<div class="fx-cpx-m">'+(opt.group?'<div class="fx-cpx-grp">'+FXI.users+'<span>'+E(opt.groupName||'Community')+'</span></div>':'')+'<textarea maxlength="4000" placeholder="'+(opt.group?'Ask or share something with the community':'What’s happening?')+'" rows="3"></textarea><div class="fx-cp-pv"></div><p class="fx-cp-err" role="alert"></p></div></div></div>'
-  +'<div class="fx-cpx-bot">'+(opt.group?'<div class="fx-cpx-aud">'+FXI.users+'<span>Members of '+E(opt.groupName||'this community')+' can see this</span></div>':(team||par?'<button type="button" class="fx-cpx-aud" data-aud>'+FXI.globe+'<span>Everyone can see this</span></button>':''))
-  +'<div class="fx-cpx-tools">'+(team||par?'<label class="fx-cp-pick" aria-label="Add photos or a video">'+FXI.img+'<input type="file" accept="image/*,video/mp4,video/quicktime,video/webm" multiple hidden></label>':'')+'<span class="fx-cp-n"></span></div></div>';
+  +'<div class="fx-cpx-bot">'+(opt.group?'<div class="fx-cpx-aud">'+FXI.users+'<span>Members of '+E(opt.groupName||'this community')+' can see this</span></div>':(stu?'<div class="fx-cpx-aud">'+FXI.users+'<span>Students and the Orbuni team can see this</span></div>':team||par?'<button type="button" class="fx-cpx-aud" data-aud>'+FXI.globe+'<span>Everyone can see this</span></button>':''))
+  +'<div class="fx-cpx-tools">'+(team||par||stu?'<label class="fx-cp-pick" aria-label="Add photos or a video">'+FXI.img+'<input type="file" accept="image/*,video/mp4,video/quicktime,video/webm" multiple hidden></label>':'')+'<span class="fx-cp-n"></span></div></div>';
  document.body.appendChild(d);document.documentElement.style.overflow='hidden';requestAnimationFrame(function(){d.classList.add('on')});
  var ta=d.querySelector('textarea'),go=d.querySelector('.fx-cpx-go'),pv=d.querySelector('.fx-cp-pv'),err=d.querySelector('.fx-cp-err'),n=d.querySelector('.fx-cp-n'),bot=d.querySelector('.fx-cpx-bot');
  setTimeout(function(){try{ta.focus()}catch(e){}},250);
@@ -577,9 +577,11 @@ async function stFeed(focus){var c=OX.push('Feed','');if(!c)return;var tab=focus
  c.innerHTML='<div class="fx-tabs st" role="tablist"><button type="button" role="tab" data-t="latest"><span>Latest</span></button><button type="button" role="tab" data-t="communities"><span>Communities</span></button></div><div class="st-pane"></div>';
  var pane=c.querySelector('.st-pane');
  function show(t){tab=t;c.querySelectorAll('.fx-tabs [data-t]').forEach(function(b){var on=b.dataset.t===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
-  if(t==='latest'){FX.tab='latest';fxMount(pane,null);if(focus&&focus!=='communities'){var tries=0;var iv=setInterval(function(){var a=pane.querySelector('.fx-post[data-id="'+focus+'"]');if(a||++tries>20){clearInterval(iv);if(a)a.scrollIntoView({block:'start',behavior:'smooth'})}},250)}}
+  if(t==='latest'){FX.tab='latest';fxMount(pane,{student:true});if(focus&&focus!=='communities'){var tries=0;var iv=setInterval(function(){var a=pane.querySelector('.fx-post[data-id="'+focus+'"]');if(a||++tries>20){clearInterval(iv);if(a)a.scrollIntoView({block:'start',behavior:'smooth'})}},250)}}
   else{clearInterval(FX.poll);pane.className='st-pane';commHome(pane)}}
- c.querySelector('.fx-tabs').onclick=function(e){var b=e.target.closest('[data-t]');if(b&&b.dataset.t!==tab)show(b.dataset.t)};show(tab);}
+ c.querySelector('.fx-tabs').onclick=function(e){var b=e.target.closest('[data-t]');if(b&&b.dataset.t!==tab)show(b.dataset.t)};show(tab);fxSwipe(pane,function(dir){var nt=dir<0&&tab==='latest'?'communities':dir>0&&tab==='communities'?'latest':null;if(nt){pane.classList.remove('sw-l','sw-r');void pane.offsetWidth;pane.classList.add(dir<0?'sw-l':'sw-r');show(nt)}});}
+/* swipe left or right on a feed to move between its tabs */
+function fxSwipe(el,cb){var x0=null,y0=0,t0=0;el.addEventListener('touchstart',function(e){if(e.touches.length!==1)return;var t=e.touches[0];if(e.target.closest('input,textarea,.fx-media,.cm-chips,.xp-tabs,video'))return;x0=t.clientX;y0=t.clientY;t0=Date.now()},{passive:true});el.addEventListener('touchend',function(e){if(x0==null)return;var t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.8&&Date.now()-t0<600)cb(dx<0?-1:1)},{passive:true})}
 function hookStudentFeed(){try{if(!window.OCS||!window.OX||OX.role!=='student'||OCS.__fx)return;OCS.__fx=1;OCS.post=function(id){stFeed(id)};OCS.all=function(){stFeed()};window.OCF=stFeed;}catch(e){}}
 /* ===== Profile like iOS Settings: grouped rows, tap a row to change it ===== */
 var PFX=[["About you",[["first_name","First name","p"],["last_name","Last name","p"],["phone","Phone","p","tel"],["whatsapp","WhatsApp","p","tel"],["date_of_birth","Date of birth","d","date"],["place_of_birth","Place of birth","d"],["country_of_birth","Country of birth","d"],["nationality","Nationality","d"],["mother_name","Mother’s name","d"],["father_name","Father’s name","d"],["address_line","Address","d"],["city","City","d"],["country","Country","d"]]],
@@ -840,7 +842,7 @@ function xDrawer(w){try{var nav=w.querySelector('.ox-dr');if(!nav||nav.dataset.x
  var role=OX.role,secs=(OX.R&&OX.R.sections||[]).filter(function(s){return !s.hidden});var has=function(id){return secs.some(function(s){return s.id===id})};
  var big=[['act','profile',XDI.user,'Profile']];
  if(role==='team'){[['leads',XDI.inbox,'Leads'],['apps',XDI.apps,'Applications'],['students',XDI.grad,'Students'],['docs',XDI.doc,'Documents'],['finance',XDI.money,'Finance']].forEach(function(x){if(has(x[0]))big.push(['href',x[0],x[1],x[2]])});
-  big.push(['act','comm',XDI.comm,'Communities']);big.push(['act','analytics',XDI.rocket,'Creator Studio']);if(has('manage'))big.push(['href','manage',XDI.grid,'More tools']);}
+  big.push(['act','comm',XDI.comm,'Communities']);big.push(['act','studio',XDI.rocket,'Orbuni Studio']);if(has('manage'))big.push(['href','manage',XDI.grid,'More tools']);}
  else{secs.forEach(function(s){big.push(['href',s.id,OX.i?OX.i(s.icon):'',s.label])});if(role==='partner')big.push(['act','comm',XDI.comm,'Communities']);}
  var small=[];if(role==='team'&&has('ai'))small.push(['href','ai',XDI.star,'ORBUNI AI']);small.push(['act','settings',XDI.gear,'Settings and privacy']);small.push(['act','help',XDI.help,'Help and Support']);
  var row=function(x,cls){return x[0]==='href'?'<a class="'+cls+'" href="#x/'+E(x[1])+'">'+x[2]+'<span>'+E(x[3])+'</span></a>':'<button type="button" class="'+cls+'" data-xd="'+E(x[1])+'">'+x[2]+'<span>'+E(x[3])+'</span></button>'};
@@ -848,24 +850,27 @@ function xDrawer(w){try{var nav=w.querySelector('.ox-dr');if(!nav||nav.dataset.x
   +'<button type="button" class="xd-nm" data-xd="profile"><b>'+E(nm)+'</b>'+(role==='team'?FXI.tick:'')+'</button><p class="xd-hd">'+E(fxHandle(nm))+'</p><p class="xd-cnt"><span><b class="xd-fing">0</b> Following</span><span><b class="xd-fers">0</b> Followers</span></p><div id="ox-dr-stats" hidden></div></div>'
   +'<div class="xd-list">'+big.map(function(x){return row(x,'xd-r')}).join('')+'</div><hr class="xd-hr"><div class="xd-small">'+small.map(function(x){return row(x,'xd-s')}).join('')+'</div>';
  if(m.id){Promise.all([sb().from('profile_follows').select('followee_id',{count:'exact',head:true}).eq('follower_id',m.id),sb().from('profile_follows').select('follower_id',{count:'exact',head:true}).eq('followee_id',m.id)]).then(function(r){var a=nav.querySelector('.xd-fing'),b=nav.querySelector('.xd-fers');if(a)a.textContent=fxNum(r[0].count)||'0';if(b)b.textContent=fxNum(r[1].count)||'0'},function(){})}
- nav.addEventListener('click',function(e){var b=e.target.closest('[data-xd]');if(!b)return;e.preventDefault();e.stopPropagation();var k=b.dataset.xd;
+ nav.addEventListener('click',function(e){var an=e.target.closest('a.xd-r[href^="#x/"],a.xd-s[href^="#x/"]');if(an){e.preventDefault();e.stopPropagation();var sid=an.getAttribute('href').slice(3);try{OX.closeDrawer()}catch(_){}setTimeout(function(){try{OX.go(sid)}catch(_){}},300);return}var b=e.target.closest('[data-xd]');if(!b)return;e.preventDefault();e.stopPropagation();var k=b.dataset.xd;
   if(k==='theme'){var lt=document.documentElement.getAttribute('data-theme')==='light';try{if(typeof window.th7Set==='function')return th7Set(lt?'dark':'light')}catch(_){}try{localStorage.setItem('orb-theme',lt?'dark':'light')}catch(_){}if(lt)document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme','light');return}
   try{OX.closeDrawer()}catch(_){}
-  setTimeout(function(){try{if(k==='profile')pxPage(m.id,{name:nm,photo_path:p.photo_path});else if(k==='comm'){if(role==='student')stFeed('communities');else xdCommunities()}else if(k==='analytics')orbAnalytics();else if(k==='settings')OX.account();else if(k==='help')orbHelp()}catch(_){}},320)});}catch(e){}}
+  setTimeout(function(){try{if(k==='profile')pxPage(m.id,{name:nm,photo_path:p.photo_path});else if(k==='comm'){if(role==='student')stFeed('communities');else xdCommunities()}else if(k==='analytics')orbAnalytics();else if(k==='studio')studioX();else if(k==='settings')OX.account();else if(k==='help')orbHelp()}catch(_){}},320)});}catch(e){}}
 function hookDrawer(){try{if(!window.OX||!OX.drawer||OX.drawer.__xd)return;var od=OX.drawer;OX.drawer=function(){var r=od.apply(this,arguments);var w=document.getElementById('ox-drawer');if(w)xDrawer(w);return r};OX.drawer.__xd=1}catch(e){}}
 /* ===== Team search like X Explore: For you · Trending · Communities · Programmes · Team; type to search people, posts, communities, universities and programmes ===== */
 var TX={tab:'foryou',rtab:'top',d:null,res:null,q:''};
 var TXK='orb-tx-recent';
 function txRecent(){try{return JSON.parse(localStorage.getItem(TXK)||'[]')}catch(e){return []}}
-function txRemember(q){q=String(q||'').trim();if(q.length<2)return;try{var a=txRecent().filter(function(x){return x.toLowerCase()!==q.toLowerCase()});a.unshift(q);localStorage.setItem(TXK,JSON.stringify(a.slice(0,8)))}catch(e){}}
+function txRemember(q){q=String(q||'').trim();if(q.length<2)return;try{sb().rpc('log_search',{p_term:q}).then(function(){},function(){})}catch(e){}try{var a=txRecent().filter(function(x){return x.toLowerCase()!==q.toLowerCase()});a.unshift(q);localStorage.setItem(TXK,JSON.stringify(a.slice(0,8)))}catch(e){}}
 async function txLoad(){if(TX.d)return TX.d;var q=await Promise.all([xpLoad().catch(function(){return {unis:[],subj:[],arts:[],homes:[],sch:[],total:0,posts:[]}}),
  sb().rpc('feed_for_you',{p_mode:'foryou',p_offset:0,p_limit:30}),
  sb().from('community_groups').select('id,name,kind,description,member_count,university_id').eq('archived',false).order('member_count',{ascending:false}).limit(60),
  sb().from('profiles').select('id,first_name,last_name,photo_path,job_title,role').in('role',['admin','staff']).limit(60),
- sb().from('profile_follows').select('followee_id').eq('follower_id',(me()||{}).id)]);
+ sb().from('profile_follows').select('followee_id').eq('follower_id',(me()||{}).id),
+ sb().rpc('feed_trending',{p_limit:20}),sb().rpc('trending_searches',{p_limit:8})]);
  var posts=(q[1].data||[]);var hot=posts.slice().sort(function(a,b){var s=function(p){return (p.like_count||0)*2+(p.comment_count||0)*3+(p.repost_count||0)*2+(p.view_count||0)*.05};return s(b)-s(a)});
  var fol={};(q[4].data||[]).forEach(function(r){fol[r.followee_id]=1});
- TX.d={x:q[0],posts:posts,hot:hot,comms:q[2].data||[],team:(q[3].data||[]).filter(function(p){return p.id!==(me()||{}).id}),fol:fol};return TX.d}
+ var tr=(q[5]&&q[5].data)||[];if(tr.length){hot=tr;tr.forEach(function(p){if(!fxFind(p.id))FX.posts.push(p)})}
+ TX.d={x:q[0],posts:posts,hot:hot,comms:q[2].data||[],team:(q[3].data||[]).filter(function(p){return p.id!==(me()||{}).id}),fol:fol,searches:(q[6]&&q[6].data)||[]};return TX.d}
+function txSearches(D){return (D.searches||[]).length?'<h3 class="xp-h">Trending searches</h3>'+D.searches.map(function(t,i){return xpRow({attr:'data-tq="'+E(t.term)+'"',kick:(i+1)+' · Trending on Orbuni',title:t.term,meta:t.people+(t.people===1?' person':' people')+' searched this'})}).join(''):''}
 function txPerson(p,kind){var nm=((p.first_name||'')+' '+(p.last_name||'')).trim()||p.name||'Someone';var sub=kind==='lead'?[p.country,p.stage&&String(p.stage).replace(/_/g,' ')].filter(Boolean).join(' · '):kind==='student'?(p.email||'Student'):(p.job_title||'Orbuni team');
  var fol=kind==='team'&&TX.d&&TX.d.fol[p.id];
  return '<div class="tx-pp" data-'+kind+'="'+E(p.id)+'" role="button" tabindex="0">'+fxAv({author_name:nm,author_photo_path:p.photo_path})+'<div class="tx-pp-b"><b>'+E(nm)+(kind==='team'?FXI.tick:'')+'</b><span>'+E(kind==='team'?fxHandle(nm):kind==='lead'?'Lead':'Student')+'</span><small>'+E(sub)+'</small></div>'
@@ -875,12 +880,12 @@ function txTrend(p,i){return xpRow({attr:'data-post="'+E(p.id)+'"',kick:(i+1)+' 
 function txPane(t){var D=TX.d,X=D.x,h='';
  if(t==='foryou'){var hero=D.posts.filter(function(p){return xpPostImg(p)})[0];
   if(hero)h+='<button type="button" class="xp-hero" data-post="'+E(hero.id)+'"><img src="'+E(xpPostImg(hero))+'" alt=""><div class="xp-hero-t"><b>'+E(hero.title||String(hero.body||'').slice(0,80))+'</b><span>'+E(hero.author_name||'Orbuni')+' · '+E(fxAgo(hero.created_at))+'</span></div></button>';
-  h+='<h3 class="xp-h">What’s happening</h3>'+D.hot.filter(function(p){return p!==hero}).slice(0,4).map(txTrend).join('');
+  h+='<h3 class="xp-h">What’s happening</h3>'+D.hot.filter(function(p){return !hero||p.id!==hero.id}).slice(0,4).map(txTrend).join('')+txSearches(D);
   if(D.comms.length)h+='<h3 class="xp-h">Communities</h3>'+D.comms.slice(0,3).map(txComm).join('')+'<button type="button" class="tx-more" data-t="comms">Show more</button>';
   if(D.team.length)h+='<h3 class="xp-h">Who to follow</h3>'+D.team.filter(function(p){return !D.fol[p.id]}).slice(0,3).map(function(p){return txPerson(p,'team')}).join('')+'<button type="button" class="tx-more" data-t="team">Show more</button>';
   if(X.subj.length)h+='<h3 class="xp-h">Trending programmes</h3>'+X.subj.slice(0,5).map(function(s,i){return xpRow({attr:'data-prog="'+E(s.q)+'"',kick:(i+1)+' · Trending in Türkiye',title:s.label,meta:fxNum(s.n)+' programmes'})}).join('');
   if(X.arts.length)h+='<h3 class="xp-h">Guides</h3>'+X.arts.slice(0,2).map(function(a){return xpRow({attr:'data-art="'+a.id+'"',kick:E(a.category||'Guide'),title:a.title,meta:(a.read_minutes||5)+' min read',ico:FXI.doc})}).join('');}
- else if(t==='trend')h+=D.hot.length?D.hot.slice(0,20).map(txTrend).join(''):'<p class="xp-sub">Nothing is trending yet.</p>';
+ else if(t==='trend')h+=txSearches(D)+(D.hot.length?'<h3 class="xp-h">Posts</h3>'+D.hot.slice(0,20).map(txTrend).join(''):'<p class="xp-sub">Nothing is trending yet.</p>');
  else if(t==='comms')h+='<p class="xp-sub">'+D.comms.length+' communities</p>'+D.comms.map(txComm).join('');
  else if(t==='progs')h+='<p class="xp-sub">'+fxNum(X.total)+' programmes at '+X.unis.length+' universities</p>'+X.subj.map(function(s,i){return xpRow({attr:'data-prog="'+E(s.q)+'"',kick:(i+1)+' · Trending',title:s.label,meta:fxNum(s.n)+' programmes'})}).join('')
   +'<h3 class="xp-h">Universities</h3>'+X.unis.slice(0,30).map(function(u){return xpRow({attr:'data-uni="'+u.id+'"',title:u.name,meta:E((u.city||'')+(u.country?', '+u.country:''))+' · '+u.n+' programmes',img:xpPhoto(u.name)})}).join('');
@@ -930,6 +935,7 @@ async function teamSearchX(c,focus){var pf={};try{pf=OX.prof()||{}}catch(e){}
  c.querySelector('.xp-me').onclick=function(){try{OX.drawer()}catch(_){}};
  body.onclick=async function(e){var t=e.target,x;if(inp.value.trim())txRemember(inp.value);
   if((x=t.closest('[data-follow]'))){e.stopPropagation();var id=x.dataset.follow;var on=!x.classList.contains('on');x.classList.toggle('on',on);x.textContent=on?'Following':'Follow';var q=await sb().rpc('toggle_follow',{p_id:id});if(q.error){x.classList.toggle('on',!on);x.textContent=!on?'Following':'Follow';try{OX.toast(OX.err(q.error),true)}catch(_){}return}if(q.data)TX.d.fol[id]=1;else delete TX.d.fol[id];return}
+  if((x=t.closest('[data-tq]'))){inp.value=x.dataset.tq;txRemember(x.dataset.tq);run(x.dataset.tq);return}
   if((x=t.closest('.tx-more[data-t]'))){var tb=tabs.querySelector('[data-t="'+x.dataset.t+'"]');if(tb)tb.click();c.scrollIntoView&&window.scrollTo(0,0);return}
   if((x=t.closest('.tx-more[data-r]'))){var rb=rtabs.querySelector('[data-r="'+x.dataset.r+'"]');if(rb)rb.click();return}
   if((x=t.closest('[data-team]'))){pxPage(x.dataset.team);return}
@@ -950,7 +956,7 @@ async function teamSearchX(c,focus){var pf={};try{pf=OX.prof()||{}}catch(e){}
   var z=t.closest('[data-zoom]');if(z){fxZoom(fxFind(art.dataset.id)||{},Number(z.dataset.zoom));return}
   if(t.closest('a,button,video'))return;var pz=fxFind(art.dataset.id);if(pz)fxPostPage(pz,false)}}
 function hookTeamSearch(){try{if(!window.OX||OX.role!=='team'||!OX.R||!OX.R.byId||!OX.R.byId.find)return;var s=OX.R.byId.find;if(s.__tx)return;s.__tx=1;s.noHead=true;s.render=function(b){var f=TX.focus;TX.focus=false;return teamSearchX(b,f)};
- if(OX.search&&!OX.search.__tx){var os=OX.search;OX.search=function(){if(OX.role==='team'){try{OX.closeSheet(true)}catch(_){}TX.focus=true;if(OX.cur==='find'){var i=document.querySelector('#ox .tx .xp-q input');if(i){i.focus();return}}return OX.go('find')}return os.apply(this,arguments)};OX.search.__tx=1}
+ if(OX.search&&!OX.search.__tx){var os=OX.search;OX.search=function(){if(OX.role==='team'){try{OX.closeSheet(true)}catch(_){}TX.focus=false;if(OX.cur==='find'){var i=document.querySelector('#ox .tx .xp-q input');if(i){i.focus();return}}return OX.go('find')}return os.apply(this,arguments)};OX.search.__tx=1}
  if(OX.cur==='find')OX.refresh()}catch(e){}}
 /* ===== Sign-out transition, the mirror of the sign-in one: team = the screen closes into the globe (X), partner = the feed sinks and the globe spins back in (Threads), student = a soft settle (Apple). "See you soon, {first}". ===== */
 var BYE={on:false};
@@ -991,7 +997,7 @@ var SXSTOP={'in':1,'at':1,'the':1,'of':1,'for':1,'and':1,'a':1,'an':1,'to':1,'wi
 var SXLANG={english:'English',turkish:'Turkish',ingilizce:'English','türkçe':'Turkish',turkce:'Turkish'};
 var SXSUBJ=[['Medicine','medicine','subj-medicine'],['Dentistry','dent','subj-dentistry'],['Pharmacy','pharm','subj-pharmacy'],['Nursing','nurs','subj-nursing'],['Engineering','engineering','subj-engineering'],['Computer science','comput','subj-computer'],['Business','business','subj-business'],['Law','law','subj-law'],['Architecture','architect','subj-architecture'],['Psychology','psycholog','subj-psychology']];
 function sxRecent(){try{return JSON.parse(localStorage.getItem('orb_srch')||'[]')}catch(e){return []}}
-function sxRemember(v){v=String(v||'').trim();if(v.length<2)return;try{var l=sxRecent().filter(function(x){return x.toLowerCase()!==v.toLowerCase()});l.unshift(v);localStorage.setItem('orb_srch',JSON.stringify(l.slice(0,8)))}catch(e){}}
+function sxRemember(v){v=String(v||'').trim();if(v.length<2)return;try{sb().rpc('log_search',{p_term:v}).then(function(){},function(){})}catch(e){}try{var l=sxRecent().filter(function(x){return x.toLowerCase()!==v.toLowerCase()});l.unshift(v);localStorage.setItem('orb_srch',JSON.stringify(l.slice(0,8)))}catch(e){}}
 function sxMark(text,q){text=String(text||'');var i=text.toLowerCase().indexOf(q.toLowerCase());if(!q||i<0)return E(text);return E(text.slice(0,i))+'<b>'+E(text.slice(i,i+q.length))+'</b>'+E(text.slice(i+q.length))}
 function sxWords(v){var lang=null,w=[];String(v||'').toLowerCase().replace(/[(),%*.]/g,' ').split(/\s+/).forEach(function(x){if(!x)return;if(SXLANG[x]){lang=SXLANG[x];return}if(SXSTOP[x])return;w.push(x)});return {words:w,lang:lang}}
 async function sxIndex(){var D={unis:[],subj:[],groups:[]};try{var X=await xpLoad();D.unis=X.unis||[];D.subj=X.subj||[]}catch(e){}try{await commLoad();D.groups=(CM.groups||[]).filter(function(g){return !g.archived})}catch(e){}return D}
@@ -1031,9 +1037,19 @@ async function sxFind(q0){try{OXS.closeFind&&OXS.closeFind()}catch(e){}try{OX.cl
  var inp=o.querySelector('#np-q'),SG=o.querySelector('.sx-sugs'),RS=o.querySelector('.sx-res'),clr=o.querySelector('.np-clr'),D={unis:[],subj:[],groups:[]},t=null;
  function close(){o.classList.remove('on');document.documentElement.classList.remove('np-finding');setTimeout(function(){o.remove()},260)}
  o.querySelector('.np-cancel').onclick=close;
- function idle(){var rc=sxRecent();SG.innerHTML='';RS.innerHTML=(rc.length?'<h3 class="sx-h">Recent<button type="button" class="sx-clear">Clear</button></h3>'+rc.map(function(x){return sxSugRow({kind:'recent',label:x,sub:''},'')}).join(''):'')
-  +'<h3 class="sx-h">Try</h3><div class="sx-chips wrap">'+['Medicine in English','Computer engineering','Istanbul','Dentistry','Business','Nursing','Software engineering','Ankara'].map(function(x){return '<button type="button" data-try="'+E(x)+'">'+E(x)+'</button>'}).join('')+'</div>'
-  +'<h3 class="sx-h">Browse by subject</h3><div class="np-tiles sx-tiles">'+SXSUBJ.map(function(s){return '<button class="np-tile" data-cat="'+E(s[0])+'" data-q="'+E(s[1])+'"><img src="/assets/img/hd/'+s[2]+'-800.webp" alt="" loading="lazy" decoding="async" width="800" height="450"><b>'+E(s[0])+'</b></button>'}).join('')+'</div>'}
+ var tab='foryou',TR={posts:[],searches:[]};
+ function trRow(p){var im=xpPostImg(p);return '<button type="button" class="sx-sug" data-k="post" data-id="'+E(p.id)+'"><span class="sx-ic ph">'+(im?'<img src="'+E(im)+'" alt="" loading="lazy" onerror="this.remove()">':FXI.doc)+'</span><span class="sx-t"><span>'+E(p.title||String(p.body||'').slice(0,90))+'</span><small>'+E((p.author_name||'Orbuni')+' · '+(fxNum(p.like_count)||'0')+' likes · '+(fxNum(p.comment_count)||'0')+' replies')+'</small></span></button>'}
+ function trSearch(){return TR.searches.length?'<h3 class="sx-h">Trending searches</h3>'+TR.searches.map(function(t,i){return '<button type="button" class="sx-sug" data-try="'+E(t.term)+'"><span class="sx-ic">'+SXI.search+'</span><span class="sx-t"><small>'+(i+1)+' · Trending on Orbuni</small><span><b>'+E(t.term)+'</b></span><small>'+t.people+(t.people===1?' person':' people')+' searched this</small></span></button>'}).join(''):''}
+ function pane(){var rc=sxRecent(),h='';
+  if(tab==='foryou'){h+=(rc.length?'<h3 class="sx-h">Recent<button type="button" class="sx-clear">Clear</button></h3>'+rc.slice(0,5).map(function(x){return sxSugRow({kind:'recent',label:x,sub:''},'')}).join(''):'')
+   +trSearch()+(TR.posts.length?'<h3 class="sx-h">What’s happening</h3>'+TR.posts.slice(0,4).map(function(p){FX.posts.indexOf(p)<0&&!fxFind(p.id)&&FX.posts.push(p);return trRow(p)}).join(''):'')
+   +'<h3 class="sx-h">Browse by subject</h3><div class="np-tiles sx-tiles">'+SXSUBJ.map(function(s){return '<button class="np-tile" data-cat="'+E(s[0])+'" data-q="'+E(s[1])+'"><img src="/assets/img/hd/'+s[2]+'-800.webp" alt="" loading="lazy" decoding="async" width="800" height="450"><b>'+E(s[0])+'</b></button>'}).join('')+'</div>'}
+  else if(tab==='trend'){h+=trSearch()+(TR.posts.length?'<h3 class="sx-h">Posts</h3>'+TR.posts.map(function(p){!fxFind(p.id)&&FX.posts.push(p);return trRow(p)}).join(''):'')+(!TR.searches.length&&!TR.posts.length?'<div class="sx-empty"><b>Nothing trending yet</b><span>As people post and search, what’s popular shows up here.</span></div>':'')}
+  else if(tab==='comms'){h+=D.groups.length?D.groups.slice().sort(function(a,b){return (b.member_count||0)-(a.member_count||0)}).map(function(g){return '<button type="button" class="sx-sug" data-k="comm" data-id="'+E(g.id)+'"><span class="sx-ic ph">'+commTile(g)+'</span><span class="sx-t"><span>'+E(g.name)+'</span><small>'+(fxNum(g.member_count||0)||'0')+' members'+(g.description?' · '+E(g.description):'')+'</small></span></button>'}).join(''):'<div class="sx-load"><div class="fx-spin"></div></div>'}
+  else if(tab==='unis'){h+=D.unis.length?D.unis.map(function(u){return '<button type="button" class="sx-sug" data-k="uni" data-id="'+E(u.id)+'"><span class="sx-ic ph">'+(xpPhoto(u.name)?'<img src="'+E(xpPhoto(u.name))+'" alt="" loading="lazy" onerror="this.remove()">':FXI.users)+'</span><span class="sx-t"><span>'+E(u.name)+'</span><small>'+E((u.city||'')+(u.n?' · '+u.n+' programmes':''))+'</small></span></button>'}).join(''):'<div class="sx-load"><div class="fx-spin"></div></div>'}
+  return h}
+ function idle(){SG.innerHTML='';RS.innerHTML='<div class="sx-tabs" role="tablist">'+[['foryou','For you'],['trend','Trending'],['comms','Communities'],['unis','Universities']].map(function(t){return '<button type="button" role="tab" data-tab="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'"><span>'+t[1]+'</span></button>'}).join('')+'</div><div class="sx-pane">'+pane()+'</div>'}
+ Promise.all([sb().rpc('feed_trending',{p_limit:15}),sb().rpc('trending_searches',{p_limit:8})]).then(function(r){TR.posts=(r[0]&&r[0].data)||[];TR.searches=(r[1]&&r[1].data)||[];if(!inp.value.trim())idle()},function(){});
  function typing(){var v=inp.value.trim();clr.hidden=!v;if(!v){SX.seq++;idle();return}
   var sg=sxSuggest(D,v);SG.innerHTML=sg.length?sg.map(function(x){return sxSugRow(x,v)}).join(''):'';
   clearTimeout(t);if(v.length<2){RS.innerHTML='';return}var my=++SX.seq;RS.innerHTML='<div class="sx-load"><div class="fx-spin"></div></div>';
@@ -1044,6 +1060,7 @@ async function sxFind(q0){try{OXS.closeFind&&OXS.closeFind()}catch(e){}try{OX.cl
  o.addEventListener('click',function(e){var x=e.target,b;
   if((b=x.closest('[data-fill]'))){e.stopPropagation();inp.value=b.dataset.fill+' ';inp.focus();typing();return}
   if(x.closest('.sx-clear')){try{localStorage.removeItem('orb_srch')}catch(_){}idle();return}
+  if((b=x.closest('[data-tab]'))){tab=b.dataset.tab;idle();return}
   if((b=x.closest('[data-try]'))){go(b.dataset.try);return}
   if((b=x.closest('[data-cat]'))){if(inp.value.trim())sxRemember(inp.value);close();setTimeout(function(){try{OXS.cat(b.dataset.cat,b.dataset.q)}catch(_){}},200);return}
   if((b=x.closest('.sx-sug'))){var k=b.dataset.k;if(inp.value.trim())sxRemember(inp.value);
@@ -1055,7 +1072,7 @@ async function sxFind(q0){try{OXS.closeFind&&OXS.closeFind()}catch(e){}try{OX.cl
   if((b=x.closest('.sx-prog[data-uni]'))){sxRemember(inp.value);close();setTimeout(function(){try{OXS.uni(b.dataset.uni)}catch(_){}},200);return}
   var art=x.closest('.fx-post[data-id]');if(art){var p=fxFind(art.dataset.id);var a=x.closest('[data-a]');if(a&&p){fxAct(a,art);return}if(x.closest('[data-zoom]')){fxZoom(p||{},Number(x.closest('[data-zoom]').dataset.zoom));return}if(p){close();setTimeout(function(){fxPostPage(p,false)},200)}}});
  idle();if(q0)typing();setTimeout(function(){try{inp.focus()}catch(e){}},80);
- sxIndex().then(function(d){D=d;if(inp.value.trim())typing()});}
+ sxIndex().then(function(d){D=d;if(inp.value.trim())typing();else idle()});}
 function hookStudentSearch(){try{if(!window.OX||OX.role!=='student'||!window.OXS||OXS.__sx)return;OXS.__sx=1;OXS.find=function(q){return sxFind(q)};
  if(OX.search&&!OX.search.__sx){var os=OX.search;OX.search=function(){if(OX.role==='student')return sxFind();return os.apply(this,arguments)};OX.search.__sx=1}}catch(e){}}
 /* ===== Feed: the tab bar and the + button slide away while you scroll down to read, and come back the moment you scroll up (X) ===== */
@@ -1066,6 +1083,122 @@ function fxAutoHide(pane){try{var sc=pane.closest('.om-page');var H=document.doc
  if(pane.__ah)return;pane.__ah=1;(sc||window).addEventListener('scroll',on,{passive:true});if(sc)window.addEventListener('scroll',on,{passive:true});}catch(e){}}
 function fxBarsTidy(){try{var H=document.documentElement;if(!H.classList.contains('fx-bars-off'))return;var ps=document.querySelectorAll('#ox .fx-pane');var vis=[].some.call(ps,function(p){var pg=p.closest('.om-page');return pg&&pg===[].slice.call(document.querySelectorAll('#ox .om-page')).pop()});if(!vis)H.classList.remove('fx-bars-off')}catch(e){}}
 (function(){function t(){var H=document.documentElement;var pg=document.querySelector('#ox-col');var y=Math.max(window.scrollY||0,pg&&pg.scrollTop||0);H.classList.toggle('st-top',y<30)}window.addEventListener('scroll',t,{passive:true});document.addEventListener('scroll',t,{passive:true,capture:true});setTimeout(t,500);setInterval(t,1500)})();
+/* ===== ORBUNI AI, rebuilt: full screen (no tab bar), a visible thinking process, the answer appears word by word, you can scroll and read
+   while it writes (no forced jump), every chat is kept in History. Same AI service as before (orbStream). ===== */
+var AIX={archKey:function(s){return 'orb-ai-archive-'+s}};
+var AXI={back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+ hist:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6M3.5 4v4h4"/><path d="M12 8v4l3 2"/></svg>',
+ newc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+ send:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>',
+ clip:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M20.5 11.5 12 20a5 5 0 0 1-7-7l9-9a3.3 3.3 0 0 1 4.7 4.7l-9 9a1.7 1.7 0 0 1-2.4-2.4l8.3-8.3"/></svg>',
+ down:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5.5 12.5 12 19l6.5-6.5"/></svg>',
+ ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+ stop:'<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg>'};
+function aixMd(s){s=E(s||'');s=s.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*/g,'$1<i>$2</i>').replace(/`([^`]+)`/g,'<code>$1</code>').replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>')
+ .replace(/^#{1,3}\s+(.*)$/gm,'<h4>$1</h4>').replace(/^[ \t]*(?:[-•]|\d+[.)])[ \t]+(.*)$/gm,'<li>$1</li>').replace(/((?:<li>.*<\/li>\n?)+)/g,function(m){return '<ul>'+m.replace(/\n/g,'')+'</ul>\n'});
+ return s.split(/\n{2,}/).map(function(x){return /^<(ul|h4)/.test(x)?x:'<p>'+x.replace(/\n/g,'<br>')+'</p>'}).join('').replace(/<br>(<ul>|<h4>)/g,'</p>$1').replace(/(<\/ul>|<\/h4>)<br>/g,'$1<p>').replace(/<p>(<br>)*<\/p>/g,'')}
+function aixArchive(section){try{return JSON.parse(localStorage.getItem(AIX.archKey(section))||'[]')}catch(e){return []}}
+function aixSaveArchive(section,a){try{localStorage.setItem(AIX.archKey(section),JSON.stringify(a.slice(0,30)))}catch(e){}}
+function aixX(host,section,chips){
+ var A=OX.x('ASK')||{history:{},drafts:{}};if(!A.history)A.history={};var thread=A.history[section]||(A.history[section]=[]);
+ var persist=function(){try{var ap=OX.x('askPersist');if(typeof ap==='function')ap()}catch(e){}};
+ var pf={};try{pf=OX.prof()||{}}catch(e){}var first=String(pf.first_name||'').trim();
+ document.documentElement.classList.add('aix-on');
+ host.innerHTML='<div class="aix"><header class="aix-h"><button type="button" class="aix-ic aix-back" aria-label="Back">'+AXI.back+'</button><div class="aix-t"><img src="/assets/brand/orbuni-mark-transparent-112.png" alt=""><b>ORBUNI AI</b></div><button type="button" class="aix-ic aix-hist" aria-label="History">'+AXI.hist+'</button><button type="button" class="aix-ic aix-new" aria-label="New chat">'+AXI.newc+'</button></header>'
+  +'<div class="aix-log" role="log" aria-live="polite"></div><button type="button" class="aix-down" aria-label="Scroll to the newest" hidden>'+AXI.down+'</button>'
+  +'<div class="aix-bot"><div class="aix-att" hidden></div><form class="aix-bar"><label class="aix-ic aix-clip" aria-label="Attach a photo or PDF">'+AXI.clip+'<input type="file" accept="image/*,application/pdf" hidden></label><textarea rows="1" placeholder="Ask ORBUNI anything" aria-label="Ask ORBUNI"></textarea><button class="aix-send" aria-label="Send" disabled>'+AXI.send+'</button></form><p class="aix-note">ORBUNI AI checks before it answers. Anything it drafts waits for your OK.</p></div></div>';
+ var root=host.querySelector('.aix'),log=root.querySelector('.aix-log'),inp=root.querySelector('textarea'),sendB=root.querySelector('.aix-send'),down=root.querySelector('.aix-down'),attEl=root.querySelector('.aix-att'),att=null,live=null;
+ function near(){var pad=log.querySelector('.aix-pad');return log.scrollHeight-(pad?pad.offsetHeight:0)-log.scrollTop-log.clientHeight<80}
+ function bubble(m,i){
+  if(m.kind==='proposal'){var pr=m.proposal||{};return '<div class="aix-m ai"><div class="aix-prop"><small>Draft · '+E(pr.action||'action')+'</small><p>'+E(pr.summary||pr.subject||pr.title||pr.note||'')+'</p>'+(m.status==='proposed'?'<div class="aix-acts"><button type="button" onclick="OX.aiDecide(\''+OX.jsq(m.draftId)+'\',1,\''+OX.jsq(section)+'\')">Approve</button><button type="button" class="ghost" onclick="OX.aiDecide(\''+OX.jsq(m.draftId)+'\',0,\''+OX.jsq(section)+'\')">Not now</button></div>':'<em>'+E(m.status||'')+'</em>')+'</div></div>'}
+  if(m.role==='user')return '<div class="aix-m me" data-i="'+i+'"><div class="aix-u">'+E(m.text)+(m.attachment?'<small>'+AXI.clip+E(m.attachment.name||'file')+'</small>':'')+'</div></div>';
+  var steps=(m.steps||[]).map(function(s,k,a){var done=k<a.length-1||!m.think;return '<li class="'+(done?'ok':'')+'">'+(done?AXI.ok:'<i class="aix-sp"></i>')+'<span>'+E(s)+'</span></li>'}).join('');
+  return '<div class="aix-m ai" data-i="'+i+'"><span class="aix-av"><img src="/assets/brand/orbuni-mark-transparent-112.png" alt=""></span><div class="aix-a">'
+   +(m.think||(m.steps&&m.steps.length)?'<details class="aix-think"'+(m.think?' open':'')+'><summary>'+(m.think?'<span class="aix-shim">Thinking</span>':'Thought for '+(m.secs||1)+'s')+'</summary>'+(steps?'<ul>'+steps+'</ul>':'')+'</details>':'')
+   +'<div class="aix-txt">'+aixMd(m.live?(m.shown||''):m.text)+(m.live&&!m.think?'<i class="aix-caret"></i>':'')+'</div></div></div>'}
+ function paint(keep){var y=log.scrollTop;var real=thread.filter(function(m){return (m.text||'').trim()||m.kind||m.live});
+  if(!real.length){log.innerHTML='<div class="aix-empty"><img src="/assets/brand/orbuni-mark-256.png" alt=""><h2>'+(first?'Hi '+E(first)+', what can I help with?':'What can I help with?')+'</h2><p>Ask about leads, students, documents, programmes or anything else.</p><div class="aix-chips">'+(chips||[]).map(function(c){return '<button type="button">'+E(c)+'</button>'}).join('')+'</div></div>';return}
+  log.innerHTML='<div class="aix-list">'+thread.map(bubble).join('')+'<div class="aix-pad"></div></div>';if(keep)log.scrollTop=y}
+ OX.aiPaint=function(){paint(true)};
+ function updateLive(){if(!live)return;var el=log.querySelector('.aix-m.ai[data-i="'+thread.indexOf(live)+'"]');if(!el){paint(true);return}var wasNear=near();
+  var tmp=document.createElement('div');tmp.innerHTML=bubble(live,thread.indexOf(live));var nb=tmp.firstChild;
+  var th=el.querySelector('.aix-think'),nth=nb.querySelector('.aix-think');if(th&&nth){th.querySelector('summary').innerHTML=nth.querySelector('summary').innerHTML;var u=th.querySelector('ul'),nu=nth.querySelector('ul');if(nu){if(u)u.outerHTML=nu.outerHTML;else th.appendChild(nu)}if(!live.think)th.removeAttribute('open')}else if(!th&&nth)el.querySelector('.aix-a').insertBefore(nth,el.querySelector('.aix-txt'));
+  el.querySelector('.aix-txt').innerHTML=nb.querySelector('.aix-txt').innerHTML;
+  down.hidden=near()||wasNear&&false;if(!near())down.hidden=false}
+ /* type the answer out: a few characters per frame, faster when a lot is waiting, so it reads like it is being written */
+ var typing=false;function type(){if(typing)return;typing=true;(function step(){if(!live){typing=false;return}var tgt=live.text||'',cur=live.shown||'';
+  if(cur.length<tgt.length){var left=tgt.length-cur.length,n=Math.max(1,Math.min(14,Math.ceil(left/28)));var nx=tgt.slice(0,cur.length+n);var sp=tgt.indexOf(' ',nx.length);if(sp>0&&sp-nx.length<6)nx=tgt.slice(0,sp+1);live.shown=nx;updateLive()}
+  if(live.done&&(live.shown||'').length>=(live.text||'').length){finish();typing=false;return}requestAnimationFrame(step)})()}
+ function finish(){var m=live;live=null;if(!m)return;m.live=false;m.think=false;m.shown=undefined;delete m.done;if(!m.text)m.text='No answer this time. Try again.';
+  (m._props||[]).forEach(function(p,i){var id=p.ai_action_id||('local-'+Date.now()+'-'+i);A.drafts[id]={proposal:p,ai_action_id:p.ai_action_id||null};thread.push({kind:'proposal',proposal:p,draftId:id,status:'proposed'})});delete m._props;
+  persist();paint(true);sendB.disabled=!inp.value.trim();root.classList.remove('busy');sendB.innerHTML=AXI.send;sendB.setAttribute('aria-label','Send')}
+ async function send(){var text=inp.value.trim();if(live){return}if(!text&&!att)return;var orbStream=OX.x('orbStream');if(typeof orbStream!=='function'){OX.toast('ORBUNI AI isn’t available here.',true);return}
+  var hist=thread.filter(function(m){return !m.kind&&!m.live&&(m.text||'').trim()}).map(function(m){return {role:m.role,content:m.text}});
+  thread.push({role:'user',text:text,attachment:att});var m={role:'assistant',text:'',shown:'',think:true,live:true,steps:[],t0:Date.now(),_props:[]};thread.push(m);live=m;
+  var sent=att;att=null;attEl.hidden=true;inp.value='';inp.style.height='';sendB.disabled=true;root.classList.add('busy');
+  paint();var me=log.querySelectorAll('.aix-m.me');var lastMe=me[me.length-1];if(lastMe)log.scrollTo({top:lastMe.offsetTop-12,behavior:'smooth'});
+  var err=null;
+  try{await orbStream({section:section,message:text||'(see attached file)',history:hist,attachment:sent},function(ev){
+   if(ev.t==='text'){if(m.think){m.think=false;m.secs=Math.max(1,Math.round((Date.now()-m.t0)/1000))}m.text+=ev.d;type()}
+   else if(ev.t==='round'){if(m.text.trim()&&!/\n\n$/.test(m.text))m.text+='\n\n'}
+   else if(ev.t==='step'){if(ev.label&&m.steps[m.steps.length-1]!==ev.label)m.steps.push(ev.label);updateLive()}
+   else if(ev.t==='proposal'){m._props.push(ev.p)}
+   else if(ev.t==='done'){if(!m.text.trim()&&ev.reply)m.text=ev.reply}
+   else if(ev.t==='error'){err=ev.error}})}catch(e){err=(e&&e.message)||'ORBUNI AI couldn’t answer.'}
+  if(m.think){m.think=false;m.secs=Math.max(1,Math.round((Date.now()-m.t0)/1000))}
+  m.text=(m.text||'').trim();if(err)m.text=m.text?m.text+'\n\n'+err:err;m.done=true;typing=false;type()}
+ paint();if(thread.length)setTimeout(function(){log.scrollTop=log.scrollHeight},30);
+ inp.addEventListener('input',function(){inp.style.height='auto';inp.style.height=Math.min(150,inp.scrollHeight)+'px';sendB.disabled=!inp.value.trim()&&!att});
+ inp.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey&&window.innerWidth>700){e.preventDefault();send()}});
+ root.querySelector('.aix-bar').onsubmit=function(e){e.preventDefault();send()};
+ log.addEventListener('scroll',function(){if(near())down.hidden=true},{passive:true});
+ down.onclick=function(){log.scrollTo({top:log.scrollHeight,behavior:'smooth'});down.hidden=true};
+ log.addEventListener('click',function(e){var c=e.target.closest('.aix-chips button');if(c){inp.value=c.textContent;send()}});
+ root.querySelector('.aix-back').onclick=function(){try{if(history.length>1&&OX.depth)history.back();else OX.go(OX.R.home)}catch(_){OX.go(OX.R.home)}};
+ root.querySelector('.aix-new').onclick=function(){if(live)return;if(!thread.length){inp.focus();return}var a=aixArchive(section);var t=thread.filter(function(m){return m.role==='user'})[0];a.unshift({at:Date.now(),title:(t&&t.text||'Chat').slice(0,80),msgs:thread.filter(function(m){return !m.live}).slice()});aixSaveArchive(section,a);thread.length=0;persist();paint();inp.focus()};
+ root.querySelector('.aix-hist').onclick=function(){var a=aixArchive(section);var b=OX.sheet('<div class="aix-hl">'+(a.length?a.map(function(c,i){return '<button type="button" data-h="'+i+'"><b>'+E(c.title)+'</b><small>'+E(new Date(c.at).toLocaleString(undefined,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))+' · '+c.msgs.length+' messages</small></button>'}).join(''):'<p class="aix-hl-e">Your past chats will show up here. Start a new chat and this one is saved.</p>')+'</div>',{title:'History'});
+  var L=document.querySelector('#ox-sheet .aix-hl')||b;if(L)L.onclick=function(ev){var x=ev.target.closest('[data-h]');if(!x)return;var arr=aixArchive(section),c=arr[+x.dataset.h];if(!c)return;arr.splice(+x.dataset.h,1);if(thread.length){var t=thread.filter(function(m){return m.role==='user'})[0];arr.unshift({at:Date.now(),title:(t&&t.text||'Chat').slice(0,80),msgs:thread.slice()})}aixSaveArchive(section,arr);thread.length=0;c.msgs.forEach(function(m){thread.push(m)});persist();try{OX.closeSheet()}catch(_){}paint();setTimeout(function(){log.scrollTop=log.scrollHeight},40)}};
+ root.querySelector('.aix-clip input').onchange=async function(){var f=this.files&&this.files[0];this.value='';if(!f)return;var pdf=f.type==='application/pdf';if(!/^image\//.test(f.type)&&!pdf){OX.toast('Attach a photo or a PDF.',true);return}if(f.size>10485760){OX.toast('That file is over 10 MB.',true);return}
+  var ext=(f.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'');var path='orbuni/'+section+'/'+Date.now()+'-'+Math.floor(performance.now())+'.'+ext;var up=await OX.sb().storage.from('chat').upload(path,f,{contentType:pdf?'application/pdf':f.type});if(up.error){OX.toast(OX.err(up.error),true);return}
+  att={path:path,mime:pdf?'application/pdf':f.type,name:f.name.slice(0,120)};attEl.hidden=false;attEl.innerHTML=AXI.clip+'<span>'+E(att.name)+'</span><button type="button" aria-label="Remove">×</button>';sendB.disabled=false;attEl.querySelector('button').onclick=function(){att=null;attEl.hidden=true;sendB.disabled=!inp.value.trim()}};}
+function hookAIX(){try{if(!window.OX||!OX.ai||OX.ai.__x)return;OX.ai=function(host,section,chips){return aixX(host,section,chips)};OX.ai.__x=1;if(OX.cur==='ai')OX.refresh()}catch(e){}}
+function aixTidy(){try{var on=!!document.querySelector('#ox .aix');document.documentElement.classList.toggle('aix-on',on)}catch(e){}}
+/* ===== Orbuni Studio: one place for growth. This week's numbers at the top, then Analytics, Marketing, Reach, Content & ads, Challenges and Guides. ===== */
+var STUDIO=[['analytics','Analytics','Impressions, engagement and top posts','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>'],
+ ['marketing','Marketing engine','Your funnel, videos and groups','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a2 2 0 0 0 2 2h2l5 4V5L7 9H5a2 2 0 0 0-2 2z"/><path d="M16 8.5a4.5 4.5 0 0 1 0 7M19 5.5a8.5 8.5 0 0 1 0 13"/></svg>'],
+ ['reach','Reach','Email and WhatsApp to many people','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M21.5 3 10 14.5M21.5 3 14.5 21l-4.5-6.5L3 10z"/></svg>'],
+ ['content','Content & ads','Content pieces and ads','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m3 16 5-5 4 4 3-3 6 6"/><circle cx="15.5" cy="8.5" r="1.5"/></svg>'],
+ ['chall','Challenges','The student cashback programme','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>'],
+ ['arts','Guides','Guides and films on the website','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>']];
+var STUDIO_T={marketing:'Marketing engine',reach:'Reach',content:'Content & ads',chall:'Challenges',arts:'Guides'};
+function studioOpen(k){if(k==='analytics')return orbAnalytics();try{if(window.OXTM&&OXTM.has(k))return OX.go('m',k)}catch(e){}try{OX.classic(k,STUDIO_T[k]||k)}catch(e){}}
+async function studioX(){try{OX.closeSheet(true)}catch(e){}var c=OX.push('Orbuni Studio','');if(!c)return;
+ c.innerHTML='<div class="st"><div class="st-hero"><small>This week</small><div class="st-kpis"><div><b class="st-v" data-k="views">–</b><span>Impressions</span><em data-c="views"></em></div><div><b class="st-v" data-k="eng">–</b><span>Engagements</span><em data-c="eng"></em></div><div><b class="st-v" data-k="signups">–</b><span>New students</span><em data-c="signups"></em></div></div><div class="st-bars"></div><button type="button" class="st-open" data-k="analytics">Open analytics</button></div>'
+  +'<h3 class="st-h">Grow</h3>'+STUDIO.map(function(s){return '<button type="button" class="st-row" data-k="'+s[0]+'"><span class="st-ic">'+s[3]+'</span><span class="st-t"><b>'+E(s[1])+'</b><small>'+E(s[2])+'</small></span>'+(FXI.chev||'')+'</button>'}).join('')+'</div>';
+ c.querySelector('.st').onclick=function(e){var b=e.target.closest('[data-k]');if(b)studioOpen(b.dataset.k)};
+ try{var r=await sb().rpc('feed_analytics',{p_days:7});var D=r.data||{};var d=D.daily||[];
+  [['views'],['eng'],['signups']].forEach(function(x){var k=x[0],cur=axSum(d,k),pv=axPrev(D.prev,k);var v=c.querySelector('[data-k="'+k+'"].st-v');if(v)v.textContent=axNum(cur,k);var ch=c.querySelector('[data-c="'+k+'"]');if(ch)ch.innerHTML=axChg(cur,pv)});
+  var mx=Math.max.apply(null,d.map(function(x){return x.views||0}).concat([1]));c.querySelector('.st-bars').innerHTML=d.map(function(x){return '<i style="--h:'+Math.max(4,(x.views||0)/mx*100)+'%" title="'+E(x.d)+'"></i>'}).join('')}catch(e){}}
+window.orbStudio=function(){return studioX()};
+/* welcome after an email-link or Google sign-in (the sign-in form already plays it; this covers the redirect paths) */
+function freshWelcome(){try{var f=sessionStorage.getItem('orb-fresh-in');if(!f)return;if(Date.now()-Number(f)>10*60*1000){sessionStorage.removeItem('orb-fresh-in');return}
+ if(!window.OX||!OX.el||!OX.role)return;sessionStorage.removeItem('orb-fresh-in');if(document.getElementById('orb-welcome'))return;var p=OX.prof&&OX.prof();if(p&&window.OXOpen)OXOpen(p,false)}catch(e){}}
+/* ===== "While you were away": the first time the portal opens in a session, unread notifications are shown in one calm sheet ===== */
+var AWAY={done:false};
+async function awaySheet(){try{if(AWAY.done||!window.OX||!OX.el||!OX.role||!window.OXN||!OXN.fetch)return;if(document.getElementById('orb-welcome')||document.getElementById('orb-bye'))return;
+ var k='orb-away-'+((me()||{}).id||'');if(sessionStorage.getItem(k)){AWAY.done=true;return}AWAY.done=true;sessionStorage.setItem(k,'1');
+ var list=[];try{list=await OXN.fetch(30)}catch(e){}var un=(list||[]).filter(function(n){return !n.read_at});if(!un.length)return;
+ await new Promise(function(r){setTimeout(r,1200)});if(document.querySelector('.om-sheetwrap.on'))return;
+ var rows=un.slice(0,5).map(function(n){var kd=nxKind(n);return '<button type="button" class="aw-r" data-n="'+E(n.id)+'"><span class="aw-ic" style="color:'+kd[2]+'">'+NXI[kd[1]]+'</span><span class="aw-t"><b>'+E(n.title||'Update')+'</b>'+(n.body?'<small>'+E(n.body)+'</small>':'')+'</span><time>'+E(fxAgo(n.created_at))+'</time></button>'}).join('');
+ var b=OX.sheet('<div class="aw"><p class="aw-s">'+un.length+(un.length===1?' new update':' new updates')+' since you were last here.</p>'+rows+'<button type="button" class="aw-all">See all notifications</button></div>',{title:'While you were away'});
+ var root=document.querySelector('#ox-sheet .aw')||b;if(!root)return;root.onclick=function(e){var r=e.target.closest('[data-n]');if(r){try{OX.closeSheet(true)}catch(_){}setTimeout(function(){try{OXN.openId(r.dataset.n)}catch(_){}},250);return}
+  if(e.target.closest('.aw-all')){try{OX.closeSheet(true)}catch(_){}setTimeout(function(){try{if(OX.R.byId.alerts)OX.go('alerts');else OXS.alerts()}catch(_){}},250)}}}catch(e){}}
+setTimeout(function(){var iv=setInterval(function(){if(window.OX&&OX.el&&OX.role){clearInterval(iv);setTimeout(awaySheet,2600)}},500)},800);
+/* ===== Tap a profile photo to see it full screen (like X) ===== */
+function photoView(src){var o=document.createElement('div');o.className='pv';o.innerHTML='<button type="button" class="pv-x" aria-label="Close">×</button><img src="'+E(src)+'" alt="Profile photo">';document.body.appendChild(o);requestAnimationFrame(function(){o.classList.add('on')});
+ var y0=null;function close(){o.classList.remove('on');setTimeout(function(){o.remove()},260);document.removeEventListener('keydown',key)}function key(e){if(e.key==='Escape')close()}document.addEventListener('keydown',key);
+ o.onclick=function(e){if(e.target.tagName!=='IMG'||e.target.closest('.pv-x'))close()};o.addEventListener('touchstart',function(e){y0=e.touches[0].clientY},{passive:true});o.addEventListener('touchend',function(e){if(y0!=null&&Math.abs(e.changedTouches[0].clientY-y0)>90)close();y0=null},{passive:true})}
+document.addEventListener('click',function(e){var im=e.target.closest&&e.target.closest('.px-avw img,.ox-av.xl img,.oxpc-hd .ox-av img,.pf-av img,.pf-hd img');if(!im||!im.src)return;e.preventDefault();e.stopPropagation();photoView(im.src)},true);
 function hookBye(){try{if(!window.OX||!OX.signOut||OX.signOut.__bye)return;
  var os=OX.signOut;OX.signOut=async function(){if(!(await orbLogoutAsk()))return;await orbBye();var sp=window.orbSplash;window.orbSplash=function(){};try{return await os.apply(this,arguments)}finally{setTimeout(function(){window.orbSplash=sp},4000)}};OX.signOut.__bye=1;
  if(typeof window.logout==='function'&&!window.logout.__bye){var ol=window.logout;window.logout=async function(){if(!BYE.on){if(!(await orbLogoutAsk()))return;await orbBye();var sp2=window.orbSplash;window.orbSplash=function(){};setTimeout(function(){window.orbSplash=sp2},4000)}return ol.apply(this,arguments)};window.logout.__bye=1}

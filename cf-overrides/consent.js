@@ -160,3 +160,9 @@
     setTimeout(function(){if(!consent())show(false)},600)}
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
 })();
+
+/* Portal helper (not cookies): this file runs first in the /app/ head, before Supabase reads the URL. When someone arrives from an
+   email sign-in link or Google, or has just pressed a sign-in button, note it so the portal can play the welcome animation once. */
+(function(){try{if(!/^\/app\/?/.test(location.pathname))return;var u=location.href;
+ if(/access_token=|[?&]code=|type=(magiclink|signup|invite|email)/.test(u))sessionStorage.setItem('orb-fresh-in',String(Date.now()));
+ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button,a');if(!b)return;var t=(b.textContent||'').toLowerCase();if(/google|apple|sign in with|continue with|magic link|email me|send link/.test(t))sessionStorage.setItem('orb-fresh-in',String(Date.now()))},true);}catch(e){}})();
