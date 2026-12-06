@@ -1537,3 +1537,19 @@ html.orb-stall #portal .shell.on,html.orb-stall #acard{visibility:hidden!importa
 html[data-theme=light] .img-fb{background:linear-gradient(135deg,#e8eefb,#efe6f6)!important}
 .img-fb::after{content:attr(data-ini);position:absolute;inset:0;display:grid;place-items:center;font-weight:800;letter-spacing:.04em;font-size:clamp(14px,30%,44px);color:rgba(255,255,255,.88)}
 html[data-theme=light] .img-fb::after{color:#3b4a6b}
+/* Tab bars: a tab is never narrower than its label (labels used to overlap on phones); the bar scrolls sideways when needed. */
+.om-tabbar{overflow-x:auto!important;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-behavior:smooth}
+.om-tabbar::-webkit-scrollbar{display:none}
+.om-tabbar>button{flex:1 0 auto!important;min-width:max-content!important;white-space:nowrap!important;padding-left:14px!important;padding-right:14px!important}
+#ox .ap-lg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13px;color:#71767b}
+#ox .ap-lg span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+#ox .ap-lg i{width:8px;height:8px;border-radius:50%;display:inline-block}
+#ox .ap-lg b{color:#e7e9ea;font-weight:700}
+html[data-theme=light] #ox .ap-lg{color:#536471}html[data-theme=light] #ox .ap-lg b{color:#0f1419}
+/* student bell (top bar on phones, sidebar on laptops) */
+#ox .nx-bell{position:relative}
+#ox .nx-bell svg{width:22px;height:22px}
+#ox .nx-bell-n{position:absolute;top:2px;right:0;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#f4212e;color:#fff;font:700 11px/17px -apple-system,BlinkMacSystemFont,Inter,sans-serif;font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--ox-bg,#000)}
+#ox .nx-bell-n[hidden]{display:none}
+#ox .nx-nav .ox-nav-ic{position:relative}
+#ox .nx-nav .nx-bell-n{top:-4px;right:-8px}

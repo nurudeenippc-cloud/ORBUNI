@@ -223,7 +223,7 @@ window.OCJ={story:story,paid:function(){storyRaw(STORY_PAID,{id:'demo-paid-'+Dat
    photo that the app writes inline. Re-assert the inline photo with priority so team, partner and student faces always show. */
 function pinPhoto(a){var bi=a.style.backgroundImage;if(!bi||bi==='none'||!/url\(/.test(bi))return;if(a.style.getPropertyPriority('background-image')==='important'&&a.dataset.ocbi===bi)return;a.dataset.ocbi=bi;a.style.setProperty('background-image',bi,'important');a.style.setProperty('background-size','cover','important');a.style.setProperty('background-position','center','important');a.style.setProperty('background-repeat','no-repeat','important');}
 function pinAll(root){(root||document).querySelectorAll('.ox-av.pic,.oxm-g.pic,[class*="-av"].pic').forEach(pinPhoto);}
-var _pinT=null;new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='attributes'){var t=m.target;if(t.classList&&t.classList.contains('pic'))pinPhoto(t);}}clearTimeout(_pinT);_pinT=setTimeout(function(){pinAll();teamTidy();xMore();hookFinance();hookServices();hookSign();signTick();hookFeedX();hookStudentFeed();hookProfileX();hookExplore();hookNotifX();hookDrawer();hookTeamSearch();hookBye();opsEmpty();hookStudentSearch();fxBarsTidy();hookAIX();aixTidy();freshWelcome();hookDocsX();hookFaces();hookMoreGo();hookLB();lfLoad();lfPaint()},60);}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
+var _pinT=null;new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='attributes'){var t=m.target;if(t.classList&&t.classList.contains('pic'))pinPhoto(t);}}clearTimeout(_pinT);_pinT=setTimeout(function(){pinAll();teamTidy();xMore();hookFinance();hookServices();hookSign();signTick();hookFeedX();hookStudentFeed();hookProfileX();hookExplore();hookNotifX();hookDrawer();hookTeamSearch();hookBye();opsEmpty();hookStudentSearch();fxBarsTidy();hookAIX();aixTidy();freshWelcome();hookDocsX();hookFaces();hookMoreGo();hookLB();lfLoad();lfPaint();tabsKeepVisible();appsBarLegend();hookNxRoute();hookStudentBell()},60);}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
 
 /* ===== Team portal (X style): Leads pipeline without boxes-in-boxes.
    Phones/tablets: one row of stage chips (with counts) and a single list that scrolls with the page. Laptop: columns grow with the page (no inner scroll).
@@ -1425,6 +1425,43 @@ function imgFb(img){try{var box=img.closest(IMGFB_SEL)||img.parentElement;if(!bo
 document.addEventListener('error',function(e){var t=e.target;if(t&&t.tagName==='IMG'&&t.closest&&t.closest('#ox, .np-find'))imgFb(t)},true);
 function imgFbScan(){try{document.querySelectorAll('#ox img').forEach(function(i){if(i.complete&&i.naturalWidth===0&&i.getAttribute('src')&&!/^data:/.test(i.src)&&i.offsetParent!==null)imgFb(i)})}catch(e){}}
 setInterval(imgFbScan,2500);
+/* Keep the active tab visible in a scrolling tab bar. */
+function tabsKeepVisible(){try{document.querySelectorAll('.om-tabbar:not([data-tkv])').forEach(function(bar){bar.setAttribute('data-tkv','1');
+ var fix=function(){var a=bar.querySelector('button.on');if(!a||bar.scrollWidth<=bar.clientWidth+2)return;var l=a.offsetLeft,r=l+a.offsetWidth;if(l<bar.scrollLeft+8)bar.scrollLeft=Math.max(0,l-24);else if(r>bar.scrollLeft+bar.clientWidth-8)bar.scrollLeft=r-bar.clientWidth+24};
+ new MutationObserver(fix).observe(bar,{subtree:true,attributes:true,attributeFilter:['class']});setTimeout(fix,60)})}catch(e){}}
+/* Team Applications: the stage bar gets a legend (it read as an empty grey bar when everything sat in Review). */
+var STBAR=[['#8b98a5','Review'],['#1d9bf0','With university'],['#b9a3ff','Offers'],['#00ba7c','Visa & enrolled']];
+function appsBarLegend(){try{var t=document.getElementById('ox-apps-t');if(!t)return;var sec=t.previousElementSibling;if(!sec||sec.dataset.lg)return;var bar=sec.querySelector('div');if(!bar)return;
+ var n={};[].forEach.call(bar.children,function(i){var c=(i.getAttribute('style')||'').match(/background:\s*(#[0-9a-f]{6})/i),f=(i.getAttribute('style')||'').match(/flex:\s*(\d+)/);if(c)n[c[1].toLowerCase()]=+(f?f[1]:0)});
+ sec.dataset.lg='1';var lg=document.createElement('div');lg.className='ap-lg';lg.innerHTML=STBAR.map(function(x){return '<span><i style="background:'+x[0]+'"></i>'+x[1]+' <b>'+(n[x[0]]||0)+'</b></span>'}).join('');sec.appendChild(lg)}catch(e){}}
+/* ===== Every notification opens what it is about. The built-in router covers most; these filled the gaps (tapping did
+   nothing): WhatsApp hand-over, enquiries, payments, system alerts, "leads waiting"; students' payment receipts go to
+   Payments & receipts. Students also get a bell with an unread count (top bar on phones, sidebar on laptops). ===== */
+function nxRoute(n){var r=OX.role,et=n.entity_type||'',k=n.kind||'',t=String(n.title||''),p=n.payload||{};
+ if(r==='team'){
+  if(k==='lead_overdue'||/leads? (are|is) waiting/i.test(t)){OX.go('leads');setTimeout(function(){var b=[].filter.call(document.querySelectorAll('#ox .om-tabbar button'),function(x){return /overdue/i.test(x.textContent)})[0];if(b)b.click()},500);return true}
+  if(et==='wa_chat'||k==='whatsapp_handoff'){OX.go('m','wa');return true}
+  if(et==='enquiry'||k==='enquiry_received'){OX.go('m','enq');return true}
+  if((et==='payment'||k==='payment_received')&&!n.subject_id){OX.go('finance');return true}
+  if((k==='team_alert'||k==='system_alert')&&!n.entity_id&&!n.subject_id){OX.go('m','ops');return true}
+  if(et==='call_booking'||et==='meeting'){OX.go('leads');return true}}
+ if(r==='partner'){
+  if(k==='commission_payout'||et==='payment'){if(OX.R&&OX.R.byId&&OX.R.byId.wallet){OX.go('wallet');return true}}}
+ if(r==='student'){
+  if(p.milestone==='payment_receipt'||k==='payment_received'||/payment|receipt/i.test(k)){OX.go('library','pay');return true}
+  if(/housing|room|residence/i.test(t+' '+et)){if(OX.R&&OX.R.byId&&OX.R.byId.housing)OX.go('housing');else OX.go('library');return true}}
+ return false}
+function hookNxRoute(){try{if(!window.OXN||!OXN.open||OXN.open.__r)return;var o=OXN.open;OXN.open=async function(n){try{if(history.state&&history.state.oxn&&OXN.close){await new Promise(function(res){var done=false,h=function(){if(done)return;done=true;removeEventListener('popstate',h);res()};addEventListener('popstate',h);try{OXN.close()}catch(e){}setTimeout(h,450)})}}catch(e){}try{if(n&&nxRoute(n)){try{sb().from('notification_recipients').update({read_at:new Date().toISOString()}).eq('notification_id',n.id).eq('profile_id',(me()||{}).id).is('read_at',null).then(function(){},function(){})}catch(e){}try{OX.closeSheet(true)}catch(e){}return}}catch(e){}return o.apply(this,arguments)};OXN.open.__r=1;
+ if(window.OXT&&OXT.alert&&!OXT.alert.__r){var oa=OXT.alert;OXT.alert=async function(nid,subj,et,eid){if(!eid&&!subj&&!et){OX.go('m','ops');return}if(et==='wa_chat'){OX.go('m','wa');return}if(et==='enquiry'){OX.go('m','enq');return}if(et==='payment'&&!subj){OX.go('finance');return}return oa.apply(this,arguments)};OXT.alert.__r=1}
+ if(window.OXTA&&OXTA.leadDetail&&!OXTA.leadDetail.__r){var ol=OXTA.leadDetail;OXTA.leadDetail=async function(){var r=await ol.apply(this,arguments);try{[].forEach.call(document.querySelectorAll('#ox-stack .om-page:last-child .ox-h h1, #ox-stack .om-page:last-child .ox-h b'),function(h){if(/^\s*Application\s*$/.test(h.textContent))h.textContent='Lead'})}catch(e){}return r};OXTA.leadDetail.__r=1}}catch(e){}}
+var NB={n:0,t:0};
+function nbCount(){try{if(!window.OX||OX.role!=='student'||!sb)return;var m=me();if(!m)return;sb().from('notification_recipients').select('notification_id',{count:'exact',head:true}).eq('profile_id',m.id).is('read_at',null).then(function(r){NB.n=r&&r.count||0;nbPaint()},function(){})}catch(e){}}
+function nbPaint(){document.querySelectorAll('.nx-bell-n').forEach(function(b){b.textContent=NB.n>9?'9+':String(NB.n);b.hidden=!NB.n})}
+var NBI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8.5a6 6 0 0 1 12 0c0 6.5 2.5 8 2.5 8h-17S6 15 6 8.5"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>';
+function hookStudentBell(){try{if(!window.OX||OX.role!=='student'||!window.OXS||!OXS.alerts)return;
+ var top=document.querySelector('#ox .ox-top'),s=top&&top.querySelector('.ox-top-s');if(top&&s&&!top.querySelector('.nx-bell')){var b=document.createElement('button');b.type='button';b.className='ox-ib nx-bell';b.setAttribute('aria-label','Notifications');b.innerHTML=NBI+'<em class="nx-bell-n" hidden></em>';b.onclick=function(){OXS.alerts();setTimeout(nbCount,3200)};s.parentNode.insertBefore(b,s);nbPaint()}
+ var nav=document.querySelector('#ox .ox-nav');if(nav&&!nav.querySelector('.nx-nav')){var a=document.createElement('a');a.className='ox-nav-i nx-nav';a.href='#';a.setAttribute('role','button');a.innerHTML='<span class="ox-nav-ic">'+NBI+'<em class="ox-nb nx-bell-n" hidden></em></span><span class="ox-nav-l">Notifications</span>';a.onclick=function(e){e.preventDefault();OXS.alerts();setTimeout(nbCount,3200)};var sp=nav.querySelector('[data-id="space"]');nav.insertBefore(a,sp?sp.nextSibling:null);nbPaint()}
+ var now=Date.now();if(now-NB.t>60000){NB.t=now;nbCount()}}catch(e){}}
 function hookBye(){try{if(!window.OX||!OX.signOut||OX.signOut.__bye)return;
  var os=OX.signOut;OX.signOut=async function(){if(!(await orbLogoutAsk()))return;await orbBye();var sp=window.orbSplash;window.orbSplash=function(){};try{return await os.apply(this,arguments)}finally{setTimeout(function(){window.orbSplash=sp},4000)}};OX.signOut.__bye=1;
  if(typeof window.logout==='function'&&!window.logout.__bye){var ol=window.logout;window.logout=async function(){if(!BYE.on){if(!(await orbLogoutAsk()))return;await orbBye();var sp2=window.orbSplash;window.orbSplash=function(){};setTimeout(function(){window.orbSplash=sp2},4000)}return ol.apply(this,arguments)};window.logout.__bye=1}
@@ -1452,7 +1489,7 @@ async function notifX(c){var tab='all';c.innerHTML='<div class="nx"><div class="
   L.innerHTML=v.length?v.map(nxRow).join(''):'<div class="nx-empty">'+NXI.bell+'<b>'+(tab==='unread'?'You’re all caught up':'Nothing to see here yet')+'</b><span>'+(OX.role==='student'?'Offers, documents, payments and messages about your application land here.':'Leads, documents, payments and replies land here as they happen.')+'</span></div>';}
  draw();
  c.querySelector('.nx-tabs').onclick=function(e){var b=e.target.closest('[data-t]');if(!b)return;tab=b.dataset.t;c.querySelectorAll('.nx-tabs button').forEach(function(x){x.classList.toggle('on',x===b)});draw()};
- L.onclick=function(e){var r=e.target.closest('[data-n]');if(!r||e.target.closest('a'))return;var id=r.dataset.n;var n=list.filter(function(x){return String(x.id)===id})[0];if(n)n.read_at=n.read_at||new Date().toISOString();try{OXN.openId(id)}catch(_){}};
+ L.onclick=function(e){var r=e.target.closest('[data-n]');if(!r||e.target.closest('a'))return;var id=r.dataset.n;var n=list.filter(function(x){return String(x.id)===id})[0];if(n)n.read_at=n.read_at||new Date().toISOString();try{if(n&&OXN.open)OXN.open(n);else OXN.openId(id)}catch(_){}nbCount()};
  setTimeout(function(){try{sb().from('notification_recipients').update({read_at:new Date().toISOString()}).eq('profile_id',(me()||{}).id).is('read_at',null).then(function(){},function(){})}catch(e){}},2500);}
 function hookNotifX(){try{if(!window.OX||!OX.role)return;
  if(OX.role==='student'&&window.OXS&&!OXS.__nx){OXS.__nx=1;OXS.alerts=async function(){try{OX.closeSheet(true)}catch(e){}var c=OX.push('Notifications','');if(c)notifX(c)};}
