@@ -67,6 +67,8 @@ jobs:
         run: node tests/swipe-back.js
       - name: Opening transition (student Apple-style, partner Threads-style)
         run: node tests/open-transition.js
+      - name: Withdrawals (request, approve, pay with Whop)
+        run: node tests/withdrawals.js
       - name: Every section × phone / tablet / laptop / desktop × dark / light
         run: node tests/device-matrix.js "${{ inputs.roles || 'student,admin,partner' }}" "${{ inputs.themes || 'dark,light' }}"
       - uses: actions/upload-artifact@v4

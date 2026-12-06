@@ -223,7 +223,7 @@ window.OCJ={story:story,paid:function(){storyRaw(STORY_PAID,{id:'demo-paid-'+Dat
    photo that the app writes inline. Re-assert the inline photo with priority so team, partner and student faces always show. */
 function pinPhoto(a){var bi=a.style.backgroundImage;if(!bi||bi==='none'||!/url\(/.test(bi))return;if(a.style.getPropertyPriority('background-image')==='important'&&a.dataset.ocbi===bi)return;a.dataset.ocbi=bi;a.style.setProperty('background-image',bi,'important');a.style.setProperty('background-size','cover','important');a.style.setProperty('background-position','center','important');a.style.setProperty('background-repeat','no-repeat','important');}
 function pinAll(root){(root||document).querySelectorAll('.ox-av.pic,.oxm-g.pic,[class*="-av"].pic').forEach(pinPhoto);}
-var _pinT=null;new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='attributes'){var t=m.target;if(t.classList&&t.classList.contains('pic'))pinPhoto(t);}}clearTimeout(_pinT);_pinT=setTimeout(function(){pinAll();teamTidy();xMore();hookFinance();hookServices();hookSign();signTick();hookFeedX();hookStudentFeed();hookProfileX();hookExplore();hookNotifX();hookDrawer();hookTeamSearch();hookBye();opsEmpty();hookStudentSearch();fxBarsTidy();hookAIX();aixTidy();freshWelcome();hookDocsX();hookFaces();hookMoreGo();hookLB();lfLoad();lfPaint();tabsKeepVisible();appsBarLegend();hookNxRoute();hookStudentBell();swipeBack()},60);}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
+var _pinT=null;new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='attributes'){var t=m.target;if(t.classList&&t.classList.contains('pic'))pinPhoto(t);}}clearTimeout(_pinT);_pinT=setTimeout(function(){pinAll();teamTidy();xMore();hookFinance();hookServices();hookSign();signTick();hookFeedX();hookStudentFeed();hookProfileX();hookExplore();hookNotifX();hookDrawer();hookTeamSearch();hookBye();opsEmpty();hookStudentSearch();fxBarsTidy();hookAIX();aixTidy();freshWelcome();hookDocsX();hookFaces();hookMoreGo();hookLB();lfLoad();lfPaint();tabsKeepVisible();appsBarLegend();hookNxRoute();hookStudentBell();swipeBack();payEntry()},60);}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
 
 /* ===== Team portal (X style): Leads pipeline without boxes-in-boxes.
    Phones/tablets: one row of stage chips (with counts) and a single list that scrolls with the page. Laptop: columns grow with the page (no inner scroll).
@@ -1444,6 +1444,7 @@ function appsBarLegend(){try{var t=document.getElementById('ox-apps-t');if(!t)re
    nothing): WhatsApp hand-over, enquiries, payments, system alerts, "leads waiting"; students' payment receipts go to
    Payments & receipts. Students also get a bell with an unread count (top bar on phones, sidebar on laptops). ===== */
 function nxRoute(n){var r=OX.role,et=n.entity_type||'',k=n.kind||'',t=String(n.title||''),p=n.payload||{};
+ if(et==='payout_request'&&(r==='team'||r==='partner')){payoutsX();return true}
  if(r==='team'){
   if(k==='lead_overdue'||/leads? (are|is) waiting/i.test(t)){OX.go('leads');setTimeout(function(){var b=[].filter.call(document.querySelectorAll('#ox .om-tabbar button'),function(x){return /overdue/i.test(x.textContent)})[0];if(b)b.click()},500);return true}
   if(et==='wa_chat'||k==='whatsapp_handoff'){OX.go('m','wa');return true}
@@ -1452,7 +1453,7 @@ function nxRoute(n){var r=OX.role,et=n.entity_type||'',k=n.kind||'',t=String(n.t
   if((k==='team_alert'||k==='system_alert')&&!n.entity_id&&!n.subject_id){OX.go('m','ops');return true}
   if(et==='call_booking'||et==='meeting'){OX.go('leads');return true}}
  if(r==='partner'){
-  if(k==='commission_payout'||et==='payment'){if(OX.R&&OX.R.byId&&OX.R.byId.wallet){OX.go('wallet');return true}}}
+  if(et==='payout_request'){payoutsX();return true}if(k==='commission_payout'||et==='payment'){if(OX.R&&OX.R.byId&&OX.R.byId.wallet){OX.go('wallet');return true}}}
  if(r==='student'){
   if(p.milestone==='payment_receipt'||k==='payment_received'||/payment|receipt/i.test(k)){OX.go('library','pay');return true}
   if(/housing|room|residence/i.test(t+' '+et)){if(OX.R&&OX.R.byId&&OX.R.byId.housing)OX.go('housing');else OX.go('library');return true}}
@@ -1505,6 +1506,57 @@ function swipeBack(){if(swipeBack.on||!('ontouchstart' in window))return;swipeBa
  var mo=new MutationObserver(function(){if(H.classList.contains('ox-on'))go();else if(!H.classList.contains('ox-restoring')){var a=document.getElementById('acard');if(a&&a.hasAttribute('data-screen'))bye()}});
  mo.observe(H,{attributes:true,attributeFilter:['class']});var iv=setInterval(function(){if(H.classList.contains('ox-on'))go()},200);setTimeout(bye,4000);
  if(H.classList.contains('ox-on'))go()}catch(e){}})();
+/* ===== Withdrawals. Partners and the team ask for what ORBUNI owes them (the whole available balance); finance approves;
+   ORBUNI pays through Whop (edge function payout-whop) or by bank / mobile money and marks it paid. Every rule lives in the
+   database functions (payout_balance, request_payout, cancel_payout, decide_payout, mark_payout_paid); this is only the screen. */
+var PAY_M={whop:'Whop',bank:'Bank transfer',mobile:'Mobile money'},PAY_S={pending:'Waiting for approval',approved:'Approved, being paid',paid:'Paid',rejected:'Not approved',cancelled:'Cancelled'};
+function payMoney(a,c){try{return OX.money(Number(a||0),c||'USD')}catch(e){return (c||'USD')+' '+Number(a||0).toFixed(2)}}
+function payWhen(d){try{return OX.date(d)}catch(e){return String(d||'').slice(0,10)}}
+function payoutsX(){var c=OX.push('Withdrawals',OX.skel?OX.skel(4):'');if(c)payDraw(c)}
+window.payoutsX=payoutsX;
+async function payDraw(c){var s=sb(),uid=(me()||{}).id;var b=await s.rpc('payout_balance');if(b.error){c.innerHTML=OX.empty('Withdrawals didn’t load',OX.err(b.error),'');return}var B=b.data||{};
+ var mine=await s.from('payout_requests').select('id,amount,currency,method,destination,status,created_at,paid_at,paid_ref,decision_note').eq('requester_id',uid).order('created_at',{ascending:false}).limit(20);
+ var todo=B.finance?await s.from('payout_requests').select('id,requester_id,amount,currency,method,destination,note,status,created_at,error,who:profiles!payout_requests_requester_id_fkey(first_name,last_name,photo_path,role)').in('status',['pending','approved']).order('created_at'):{data:[]};
+ var o=B.open,avail=Number(B.available||0),h='';
+ h+='<section class="pw-card"><small>Available to withdraw</small><b class="pw-n">'+E(payMoney(avail,B.currency))+'</b>'
+  +'<p>'+(avail>0?'What ORBUNI owes you and has not paid yet ('+E(String(B.items))+' item'+(B.items==1?'':'s')+').':'Nothing to withdraw yet. Commission and money owed to you show here.')+'</p>'
+  +(o?'<div class="pw-open"><span class="pw-st '+E(o.status)+'">'+E(PAY_S[o.status]||o.status)+'</span><b>'+E(payMoney(o.amount,o.currency))+'</b> by '+E(PAY_M[o.method]||o.method)+(o.status==='pending'?'<button type="button" class="ox-btn ghost pw-cancel">Cancel</button>':'')+'</div>'
+     :'<button type="button" class="ox-btn wide pw-go"'+(avail>0?'':' disabled')+'>Withdraw</button>')+'</section>';
+ var T=todo.data||[];if(B.finance)h+='<h2 class="pw-h">To approve and pay</h2>'+(T.length?T.map(function(r){var w=r.who||{},nm=((w.first_name||'')+' '+(w.last_name||'')).trim()||'Someone';
+   return '<div class="pw-row" data-id="'+E(r.id)+'">'+OX.face(nm,w.photo_path,null,null,r.requester_id)+'<div class="pw-b"><b>'+E(nm)+'</b> <span class="pw-dim">'+E(w.role==='partner'?'Partner':'Team')+'</span><div><b>'+E(payMoney(r.amount,r.currency))+'</b> by '+E(PAY_M[r.method]||r.method)+(r.destination?' · '+E(r.destination):'')+'</div>'
+    +(r.note?'<p class="pw-dim">'+E(r.note)+'</p>':'')+(r.error?'<p class="pw-err">'+E(r.error)+'</p>':'')+'<div class="pw-acts">'
+    +(r.status==='pending'?(r.requester_id===uid?'<span class="pw-dim">Someone else in finance approves your own request.</span>':'<button type="button" class="ox-btn" data-a="ok">Approve</button><button type="button" class="ox-btn ghost" data-a="no">Not approve</button>')
+      :(r.method==='whop'?'<button type="button" class="ox-btn" data-a="whop">Pay with Whop</button>':'<button type="button" class="ox-btn" data-a="paid">Mark paid</button>'))
+    +'</div></div></div>'}).join(''):'<p class="ox-p dim pw-pad">Nothing waiting.</p>');
+ var M=mine.data||[];h+='<h2 class="pw-h">Your withdrawals</h2>'+(M.length?M.map(function(r){return '<div class="pw-row"><span class="pw-st '+E(r.status)+'">'+E(PAY_S[r.status]||r.status)+'</span><div class="pw-b"><b>'+E(payMoney(r.amount,r.currency))+'</b> by '+E(PAY_M[r.method]||r.method)+'<div class="pw-dim">'+E(payWhen(r.paid_at||r.created_at))+(r.paid_ref?' · ref '+E(r.paid_ref):'')+(r.decision_note?' · '+E(r.decision_note):'')+'</div></div></div>'}).join(''):'<p class="ox-p dim pw-pad">No withdrawals yet.</p>');
+ h+='<p class="pw-fine">Whop: the money arrives in your Whop balance and you withdraw it from Whop to your bank. Bank transfer or mobile money: finance sends it and marks it paid. You can only have one withdrawal waiting at a time.</p>';
+ c.innerHTML='<div class="pw">'+h+'</div>';
+ var go=c.querySelector('.pw-go');if(go)go.onclick=function(){payAsk(c,B)};
+ var cx=c.querySelector('.pw-cancel');if(cx)cx.onclick=async function(){if(!(await dxAsk('Cancel this withdrawal?','You can ask again any time.','Cancel it')))return;var r=await sb().rpc('cancel_payout',{p_id:o.id});if(r.error)OX.toast(OX.err(r.error),true);payDraw(c)};
+ c.querySelectorAll('.pw-row[data-id] [data-a]').forEach(function(btn){btn.onclick=async function(){var id=btn.closest('.pw-row').dataset.id,a=btn.dataset.a,r;btn.disabled=true;
+  if(a==='ok'||a==='no')r=await sb().rpc('decide_payout',{p_id:id,p_approve:a==='ok',p_note:null});
+  else if(a==='whop'){if(!(await dxAsk('Pay with Whop?','The money leaves the ORBUNI Whop balance now.','Pay'))){btn.disabled=false;return}r=await sb().functions.invoke('payout-whop',{body:{id:id}});if(!r.error&&r.data&&r.data.error)r={error:{message:r.data.error}}}
+  else if(a==='paid'){OX.ask('Mark as paid','Payment reference (optional)',async function(v){var x=await sb().rpc('mark_payout_paid',{p_id:id,p_ref:v||null});try{OX.closeSheet()}catch(e){}if(x.error)OX.toast(OX.err(x.error),true);else OX.toast('Marked paid');payDraw(c)},{optional:true,btn:'Mark paid'});btn.disabled=false;return}
+  if(r&&r.error){var m=r.error.message||'';try{if(r.error.context&&r.error.context.json){var j=await r.error.context.json();m=j.error||m}}catch(e){}OX.toast(m||'That didn’t work',true)}else OX.toast(a==='no'?'Not approved':a==='whop'?'Paid with Whop':'Approved');payDraw(c)}})}
+function payAsk(c,B){var role=OX.role,b=OX.sheet('<div class="pw-form"><p class="ox-p">You are asking for <b>'+E(payMoney(B.available,B.currency))+'</b>.</p>'
+  +'<div class="pw-ms" role="radiogroup">'+['whop','bank','mobile'].map(function(k,i){return '<button type="button" role="radio" class="pw-m'+(i?'':' on')+'" data-k="'+k+'" aria-checked="'+(i?'false':'true')+'">'+E(PAY_M[k])+'</button>'}).join('')+'</div>'
+  +'<label class="pw-l pw-dest"><span>Your Whop username</span><input class="ox-in" maxlength="40" autocomplete="off" placeholder="e.g. orbuni"></label>'
+  +'<label class="pw-l"><span class="pw-nl">Note for finance (optional)</span><textarea class="ox-in" rows="3" maxlength="500"></textarea></label>'
+  +'<button type="button" class="ox-btn wide pw-send">Ask to withdraw</button></div>',{title:'Withdraw'});if(!b)return;
+ var m='whop',dest=b.querySelector('.pw-dest'),nl=b.querySelector('.pw-nl');
+ b.querySelectorAll('.pw-m').forEach(function(x){x.onclick=function(){m=x.dataset.k;b.querySelectorAll('.pw-m').forEach(function(y){var on=y===x;y.classList.toggle('on',on);y.setAttribute('aria-checked',on)});dest.style.display=m==='whop'?'':'none';
+  nl.textContent=m==='whop'?'Note for finance (optional)':role==='partner'?'Anything finance should know (we use the payout details saved in your profile)':(m==='bank'?'Account name, bank and account number':'Provider and mobile number')}});
+ b.querySelector('.pw-send').onclick=async function(){var btn=this,d=dest.querySelector('input').value.trim(),n=b.querySelector('textarea').value.trim();
+  if(m==='whop'&&!/^[A-Za-z0-9_.-]{2,40}$/.test(d)){dest.querySelector('input').focus();OX.toast('Enter your Whop username',true);return}
+  if(m!=='whop'&&role!=='partner'&&n.length<6){b.querySelector('textarea').focus();OX.toast('Say where to send it',true);return}
+  btn.disabled=true;var r=await sb().rpc('request_payout',{p_method:m,p_destination:m==='whop'?d:null,p_note:n||null});btn.disabled=false;
+  if(r.error){OX.toast(OX.err(r.error),true);return}try{OX.closeSheet()}catch(e){}OX.toast('Sent to finance');payDraw(c)}}
+/* entry points: a "Withdraw" button on the partner Earnings card, and "Withdrawals" in the team's More menu */
+function payEntry(){try{if(!window.OX)return;if(OX.role==='partner'){document.querySelectorAll('#ox .pnr-earn:not([data-pw]) header').forEach(function(hd){var sec=hd.parentNode;sec.dataset.pw='1';var x=document.createElement('button');x.type='button';x.className='pnr-lnk pw-lnk';x.textContent='Withdraw';x.onclick=function(e){e.stopPropagation();payoutsX()};hd.appendChild(x)})}
+ if(OX.role==='team'){var c=document.querySelector('#ox .ox-c[data-ocm]');if(c&&!c.querySelector('.pw-more')){var sup=[].filter.call(c.querySelectorAll('.oc-more-g'),function(h){return h.textContent==='Support'})[0];if(!sup)return;
+  var h=document.createElement('h2');h.className='oc-more-g';h.textContent='Money';var d=document.createElement('div');d.className='ox-li oc-more-row pw-more';d.setAttribute('role','button');d.setAttribute('tabindex','0');d.onclick=payoutsX;
+  d.innerHTML='<span class="ox-ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M16 15h2"/></svg></span><div><b>Withdrawals</b><small>Ask to be paid, and approve requests (finance)</small></div>'+(IC.chev||'');
+  c.insertBefore(h,sup);c.insertBefore(d,sup)}}}catch(e){}}
 function hookBye(){try{if(!window.OX||!OX.signOut||OX.signOut.__bye)return;
  var os=OX.signOut;OX.signOut=async function(){if(!(await orbLogoutAsk()))return;await orbBye();var sp=window.orbSplash;window.orbSplash=function(){};try{return await os.apply(this,arguments)}finally{setTimeout(function(){window.orbSplash=sp},4000)}};OX.signOut.__bye=1;
  if(typeof window.logout==='function'&&!window.logout.__bye){var ol=window.logout;window.logout=async function(){if(!BYE.on){if(!(await orbLogoutAsk()))return;await orbBye();var sp2=window.orbSplash;window.orbSplash=function(){};setTimeout(function(){window.orbSplash=sp2},4000)}return ol.apply(this,arguments)};window.logout.__bye=1}
