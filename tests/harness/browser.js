@@ -57,8 +57,9 @@ async function open(role,vp,opts){opts=opts||{};
       return J({});}
     return route.continue();});
   const page=await context.newPage();
-  page.on('pageerror',e=>log.errors.push('PAGEERR '+String(e.message).slice(0,200)));
-  page.on('console',m=>{if(m.type()==='error')log.errors.push('CONSOLE '+m.text().slice(0,200))});
+  page.on('pageerror',e=>log.errors.push('PAGEERR '+String(e.message).slice(0,600)+(e.stack?' @ '+String(e.stack).split('\n').slice(1,3).join(' | ').slice(0,300):'')));
+  page.on('console',m=>{if(m.type()==='error')log.errors.push('CONSOLE '+m.text().slice(0,600))});
+  page.on('response',r=>{try{if(r.request().resourceType()==='document'&&/myorbuni\.com\/app\//.test(r.url()))log.csp=r.headers()['content-security-policy']||'(none)'}catch(e){}});
   return {browser,context,page,log,ctx};
 }
 module.exports={open,ROLES};

@@ -6,6 +6,13 @@ on:
     paths-ignore: ['ref/**']
   pull_request:
   workflow_dispatch:
+    inputs:
+      roles:
+        description: 'Portals to test (comma list)'
+        default: 'student,admin,partner'
+      themes:
+        description: 'Themes (dark,light)'
+        default: 'dark,light'
 permissions:
   contents: read
 concurrency:
@@ -51,7 +58,7 @@ jobs:
       - name: Team adds, changes and deletes a letter
         run: node tests/letters.js
       - name: Every section × phone / tablet / laptop / desktop × dark / light
-        run: node tests/device-matrix.js
+        run: node tests/device-matrix.js "${{ inputs.roles || 'student,admin,partner' }}" "${{ inputs.themes || 'dark,light' }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
