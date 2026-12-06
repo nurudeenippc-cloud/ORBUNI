@@ -223,7 +223,7 @@ window.OCJ={story:story,paid:function(){storyRaw(STORY_PAID,{id:'demo-paid-'+Dat
    photo that the app writes inline. Re-assert the inline photo with priority so team, partner and student faces always show. */
 function pinPhoto(a){var bi=a.style.backgroundImage;if(!bi||bi==='none'||!/url\(/.test(bi))return;if(a.style.getPropertyPriority('background-image')==='important'&&a.dataset.ocbi===bi)return;a.dataset.ocbi=bi;a.style.setProperty('background-image',bi,'important');a.style.setProperty('background-size','cover','important');a.style.setProperty('background-position','center','important');a.style.setProperty('background-repeat','no-repeat','important');}
 function pinAll(root){(root||document).querySelectorAll('.ox-av.pic,.oxm-g.pic,[class*="-av"].pic').forEach(pinPhoto);}
-var _pinT=null;new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='attributes'){var t=m.target;if(t.classList&&t.classList.contains('pic'))pinPhoto(t);}}clearTimeout(_pinT);_pinT=setTimeout(function(){pinAll();teamTidy();xMore();hookFinance();hookServices();hookSign();signTick();hookFeedX();hookStudentFeed();hookProfileX();hookExplore();hookNotifX()},60);}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
+var _pinT=null;new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='attributes'){var t=m.target;if(t.classList&&t.classList.contains('pic'))pinPhoto(t);}}clearTimeout(_pinT);_pinT=setTimeout(function(){pinAll();teamTidy();xMore();hookFinance();hookServices();hookSign();signTick();hookFeedX();hookStudentFeed();hookProfileX();hookExplore();hookNotifX();hookDrawer();hookTeamSearch()},60);}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
 
 /* ===== Team portal (X style): Leads pipeline without boxes-in-boxes.
    Phones/tablets: one row of stage chips (with counts) and a single list that scrolls with the page. Laptop: columns grow with the page (no inner scroll).
@@ -410,7 +410,7 @@ function fxAv(p,cls){var nm=String(p.author_name||'O');var ini=nm.split(/\s+/).f
 function fxCard(p,i){var long=(p.body||'').length>420;
  return '<article class="fx-post" data-id="'+E(p.id)+'" style="--i:'+(i%8)+'">'+(p.group_name&&!/^group:/.test(FX.tab)?'<div class="fx-grp" data-gid="'+E(p.group_id)+'">'+FXI.users+E(p.group_name)+'</div>':'')+fxAv(p)+'<div class="fx-main">'
   +(p.pinned?'<div class="fx-pin">Pinned</div>':'')
-  +'<div class="fx-who"><b data-pid="'+E(p.author_id||'')+'" role="button">'+E(p.author_name||'Orbuni')+'</b>'+(FX.badgeOff[p.author_id]||p.author_role==='student'?'':FXI.tick)+'<span>'+E(p.author_title||fxHandle(p.author_name))+' · '+E(fxAgo(p.created_at))+'</span>'+(p.audience==='team'?'<em class="fx-aud">Team only</em>':'')+'</div>'
+  +'<div class="fx-who"><b data-pid="'+E(p.author_id||'')+'" role="button">'+E(p.author_name||'Orbuni')+'</b>'+(FX.badgeOff[p.author_id]||p.author_role==='student'?'':FXI.tick)+'<span>'+E(p.author_title||fxHandle(p.author_name))+' · '+E(fxAgo(p.created_at))+'</span>'+(p.audience==='team'?'<em class="fx-aud">Team only</em>':p.audience==='partners'?'<em class="fx-aud">Partners only</em>':'')+'</div>'
   +(p.title?'<h3 class="fx-t">'+E(p.title)+'</h3>':'')
   +'<div class="fx-body'+(long?' clamp':'')+'">'+fxBody(p.body)+'</div>'+(long?'<button type="button" class="fx-more">Show more</button>':'')
   +fxMedia(p.images)
@@ -459,7 +459,7 @@ function fxZoom(p,i){var im=(p.images||[]).filter(function(m){return m&&m.src&&m
  d.onclick=function(e){if(e.target===d||e.target.classList.contains('fx-lbx')){d.classList.remove('on');setTimeout(function(){d.remove()},250)}else if(e.target.tagName==='IMG'&&im.length>1){k=(k+1)%im.length;show()}};}
 function fxTabs(cur){var t=[['today',OX.role==='partner'?'Home':'Today'],['foryou','For you'],['latest','Latest']];
  return '<div class="fx-tabs" role="tablist">'+t.map(function(x){return '<button type="button" role="tab" data-t="'+x[0]+'" aria-selected="'+(x[0]===cur)+'" class="'+(x[0]===cur?'on':'')+'"><span>'+x[1]+'</span></button>'}).join('')+'</div>'}
-function fxCanPost(){try{return OX.role==='team'}catch(e){return false}}
+function fxCanPost(){try{return OX.role==='team'||OX.role==='partner'}catch(e){return false}}
 function feedHome(c,arg,col,orig){var cur=FX.tab||'today';FX.tab=cur;document.documentElement.classList.toggle('fx-feed',cur!=='today');
  c.innerHTML=fxTabs(cur)+'<div class="fx-pane"></div>';var pane=c.querySelector('.fx-pane');
  c.querySelector('.fx-tabs').onclick=function(e){var b=e.target.closest('[data-t]');if(!b)return;var t=b.dataset.t;if(t===FX.tab){if(t!=='today'){window.scrollTo({top:0,behavior:'smooth'})}return}FX.tab=t;feedHome(c,arg,col,orig);try{window.scrollTo(0,0)}catch(_){}};
@@ -519,12 +519,12 @@ async function fxProfile(pid){try{if(typeof pxPage==='function')return pxPage(pi
  try{var r=await sb().rpc('profile_card',{p_id:pid});var p=r.data;if(!p)return;OX.sheet('<div class="fx-pf">'+fxAv({author_name:p.name,author_photo_path:p.photo_path},'big')+'<h2>'+E(p.name||'')+'</h2><p>'+E(p.title||p.role||'')+'</p>'+(p.bio?'<p class="fx-pf-b">'+E(p.bio)+'</p>':'')+'</div>',{title:'Profile'})}catch(e){}}
 /* write a post: anyone on the team; everyone or team only; up to 4 photos or 1 short video */
 function fxShrink(file){return new Promise(function(ok){if(!/^image\/(jpe?g|png|webp)$/i.test(file.type)||file.size<1.5e6)return ok(file);var img=new Image(),u=URL.createObjectURL(file);img.onload=function(){var m=2048,w=img.naturalWidth,h=img.naturalHeight,sc=Math.min(1,m/Math.max(w,h));var c=document.createElement('canvas');c.width=Math.round(w*sc);c.height=Math.round(h*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(function(b){ok(b?new File([b],file.name.replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}):file)},'image/jpeg',.86)};img.onerror=function(){ok(file)};img.src=u})}
-function fxCompose(opt){opt=opt||{};var pf={};try{pf=OX.prof()||{}}catch(e){}var m=me()||{};var files=[];var team=OX.role==='team';var aud='everyone';
+function fxCompose(opt){opt=opt||{};var pf={};try{pf=OX.prof()||{}}catch(e){}var m=me()||{};var files=[];var team=OX.role==='team';var par=OX.role==='partner';var aud='everyone';
  var d=document.createElement('div');d.className='fx-cpx';d.setAttribute('role','dialog');d.setAttribute('aria-label','New post');
  d.innerHTML='<div class="fx-cpx-top"><button type="button" class="fx-cpx-x">Cancel</button><button type="button" class="fx-cpx-go" disabled>Post</button></div>'
   +'<div class="fx-cpx-b"><div class="fx-cpx-r">'+fxAv({author_name:((pf.first_name||'')+' '+(pf.last_name||'')).trim(),author_photo_path:pf.photo_path})+'<div class="fx-cpx-m">'+(opt.group?'<div class="fx-cpx-grp">'+FXI.users+'<span>'+E(opt.groupName||'Community')+'</span></div>':'')+'<textarea maxlength="4000" placeholder="'+(opt.group?'Ask or share something with the community':'What’s happening?')+'" rows="3"></textarea><div class="fx-cp-pv"></div><p class="fx-cp-err" role="alert"></p></div></div></div>'
-  +'<div class="fx-cpx-bot">'+(opt.group?'<div class="fx-cpx-aud">'+FXI.users+'<span>Members of '+E(opt.groupName||'this community')+' can see this</span></div>':(team?'<button type="button" class="fx-cpx-aud" data-aud>'+FXI.globe+'<span>Everyone can see this</span></button>':''))
-  +'<div class="fx-cpx-tools">'+(team?'<label class="fx-cp-pick" aria-label="Add photos or a video">'+FXI.img+'<input type="file" accept="image/*,video/mp4,video/quicktime,video/webm" multiple hidden></label>':'')+'<span class="fx-cp-n"></span></div></div>';
+  +'<div class="fx-cpx-bot">'+(opt.group?'<div class="fx-cpx-aud">'+FXI.users+'<span>Members of '+E(opt.groupName||'this community')+' can see this</span></div>':(team||par?'<button type="button" class="fx-cpx-aud" data-aud>'+FXI.globe+'<span>Everyone can see this</span></button>':''))
+  +'<div class="fx-cpx-tools">'+(team||par?'<label class="fx-cp-pick" aria-label="Add photos or a video">'+FXI.img+'<input type="file" accept="image/*,video/mp4,video/quicktime,video/webm" multiple hidden></label>':'')+'<span class="fx-cp-n"></span></div></div>';
  document.body.appendChild(d);document.documentElement.style.overflow='hidden';requestAnimationFrame(function(){d.classList.add('on')});
  var ta=d.querySelector('textarea'),go=d.querySelector('.fx-cpx-go'),pv=d.querySelector('.fx-cp-pv'),err=d.querySelector('.fx-cp-err'),n=d.querySelector('.fx-cp-n'),bot=d.querySelector('.fx-cpx-bot');
  setTimeout(function(){try{ta.focus()}catch(e){}},250);
@@ -533,7 +533,7 @@ function fxCompose(opt){opt=opt||{};var pf={};try{pf=OX.prof()||{}}catch(e){}var
  d.querySelector('.fx-cpx-x').onclick=function(){if((ta.value.trim()||files.length)&&!confirm('Discard this post?'))return;close()};
  function upd(){go.disabled=!((ta.value||'').trim()||files.length);n.textContent=ta.value.length>3500?String(4000-ta.value.length):'';ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight,window.innerHeight*.5)+'px'}
  ta.addEventListener('input',upd);
- var ab=d.querySelector('[data-aud]');if(ab)ab.onclick=function(){aud=aud==='everyone'?'team':'everyone';ab.innerHTML=(aud==='team'?FXI.users:FXI.globe)+'<span>'+(aud==='team'?'Only the Orbuni team can see this':'Everyone can see this')+'</span>'};
+ var ab=d.querySelector('[data-aud]');if(ab)ab.onclick=function(){var lim=par?'partners':'team';aud=aud==='everyone'?lim:'everyone';ab.innerHTML=(aud!=='everyone'?FXI.users:FXI.globe)+'<span>'+(aud==='team'?'Only the Orbuni team can see this':aud==='partners'?'Only partners and the Orbuni team can see this':'Everyone can see this')+'</span>'};
  function paint(){pv.innerHTML=files.map(function(f,i){var u=URL.createObjectURL(f);return '<div class="fx-cp-th">'+(/^video/.test(f.type)?'<video src="'+u+'" muted playsinline></video>':'<img src="'+u+'" alt="">')+'<button type="button" data-rm="'+i+'" aria-label="Remove">×</button></div>'}).join('');pv.className='fx-cp-pv n'+files.length;upd()}
  pv.onclick=function(e){var b=e.target.closest('[data-rm]');if(b){files.splice(Number(b.dataset.rm),1);paint()}};
  var fi=d.querySelector('input[type=file]');if(fi)fi.onchange=function(e){err.textContent='';var add=[].slice.call(e.target.files||[]);e.target.value='';
@@ -820,6 +820,138 @@ async function pxPage(pid,seed){if(!pid)return;try{OX.closeSheet(true)}catch(e){
   catch(e){try{OX.toast(OX.err?OX.err(e):'Couldn’t upload that photo',true)}catch(_){}}ci.value=''};
  onScroll();}
 window.orbProfile=function(pid,seed){return pxPage(pid,seed)};
+/* ===== Side drawer like X: face, name, @handle, Following · Followers, big rows (Profile, Communities, Analytics…), small rows at the bottom ===== */
+var XDI={user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="8" r="4.2"/><path d="M4 21c.7-4.3 3.9-7 8-7s7.3 2.7 8 7"/></svg>',
+ comm:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="8" cy="8" r="3.3"/><circle cx="16.5" cy="8" r="3.3"/><path d="M2 20c.5-3.4 2.8-5.6 6-5.6s5.5 2.2 6 5.6M14 14.6c.8-.2 1.6-.2 2.5-.2 3.2 0 5.5 2.2 6 5.6"/></svg>',
+ rocket:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M14.5 4.5c2.7-1.3 5-1.2 5-1.2s.1 2.3-1.2 5l-6 6-3.8-3.8z"/><path d="M8.5 10.5 5 10l-2 2 4 1.5M13.5 15.5l.5 3.5-2 2-1.5-4M6 18l-2 2"/></svg>',
+ inbox:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M3 13.5 5.5 5h13l2.5 8.5V19H3z"/><path d="M3 13.5h5l1.5 2.5h5l1.5-2.5h5"/></svg>',
+ apps:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 20V11M10 20V4M16 20v-7M2 20h20"/></svg>',
+ grad:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 5 2 10l10 5 10-5z"/><path d="M6 12.2V16c1.7 1.5 3.8 2.3 6 2.3s4.3-.8 6-2.3v-3.8"/></svg>',
+ doc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>',
+ money:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></svg>',
+ grid:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>',
+ chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 0 1 7.5-7.5h.5a7 7 0 0 1 7 7c0 3.9-3.1 7-7 7H9.8L5.5 21v-4.4A7.4 7.4 0 0 1 4.5 12z"/></svg>',
+ star:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>',
+ gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+ help:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6M12 17.2h.01"/></svg>',
+ moon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>'};
+function xdCommunities(){var c=OX.push('Communities','');if(c){c.innerHTML='<div class="fx-pane cm-page"></div>';commHome(c.firstChild)}}
+function xDrawer(w){try{var nav=w.querySelector('.ox-dr');if(!nav||nav.dataset.xd)return;nav.dataset.xd='1';nav.classList.add('xd');var p=OX.prof()||{},m=me()||{};var nm=(OX.name?OX.name(p):((p.first_name||'')+' '+(p.last_name||'')).trim())||'You';
+ var role=OX.role,secs=(OX.R&&OX.R.sections||[]).filter(function(s){return !s.hidden});var has=function(id){return secs.some(function(s){return s.id===id})};
+ var big=[['act','profile',XDI.user,'Profile']];
+ if(role==='team'){[['leads',XDI.inbox,'Leads'],['apps',XDI.apps,'Applications'],['students',XDI.grad,'Students'],['docs',XDI.doc,'Documents'],['finance',XDI.money,'Finance']].forEach(function(x){if(has(x[0]))big.push(['href',x[0],x[1],x[2]])});
+  big.push(['act','comm',XDI.comm,'Communities']);big.push(['act','analytics',XDI.rocket,'Creator Studio']);if(has('manage'))big.push(['href','manage',XDI.grid,'More tools']);}
+ else{secs.forEach(function(s){big.push(['href',s.id,OX.i?OX.i(s.icon):'',s.label])});if(role==='partner')big.push(['act','comm',XDI.comm,'Communities']);}
+ var small=[];if(role==='team'&&has('ai'))small.push(['href','ai',XDI.star,'ORBUNI AI']);small.push(['act','settings',XDI.gear,'Settings and privacy']);small.push(['act','help',XDI.help,'Help and Support']);
+ var row=function(x,cls){return x[0]==='href'?'<a class="'+cls+'" href="#x/'+E(x[1])+'">'+x[2]+'<span>'+E(x[3])+'</span></a>':'<button type="button" class="'+cls+'" data-xd="'+E(x[1])+'">'+x[2]+'<span>'+E(x[3])+'</span></button>'};
+ nav.innerHTML='<div class="xd-me"><div class="xd-top"><button type="button" class="xd-face" data-xd="profile" aria-label="Your profile">'+fxAv({author_name:nm,author_photo_path:p.photo_path},'xd-av')+'</button><button type="button" class="xd-ic" data-xd="theme" aria-label="Light or dark">'+XDI.moon+'</button></div>'
+  +'<button type="button" class="xd-nm" data-xd="profile"><b>'+E(nm)+'</b>'+(role==='team'?FXI.tick:'')+'</button><p class="xd-hd">'+E(fxHandle(nm))+'</p><p class="xd-cnt"><span><b class="xd-fing">0</b> Following</span><span><b class="xd-fers">0</b> Followers</span></p><div id="ox-dr-stats" hidden></div></div>'
+  +'<div class="xd-list">'+big.map(function(x){return row(x,'xd-r')}).join('')+'</div><hr class="xd-hr"><div class="xd-small">'+small.map(function(x){return row(x,'xd-s')}).join('')+'</div>';
+ if(m.id){Promise.all([sb().from('profile_follows').select('followee_id',{count:'exact',head:true}).eq('follower_id',m.id),sb().from('profile_follows').select('follower_id',{count:'exact',head:true}).eq('followee_id',m.id)]).then(function(r){var a=nav.querySelector('.xd-fing'),b=nav.querySelector('.xd-fers');if(a)a.textContent=fxNum(r[0].count)||'0';if(b)b.textContent=fxNum(r[1].count)||'0'},function(){})}
+ nav.addEventListener('click',function(e){var b=e.target.closest('[data-xd]');if(!b)return;e.preventDefault();e.stopPropagation();var k=b.dataset.xd;
+  if(k==='theme'){var lt=document.documentElement.getAttribute('data-theme')==='light';try{if(typeof window.th7Set==='function')return th7Set(lt?'dark':'light')}catch(_){}try{localStorage.setItem('orb-theme',lt?'dark':'light')}catch(_){}if(lt)document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme','light');return}
+  try{OX.closeDrawer()}catch(_){}
+  setTimeout(function(){try{if(k==='profile')pxPage(m.id,{name:nm,photo_path:p.photo_path});else if(k==='comm'){if(role==='student')stFeed('communities');else xdCommunities()}else if(k==='analytics')orbAnalytics();else if(k==='settings')OX.account();else if(k==='help')orbHelp()}catch(_){}},320)});}catch(e){}}
+function hookDrawer(){try{if(!window.OX||!OX.drawer||OX.drawer.__xd)return;var od=OX.drawer;OX.drawer=function(){var r=od.apply(this,arguments);var w=document.getElementById('ox-drawer');if(w)xDrawer(w);return r};OX.drawer.__xd=1}catch(e){}}
+/* ===== Team search like X Explore: For you · Trending · Communities · Programmes · Team; type to search people, posts, communities, universities and programmes ===== */
+var TX={tab:'foryou',rtab:'top',d:null,res:null,q:''};
+var TXK='orb-tx-recent';
+function txRecent(){try{return JSON.parse(localStorage.getItem(TXK)||'[]')}catch(e){return []}}
+function txRemember(q){q=String(q||'').trim();if(q.length<2)return;try{var a=txRecent().filter(function(x){return x.toLowerCase()!==q.toLowerCase()});a.unshift(q);localStorage.setItem(TXK,JSON.stringify(a.slice(0,8)))}catch(e){}}
+async function txLoad(){if(TX.d)return TX.d;var q=await Promise.all([xpLoad().catch(function(){return {unis:[],subj:[],arts:[],homes:[],sch:[],total:0,posts:[]}}),
+ sb().rpc('feed_for_you',{p_mode:'foryou',p_offset:0,p_limit:30}),
+ sb().from('community_groups').select('id,name,kind,description,member_count,university_id').eq('archived',false).order('member_count',{ascending:false}).limit(60),
+ sb().from('profiles').select('id,first_name,last_name,photo_path,job_title,role').in('role',['admin','staff']).limit(60),
+ sb().from('profile_follows').select('followee_id').eq('follower_id',(me()||{}).id)]);
+ var posts=(q[1].data||[]);var hot=posts.slice().sort(function(a,b){var s=function(p){return (p.like_count||0)*2+(p.comment_count||0)*3+(p.repost_count||0)*2+(p.view_count||0)*.05};return s(b)-s(a)});
+ var fol={};(q[4].data||[]).forEach(function(r){fol[r.followee_id]=1});
+ TX.d={x:q[0],posts:posts,hot:hot,comms:q[2].data||[],team:(q[3].data||[]).filter(function(p){return p.id!==(me()||{}).id}),fol:fol};return TX.d}
+function txPerson(p,kind){var nm=((p.first_name||'')+' '+(p.last_name||'')).trim()||p.name||'Someone';var sub=kind==='lead'?[p.country,p.stage&&String(p.stage).replace(/_/g,' ')].filter(Boolean).join(' · '):kind==='student'?(p.email||'Student'):(p.job_title||'Orbuni team');
+ var fol=kind==='team'&&TX.d&&TX.d.fol[p.id];
+ return '<div class="tx-pp" data-'+kind+'="'+E(p.id)+'" role="button" tabindex="0">'+fxAv({author_name:nm,author_photo_path:p.photo_path})+'<div class="tx-pp-b"><b>'+E(nm)+(kind==='team'?FXI.tick:'')+'</b><span>'+E(kind==='team'?fxHandle(nm):kind==='lead'?'Lead':'Student')+'</span><small>'+E(sub)+'</small></div>'
+  +(kind==='team'?'<button type="button" class="tx-fol'+(fol?' on':'')+'" data-follow="'+E(p.id)+'">'+(fol?'Following':'Follow')+'</button>':'<span class="tx-tag">'+(kind==='lead'?'Lead':'Student')+'</span>')+'</div>'}
+function txComm(g){return '<div class="cm-row tx-cm" data-g="'+E(g.id)+'" role="button" tabindex="0">'+commTile(g)+'<div class="cm-t"><b>'+E(g.name)+'</b><span>'+(fxNum(g.member_count||0)||'0')+(g.member_count===1?' member':' members')+(g.description?' · '+E(g.description):'')+'</span></div></div>'}
+function txTrend(p,i){return xpRow({attr:'data-post="'+E(p.id)+'"',kick:(i+1)+' · Trending on Orbuni',title:p.title||String(p.body||'').slice(0,90),meta:'<i class="xp-avs">'+fxAv(p)+'</i>'+E(p.author_name||'Orbuni')+' · '+(fxNum(p.like_count)||'0')+' likes · '+(fxNum(p.comment_count)||'0')+' replies',img:xpPostImg(p)})}
+function txPane(t){var D=TX.d,X=D.x,h='';
+ if(t==='foryou'){var hero=D.posts.filter(function(p){return xpPostImg(p)})[0];
+  if(hero)h+='<button type="button" class="xp-hero" data-post="'+E(hero.id)+'"><img src="'+E(xpPostImg(hero))+'" alt=""><div class="xp-hero-t"><b>'+E(hero.title||String(hero.body||'').slice(0,80))+'</b><span>'+E(hero.author_name||'Orbuni')+' · '+E(fxAgo(hero.created_at))+'</span></div></button>';
+  h+='<h3 class="xp-h">What’s happening</h3>'+D.hot.filter(function(p){return p!==hero}).slice(0,4).map(txTrend).join('');
+  if(D.comms.length)h+='<h3 class="xp-h">Communities</h3>'+D.comms.slice(0,3).map(txComm).join('')+'<button type="button" class="tx-more" data-t="comms">Show more</button>';
+  if(D.team.length)h+='<h3 class="xp-h">Who to follow</h3>'+D.team.filter(function(p){return !D.fol[p.id]}).slice(0,3).map(function(p){return txPerson(p,'team')}).join('')+'<button type="button" class="tx-more" data-t="team">Show more</button>';
+  if(X.subj.length)h+='<h3 class="xp-h">Trending programmes</h3>'+X.subj.slice(0,5).map(function(s,i){return xpRow({attr:'data-prog="'+E(s.q)+'"',kick:(i+1)+' · Trending in Türkiye',title:s.label,meta:fxNum(s.n)+' programmes'})}).join('');
+  if(X.arts.length)h+='<h3 class="xp-h">Guides</h3>'+X.arts.slice(0,2).map(function(a){return xpRow({attr:'data-art="'+a.id+'"',kick:E(a.category||'Guide'),title:a.title,meta:(a.read_minutes||5)+' min read',ico:FXI.doc})}).join('');}
+ else if(t==='trend')h+=D.hot.length?D.hot.slice(0,20).map(txTrend).join(''):'<p class="xp-sub">Nothing is trending yet.</p>';
+ else if(t==='comms')h+='<p class="xp-sub">'+D.comms.length+' communities</p>'+D.comms.map(txComm).join('');
+ else if(t==='progs')h+='<p class="xp-sub">'+fxNum(X.total)+' programmes at '+X.unis.length+' universities</p>'+X.subj.map(function(s,i){return xpRow({attr:'data-prog="'+E(s.q)+'"',kick:(i+1)+' · Trending',title:s.label,meta:fxNum(s.n)+' programmes'})}).join('')
+  +'<h3 class="xp-h">Universities</h3>'+X.unis.slice(0,30).map(function(u){return xpRow({attr:'data-uni="'+u.id+'"',title:u.name,meta:E((u.city||'')+(u.country?', '+u.country:''))+' · '+u.n+' programmes',img:xpPhoto(u.name)})}).join('');
+ else if(t==='team')h+=D.team.map(function(p){return txPerson(p,'team')}).join('');
+ return h}
+async function txSearch(q){var s=q.replace(/[,%()*]/g,' ').trim();var like='%'+s+'%';var D=TX.d,X=D.x,lq=s.toLowerCase();var m=function(v){return String(v||'').toLowerCase().indexOf(lq)>=0};
+ var r=await Promise.all([
+  sb().from('profiles').select('id,first_name,last_name,email,photo_path,role').eq('role','student').or('first_name.ilike.'+like+',last_name.ilike.'+like+',email.ilike.'+like).limit(8),
+  sb().from('leads').select('id,name,email,country,stage').or('name.ilike.'+like+',email.ilike.'+like).limit(8),
+  sb().from('feed_posts').select('id,author_id,author_name,author_title,author_photo,title,body,images,audience,pinned,like_count,comment_count,repost_count,view_count,created_at,group_id').is('deleted_at',null).or('title.ilike.'+like+',body.ilike.'+like).order('created_at',{ascending:false}).limit(20),
+  sb().from('programme_search').select('university_id,course').ilike('course',like).limit(40)]).catch(function(){return [{},{},{},{}]});
+ var team=D.team.filter(function(p){return m(p.first_name+' '+p.last_name)||m(p.job_title)});
+ var posts=(r[2].data||[]);posts.forEach(function(p){if(!fxFind(p.id))FX.posts.push(p)});
+ var byU={};X.unis.forEach(function(u){byU[u.id]=u});var seen={},progs=[];(r[3].data||[]).forEach(function(p){var k=p.course+'|'+p.university_id;if(seen[k])return;seen[k]=1;progs.push({course:p.course,uni:byU[p.university_id]})});
+ TX.res={q:s,students:r[0].data||[],leads:r[1].data||[],team:team,posts:posts,comms:D.comms.filter(function(g){return m(g.name)||m(g.description)}),unis:X.unis.filter(function(u){return m(u.name)||m(u.city)}),progs:progs,arts:X.arts.filter(function(a){return m(a.title)||m(a.category)})};return TX.res}
+function txResPane(t){var R=TX.res;if(!R)return '';var h='';var people=function(n){return R.team.slice(0,n).map(function(p){return txPerson(p,'team')}).join('')+R.students.slice(0,n).map(function(p){return txPerson(p,'student')}).join('')+R.leads.slice(0,n).map(function(p){return txPerson(p,'lead')}).join('')};
+ var progRow=function(p){return xpRow({attr:'data-prog="'+E(p.course)+'"',title:p.course,meta:p.uni?E(p.uni.name):'',img:p.uni?xpPhoto(p.uni.name):null})};
+ var uniRow=function(u){return xpRow({attr:'data-uni="'+u.id+'"',title:u.name,meta:E((u.city||'')+(u.country?', '+u.country:''))+' · '+u.n+' programmes',img:xpPhoto(u.name)})};
+ if(t==='top'){var pp=people(2);if(pp)h+='<h3 class="xp-h">People</h3>'+pp+'<button type="button" class="tx-more" data-r="people">View all</button>';
+  if(R.posts.length)h+='<h3 class="xp-h">Posts</h3><div class="fx-pane tx-posts"><div class="fx-list">'+R.posts.slice(0,3).map(fxCard).join('')+'</div></div>'+(R.posts.length>3?'<button type="button" class="tx-more" data-r="latest">View all</button>':'');
+  if(R.comms.length)h+='<h3 class="xp-h">Communities</h3>'+R.comms.slice(0,3).map(txComm).join('');
+  if(R.unis.length||R.progs.length)h+='<h3 class="xp-h">Universities and programmes</h3>'+R.unis.slice(0,3).map(uniRow).join('')+R.progs.slice(0,4).map(progRow).join('');
+  if(R.arts.length)h+='<h3 class="xp-h">Guides</h3>'+R.arts.slice(0,3).map(function(a){return xpRow({attr:'data-art="'+a.id+'"',title:a.title,meta:E(a.category||''),ico:FXI.doc})}).join('');}
+ else if(t==='latest')h+=R.posts.length?'<div class="fx-pane tx-posts"><div class="fx-list">'+R.posts.map(fxCard).join('')+'</div></div>':'';
+ else if(t==='people'){if(R.team.length)h+='<h3 class="xp-h">Team</h3>'+R.team.map(function(p){return txPerson(p,'team')}).join('');if(R.students.length)h+='<h3 class="xp-h">Students</h3>'+R.students.map(function(p){return txPerson(p,'student')}).join('');if(R.leads.length)h+='<h3 class="xp-h">Leads</h3>'+R.leads.map(function(p){return txPerson(p,'lead')}).join('')}
+ else if(t==='comms')h+=R.comms.map(txComm).join('');
+ else if(t==='unis')h+=R.unis.map(uniRow).join('')+(R.progs.length?'<h3 class="xp-h">Programmes</h3>'+R.progs.map(progRow).join(''):'');
+ return h||'<div class="px-empty"><b>No results for “'+E(R.q)+'”</b><span>Try a name, an email, a university, a programme or a word from a post.</span></div>'}
+async function teamSearchX(c,focus){var pf={};try{pf=OX.prof()||{}}catch(e){}
+ var T=[['foryou','For you'],['trend','Trending'],['comms','Communities'],['progs','Programmes'],['team','Team']],RT=[['top','Top'],['latest','Latest'],['people','People'],['comms','Communities'],['unis','Universities']];
+ c.innerHTML='<div class="xp tx"><div class="xp-top"><button type="button" class="xp-me" aria-label="Menu">'+fxAv({author_name:OX.name?OX.name(pf):'',author_photo_path:pf.photo_path})+'</button><label class="xp-q">'+FXI.search+'<input type="search" placeholder="Search Orbuni" enterkeyhint="search" autocomplete="off"></label><button type="button" class="xp-set tx-x" aria-label="Clear" hidden>Cancel</button></div>'
+  +'<div class="xp-tabs tx-tabs" role="tablist">'+T.map(function(t){return '<button type="button" role="tab" data-t="'+t[0]+'" class="'+(TX.tab===t[0]?'on':'')+'"><span>'+t[1]+'</span></button>'}).join('')+'</div>'
+  +'<div class="xp-tabs tx-rtabs" role="tablist" hidden>'+RT.map(function(t){return '<button type="button" role="tab" data-r="'+t[0]+'" class="'+(TX.rtab===t[0]?'on':'')+'"><span>'+t[1]+'</span></button>'}).join('')+'</div><div class="tx-rec" hidden></div><div class="xp-body"><div class="fx-spin"></div></div></div>';
+ var body=c.querySelector('.xp-body'),inp=c.querySelector('.xp-q input'),tabs=c.querySelector('.tx-tabs'),rtabs=c.querySelector('.tx-rtabs'),rec=c.querySelector('.tx-rec'),cx=c.querySelector('.tx-x');
+ try{await txLoad()}catch(e){body.innerHTML='<div class="px-empty"><b>Search did not load</b><span>Try again in a moment.</span></div>';return}
+ function home(){tabs.hidden=false;rtabs.hidden=true;rec.hidden=true;body.hidden=false;body.innerHTML=txPane(TX.tab)}
+ function showRec(){var a=txRecent();if(inp.value.trim()){rec.hidden=true;return}tabs.hidden=true;rtabs.hidden=true;body.hidden=true;rec.hidden=false;if(!a.length){rec.innerHTML='<p class="xp-sub">Search for people, students, leads, posts, communities, universities and programmes.</p>';return}rec.innerHTML='<div class="tx-rec-h"><b>Recent</b><button type="button" data-clear>Clear all</button></div>'+a.map(function(x){return '<button type="button" class="tx-rec-r" data-q="'+E(x)+'">'+FXI.search+'<span>'+E(x)+'</span></button>'}).join('')}
+ var seq=0;async function run(v){var my=++seq;tabs.hidden=true;rtabs.hidden=false;rec.hidden=true;body.hidden=false;body.innerHTML='<div class="fx-spin"></div>';try{await txSearch(v)}catch(e){}if(my!==seq)return;body.innerHTML=txResPane(TX.rtab);if(typeof fxVids==='function')try{fxVids(body)}catch(_){}}
+ home();if(focus)setTimeout(function(){try{inp.focus()}catch(e){}},250);
+ var tq=null;inp.oninput=function(){clearTimeout(tq);var v=inp.value.trim();cx.hidden=!v&&document.activeElement!==inp;if(!v){seq++;home();if(document.activeElement===inp)showRec();return}tq=setTimeout(function(){run(v)},260)};
+ inp.addEventListener('focus',function(){cx.hidden=false;if(!inp.value.trim())showRec()});
+ inp.addEventListener('keydown',function(e){if(e.key==='Enter'&&inp.value.trim()){txRemember(inp.value);clearTimeout(tq);run(inp.value.trim());inp.blur()}});
+ cx.onclick=function(){inp.value='';cx.hidden=true;seq++;inp.blur();home()};
+ tabs.onclick=function(e){var b=e.target.closest('[data-t]');if(!b)return;TX.tab=b.dataset.t;tabs.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});body.innerHTML=txPane(TX.tab)};
+ rtabs.onclick=function(e){var b=e.target.closest('[data-r]');if(!b)return;TX.rtab=b.dataset.r;rtabs.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});body.innerHTML=txResPane(TX.rtab)};
+ rec.onclick=function(e){if(e.target.closest('[data-clear]')){try{localStorage.removeItem(TXK)}catch(_){}rec.hidden=true;return}var r=e.target.closest('[data-q]');if(!r)return;inp.value=r.dataset.q;txRemember(r.dataset.q);run(r.dataset.q)};
+ c.querySelector('.xp-me').onclick=function(){try{OX.drawer()}catch(_){}};
+ body.onclick=async function(e){var t=e.target,x;if(inp.value.trim())txRemember(inp.value);
+  if((x=t.closest('[data-follow]'))){e.stopPropagation();var id=x.dataset.follow;var on=!x.classList.contains('on');x.classList.toggle('on',on);x.textContent=on?'Following':'Follow';var q=await sb().rpc('toggle_follow',{p_id:id});if(q.error){x.classList.toggle('on',!on);x.textContent=!on?'Following':'Follow';try{OX.toast(OX.err(q.error),true)}catch(_){}return}if(q.data)TX.d.fol[id]=1;else delete TX.d.fol[id];return}
+  if((x=t.closest('.tx-more[data-t]'))){var tb=tabs.querySelector('[data-t="'+x.dataset.t+'"]');if(tb)tb.click();c.scrollIntoView&&window.scrollTo(0,0);return}
+  if((x=t.closest('.tx-more[data-r]'))){var rb=rtabs.querySelector('[data-r="'+x.dataset.r+'"]');if(rb)rb.click();return}
+  if((x=t.closest('[data-team]'))){pxPage(x.dataset.team);return}
+  if((x=t.closest('[data-student]'))){try{OXT.student(x.dataset.student)}catch(_){}return}
+  if((x=t.closest('[data-lead]'))){try{OXT.lead(x.dataset.lead)}catch(_){}return}
+  if((x=t.closest('.tx-cm[data-g]'))){commOpen(x.dataset.g);return}
+  if((x=t.closest('[data-uni]'))){window.open('/universities/','_blank','noopener');return}
+  if((x=t.closest('[data-prog]'))){window.open('/universities/?q='+encodeURIComponent(x.dataset.prog),'_blank','noopener');return}
+  if((x=t.closest('[data-art]'))){xpArticle(x.dataset.art);return}
+  if((x=t.closest('[data-post]'))){var p0=fxFind(x.dataset.post)||TX.d.posts.filter(function(p){return p.id===x.dataset.post})[0];if(p0){if(!fxFind(p0.id))FX.posts.push(p0);fxPostPage(p0,false)}return}
+  var art=t.closest('.fx-post[data-id]');if(!art)return;
+  var pp=t.closest('[data-pid]');if(pp&&pp.dataset.pid){pxPage(pp.dataset.pid);return}
+  var gg=t.closest('[data-gid]');if(gg){commOpen(gg.dataset.gid);return}
+  var mu=t.closest('.fx-mute');if(mu){fxSound(mu);return}
+  if(t.closest('.fx-v')){fxPlayer(art.dataset.id);return}
+  if((x=t.closest('[data-a]'))){fxAct(x,art);return}
+  var mo=t.closest('.fx-more');if(mo){art.querySelector('.fx-body').classList.remove('clamp');mo.remove();return}
+  var z=t.closest('[data-zoom]');if(z){fxZoom(fxFind(art.dataset.id)||{},Number(z.dataset.zoom));return}
+  if(t.closest('a,button,video'))return;var pz=fxFind(art.dataset.id);if(pz)fxPostPage(pz,false)}}
+function hookTeamSearch(){try{if(!window.OX||OX.role!=='team'||!OX.R||!OX.R.byId||!OX.R.byId.find)return;var s=OX.R.byId.find;if(s.__tx)return;s.__tx=1;s.noHead=true;s.render=function(b){var f=TX.focus;TX.focus=false;return teamSearchX(b,f)};
+ if(OX.search&&!OX.search.__tx){var os=OX.search;OX.search=function(){if(OX.role==='team'){try{OX.closeSheet(true)}catch(_){}TX.focus=true;if(OX.cur==='find'){var i=document.querySelector('#ox .tx .xp-q input');if(i){i.focus();return}}return OX.go('find')}return os.apply(this,arguments)};OX.search.__tx=1}
+ if(OX.cur==='find')OX.refresh()}catch(e){}}
 /* ===== Notifications as their own page, like X: All · Unread, a coloured icon per kind, the person's face, unread dot ===== */
 var NXK=[[/offer|accept|enrol|visa_ok|admit/,'star','#a855f7'],[/pay|receipt|invoice|refund/,'money','#00ba7c'],[/doc|upload|passport|file/,'doc','#1d9bf0'],[/message|chat|reply|comment|mention/,'chat','#1d9bf0'],[/meet|call|webinar/,'cal','#f59e0b'],[/lead|enquir|signup|student/,'user','#f97316'],[/app|status|stage/,'cap','#f97316'],[/like|repost|feed|post/,'heart','#f91880']];
 var NXI={star:'<svg viewBox="0 0 24 24"><path d="M12 2.5l2.5 6.3 6.8.4-5.2 4.4 1.7 6.6L12 16.6l-5.8 3.6 1.7-6.6-5.2-4.4 6.8-.4z" fill="currentColor"/></svg>',
