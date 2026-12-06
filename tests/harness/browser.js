@@ -22,7 +22,7 @@ async function open(role,vp,opts){opts=opts||{};
   const user={id:meRow.id,aud:'authenticated',role:'authenticated',email:meRow.email,email_confirmed_at:new Date().toISOString(),app_metadata:{provider:'email'},user_metadata:{first_name:meRow.first_name},created_at:new Date().toISOString()};
   const jwt=b64u({alg:'HS256',typ:'JWT'})+'.'+b64u({sub:meRow.id,aud:'authenticated',role:'authenticated',exp,email:meRow.email,session_id:'s1'})+'.sig';
   const session={access_token:jwt,token_type:'bearer',expires_in:86400*3,expires_at:exp,refresh_token:'rt',user};
-  await context.addInitScript(([s,ids])=>{try{localStorage.setItem('sb-ytsebzdykfeiiuxbdtvr-auth-token',s);localStorage.setItem('orb-cookie-consent','{"ads":false,"v":1}');localStorage.setItem('orb-consent','declined');ids.forEach(function(i){sessionStorage.setItem('orb-away-'+i,'1')})}catch(e){}},[JSON.stringify(session),Object.values(M.IDS)]);
+  await context.addInitScript(([s,ids])=>{try{localStorage.setItem('sb-ytsebzdykfeiiuxbdtvr-auth-token',s);localStorage.setItem('orb-cookie-consent','{"ads":false,"v":1}');localStorage.setItem('orb-consent','declined');localStorage.setItem('orb-consent-v1',JSON.stringify({v:2,marketing:false,necessary:true,ver:'2026-12-05',ts:new Date().toISOString()}));ids.forEach(function(i){sessionStorage.setItem('orb-away-'+i,'1')})}catch(e){}},[JSON.stringify(session),Object.values(M.IDS)]);
   await context.route('**/*',async route=>{const req=route.request();const u=new URL(req.url());
     if(BLOCK.test(req.url()))return route.abort();
     // our overrides: from this checkout, whichever commit the live worker points at
