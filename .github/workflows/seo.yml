@@ -1,0 +1,19 @@
+# Live-site SEO health: every sitemap page loads, is indexable, has a title, description and self canonical; robots.txt,
+# llms.txt and the homepage brand data are in place. Runs daily and on demand.
+name: SEO check
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  seo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node tests/seo-check.js https://myorbuni.com
