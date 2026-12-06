@@ -63,4 +63,7 @@ async function open(role,vp,opts){opts=opts||{};
   page.on('response',r=>{try{if(r.request().resourceType()==='document'&&/myorbuni\.com\/app\//.test(r.url()))log.csp=r.headers()['content-security-policy']||'(none)'}catch(e){}});
   return {browser,context,page,log,ctx};
 }
-module.exports={open,ROLES};
+/* Wait for the new portal from OUTSIDE the page. Playwright's waitForFunction polls with eval inside the page, which the
+   site's Content-Security-Policy (correctly) blocks, so it never resolved when the portal was not ready on the first check. */
+async function waitOn(page,timeout){const end=Date.now()+timeout;while(Date.now()<end){try{if(await page.evaluate(()=>document.documentElement.classList.contains('ox-on')))return true}catch(e){}await new Promise(r=>setTimeout(r,200))}throw new Error('portal did not start within '+timeout+'ms')}
+module.exports={open,ROLES,waitOn};

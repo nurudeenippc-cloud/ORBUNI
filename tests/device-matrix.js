@@ -1,7 +1,7 @@
 /* Every section of every portal (student, team, partner) at phone, tablet, laptop and desktop size, dark and light.
    Fails on: the new portal not starting, JS errors, the page scrolling sideways, content sticking out, broken images,
    empty avatar circles. Screenshots go to tests/out/ (uploaded by CI). Usage: node tests/device-matrix.js [roles] [themes] */
-const {open}=require('./harness/browser.js');const fs=require('fs'),path=require('path');
+const {open,waitOn}=require('./harness/browser.js');const fs=require('fs'),path=require('path');
 const INJ=process.env.ORB_MIRROR?'<link rel="stylesheet" href="/assets/claude/student.css"><script src="/assets/claude/student.js"></script>':'';
 const VPS=[['phone',390,844],['tablet',768,1024],['laptop',1366,768],['desktop',1440,900]];
 const roles=(process.argv[2]||'student,admin,partner').split(','),themes=(process.argv[3]||'dark,light').split(',');
@@ -12,7 +12,7 @@ const IGNORE=/Failed to load resource|WebSocket|net::ERR|ERR_BLOCKED|turnstile|c
   const {browser,context,page,log}=await open(role,{width:w,height:h},{inject:INJ});
   await context.addInitScript(([t])=>{try{localStorage.setItem('orb-tour-done','1');if(t==='light')localStorage.setItem('th7','light')}catch(e){}},[theme]);
   const t0=Date.now();await page.goto('https://myorbuni.com/app/',{waitUntil:'domcontentloaded'});const tDom=Date.now()-t0;
-  let tBoot=-1;try{await page.waitForFunction(()=>document.documentElement.classList.contains('ox-on'),null,{timeout:60000});tBoot=Date.now()-t0}catch(e){}
+  let tBoot=-1;try{await waitOn(page,60000);tBoot=Date.now()-t0}catch(e){}
   console.log('start-up '+[theme,role,vn].join('/')+': page '+tDom+'ms, portal '+(tBoot<0?'never (60s)':tBoot+'ms')+(log.slow.length?'\n  slow/failed: '+log.slow.slice(0,12).join('\n               '):''));
   if(tBoot>12000)report.push({theme,role,vn,sec:'start-up',issues:['portal took '+tBoot+'ms to start (old screen shows at 12s)']});
   try{if(tBoot<0)throw 0}
