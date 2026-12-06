@@ -1,0 +1,14 @@
+{
+  "name": "orbuni-portal-tests",
+  "private": true,
+  "description": "Static checks, device matrix and flow tests for the Orbuni portal overrides",
+  "scripts": {
+    "static": "node static-checks.js",
+    "letters": "node letters.js",
+    "devices": "node device-matrix.js",
+    "test": "node static-checks.js && node letters.js && node device-matrix.js"
+  },
+  "dependencies": {
+    "playwright": "1.48.2"
+  }
+}

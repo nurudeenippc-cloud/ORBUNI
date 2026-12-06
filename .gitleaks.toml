@@ -1,0 +1,7 @@
+# Public, browser-side values that are meant to be visible are not secrets.
+[extend]
+useDefault = true
+[allowlist]
+description = "public keys"
+regexes = ['''sb_publishable_[A-Za-z0-9_-]+''', '''age1[0-9a-z]{58}''']
+paths = ['''ref/.*\.age$''']

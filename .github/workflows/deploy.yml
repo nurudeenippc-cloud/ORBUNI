@@ -1,0 +1,51 @@
+# Ship to myorbuni.com. Runs the checks on the exact commit, then points the edge worker at it and confirms it is live.
+# To roll back, run it again with the previous commit (the log prints it).
+name: Deploy
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: 'Commit to ship (full sha). Empty = this branch head.'
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node tests/static-checks.js
+      - working-directory: tests
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - run: node tests/letters.js
+      - run: node tests/device-matrix.js student,admin,partner dark
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pre-deploy-screenshots
+          path: tests/out
+  ship:
+    needs: test
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node tests/deploy-worker.js "$(git rev-parse HEAD)"
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}

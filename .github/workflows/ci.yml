@@ -1,0 +1,60 @@
+# Every push and pull request: fast static checks, a secret scan, then the portal is driven in a real browser at
+# phone, tablet, laptop and desktop sizes (student, team and partner; dark and light). Screenshots are kept as an artifact.
+name: CI
+on:
+  push:
+    paths-ignore: ['ref/**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  static:
+    name: Syntax, styles, secrets in files, size budgets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node tests/static-checks.js
+
+  secret-scan:
+    name: Secret scan (git history)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  devices:
+    name: Portal on every device size
+    needs: static
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install browser
+        working-directory: tests
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Team adds, changes and deletes a letter
+        run: node tests/letters.js
+      - name: Every section × phone / tablet / laptop / desktop × dark / light
+        run: node tests/device-matrix.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: device-screenshots
+          path: tests/out
+          retention-days: 14

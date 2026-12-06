@@ -1,0 +1,10 @@
+-- Applied 2026-12-06 (Supabase migrations):
+-- manual_letters_notify_once: notify_doc_milestone fires on insert AND on a type change; student told once
+--   (letter + matching application stage within 10 min = one alert). Copy: "Your offer letter is ready 🎉 /
+--   Pay the service fee to open it and move to the next step." Outbound push/email/WhatsApp stay off (owner rule, 24 Nov).
+-- doc_uploaded_by_team_wording: team alert reads "<teammate> added an offer letter for <student>".
+-- channel_person_photos: lead / enquiry / partner_student chats carry the person's photo (synced by triggers).
+-- block_duplicate_profile_photo: the same picture (same storage eTag) can't be the photo on two accounts.
+-- harden_portal_function_grants: portal-only RPCs not callable by anon; trigger functions not callable at all;
+--   search_path pinned on whop_pay_counts and pf_touch.
+-- AskUni: no job was running (last sync 2026-10-11). Paused in the UI (removed from More); tables kept for history.
