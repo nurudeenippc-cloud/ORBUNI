@@ -1490,6 +1490,21 @@ function swipeBack(){if(swipeBack.on||!('ontouchstart' in window))return;swipeBa
    setTimeout(function(){history.back();setTimeout(function(){reset(s)},380)},240)}
   else{s.pg.style.transform='translateX(0)';if(s.under){s.under.style.transform='';s.under.style.filter=''}setTimeout(function(){reset(s)},280)}}
  document.addEventListener('touchend',end,{capture:true,passive:true});document.addEventListener('touchcancel',end,{capture:true,passive:true})}
+/* Opening transition when the app opens already signed in (cold open; a fresh sign-in has its own welcome).
+   Student + team, Apple-style: the orbit mark draws itself, then the app zooms up from the centre like an iPhone app opening.
+   Partner, Threads-style: the mark sits centred, gives a small press and pops away as the feed rises in.
+   Once per visit, never with reduced motion, and never blocks: it lets go after 4s whatever happens. */
+(function openFx(){try{var H=document.documentElement;if(H.classList.contains('ox-on')||!H.classList.contains('ox-restoring'))return;
+ if(/[?&]classic=1/.test(location.search))return;try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;if(sessionStorage.getItem('orb-ofx'))return;sessionStorage.setItem('orb-ofx','1')}catch(e){}
+ var dark=H.getAttribute('data-theme')!=='light';var w=document.createElement('div');w.id='ofx';w.setAttribute('aria-hidden','true');if(!dark)w.className='lt';
+ w.innerHTML='<svg class="ofx-logo" viewBox="0 0 120 120"><g fill="none" stroke="#F2B544" stroke-width="5" stroke-linecap="round"><circle cx="60" cy="60" r="44" pathLength="1"/><ellipse cx="60" cy="60" rx="44" ry="17" pathLength="1" transform="rotate(-28 60 60)"/><ellipse cx="60" cy="60" rx="17" ry="44" pathLength="1" transform="rotate(-28 60 60)"/></g><circle class="ofx-dot" cx="98" cy="38" r="6" fill="#F2B544"/></svg>';
+ (document.body||H).appendChild(w);var t0=Date.now(),done=false;requestAnimationFrame(function(){w.classList.add('draw')});
+ function bye(){if(done)return;done=true;mo.disconnect();clearInterval(iv);if(w.parentNode)w.remove();['ofx-st','ofx-pt','ofx-tm'].forEach(function(c){H.classList.remove(c)})}
+ function go(){if(done||w.classList.contains('go'))return;var role=(window.OX&&OX.role)||'student',k=role==='partner'?'pt':role==='team'?'tm':'st';
+  var wait=Math.max(0,(k==='pt'?420:520)-(Date.now()-t0));setTimeout(function(){if(done)return;w.classList.add('go',k);H.classList.add('ofx-'+k);setTimeout(bye,900)},wait)}
+ var mo=new MutationObserver(function(){if(H.classList.contains('ox-on'))go();else if(!H.classList.contains('ox-restoring')){var a=document.getElementById('acard');if(a&&a.hasAttribute('data-screen'))bye()}});
+ mo.observe(H,{attributes:true,attributeFilter:['class']});var iv=setInterval(function(){if(H.classList.contains('ox-on'))go()},200);setTimeout(bye,4000);
+ if(H.classList.contains('ox-on'))go()}catch(e){}})();
 function hookBye(){try{if(!window.OX||!OX.signOut||OX.signOut.__bye)return;
  var os=OX.signOut;OX.signOut=async function(){if(!(await orbLogoutAsk()))return;await orbBye();var sp=window.orbSplash;window.orbSplash=function(){};try{return await os.apply(this,arguments)}finally{setTimeout(function(){window.orbSplash=sp},4000)}};OX.signOut.__bye=1;
  if(typeof window.logout==='function'&&!window.logout.__bye){var ol=window.logout;window.logout=async function(){if(!BYE.on){if(!(await orbLogoutAsk()))return;await orbBye();var sp2=window.orbSplash;window.orbSplash=function(){};setTimeout(function(){window.orbSplash=sp2},4000)}return ol.apply(this,arguments)};window.logout.__bye=1}
