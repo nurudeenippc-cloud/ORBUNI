@@ -15,6 +15,7 @@ async function __facts(res,url){try{const ct=res.headers.get('content-type')||''
  const attr=n=>({element(e){const c=e.getAttribute(n);const v=__fix(c);if(v!==c)e.setAttribute(n,v)}});
  return new HTMLRewriter()
   .on('head',{element(e){if(url.pathname==='/')e.append(__LD,{html:true})}})
+  .on('head',{element(e){if(/^\/app(\/|$)/.test(url.pathname))e.prepend(__WD,{html:true})}})  /* __WD = '<script id="orb-boot-wd">' + cf-overrides/boot-watchdog.js + '</script>' */
   .on('meta[content]',attr('content')).on('[aria-label]',attr('aria-label')).on('[title]',attr('title'))
   .on('b[data-n="48"], strong[data-n="48"], span[data-n="48"]',{element(e){e.setAttribute('data-n',__UN)}})
   .on('b, strong',{text(t){if(t.text.trim()==='48')t.replace(t.text.replace('48',__UN),{html:true})}})
