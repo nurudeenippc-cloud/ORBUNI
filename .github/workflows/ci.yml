@@ -67,3 +67,15 @@ jobs:
           name: device-screenshots
           path: tests/out
           retention-days: 14
+
+  seo:
+    name: Live site SEO (every sitemap page)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node tests/seo-check.js https://myorbuni.com
