@@ -1168,3 +1168,38 @@ html[data-theme=light] #orb-ask .ak-go{background:#0f1419;color:#fff}
 html[data-theme=light] #orb-ask .ak-no{border-color:#cfd9de}
 @media (prefers-reduced-motion:reduce){#orb-ask .ak-card,#orb-ask .ak-dim{transition:opacity .12s linear;transform:none}}
 #orb-ask .ak-card:focus{outline:none}
+
+/* ===== Old team tools (Marketing, Challenges, Projects) restyled as flat X rows: no boxes, hairlines edge to edge ===== */
+#ox .ox-c .gc-hero{border:0!important;background:transparent!important;border-radius:0!important;box-shadow:none!important;margin:0!important;padding:8px 16px 14px!important}
+#ox .ox-c .gc-kpis,#ox .ox-c .r6-chall .dstats,#ox .ox-c .proj-wrap .grid.g4{background:transparent!important;border:0!important;border-top:1px solid var(--ox-line)!important;border-bottom:1px solid var(--ox-line)!important;border-radius:0!important;box-shadow:none!important}
+#ox .ox-c .gc-kpis{margin:6px 0 18px!important}
+#ox .ox-c .r6-chall .dstats,#ox .ox-c .proj-wrap .grid.g4{margin-left:-16px!important;margin-right:-16px!important}
+#ox .ox-c .gc-kpi,#ox .ox-c .r6-chall .dstat,#ox .ox-c .proj-wrap .grid.g4>.kpi{padding:13px 16px!important;border:0!important;border-bottom:1px solid var(--ox-line)!important;background:transparent!important;border-radius:0!important}
+#ox .ox-c .gc-kpi:last-child,#ox .ox-c .r6-chall .dstat:last-child,#ox .ox-c .proj-wrap .grid.g4>.kpi:last-child{border-bottom:0!important}
+html:not([data-theme=light]) #ox .ox-c .gc-chip.t-sky{background:rgba(29,155,240,.16)!important;color:#1d9bf0!important}
+html:not([data-theme=light]) #ox .ox-c .gc-chip.t-lilac{background:rgba(139,92,246,.18)!important;color:#a78bfa!important}
+html:not([data-theme=light]) #ox .ox-c .gc-chip.t-mint{background:rgba(0,186,124,.16)!important;color:#00ba7c!important}
+html:not([data-theme=light]) #ox .ox-c .gc-chip.t-butter{background:rgba(242,181,68,.18)!important;color:#f2b544!important}
+html:not([data-theme=light]) #ox .ox-c .gc-chip.t-peach{background:rgba(249,115,22,.16)!important;color:#fb923c!important}
+#ox .ox-c .gc-chip{border-radius:50%!important}
+#ox .ox-c .gc-chip svg{stroke:currentColor}
+#ox .ox-c .gc-card{margin:0!important;padding:16px 16px 6px!important;background:transparent!important;border:0!important;border-top:1px solid var(--ox-line)!important;border-radius:0!important;box-shadow:none!important}
+#ox .ox-c .gc-ch h3,#ox .ox-c .gc-card h3{font-size:20px!important;font-weight:800!important;letter-spacing:-.01em}
+#ox .ox-c .gc-step{border:0!important;border-bottom:1px solid var(--ox-line)!important;border-radius:0!important;background:transparent!important}
+#ox .ox-c .gc-paths{padding:0!important;gap:0!important;display:block!important;border-top:1px solid var(--ox-line)}
+#ox .ox-c .gc-path{margin:0!important;border:0!important;border-bottom:1px solid var(--ox-line)!important;border-radius:0!important;background:transparent!important;box-shadow:inset 3px 0 0 var(--gp,#1d9bf0)!important;padding:16px 16px 16px 19px!important}
+#ox .ox-c .gc-path.t-sky{--gp:#1d9bf0}#ox .ox-c .gc-path.t-butter{--gp:#f2b544}#ox .ox-c .gc-path.t-mint{--gp:#00ba7c}
+#ox .ox-c .gc-split{border-radius:4px!important}
+#ox .ox-c .r6-chall .note{margin:0 -16px 18px!important;border:0!important;border-radius:0!important;border-top:1px solid var(--ox-line)!important;border-bottom:1px solid var(--ox-line)!important;background:rgba(242,181,68,.07)!important;padding:14px 16px!important}
+#ox .ox-c .chal-grid{display:block!important;gap:0!important;margin:0 -16px!important;border-top:1px solid var(--ox-line)}
+#ox .ox-c .chal{background:transparent!important;border:0!important;border-bottom:1px solid var(--ox-line)!important;border-radius:0!important;box-shadow:none!important;padding:14px 16px 6px!important;margin:0!important}
+#ox .ox-c .chal .cp{border:0!important;border-bottom:1px solid var(--ox-line)!important;padding-left:0!important;padding-right:0!important}
+#ox .ox-c .chal .cp:last-child{border-bottom:0!important}
+#ox .ox-c .proj-wrap .empty{border:0!important;background:transparent!important}
+#ox .ox-c .proj-wrap .panel{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+#ox .ox-c .r6-chall .dlink,#ox .ox-c .gc-btn{border-radius:999px!important}
+/* The stack: a friendly empty state when no tools are recorded yet */
+#ox .tm-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:48px 32px;color:var(--ox-dim)}
+#ox .tm-empty b{font-size:22px;font-weight:800;color:var(--ox-tx)}#ox .tm-empty svg{width:40px;height:40px;color:#1d9bf0;margin-bottom:6px}
+html body #ox .ox-c .gc-paths .gc-path.t-sky,html body #ox .ox-c .gc-paths .gc-path.t-butter,html body #ox .ox-c .gc-paths .gc-path.t-mint,html body #ox .ox-c .gc-paths .gc-path{background:transparent!important}
+html[data-theme=light] body #ox .ox-c .gc-path h4{color:#0f1419!important}html[data-theme=light] body #ox .ox-c .gc-path li{color:#536471!important}
