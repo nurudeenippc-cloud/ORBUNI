@@ -16,7 +16,7 @@ jobs:
         run: |
           mkdir -p out
           i=0
-          for id in 1jW-3HQh7o9AV30auB5H6XR_adEyM6d9E 16OUw4J__bZpkqGDdeHHNbR7myHi1Dyop 19PMmlHN-Qh9I3vkWibg0n5difr8JOJCS 1uY5rYf-Bg1CoKv_9jVgNFuE9GqaL11dJ 11WjpExYwUK62WslOOqyqi8okkI0kUnXv; do
+          for id in 1vGrL_C3PXsfiuALmpNMHfxi_bTJub1Fx 1QFus9TN-g-o2mT03hHXWNN3bkReokPvz 1FJ4mFxgVqcx-Bcy7B0r8DP8jHgF3_hgf; do
             i=$((i+1))
             curl -sSL -o v$i.mp4 "https://drive.usercontent.google.com/download?id=$id&export=download&confirm=t" || true
             ls -la v$i.mp4
@@ -27,14 +27,14 @@ jobs:
             rm -f v$i.mp4
           done
           tar czf frames.tgz out
-          age -r age1jve8zsfgl333kva3fyu4r4kfs4r0snrn4kjxhmg8v0pm5cj3h43sxdx8jt -o frames.tgz.age frames.tgz
-          ls -la frames.tgz.age
+          age -r age1jve8zsfgl333kva3fyu4r4kfs4r0snrn4kjxhmg8v0pm5cj3h43sxdx8jt -o frames2.tgz.age frames.tgz
+          ls -la frames2.tgz.age
       - name: Commit encrypted frames
         run: |
           mkdir -p ref
-          mv frames.tgz.age ref/
+          mv frames2.tgz.age ref/
           git config user.name "frames-bot"
           git config user.email "frames-bot@users.noreply.github.com"
-          git add ref/frames.tgz.age
+          git add ref/frames2.tgz.age
           git commit -m "Encrypted reference frames"
           for i in 1 2 3 4; do git pull --rebase -q origin claude/website-review-fixes-dn069c && git push && break; sleep 5; done
