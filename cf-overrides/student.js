@@ -1416,6 +1416,15 @@ async function lbResolve(it){if(!it||it.url||!it.path)return it;var c=window.orb
 function hookLB(){try{if(typeof window.lbOpen!=='function'||window.lbOpen.__lb)return;var ol=window.lbOpen;
  window.lbOpen=async function(items,startAt){items=items||[];try{await Promise.all(items.slice(0,30).map(function(x){return lbResolve(x)}))}catch(e){}return ol.call(this,items,startAt)};window.lbOpen.__lb=1}catch(e){}}
 hookLB();
+/* ===== No empty boxes: when a university/community photo fails to load, its tile shows the name's initials on a calm
+   gradient instead of a blank coloured box (students saw pink squares). ===== */
+var IMGFB_SEL='.np-ph,.np-hero-ph,.cm-tile,.sx-th,.uni-ph,.oc-hph,.ox-cover,.px-cov';
+function imgFbIni(t){t=String(t||'').replace(/\b(university|universitesi|üniversitesi|of|the|and|for)\b/ig,' ').trim();var w=t.split(/\s+/).filter(Boolean);return ((w[0]||'')[0]||'')+((w[1]||'')[0]||'')}
+function imgFb(img){try{var box=img.closest(IMGFB_SEL)||img.parentElement;if(!box||box.classList.contains('img-fb'))return;var name=img.getAttribute('alt')||box.getAttribute('aria-label')||box.textContent||'';
+ var ini=imgFbIni(name).toUpperCase()||'•';img.style.display='none';box.classList.add('img-fb');box.setAttribute('data-ini',ini)}catch(e){}}
+document.addEventListener('error',function(e){var t=e.target;if(t&&t.tagName==='IMG'&&t.closest&&t.closest('#ox, .np-find'))imgFb(t)},true);
+function imgFbScan(){try{document.querySelectorAll('#ox img').forEach(function(i){if(i.complete&&i.naturalWidth===0&&i.getAttribute('src')&&!/^data:/.test(i.src)&&i.offsetParent!==null)imgFb(i)})}catch(e){}}
+setInterval(imgFbScan,2500);
 function hookBye(){try{if(!window.OX||!OX.signOut||OX.signOut.__bye)return;
  var os=OX.signOut;OX.signOut=async function(){if(!(await orbLogoutAsk()))return;await orbBye();var sp=window.orbSplash;window.orbSplash=function(){};try{return await os.apply(this,arguments)}finally{setTimeout(function(){window.orbSplash=sp},4000)}};OX.signOut.__bye=1;
  if(typeof window.logout==='function'&&!window.logout.__bye){var ol=window.logout;window.logout=async function(){if(!BYE.on){if(!(await orbLogoutAsk()))return;await orbBye();var sp2=window.orbSplash;window.orbSplash=function(){};setTimeout(function(){window.orbSplash=sp2},4000)}return ol.apply(this,arguments)};window.logout.__bye=1}

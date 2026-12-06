@@ -1532,3 +1532,8 @@ html[data-theme=light] #orb-stall .sl-go{background:#0f1419;color:#fff}
 html[data-theme=light] #orb-stall .sl-out{border-color:#cfd9de}
 @media (prefers-reduced-motion:reduce){#orb-stall .sl-logo{animation:none}}
 html.orb-stall #portal .shell.on,html.orb-stall #acard{visibility:hidden!important}
+/* image fallback tile (university/community photo failed to load) */
+.img-fb{position:relative;background:linear-gradient(135deg,#1d2a44,#2b1f3a)!important;overflow:hidden}
+html[data-theme=light] .img-fb{background:linear-gradient(135deg,#e8eefb,#efe6f6)!important}
+.img-fb::after{content:attr(data-ini);position:absolute;inset:0;display:grid;place-items:center;font-weight:800;letter-spacing:.04em;font-size:clamp(14px,30%,44px);color:rgba(255,255,255,.88)}
+html[data-theme=light] .img-fb::after{color:#3b4a6b}
