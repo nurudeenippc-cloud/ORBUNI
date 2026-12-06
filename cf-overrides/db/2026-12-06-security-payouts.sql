@@ -34,3 +34,14 @@ revoke execute on function public.block_test_outbox() from public, anon, authent
 -- payout_requests_no_whop_for_requesters (later the same day) ------------------------------------------------
 -- Partners and the team never need a Whop account: request_payout now accepts only 'bank' or 'mobile';
 -- team members must say where to send it (partners' saved payout details are used). ORBUNI pays them.
+
+-- WhatsApp moved to a new number (evening of 2026-12-06) ----------------------------------------------------------
+-- Meta disabled the old WhatsApp Business account behind +1 443 448 1577 (after rejecting image "poster" templates as
+-- SCAM). New number +1 443 702 5942 in Twilio subaccount "ORBUNI WhatsApp 2" (one WhatsApp account per Twilio
+-- account), new Meta business "My Orbuni Education". Edge-function secrets TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN /
+-- TWILIO_WHATSAPP_FROM now point at the subaccount (set by the owner in the dashboard). The main account's settings
+-- are backed up in Vault (twilio_main_sid, twilio_main_token) via public._vault_put (service_role only).
+-- vault_put_service_only: public._vault_put(name, secret)
+-- wa_templates_new_number_reset: copy in public.wa_templates_main_backup; all old templates 'retired'; 13 plain ones
+--   rebuilt by wa-templates (cf-overrides/edge/wa-templates/index.ts) and submitted to Meta; cron job 9 re-enabled.
+-- Website: the edge worker swaps the old number for the new one everywhere (cf-overrides/worker-wa-switch.js).
