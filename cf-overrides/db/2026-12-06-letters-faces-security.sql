@@ -8,3 +8,4 @@
 -- harden_portal_function_grants: portal-only RPCs not callable by anon; trigger functions not callable at all;
 --   search_path pinned on whop_pay_counts and pf_touch.
 -- AskUni: no job was running (last sync 2026-10-11). Paused in the UI (removed from More); tables kept for history.
+-- lead_faces(): staff-only RPC; lead name -> student photo (via student_id or matching email) for lead lists.
