@@ -28,6 +28,7 @@ jobs:
           npm install --no-audit --no-fund
           npx playwright install --with-deps chromium
       - run: node tests/letters.js
+      - run: node tests/file-viewer.js
       - run: node tests/device-matrix.js student,admin,partner dark
       - uses: actions/upload-artifact@v4
         if: always()

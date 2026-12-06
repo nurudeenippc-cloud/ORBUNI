@@ -223,7 +223,7 @@ window.OCJ={story:story,paid:function(){storyRaw(STORY_PAID,{id:'demo-paid-'+Dat
    photo that the app writes inline. Re-assert the inline photo with priority so team, partner and student faces always show. */
 function pinPhoto(a){var bi=a.style.backgroundImage;if(!bi||bi==='none'||!/url\(/.test(bi))return;if(a.style.getPropertyPriority('background-image')==='important'&&a.dataset.ocbi===bi)return;a.dataset.ocbi=bi;a.style.setProperty('background-image',bi,'important');a.style.setProperty('background-size','cover','important');a.style.setProperty('background-position','center','important');a.style.setProperty('background-repeat','no-repeat','important');}
 function pinAll(root){(root||document).querySelectorAll('.ox-av.pic,.oxm-g.pic,[class*="-av"].pic').forEach(pinPhoto);}
-var _pinT=null;new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='attributes'){var t=m.target;if(t.classList&&t.classList.contains('pic'))pinPhoto(t);}}clearTimeout(_pinT);_pinT=setTimeout(function(){pinAll();teamTidy();xMore();hookFinance();hookServices();hookSign();signTick();hookFeedX();hookStudentFeed();hookProfileX();hookExplore();hookNotifX();hookDrawer();hookTeamSearch();hookBye();opsEmpty();hookStudentSearch();fxBarsTidy();hookAIX();aixTidy();freshWelcome();hookDocsX();hookFaces();hookMoreGo()},60);}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
+var _pinT=null;new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='attributes'){var t=m.target;if(t.classList&&t.classList.contains('pic'))pinPhoto(t);}}clearTimeout(_pinT);_pinT=setTimeout(function(){pinAll();teamTidy();xMore();hookFinance();hookServices();hookSign();signTick();hookFeedX();hookStudentFeed();hookProfileX();hookExplore();hookNotifX();hookDrawer();hookTeamSearch();hookBye();opsEmpty();hookStudentSearch();fxBarsTidy();hookAIX();aixTidy();freshWelcome();hookDocsX();hookFaces();hookMoreGo();hookLB()},60);}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
 
 /* ===== Team portal (X style): Leads pipeline without boxes-in-boxes.
    Phones/tablets: one row of stage chips (with counts) and a single list that scrolls with the page. Laptop: columns grow with the page (no inner scroll).
@@ -1399,6 +1399,17 @@ var MT={create:'Create a student',projects:'Projects',wa:'WhatsApp inbox',chall:
 function hookMoreGo(){try{if(!window.OX||OX.role!=='team'||!OX.go||OX.go.__mg)return;var og=OX.go;
  OX.go=function(id,arg){if(id==='m'&&!arg&&OX.R&&OX.R.byId&&OX.R.byId.manage)return og.call(OX,'manage');var r=og.apply(OX,arguments);if(id==='m'&&arg&&MT[arg])setTimeout(function(){mtTitle(arg)},60);return r};OX.go.__mg=1}catch(e){}}
 function mtTitle(k){try{var h=document.querySelector('#ox .ox-h');if(!h)return;var b=h.querySelector('b,h1,h2');if(b&&/^\s*More\s*$/.test(b.textContent))b.textContent=MT[k]}catch(e){}}
+/* ===== File viewer: profile photos live in the "avatars" store, everything else in "documents". The viewer always asked
+   "documents", so students' photos showed "Could not open this file". Route photos to the right store, and if a file is not
+   where it is expected, look in the other store before giving up. ===== */
+function lbStoreFor(it){var p=String(it.path||'');if((!it.bucket||it.bucket==='documents')&&/(^|\/)(profile_photo|avatar)[-_]/i.test(p))return 'avatars';return it.bucket||'documents'}
+async function lbResolve(it){if(!it||it.url||!it.path)return it;var c=window.orbSB||(window.OX&&OX.sb&&OX.sb());if(!c)return it;
+ var first=lbStoreFor(it),other=first==='avatars'?'documents':'avatars';
+ for(var b of [first,other]){try{var r=await c.storage.from(b).createSignedUrl(it.path,900);if(r&&r.data&&r.data.signedUrl){it.bucket=b;it.url=r.data.signedUrl;return it}}catch(e){}}
+ it.bucket=first;return it}
+function hookLB(){try{if(typeof window.lbOpen!=='function'||window.lbOpen.__lb)return;var ol=window.lbOpen;
+ window.lbOpen=async function(items,startAt){items=items||[];try{await Promise.all(items.slice(0,30).map(function(x){return lbResolve(x)}))}catch(e){}return ol.call(this,items,startAt)};window.lbOpen.__lb=1}catch(e){}}
+hookLB();
 function hookBye(){try{if(!window.OX||!OX.signOut||OX.signOut.__bye)return;
  var os=OX.signOut;OX.signOut=async function(){if(!(await orbLogoutAsk()))return;await orbBye();var sp=window.orbSplash;window.orbSplash=function(){};try{return await os.apply(this,arguments)}finally{setTimeout(function(){window.orbSplash=sp},4000)}};OX.signOut.__bye=1;
  if(typeof window.logout==='function'&&!window.logout.__bye){var ol=window.logout;window.logout=async function(){if(!BYE.on){if(!(await orbLogoutAsk()))return;await orbBye();var sp2=window.orbSplash;window.orbSplash=function(){};setTimeout(function(){window.orbSplash=sp2},4000)}return ol.apply(this,arguments)};window.logout.__bye=1}
