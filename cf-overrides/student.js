@@ -223,7 +223,7 @@ window.OCJ={story:story,paid:function(){storyRaw(STORY_PAID,{id:'demo-paid-'+Dat
    photo that the app writes inline. Re-assert the inline photo with priority so team, partner and student faces always show. */
 function pinPhoto(a){var bi=a.style.backgroundImage;if(!bi||bi==='none'||!/url\(/.test(bi))return;if(a.style.getPropertyPriority('background-image')==='important'&&a.dataset.ocbi===bi)return;a.dataset.ocbi=bi;a.style.setProperty('background-image',bi,'important');a.style.setProperty('background-size','cover','important');a.style.setProperty('background-position','center','important');a.style.setProperty('background-repeat','no-repeat','important');}
 function pinAll(root){(root||document).querySelectorAll('.ox-av.pic,.oxm-g.pic,[class*="-av"].pic').forEach(pinPhoto);}
-var _pinT=null;new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='attributes'){var t=m.target;if(t.classList&&t.classList.contains('pic'))pinPhoto(t);}}clearTimeout(_pinT);_pinT=setTimeout(function(){pinAll();teamTidy();xMore();hookFinance();hookServices();hookSign();signTick();hookFeedX();hookStudentFeed();hookProfileX();hookExplore();hookNotifX();hookDrawer();hookTeamSearch();hookBye();opsEmpty();hookStudentSearch();fxBarsTidy();hookAIX();aixTidy();freshWelcome();hookDocsX();hookFaces();hookMoreGo();hookLB()},60);}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
+var _pinT=null;new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='attributes'){var t=m.target;if(t.classList&&t.classList.contains('pic'))pinPhoto(t);}}clearTimeout(_pinT);_pinT=setTimeout(function(){pinAll();teamTidy();xMore();hookFinance();hookServices();hookSign();signTick();hookFeedX();hookStudentFeed();hookProfileX();hookExplore();hookNotifX();hookDrawer();hookTeamSearch();hookBye();opsEmpty();hookStudentSearch();fxBarsTidy();hookAIX();aixTidy();freshWelcome();hookDocsX();hookFaces();hookMoreGo();hookLB();lfLoad();lfPaint()},60);}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
 
 /* ===== Team portal (X style): Leads pipeline without boxes-in-boxes.
    Phones/tablets: one row of stage chips (with counts) and a single list that scrolls with the page. Laptop: columns grow with the page (no inner scroll).
@@ -1366,11 +1366,17 @@ function hookDocsX(){try{if(!window.OX||OX.role!=='team'||!window.OXT||!OXT.stud
    initials stay). Chats about one person (lead, enquiry, a partner's student, direct) show that person's face or initials, never "#". ===== */
 var AVP={};var AVN={set:null,busy:false};
 function avNames(){if(AVN.set||AVN.busy||!window.OX||!OX.sb)return;AVN.busy=true;try{OX.sb().from('my_channels').select('name,kind').then(function(r){var s={};(r.data||[]).forEach(function(c){if(/lead|enquiry|partner_student|direct/.test(c.kind||'')&&c.name)s[String(c.name).trim().toLowerCase()]=1});AVN.set=s;AVN.busy=false},function(){AVN.busy=false})}catch(e){AVN.busy=false}}
+/* Team: leads who are (or became) students show the student's photo (lead_faces RPC, staff only), also on rows already drawn. */
+var LF={map:null,busy:false,t:0};function lfKey(n){return String(n||'').trim().replace(/\s+/g,' ').toLowerCase()}
+function lfLoad(){if(LF.map||LF.busy||!window.OX||OX.role!=='team'||!OX.sb)return;LF.busy=true;OX.sb().rpc('lead_faces').then(function(r){var m={};(r.data||[]).forEach(function(x){if(x.name&&x.photo_path)m[lfKey(x.name)]=x.photo_path});LF.map=m;LF.busy=false;lfPaint()},function(){LF.busy=false})}
+function lfPaint(){if(!LF.map||!window.OX||!OX.photo)return;var now=Date.now();if(now-LF.t<400)return;LF.t=now;
+ document.querySelectorAll('#ox .ox-av[data-pn]:not(.pic):not([data-lf])').forEach(function(el){var p=LF.map[lfKey(el.getAttribute('data-pn'))];el.setAttribute('data-lf','1');if(!p)return;
+  OX.photo(p).then(function(u){if(u){el.style.backgroundImage='url('+u+')';el.classList.add('pic')}})})}
 function hookFaces(){try{if(!window.OX||!OX.photo||OX.photo.__av)return;
  var op=OX.photo;OX.photo=function(path){if(!path)return Promise.resolve(null);if(AVP[path])return AVP[path];
   return AVP[path]=Promise.resolve(op.apply(OX,arguments)).then(function(u){if(!u)return null;return new Promise(function(res){var i=new Image();i.decoding='async';i.onload=function(){res(i.naturalWidth>1?u:null)};i.onerror=function(){delete AVP[path];res(null)};i.src=u})},function(){return null})};
  OX.photo.__av=1;var ob=OX.photoBust;OX.photoBust=function(p){if(p)delete AVP[p];return ob?ob.apply(OX,arguments):undefined};
- var of=OX.face;OX.face=function(name,path,size,grp,pid){if(grp==='hash'){avNames();var k=String(name||'').trim().toLowerCase();if(path||(AVN.set&&AVN.set[k]))grp=null}return of.call(OX,name,path,size,grp,pid)};OX.face.__av=1}catch(e){}}
+ var of=OX.face;OX.face=function(name,path,size,grp,pid){if(!path&&!grp&&LF.map){var lk=lfKey(name);if(LF.map[lk])path=LF.map[lk]}if(grp==='hash'){avNames();var k=String(name||'').trim().toLowerCase();if(path||(AVN.set&&AVN.set[k]))grp=null}return of.call(OX,name,path,size,grp,pid)};OX.face.__av=1}catch(e){}}
 
 /* ===== Never fall back to the old portal. If the new one hasn't started after a few seconds (slow network, an expired sign-in),
    retry it; past 9s show a clear "Still connecting" screen with Try again / Sign in again, never the old sidebar. The stall is
