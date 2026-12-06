@@ -223,7 +223,7 @@ window.OCJ={story:story,paid:function(){storyRaw(STORY_PAID,{id:'demo-paid-'+Dat
    photo that the app writes inline. Re-assert the inline photo with priority so team, partner and student faces always show. */
 function pinPhoto(a){var bi=a.style.backgroundImage;if(!bi||bi==='none'||!/url\(/.test(bi))return;if(a.style.getPropertyPriority('background-image')==='important'&&a.dataset.ocbi===bi)return;a.dataset.ocbi=bi;a.style.setProperty('background-image',bi,'important');a.style.setProperty('background-size','cover','important');a.style.setProperty('background-position','center','important');a.style.setProperty('background-repeat','no-repeat','important');}
 function pinAll(root){(root||document).querySelectorAll('.ox-av.pic,.oxm-g.pic,[class*="-av"].pic').forEach(pinPhoto);}
-var _pinT=null;new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='attributes'){var t=m.target;if(t.classList&&t.classList.contains('pic'))pinPhoto(t);}}clearTimeout(_pinT);_pinT=setTimeout(function(){pinAll();teamTidy();xMore();hookFinance();hookServices();hookSign();signTick();hookFeedX();hookStudentFeed();hookProfileX();hookExplore();hookNotifX();hookDrawer();hookTeamSearch();hookBye();opsEmpty();hookStudentSearch();fxBarsTidy();hookAIX();aixTidy();freshWelcome()},60);}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
+var _pinT=null;new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='attributes'){var t=m.target;if(t.classList&&t.classList.contains('pic'))pinPhoto(t);}}clearTimeout(_pinT);_pinT=setTimeout(function(){pinAll();teamTidy();xMore();hookFinance();hookServices();hookSign();signTick();hookFeedX();hookStudentFeed();hookProfileX();hookExplore();hookNotifX();hookDrawer();hookTeamSearch();hookBye();opsEmpty();hookStudentSearch();fxBarsTidy();hookAIX();aixTidy();freshWelcome();hookDocsX();hookFaces();hookMoreGo()},60);}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
 
 /* ===== Team portal (X style): Leads pipeline without boxes-in-boxes.
    Phones/tablets: one row of stage chips (with counts) and a single list that scrolls with the page. Laptop: columns grow with the page (no inner scroll).
@@ -242,7 +242,7 @@ function teamTidy(){if(!window.OX||OX.role!=='team')return;var root=document.get
  root.querySelectorAll('.ta-hint:not([data-oc]),.tm-hint:not([data-oc])').forEach(function(h){h.dataset.oc='1';var key='oc-hint-'+((h.textContent||'').trim().slice(0,40));if(LS.get(key,0)){h.remove();return;}var x=document.createElement('button');x.type='button';x.className='oc-hint-x';x.setAttribute('aria-label','Dismiss');x.innerHTML=IC.x;x.onclick=function(){LS.set(key,1);h.classList.add('oc-gone');setTimeout(function(){h.remove()},320)};h.appendChild(x);});}
 
 /* Team "More" as X's side menu: grouped, searchable, plain descriptions (no "classic tool" jargon). Rows keep their own tap action. */
-var MORE_G=[['Students','create,projects,askuni,housing,schol'],['Messages','wa,enq'],['Team','partners,jobs,team,ops']];var MORE_STUDIO={reach:1,marketing:1,content:1,chall:1,arts:1};
+var MORE_G=[['Students','create,projects,housing,schol'],['Messages','wa,enq'],['Team','partners,jobs,team,ops']];var MORE_STUDIO={reach:1,marketing:1,content:1,chall:1,arts:1};
 var MORE_D={create:'Add a student on their behalf',projects:'Placements from lead to arrival',askuni:'Applications the AskUni bot checks',housing:'Residences and who asked for a room',schol:'The 100% scholarship places on the website',wa:'Every WhatsApp conversation',enq:'Messages from the contact form',reach:'Email and WhatsApp to many people',marketing:'Your funnel, videos and groups',content:'Content pieces and ads',chall:'The student cashback programme',arts:'Guides and films on the website',partners:'Agencies asking to work with Orbuni',jobs:'Open roles and applicants',team:'People, access and alerts',ops:'Tools the company pays for'};
 var MORE_K={'Create a student':'create','Projects':'projects','WhatsApp inbox':'wa','Challenges':'chall','AskUni pipeline':'askuni','Partner requests':'partners','Enquiries':'enq','Careers':'jobs','Marketing engine':'marketing','Reach':'reach','Content & ads':'content','Housing':'housing','100% scholarship places':'schol','Guides':'arts','The stack':'ops','Team & alerts':'team'};
 function xMore(){if(!window.OX||OX.role!=='team')return;var c=document.querySelector('#ox .ox-c');if(!c||c.dataset.ocm)return;var rows=[].slice.call(c.querySelectorAll(':scope > .ox-li'));if(rows.length<8)return;
@@ -250,7 +250,7 @@ function xMore(){if(!window.OX||OX.role!=='team')return;var c=document.querySele
  if(Object.keys(by).length<8)return;c.dataset.ocm='1';var intro=c.querySelector('.ox-sec');if(intro)intro.remove();
  var sr=document.createElement('label');sr.className='oc-more-search';sr.innerHTML=IC.search+'<input type="search" placeholder="Search tools" aria-label="Search tools">';c.insertBefore(sr,c.firstChild);
  var after=sr;MORE_G.forEach(function(g){var h=document.createElement('h2');h.className='oc-more-g';h.textContent=g[0];after.parentNode.insertBefore(h,after.nextSibling);after=h;g[1].split(',').forEach(function(k){var r=by[k];if(!r)return;after.parentNode.insertBefore(r,after.nextSibling);after=r;delete by[k];});});
- Object.keys(by).forEach(function(k){if(MORE_STUDIO[k]){by[k].remove();return}c.appendChild(by[k])});
+ Object.keys(by).forEach(function(k){if(MORE_STUDIO[k]||k==='askuni'){by[k].remove();return}c.appendChild(by[k])});
  var ah=document.createElement('h2');ah.className='oc-more-g';ah.textContent='Studio';sr.parentNode.insertBefore(ah,sr.nextSibling);var ar=document.createElement('div');ar.className='ox-li oc-more-row oc-ax-row';ar.setAttribute('role','button');ar.setAttribute('tabindex','0');ar.onclick=function(){try{studioX()}catch(e){}};ar.innerHTML='<span class="ox-ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><div><b>Orbuni Studio</b><small>Analytics, marketing, reach, content, challenges and guides</small></div>'+(IC.chev||'');ah.parentNode.insertBefore(ar,ah.nextSibling);
  var sh=document.createElement('h2');sh.className='oc-more-g';sh.textContent='Support';c.appendChild(sh);[['Help & Support','Answers, contact and report a problem','orbHelp()',IC.chat],['Replay the welcome tour','A quick look around the portal','orbOnboarding()',IC.flag]].forEach(function(x){var d=document.createElement('div');d.className='ox-li oc-more-row';d.setAttribute('onclick','try{'+x[2]+'}catch(e){}');d.innerHTML='<span class="ox-ib">'+x[3]+'</span><div><b>'+x[0]+'</b><small>'+x[1]+'</small></div>'+(IC.chev||'');c.appendChild(d)});
  var inp=sr.querySelector('input');inp.addEventListener('input',function(){var q=inp.value.trim().toLowerCase();c.querySelectorAll('.oc-more-row').forEach(function(r){r.style.display=!q||r.textContent.toLowerCase().indexOf(q)>-1?'':'none'});c.querySelectorAll('.oc-more-g').forEach(function(h){var n=h.nextElementSibling,any=false;while(n&&!n.classList.contains('oc-more-g')){if(n.style.display!=='none')any=true;n=n.nextElementSibling}h.style.display=any?'':'none'});});}
@@ -1250,6 +1250,155 @@ function photoView(src){var o=document.createElement('div');o.className='pv';o.i
  var y0=null;function close(){o.classList.remove('on');setTimeout(function(){o.remove()},260);document.removeEventListener('keydown',key)}function key(e){if(e.key==='Escape')close()}document.addEventListener('keydown',key);
  o.onclick=function(e){if(e.target.tagName!=='IMG'||e.target.closest('.pv-x'))close()};o.addEventListener('touchstart',function(e){y0=e.touches[0].clientY},{passive:true});o.addEventListener('touchend',function(e){if(y0!=null&&Math.abs(e.changedTouches[0].clientY-y0)>90)close();y0=null},{passive:true})}
 document.addEventListener('click',function(e){var im=e.target.closest&&e.target.closest('.px-avw img,.ox-av.xl img,.oxpc-hd .ox-av img,.pf-av img,.pf-hd img');if(!im||!im.src)return;e.preventDefault();e.stopPropagation();photoView(im.src)},true);
+/* ===== Letters & documents on the team's student page. The team adds an offer letter, acceptance letter, visa document or anything
+   important by hand: the type is guessed from the file (name, then PDF title/text), the team can change it, change it later, or delete it.
+   Adding an offer letter can move the application to "Offer received"; the student is told once ("Your offer letter is ready… pay the
+   service fee to open it"). Replaces the AskUni bot, which is paused. ===== */
+var DXK=[['offer_letter','Offer letter'],['acceptance_letter','Acceptance letter'],['visa_document','Visa document'],['payment_receipt','Payment receipt'],['passport','Passport'],['passport_photo','Passport photo'],['transcript','Transcript'],['certificate','Certificate'],['english_test','English test'],['birth_certificate','Birth certificate'],['other','Other']];
+var DXL={};DXK.forEach(function(k){DXL[k[0]]=k[1]});DXL.profile_photo='Profile photo';
+var DXLET={offer_letter:1,acceptance_letter:1,visa_document:1,payment_receipt:1};
+var DXM={offer_letter:'offer_received',acceptance_letter:'offer_accepted',visa_document:'visa_stage'};
+var DXO=['draft','submitted','in_review','docs_needed','sent_to_university','offer_received','offer_accepted','deposit_paid','visa_stage','enrolled'];
+var DXS={draft:'Draft',submitted:'Submitted',in_review:'Being reviewed',docs_needed:'Documents needed',sent_to_university:'With the university',offer_received:'Offer received',offer_accepted:'Offer accepted',deposit_paid:'Deposit paid',visa_stage:'Visa',enrolled:'Enrolled',rejected:'Not successful',withdrawn:'Withdrawn'};
+var DXR=[[/accept|confirmation of (acceptance|enrol)|\bcoe\b|\bcas\b|enrol?ment|final admission/,'acceptance_letter'],
+ [/visa|residence permit|ikamet|study permit|\bvfs\b|biometric|\bbrp\b|\bi ?20\b/,'visa_document'],
+ [/offer|admission|conditional|unconditional|\bloa\b|pre ?accept/,'offer_letter'],
+ [/receipt|invoice|payment|paid|transfer|swift|deposit|proof of pay/,'payment_receipt'],
+ [/passport ?(photo|picture|pic)|headshot/,'passport_photo'],[/passport|data ?page|\bnin\b|national id/,'passport'],
+ [/transcript|statement of result|results?\b|waec|neco|grades?\b/,'transcript'],[/certificate|diploma|degree|wassce|\bcert\b/,'certificate'],
+ [/ielts|toefl|duolingo|\bpte\b|english/,'english_test'],[/birth/,'birth_certificate']];
+var DXI={doc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>',
+ letter:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></svg>',
+ plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+ more:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
+ check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+ open:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+ tag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="8" cy="8" r="1.6"/></svg>',
+ bin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>'};
+function dxGuess(t){t=String(t||'').toLowerCase().replace(/[_\-.+]+/g,' ');for(var i=0;i<DXR.length;i++)if(DXR[i][0].test(t))return DXR[i][1];return null}
+async function dxSniff(f){try{if(!/pdf/i.test(f.type||'')&&!/\.pdf$/i.test(f.name||''))return '';var s=new TextDecoder('latin1').decode(await f.slice(0,600000).arrayBuffer());var m=[];
+ s.replace(/\/(Title|Subject|Keywords)\s*\(([^)]{2,200})\)/g,function(_,k,v){m.push(v)});s.replace(/\(([A-Za-z][A-Za-z ,.'-]{5,80})\)\s*Tj/g,function(_,v){if(m.length<80)m.push(v)});return m.join(' ')}catch(e){return ''}}
+async function dxDetect(f){var g=dxGuess(f.name);if(g)return {kind:g,how:'name'};var t=await dxSniff(f);g=dxGuess(t);if(g)return {kind:g,how:'text'};
+ if(/^image\//.test(f.type||''))return {kind:'other',how:''};return {kind:'other',how:''}}
+function dxSize(b){b=+b||0;return b>1048576?(b/1048576).toFixed(1)+' MB':b>1024?Math.round(b/1024)+' KB':b?b+' B':''}
+function dxMe(){try{return (OX.prof()||{}).id||''}catch(e){return ''}}
+function dxAsk(t,b,ok){return new Promise(function(res){var old=document.getElementById('orb-ask');if(old)old.remove();
+ var w=document.createElement('div');w.id='orb-ask';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');w.setAttribute('aria-labelledby','orb-ask-t');
+ w.innerHTML='<div class="ak-dim"></div><div class="ak-card" tabindex="-1"><h2 id="orb-ask-t">'+E(t)+'</h2><p>'+E(b)+'</p><button type="button" class="ak-go dx-red">'+E(ok)+'</button><button type="button" class="ak-no">Cancel</button></div>';
+ document.body.appendChild(w);requestAnimationFrame(function(){w.classList.add('on')});
+ function close(v){if(!w.isConnected)return;document.removeEventListener('keydown',key,true);w.classList.remove('on');setTimeout(function(){w.remove()},180);res(!!v)}
+ function key(e){if(e.key==='Escape'){e.preventDefault();close(false)}}
+ document.addEventListener('keydown',key,true);setTimeout(function(){try{w.querySelector('.ak-card').focus({preventScroll:true})}catch(e){}},60);
+ w.querySelector('.ak-go').onclick=function(){close(true)};w.querySelector('.ak-no').onclick=function(){close(false)};w.querySelector('.ak-dim').onclick=function(){close(false)}})}
+var DX={};
+function dxRow(d,sid){var st=d.status==='verified'?['Checked','ok']:d.status==='rejected'?['Asked again','bad']:d.status==='expired'?['Expired','bad']:['To check','wait'];
+ var team=d.uploaded_by&&d.uploaded_by!==sid;
+ return '<div class="dx-row'+(DXLET[d.kind]?' dx-let':'')+'" data-id="'+E(d.id)+'"><button type="button" class="dx-open" data-open="'+E(d.id)+'"><span class="dx-ic">'+(DXLET[d.kind]?DXI.letter:DXI.doc)+'</span><span class="dx-t"><b>'+E(DXL[d.kind]||'Document')+'</b><small>'+E([d.original_name||'',OX.ago&&d.uploaded_at?OX.ago(d.uploaded_at):'just now',team?'added by the team':''].filter(Boolean).join(' · '))+'</small></span></button>'
+  +(d.status==='uploaded'?'<button type="button" class="dx-ver" data-ver="'+E(d.id)+'">Verify</button>':'<span class="dx-st '+st[1]+'">'+st[0]+'</span>')
+  +'<button type="button" class="dx-more" data-more="'+E(d.id)+'" aria-label="Options for '+E(DXL[d.kind]||'document')+'">'+DXI.more+'</button></div>'}
+function dxPaint(sec){var S=DX[sec.dataset.dx];if(!S)return;var L=S.docs.filter(function(d){return DXLET[d.kind]}),O=S.docs.filter(function(d){return !DXLET[d.kind]});
+ sec.innerHTML='<div class="dx-h"><h3>Documents</h3><button type="button" class="dx-add" data-add>'+DXI.plus+'<span>Add</span></button></div>'
+  +'<button type="button" class="dx-drop" data-add><span class="dx-ic">'+DXI.plus+'</span><span class="dx-t"><b>Add a letter or document</b><small>Offer, acceptance or visa letters and more. We’ll spot the type.</small></span></button>'
+  +(L.length?'<p class="dx-g">Letters</p>'+L.map(function(d){return dxRow(d,S.sid)}).join(''):'')
+  +'<p class="dx-g">'+(L.length?'Student’s documents':'Uploaded')+'</p>'+(O.length?O.map(function(d){return dxRow(d,S.sid)}).join(''):'<p class="dx-none">Nothing uploaded yet.</p>')
+  +'<input type="file" class="dx-in" hidden accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.doc,.docx,application/pdf,image/*">';
+ if(S.fresh){var r=sec.querySelector('[data-id="'+S.fresh+'"]');if(r){setTimeout(function(){try{r.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}r.classList.add('dx-new')},420);setTimeout(function(){r.classList.remove('dx-new')},2100)}S.fresh=null}}
+async function dxLoad(sid){var q=await Promise.all([sb().from('documents').select('id,kind,status,original_name,storage_path,uploaded_at,reject_reason,uploaded_by,size_bytes').eq('profile_id',sid).order('uploaded_at',{ascending:false}),
+ sb().from('applications').select('id,status,choice_rank,programmes(course,universities(name))').eq('profile_id',sid).order('choice_rank'),
+ sb().from('profiles').select('first_name').eq('id',sid).maybeSingle()]);
+ return {sid:sid,docs:q[0].data||[],apps:q[1].data||[],first:((q[2].data||{}).first_name||'').trim(),err:q[0].error}}
+async function dxMount(sid){var pg=document.querySelector('#ox-stack .om-page:last-child')||document;var sec=null;
+ [].some.call(pg.querySelectorAll('.ox-sec'),function(s){var h=s.querySelector('h3');if(h&&h.textContent.trim()==='Documents'){sec=s;return true}});if(!sec||sec.dataset.dx)return;
+ sec.dataset.dx=sid;sec.classList.add('dx-sec');var S=await dxLoad(sid);if(S.err)return;DX[sid]=S;dxPaint(sec);
+ sec.addEventListener('click',function(e){var b;
+  if(b=e.target.closest('[data-add]')){var i=sec.querySelector('.dx-in');i.value='';i.click();return}
+  if(b=e.target.closest('[data-open]')){var d=dxFind(sid,b.dataset.open);if(d)OX.file(d.storage_path,d.original_name||DXL[d.kind]);return}
+  if(b=e.target.closest('[data-ver]')){dxVerify(sec,b.dataset.ver,b);return}
+  if(b=e.target.closest('[data-more]')){dxMore(sec,b.dataset.more);return}});
+ sec.addEventListener('change',function(e){if(e.target.classList.contains('dx-in')&&e.target.files[0])dxAdd(sec,e.target.files[0])})}
+function dxFind(sid,id){var S=DX[sid];return S&&S.docs.filter(function(d){return d.id===id})[0]}
+async function dxVerify(sec,id,btn){btn.disabled=true;btn.textContent='…';var r=await sb().from('documents').update({status:'verified',verified_by:dxMe(),verified_at:new Date().toISOString()}).eq('id',id);
+ if(r.error){btn.disabled=false;btn.textContent='Verify';return OX.toast(OX.err?OX.err(r.error):'Couldn’t verify.',true)}var d=dxFind(sec.dataset.dx,id);if(d)d.status='verified';DX[sec.dataset.dx].fresh=id;dxPaint(sec)}
+function dxKinds(cur){return '<div class="dx-kinds" role="radiogroup" aria-label="Document type">'+DXK.map(function(k){return '<button type="button" role="radio" aria-checked="'+(k[0]===cur)+'" class="dx-k'+(k[0]===cur?' on':'')+(DXLET[k[0]]?' let':'')+'" data-k="'+k[0]+'">'+E(k[1])+'</button>'}).join('')+'</div>'}
+function dxAppBlock(S,kind){var to=DXM[kind];if(!to||!S.apps.length)return '';var best=S.apps.filter(function(a){return a.status!=='withdrawn'&&a.status!=='rejected'});if(!best.length)best=S.apps;
+ var pick=best.filter(function(a){return DXO.indexOf(a.status)<DXO.indexOf(to)})[0]||best[0];var behind=DXO.indexOf(pick.status)<DXO.indexOf(to);
+ return '<div class="dx-app"><p class="dx-lbl">Which application is it for?</p><select class="ox-in dx-appsel">'+S.apps.map(function(a){var p=a.programmes||{};return '<option value="'+E(a.id)+'"'+(a.id===pick.id?' selected':'')+'>'+E((p.universities||{}).name||'University')+' · '+E(p.course||'Programme')+' ('+E(DXS[a.status]||a.status)+')</option>'}).join('')+'</select>'
+  +'<label class="dx-tog"><input type="checkbox" class="dx-move"'+(behind?' checked':'')+'><span class="dx-sw" aria-hidden="true"></span><span>Move it to “'+E(DXS[to])+'”</span></label></div>'}
+function dxTell(S,kind){var n=S.first||'The student';if(kind==='offer_letter')return n+' is told right away that their offer letter is ready. If they haven’t paid the service fee yet, they’re asked to pay it to open the letter.';
+ if(DXLET[kind])return n+' is told right away and can open it under Documents.';return 'It’s saved to '+(S.first?S.first+'’s':'their')+' file as checked.'}
+async function dxAdd(sec,file){var S=DX[sec.dataset.dx];if(!S)return;if(file.size>25*1048576)return OX.toast('That file is over 25 MB. Try a smaller copy.',true);
+ var det=await dxDetect(file);var kind=det.kind;
+ OX.sheet('<div class="dx-sheet"><div class="dx-file"><span class="dx-ic">'+DXI.doc+'</span><span class="dx-t"><b>'+E(file.name)+'</b><small>'+E(dxSize(file.size))+'</small></span></div>'
+  +'<p class="dx-lbl">What is it? '+(det.how?'<em class="dx-det">'+DXI.check+'Detected</em>':'<em class="dx-det no">Pick one</em>')+'</p>'+dxKinds(kind)
+  +'<div class="dx-appw">'+dxAppBlock(S,kind)+'</div><p class="dx-tell">'+E(dxTell(S,kind))+'</p>'
+  +'<button type="button" class="dx-go"><span class="dx-go-t">Add '+E((DXL[kind]||'document').toLowerCase())+'</span><span class="dx-go-ok">'+DXI.check+'</span></button></div>',{title:'Add a document'});
+ var sh=document.querySelector('#ox-sheet .dx-sheet');if(!sh)return;
+ function sync(){sh.querySelectorAll('.dx-k').forEach(function(b){var on=b.dataset.k===kind;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)});sh.querySelector('.dx-appw').innerHTML=dxAppBlock(S,kind);sh.querySelector('.dx-tell').textContent=dxTell(S,kind);sh.querySelector('.dx-go-t').textContent='Add '+(DXL[kind]||'document').toLowerCase();var dt=sh.querySelector('.dx-det');if(dt&&det.kind!==kind){dt.className='dx-det no';dt.textContent='Changed'}}
+ sh.querySelector('.dx-kinds').onclick=function(e){var b=e.target.closest('.dx-k');if(!b)return;kind=b.dataset.k;sync()};
+ sh.querySelector('.dx-go').onclick=async function(){var go=this;if(go.disabled)return;go.disabled=true;go.classList.add('busy');
+  var me=dxMe(),ext=((file.name.match(/\.([a-z0-9]{1,6})$/i)||[])[1]||(/pdf/.test(file.type)?'pdf':'bin')).toLowerCase(),path=S.sid+'/'+kind+'-'+Date.now()+'.'+ext;
+  var mv=sh.querySelector('.dx-move'),appId=(sh.querySelector('.dx-appsel')||{}).value,move=mv&&mv.checked&&appId&&DXM[kind];
+  function fail(m){go.disabled=false;go.classList.remove('busy');OX.toast(m,true)}
+  try{var up=await sb().storage.from('documents').upload(path,file,{contentType:file.type||'application/octet-stream',upsert:false});if(up.error)return fail('Couldn’t upload: '+(up.error.message||'try again'));
+   var now=new Date().toISOString();var ins=await sb().from('documents').insert({profile_id:S.sid,kind:kind,storage_path:path,original_name:String(file.name).slice(0,200),size_bytes:file.size,uploaded_by:me||null,status:'verified',verified_by:me||null,verified_at:now}).select('id,kind,status,original_name,storage_path,uploaded_at,reject_reason,uploaded_by,size_bytes').single();
+   if(ins.error){try{await sb().storage.from('documents').remove([path])}catch(e){}return fail(OX.err?OX.err(ins.error):'Couldn’t save it.')}
+   var moved='';if(move){var u=await sb().from('applications').update({status:DXM[kind],updated_at:now}).eq('id',appId);if(!u.error){moved=DXS[DXM[kind]];S.apps.forEach(function(a){if(a.id===appId)a.status=DXM[kind]});try{var asel=document.querySelector('#ox-stack .om-page:last-child select[onchange*="'+appId+'"]');if(asel)asel.value=DXM[kind]}catch(e){}}}
+   S.docs.unshift(ins.data);S.fresh=ins.data.id;go.classList.remove('busy');go.classList.add('done');
+   setTimeout(function(){try{OX.closeSheet()}catch(e){}dxPaint(sec);OX.toast((DXL[kind]||'Document')+' added'+(moved?' · moved to '+moved:'')+(DXLET[kind]?'. '+(S.first||'The student')+' has been told.':'.'))},620);
+  }catch(e){fail('Couldn’t upload. Check your connection and try again.')}}}
+function dxMore(sec,id){var S=DX[sec.dataset.dx],d=dxFind(sec.dataset.dx,id);if(!d)return;
+ OX.sheet('<div class="dx-menu"><button type="button" data-a="open">'+DXI.open+'<span>Open</span></button><button type="button" data-a="type">'+DXI.tag+'<span>Change type<small>'+E(DXL[d.kind]||'Document')+'</small></span></button><button type="button" data-a="del" class="red">'+DXI.bin+'<span>Delete</span></button></div>',{title:d.original_name||DXL[d.kind]||'Document'});
+ var m=document.querySelector('#ox-sheet .dx-menu');if(!m)return;
+ m.onclick=async function(e){var b=e.target.closest('[data-a]');if(!b)return;var a=b.dataset.a;
+  if(a==='open'){OX.closeSheet(true);return OX.file(d.storage_path,d.original_name||DXL[d.kind])}
+  if(a==='type'){var kind=d.kind;var body=m.parentNode;body.innerHTML='<div class="dx-sheet"><p class="dx-lbl">What is it?</p>'+dxKinds(kind)+'<p class="dx-tell"></p><button type="button" class="dx-go"><span class="dx-go-t">Save</span><span class="dx-go-ok">'+DXI.check+'</span></button></div>';
+   var sh=body.querySelector('.dx-sheet');function tell(){sh.querySelector('.dx-tell').textContent=kind!==d.kind&&DXLET[kind]?(S.first||'The student')+' will be told about the '+DXL[kind].toLowerCase()+'.':''}tell();
+   sh.querySelector('.dx-kinds').onclick=function(e){var k=e.target.closest('.dx-k');if(!k)return;kind=k.dataset.k;sh.querySelectorAll('.dx-k').forEach(function(x){x.classList.toggle('on',x.dataset.k===kind);x.setAttribute('aria-checked',x.dataset.k===kind)});tell()};
+   sh.querySelector('.dx-go').onclick=async function(){var go=this;if(kind===d.kind){OX.closeSheet();return}go.disabled=true;go.classList.add('busy');var r=await sb().from('documents').update({kind:kind}).eq('id',d.id);
+    if(r.error){go.disabled=false;go.classList.remove('busy');return OX.toast(OX.err?OX.err(r.error):'Couldn’t change it.',true)}d.kind=kind;S.fresh=d.id;go.classList.remove('busy');go.classList.add('done');setTimeout(function(){OX.closeSheet();dxPaint(sec);OX.toast('Changed to '+DXL[kind].toLowerCase()+'.')},520)};return}
+  if(a==='del'){OX.closeSheet(true);var ok=await dxAsk('Delete this '+(DXL[d.kind]||'document').toLowerCase()+'?','It’s removed from '+(S.first?S.first+'’s':'the student’s')+' file for everyone. This can’t be undone.','Delete');if(!ok)return;
+   var row=sec.querySelector('[data-id="'+d.id+'"]');if(row)row.classList.add('dx-gone');
+   var r=await sb().from('documents').delete().eq('id',d.id);if(r.error){if(row)row.classList.remove('dx-gone');return OX.toast(OX.err?OX.err(r.error):'Couldn’t delete it.',true)}
+   try{await sb().storage.from('documents').remove([d.storage_path])}catch(e){}S.docs=S.docs.filter(function(x){return x.id!==d.id});setTimeout(function(){dxPaint(sec)},260);OX.toast('Deleted.')}}}
+function hookDocsX(){try{if(!window.OX||OX.role!=='team'||!window.OXT||!OXT.student||OXT.student.__dx)return;var o=OXT.student;
+ OXT.student=async function(id){var r=await o.apply(this,arguments);try{await dxMount(id)}catch(e){}return r};OXT.student.__dx=1}catch(e){}}
+/* ===== Faces: never an empty or dark circle. A photo shows only once it has really loaded (until then, and if it fails, the
+   initials stay). Chats about one person (lead, enquiry, a partner's student, direct) show that person's face or initials, never "#". ===== */
+var AVP={};var AVN={set:null,busy:false};
+function avNames(){if(AVN.set||AVN.busy||!window.OX||!OX.sb)return;AVN.busy=true;try{OX.sb().from('my_channels').select('name,kind').then(function(r){var s={};(r.data||[]).forEach(function(c){if(/lead|enquiry|partner_student|direct/.test(c.kind||'')&&c.name)s[String(c.name).trim().toLowerCase()]=1});AVN.set=s;AVN.busy=false},function(){AVN.busy=false})}catch(e){AVN.busy=false}}
+function hookFaces(){try{if(!window.OX||!OX.photo||OX.photo.__av)return;
+ var op=OX.photo;OX.photo=function(path){if(!path)return Promise.resolve(null);if(AVP[path])return AVP[path];
+  return AVP[path]=Promise.resolve(op.apply(OX,arguments)).then(function(u){if(!u)return null;return new Promise(function(res){var i=new Image();i.decoding='async';i.onload=function(){res(i.naturalWidth>1?u:null)};i.onerror=function(){delete AVP[path];res(null)};i.src=u})},function(){return null})};
+ OX.photo.__av=1;var ob=OX.photoBust;OX.photoBust=function(p){if(p)delete AVP[p];return ob?ob.apply(OX,arguments):undefined};
+ var of=OX.face;OX.face=function(name,path,size,grp,pid){if(grp==='hash'){avNames();var k=String(name||'').trim().toLowerCase();if(path||(AVN.set&&AVN.set[k]))grp=null}return of.call(OX,name,path,size,grp,pid)};OX.face.__av=1}catch(e){}}
+
+/* ===== Never fall back to the old portal. If the new one hasn't started after a few seconds (slow network, an expired sign-in),
+   retry it; past 9s show a clear "Still connecting" screen with Try again / Sign in again, never the old sidebar. The stall is
+   logged (no personal data) so we can see why it happened. ===== */
+(function(){try{if(/[?&]classic=1/.test(location.search)||!/^\/app\/?/.test(location.pathname))return}catch(e){return}
+ var t0=Date.now(),shown=null,tries=0,logged=false;
+ function role(){return document.querySelector('#sh-admin.on')?'team':document.querySelector('#sh-partner.on')?'partner':document.querySelector('#sh-student.on')?'student':null}
+ function diag(r){var o={role:r,ox:!!window.OX,el:!!(window.OX&&OX.el),me:false,prof:false,roles:'',flag:!!((window.ORB_X||{})[r]),online:navigator.onLine,w:innerWidth,t:Math.round((Date.now()-t0)/1000)};
+  try{o.me=!!OX.me()}catch(e){}try{o.prof=!!(window.orbX&&orbX.prof())}catch(e){}try{o.roles=Object.keys(OX.roles||{}).join('|')}catch(e){}return o}
+ function log(r){if(logged)return;logged=true;try{var sb=window.orbSB||(window.OX&&OX.sb&&OX.sb());if(sb)sb.from('client_errors').insert({page:'/app/',message:'portal stall '+JSON.stringify(diag(r)),source:'student.js watchdog',line:0,ua:String(navigator.userAgent).slice(0,300)}).then(function(){},function(){})}catch(e){}}
+ function hide(){if(!shown)return;shown.classList.remove('on');document.documentElement.classList.remove('orb-stall');var s=shown;shown=null;setTimeout(function(){s.remove()},300)}
+ function show(r){var H=document.documentElement;H.classList.add('orb-stall');log(r);
+  var w=document.createElement('div');w.id='orb-stall';w.setAttribute('role','alert');
+  w.innerHTML='<div class="sl-c"><img src="/assets/brand/orbuni-mark-256.png" alt="" width="64" height="64" class="sl-logo"><h2>Still connecting…</h2><p>This is taking longer than usual. Check your internet, then try again. If it keeps happening, sign in again.</p><button type="button" class="sl-go">Try again</button><button type="button" class="sl-out">Sign in again</button></div>';
+  document.body.appendChild(w);requestAnimationFrame(function(){w.classList.add('on')});shown=w;
+  w.querySelector('.sl-go').onclick=function(){location.reload()};
+  w.querySelector('.sl-out').onclick=async function(){this.disabled=true;try{var sb=window.orbSB||(OX.sb&&OX.sb());if(sb)await Promise.race([sb.auth.signOut({scope:'local'}),new Promise(function(r){setTimeout(r,2500)})])}catch(e){}
+   try{Object.keys(localStorage).forEach(function(k){if(/^sb-.*-auth-token/.test(k))localStorage.removeItem(k)})}catch(e){}location.href='/app/'}}
+ function check(){var H=document.documentElement;if(H.classList.contains('ox-on')){hide();return}var r=role();if(!r){hide();return}if(!(window.ORB_X||{})[r])return;
+  var el=Date.now()-t0;
+  if(el>3500&&tries<3){try{if(window.OX&&!OX.el&&OX.me&&OX.me()&&OX.mountedFor){OX.mountedFor=null;tries++}}catch(e){}}
+  if(el>9000&&!shown)show(r)}
+ setInterval(check,700)})();
+/* ===== Team: "More" opened without a tool shows the tools list (not the old unstyled Today page); a tool's page is titled with its name. ===== */
+var MT={create:'Create a student',projects:'Projects',wa:'WhatsApp inbox',chall:'Challenges',partners:'Partner requests',enq:'Enquiries',jobs:'Careers',marketing:'Marketing engine',reach:'Reach',content:'Content & ads',housing:'Housing',schol:'100% scholarship places',arts:'Guides',ops:'The stack',team:'Team & alerts',askuni:'AskUni (paused)'};
+function hookMoreGo(){try{if(!window.OX||OX.role!=='team'||!OX.go||OX.go.__mg)return;var og=OX.go;
+ OX.go=function(id,arg){if(id==='m'&&!arg&&OX.R&&OX.R.byId&&OX.R.byId.manage)return og.call(OX,'manage');var r=og.apply(OX,arguments);if(id==='m'&&arg&&MT[arg])setTimeout(function(){mtTitle(arg)},60);return r};OX.go.__mg=1}catch(e){}}
+function mtTitle(k){try{var h=document.querySelector('#ox .ox-h');if(!h)return;var b=h.querySelector('b,h1,h2');if(b&&/^\s*More\s*$/.test(b.textContent))b.textContent=MT[k]}catch(e){}}
 function hookBye(){try{if(!window.OX||!OX.signOut||OX.signOut.__bye)return;
  var os=OX.signOut;OX.signOut=async function(){if(!(await orbLogoutAsk()))return;await orbBye();var sp=window.orbSplash;window.orbSplash=function(){};try{return await os.apply(this,arguments)}finally{setTimeout(function(){window.orbSplash=sp},4000)}};OX.signOut.__bye=1;
  if(typeof window.logout==='function'&&!window.logout.__bye){var ol=window.logout;window.logout=async function(){if(!BYE.on){if(!(await orbLogoutAsk()))return;await orbBye();var sp2=window.orbSplash;window.orbSplash=function(){};setTimeout(function(){window.orbSplash=sp2},4000)}return ol.apply(this,arguments)};window.logout.__bye=1}
