@@ -11,8 +11,11 @@ const IGNORE=/Failed to load resource|WebSocket|net::ERR|ERR_BLOCKED|turnstile|c
  for(const theme of themes)for(const role of roles)for(const [vn,w,h] of VPS){
   const {browser,context,page,log}=await open(role,{width:w,height:h},{inject:INJ});
   await context.addInitScript(([t])=>{try{localStorage.setItem('orb-tour-done','1');if(t==='light')localStorage.setItem('th7','light')}catch(e){}},[theme]);
-  await page.goto('https://myorbuni.com/app/',{waitUntil:'domcontentloaded'});
-  try{await page.waitForFunction(()=>document.documentElement.classList.contains('ox-on'),null,{timeout:25000})}
+  const t0=Date.now();await page.goto('https://myorbuni.com/app/',{waitUntil:'domcontentloaded'});const tDom=Date.now()-t0;
+  let tBoot=-1;try{await page.waitForFunction(()=>document.documentElement.classList.contains('ox-on'),null,{timeout:60000});tBoot=Date.now()-t0}catch(e){}
+  console.log('start-up '+[theme,role,vn].join('/')+': page '+tDom+'ms, portal '+(tBoot<0?'never (60s)':tBoot+'ms')+(log.slow.length?'\n  slow/failed: '+log.slow.slice(0,12).join('\n               '):''));
+  if(tBoot>12000)report.push({theme,role,vn,sec:'start-up',issues:['portal took '+tBoot+'ms to start (old screen shows at 12s)']});
+  try{if(tBoot<0)throw 0}
   catch(e){await page.screenshot({path:`${OUT}/FAIL-${theme}-${role}-${vn}-boot.png`});const st=await page.evaluate(()=>{const o={cls:document.documentElement.className.slice(0,160),ox:!!window.OX,el:!!(window.OX&&OX.el),stall:!!document.getElementById('orb-stall'),shell:[...document.querySelectorAll('[id^=sh-].on')].map(x=>x.id).join(','),hash:location.hash};try{o.me=!!OX.me()}catch(e){}try{o.prof=!!orbX.prof()}catch(e){}try{o.roles=Object.keys(OX.roles||{}).join('|')}catch(e){}try{o.flags=JSON.stringify(window.ORB_X)}catch(e){}return o}).catch(()=>({}));console.log('BOOT FAIL '+[theme,role,vn].join('/')+' state='+JSON.stringify(st)+'\n  csp='+(log.csp||'?')+'\n  errors='+JSON.stringify(log.errors.slice(0,6)));report.push({theme,role,vn,sec:'boot',issues:['new portal did not start: '+(log.errors.filter(x=>!IGNORE.test(x))[0]||'no error logged')]});await browser.close();continue}
   await page.waitForTimeout(2500);
   if(theme==='light')await page.evaluate(()=>{try{th7Set('light')}catch(e){document.documentElement.setAttribute('data-theme','light')}});
