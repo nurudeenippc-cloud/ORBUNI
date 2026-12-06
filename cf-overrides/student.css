@@ -1531,3 +1531,4 @@ html[data-theme=light] #orb-stall .sl-go{background:#0f1419;color:#fff}
 #orb-stall .sl-out{border:1px solid #536471;color:inherit}
 html[data-theme=light] #orb-stall .sl-out{border-color:#cfd9de}
 @media (prefers-reduced-motion:reduce){#orb-stall .sl-logo{animation:none}}
+html.orb-stall #portal .shell.on,html.orb-stall #acard{visibility:hidden!important}

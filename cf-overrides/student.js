@@ -1388,7 +1388,7 @@ function hookFaces(){try{if(!window.OX||!OX.photo||OX.photo.__av)return;
   try{o.me=!!OX.me()}catch(e){}try{o.prof=!!(window.orbX&&orbX.prof())}catch(e){}try{o.roles=Object.keys(OX.roles||{}).join('|')}catch(e){}return o}
  function log(r){if(logged)return;logged=true;try{var sb=window.orbSB||(window.OX&&OX.sb&&OX.sb());if(sb)sb.from('client_errors').insert({page:'/app/',message:'portal stall '+JSON.stringify(diag(r)),source:'student.js watchdog',line:0,ua:String(navigator.userAgent).slice(0,300)}).then(function(){},function(){})}catch(e){}}
  function hide(){if(!shown)return;shown.classList.remove('on');document.documentElement.classList.remove('orb-stall');var s=shown;shown=null;setTimeout(function(){s.remove()},300)}
- function show(r){var H=document.documentElement;H.classList.add('orb-stall');log(r);
+ function show(r){if(document.getElementById('orb-stall'))return;var H=document.documentElement;H.classList.add('orb-stall');log(r);
   var w=document.createElement('div');w.id='orb-stall';w.setAttribute('role','alert');
   w.innerHTML='<div class="sl-c"><img src="/assets/brand/orbuni-mark-256.png" alt="" width="64" height="64" class="sl-logo"><h2>Still connecting…</h2><p>This is taking longer than usual. Check your internet, then try again. If it keeps happening, sign in again.</p><button type="button" class="sl-go">Try again</button><button type="button" class="sl-out">Sign in again</button></div>';
   document.body.appendChild(w);requestAnimationFrame(function(){w.classList.add('on')});shown=w;

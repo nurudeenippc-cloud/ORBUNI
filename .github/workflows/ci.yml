@@ -59,6 +59,8 @@ jobs:
         run: node tests/letters.js
       - name: Student photos and documents open in the viewer
         run: node tests/file-viewer.js
+      - name: A stalled start never shows the old portal
+        run: node tests/boot-watchdog.js
       - name: Every section × phone / tablet / laptop / desktop × dark / light
         run: node tests/device-matrix.js "${{ inputs.roles || 'student,admin,partner' }}" "${{ inputs.themes || 'dark,light' }}"
       - uses: actions/upload-artifact@v4

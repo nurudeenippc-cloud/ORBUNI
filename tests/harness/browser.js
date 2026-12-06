@@ -31,7 +31,7 @@ async function open(role,vp,opts){opts=opts||{};
     if(u.hostname.endsWith('myorbuni.com')){let p=decodeURIComponent(u.pathname);
       if(p.startsWith('/assets/claude/')){const fp=local(p.slice('/assets/claude/'.length).replace(/^x\//,''));if(fp)return route.fulfill({status:200,body:fs.readFileSync(fp),contentType:CT[path.extname(fp)]||'text/plain'});}
       if(process.env.ORB_MIRROR){let q=p;if(q==='/app/'||q==='/app/index.html')q='/app_index.html';if(q.startsWith('/app/'))q=q.slice(4);const fp=path.join(M.MIR,q);
-        if(fs.existsSync(fp)&&fs.statSync(fp).isFile()){let body=fs.readFileSync(fp);if(q==='/app_index.html'&&opts.inject)body=Buffer.from(body.toString().replace('</body>',opts.inject+'</body>'));return route.fulfill({status:200,body,contentType:CT[path.extname(fp)]||'application/octet-stream'});}
+        if(fs.existsSync(fp)&&fs.statSync(fp).isFile()){let body=fs.readFileSync(fp);if(q==='/app_index.html'&&opts.inject)body=Buffer.from(body.toString().replace('</body>',opts.inject+'</body>'));if(q==='/app_index.html'&&opts.headInject)body=Buffer.from(body.toString().replace(/<head[^>]*>/i,m=>m+opts.headInject));return route.fulfill({status:200,body,contentType:CT[path.extname(fp)]||'application/octet-stream'});}
         if(/\.(png|jpe?g|webp|gif|svg|ico)$/i.test(q))return route.fulfill({status:200,body:PNG,contentType:'image/png'});return route.fulfill({status:404,body:''});}
       if(opts.inject&&(p==='/app/'||p==='/app/index.html')){const r=await route.fetch();let body=await r.text();body=body.replace('</body>',opts.inject+'</body>');return route.fulfill({response:r,body});}
       return route.continue();}
