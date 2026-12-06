@@ -1372,11 +1372,17 @@ function lfLoad(){if(LF.map||LF.busy||!window.OX||OX.role!=='team'||!OX.sb)retur
 function lfPaint(){if(!LF.map||!window.OX||!OX.photo)return;var now=Date.now();if(now-LF.t<400)return;LF.t=now;
  document.querySelectorAll('#ox .ox-av[data-pn]:not(.pic):not([data-lf])').forEach(function(el){var p=LF.map[lfKey(el.getAttribute('data-pn'))];el.setAttribute('data-lf','1');if(!p)return;
   OX.photo(p).then(function(u){if(u){el.style.backgroundImage='url('+u+')';el.classList.add('pic')}})})}
+/* Every Space group gets a designed photo (cf-overrides/img/groups): matched by the group's name, so new groups get one too.
+   A photo the team uploads for a group (channels.photo_path) always wins. */
+var GPU=/^\/assets\/claude\/x\/img\/groups\/[a-z]+\.png/;
+var GPK=[[/support|help ?desk/,'support'],[/recruit|partners|agents?\b/,'partners'],[/visa|travel|immigration/,'visa'],[/market|social|content|brand/,'marketing'],[/financ|account|payment|billing/,'finance'],[/operat|\bops\b|admin/,'operations'],[/admission|application/,'admissions'],[/video|stor(y|ies)|vlog|media/,'video'],[/bug|\bux\b|qa\b|feedback/,'bug'],[/whole|team|everyone|staff|general|company/,'team']];
+function grpVer(){if(grpVer.v!=null)return grpVer.v;var s=document.querySelector('script[src*="/assets/claude/x/student.js"]');var m=s&&/[?&]v=([\w-]+)/.exec(s.getAttribute('src')||'');return grpVer.v=m?m[1]:''}
+function grpPic(name,grp){var n=String(name||'').toLowerCase(),k=null;for(var i=0;i<GPK.length;i++){if(GPK[i][0].test(n)){k=GPK[i][1];break}}if(!k)k=grp==='users'?'team':'general';return '/assets/claude/x/img/groups/'+k+'.png'+(grpVer()?'?v='+grpVer():'')}
 function hookFaces(){try{if(!window.OX||!OX.photo||OX.photo.__av)return;
  var op=OX.photo;OX.photo=function(path){if(!path)return Promise.resolve(null);if(AVP[path])return AVP[path];
-  return AVP[path]=Promise.resolve(op.apply(OX,arguments)).then(function(u){if(!u)return null;return new Promise(function(res){var i=new Image();i.decoding='async';i.onload=function(){res(i.naturalWidth>1?u:null)};i.onerror=function(){delete AVP[path];res(null)};i.src=u})},function(){return null})};
+  return AVP[path]=Promise.resolve(GPU.test(path)?path:op.apply(OX,arguments)).then(function(u){if(!u)return null;return new Promise(function(res){var i=new Image();i.decoding='async';i.onload=function(){res(i.naturalWidth>1?u:null)};i.onerror=function(){delete AVP[path];res(null)};i.src=u})},function(){return null})};
  OX.photo.__av=1;var ob=OX.photoBust;OX.photoBust=function(p){if(p)delete AVP[p];return ob?ob.apply(OX,arguments):undefined};
- var of=OX.face;OX.face=function(name,path,size,grp,pid){if(!path&&!grp&&LF.map){var lk=lfKey(name);if(LF.map[lk])path=LF.map[lk]}if(grp==='hash'){avNames();var k=String(name||'').trim().toLowerCase();if(path||(AVN.set&&AVN.set[k]))grp=null}return of.call(OX,name,path,size,grp,pid)};OX.face.__av=1}catch(e){}}
+ var of=OX.face;OX.face=function(name,path,size,grp,pid){if(!path&&!grp&&LF.map){var lk=lfKey(name);if(LF.map[lk])path=LF.map[lk]}if(grp==='hash'){avNames();var k=String(name||'').trim().toLowerCase();if(path||(AVN.set&&AVN.set[k]))grp=null}if(grp&&!path)path=grpPic(name,grp);return of.call(OX,name,path,size,grp,pid)};OX.face.__av=1}catch(e){}}
 
 /* ===== Never fall back to the old portal. If the new one hasn't started after a few seconds (slow network, an expired sign-in),
    retry it; past 9s show a clear "Still connecting" screen with Try again / Sign in again, never the old sidebar. The stall is
