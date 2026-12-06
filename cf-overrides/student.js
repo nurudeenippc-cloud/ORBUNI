@@ -223,7 +223,7 @@ window.OCJ={story:story,paid:function(){storyRaw(STORY_PAID,{id:'demo-paid-'+Dat
    photo that the app writes inline. Re-assert the inline photo with priority so team, partner and student faces always show. */
 function pinPhoto(a){var bi=a.style.backgroundImage;if(!bi||bi==='none'||!/url\(/.test(bi))return;if(a.style.getPropertyPriority('background-image')==='important'&&a.dataset.ocbi===bi)return;a.dataset.ocbi=bi;a.style.setProperty('background-image',bi,'important');a.style.setProperty('background-size','cover','important');a.style.setProperty('background-position','center','important');a.style.setProperty('background-repeat','no-repeat','important');}
 function pinAll(root){(root||document).querySelectorAll('.ox-av.pic,.oxm-g.pic,[class*="-av"].pic').forEach(pinPhoto);}
-var _pinT=null;new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='attributes'){var t=m.target;if(t.classList&&t.classList.contains('pic'))pinPhoto(t);}}clearTimeout(_pinT);_pinT=setTimeout(function(){pinAll();teamTidy();xMore();hookFinance();hookServices();hookSign();signTick();hookFeedX();hookStudentFeed();hookProfileX();hookExplore();hookNotifX();hookDrawer();hookTeamSearch()},60);}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
+var _pinT=null;new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='attributes'){var t=m.target;if(t.classList&&t.classList.contains('pic'))pinPhoto(t);}}clearTimeout(_pinT);_pinT=setTimeout(function(){pinAll();teamTidy();xMore();hookFinance();hookServices();hookSign();signTick();hookFeedX();hookStudentFeed();hookProfileX();hookExplore();hookNotifX();hookDrawer();hookTeamSearch();hookBye()},60);}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
 
 /* ===== Team portal (X style): Leads pipeline without boxes-in-boxes.
    Phones/tablets: one row of stage chips (with counts) and a single list that scrolls with the page. Laptop: columns grow with the page (no inner scroll).
@@ -952,6 +952,30 @@ async function teamSearchX(c,focus){var pf={};try{pf=OX.prof()||{}}catch(e){}
 function hookTeamSearch(){try{if(!window.OX||OX.role!=='team'||!OX.R||!OX.R.byId||!OX.R.byId.find)return;var s=OX.R.byId.find;if(s.__tx)return;s.__tx=1;s.noHead=true;s.render=function(b){var f=TX.focus;TX.focus=false;return teamSearchX(b,f)};
  if(OX.search&&!OX.search.__tx){var os=OX.search;OX.search=function(){if(OX.role==='team'){try{OX.closeSheet(true)}catch(_){}TX.focus=true;if(OX.cur==='find'){var i=document.querySelector('#ox .tx .xp-q input');if(i){i.focus();return}}return OX.go('find')}return os.apply(this,arguments)};OX.search.__tx=1}
  if(OX.cur==='find')OX.refresh()}catch(e){}}
+/* ===== Sign-out transition, the mirror of the sign-in one: team = the screen closes into the globe (X), partner = the feed sinks and the globe spins back in (Threads), student = a soft settle (Apple). "See you soon, {first}". ===== */
+var BYE={on:false};
+function byeKind(){var r=(window.OX&&OX.role)||'';if(r==='team'||r==='admin'||r==='staff')return 'team';if(r==='partner')return 'partner';return 'student'}
+function orbBye(){if(BYE.on)return Promise.resolve();BYE.on=true;
+ return new Promise(function(done){try{
+  var kind=byeKind(),H=document.documentElement,light=H.getAttribute('data-theme')==='light',red=false;try{red=matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
+  var p={};try{p=OX.prof()||{}}catch(e){}var first=String(p.first_name||'').trim();
+  var bg=kind==='team'?'#000':light?'#fafafa':(kind==='partner'?'#101010':'#000'),fg=kind!=='team'&&light?'#111':'#f5f5f7';
+  var w=document.createElement('div');w.id='orb-bye';w.className='r-'+kind;w.setAttribute('role','status');w.setAttribute('aria-live','polite');
+  w.innerHTML='<div class="by-bg" style="background:'+bg+'"></div><div class="by-c"><img class="by-logo" src="/assets/brand/orbuni-mark-256.png" alt="" width="96" height="96"><p class="by-hi" style="color:'+fg+'">'+E(first?'See you soon, '+first:'See you soon')+'<small>You’re signed out</small></p></div>';
+  document.body.appendChild(w);try{OX.closeSheet(true)}catch(e){}try{if(OX.closeDrawer)OX.closeDrawer(true)}catch(e){}
+  var hold=red?250:400;
+  function end(){setTimeout(function(){done()},hold)}
+  if(red){w.classList.add('in','show');return end()}
+  if(kind==='team'){var b=w.querySelector('.by-bg'),R=Math.hypot(innerWidth,innerHeight)*.6+40,s=performance.now(),D=460;
+   b.style.opacity='1';(function f(now){var k=Math.min(1,(now-s)/D),e=1-Math.pow(1-k,3),r=Math.max(0,R*(1-e));var m='radial-gradient(circle at 50% 50%, transparent '+r.toFixed(1)+'px, #000 '+(r+1.5).toFixed(1)+'px)';b.style.webkitMaskImage=m;b.style.maskImage=m;
+    if(k<1)requestAnimationFrame(f);else{b.style.webkitMaskImage='none';b.style.maskImage='none'}})(s);
+   H.classList.add('by-shrink');setTimeout(function(){w.classList.add('in')},260);setTimeout(function(){w.classList.add('show');end()},520);}
+  else if(kind==='partner'){H.classList.add('by-sink');requestAnimationFrame(function(){w.classList.add('fade')});setTimeout(function(){w.classList.add('in')},120);setTimeout(function(){w.classList.add('show');end()},640);}
+  else{H.classList.add('by-settle');requestAnimationFrame(function(){w.classList.add('fade')});setTimeout(function(){w.classList.add('in')},90);setTimeout(function(){w.classList.add('show');end()},420);}
+ }catch(e){done()}})}
+function hookBye(){try{if(!window.OX||!OX.signOut||OX.signOut.__bye)return;
+ var os=OX.signOut;OX.signOut=async function(){await orbBye();var sp=window.orbSplash;window.orbSplash=function(){};try{return await os.apply(this,arguments)}finally{setTimeout(function(){window.orbSplash=sp},4000)}};OX.signOut.__bye=1;
+ if(typeof window.logout==='function'&&!window.logout.__bye){var ol=window.logout;window.logout=async function(){if(!BYE.on){await orbBye();var sp2=window.orbSplash;window.orbSplash=function(){};setTimeout(function(){window.orbSplash=sp2},4000)}return ol.apply(this,arguments)};window.logout.__bye=1}}catch(e){}}
 /* ===== Notifications as their own page, like X: All · Unread, a coloured icon per kind, the person's face, unread dot ===== */
 var NXK=[[/offer|accept|enrol|visa_ok|admit/,'star','#a855f7'],[/pay|receipt|invoice|refund/,'money','#00ba7c'],[/doc|upload|passport|file/,'doc','#1d9bf0'],[/message|chat|reply|comment|mention/,'chat','#1d9bf0'],[/meet|call|webinar/,'cal','#f59e0b'],[/lead|enquir|signup|student/,'user','#f97316'],[/app|status|stage/,'cap','#f97316'],[/like|repost|feed|post/,'heart','#f91880']];
 var NXI={star:'<svg viewBox="0 0 24 24"><path d="M12 2.5l2.5 6.3 6.8.4-5.2 4.4 1.7 6.6L12 16.6l-5.8 3.6 1.7-6.6-5.2-4.4 6.8-.4z" fill="currentColor"/></svg>',
