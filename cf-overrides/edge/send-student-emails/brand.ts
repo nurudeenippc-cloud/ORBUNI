@@ -169,7 +169,7 @@ export function shell(preheader: string, blocks: string, audience: Audience = "s
   ${socialRow()}
   <div style="height:1px;background:#22304A;line-height:1px;font-size:0">&nbsp;</div>
   <p style="margin:14px 0 0;font:400 11.5px/1.6 ${SANS};color:#7183A0">
-    Orbuni Education &middot; Remote team, worldwide. Universities in T&uuml;rkiye, N.&nbsp;Cyprus, the UAE, Germany, Egypt and Russia. Published fees, a named counsellor, no invented numbers. Tuition is always paid to the university, never to a person.
+    &copy; 2026 ORBUNI. Universities in T&uuml;rkiye, N.&nbsp;Cyprus, the UAE, Germany, Egypt and Russia. Published fees, a named counsellor, no invented numbers. Tuition is always paid to the university, never to a person.
   </p>
 </td></tr>
 
