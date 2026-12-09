@@ -2149,7 +2149,7 @@ html.oc-bub-on #acard.oc-rise{animation:ocRise .62s cubic-bezier(.32,.72,0,1) bo
  html:has(#oc-bw) #acard{transition:transform .62s cubic-bezier(.32,.72,0,1),opacity .3s ease}
  html.oc-bi #acard{opacity:0;transform:translateY(100vh);pointer-events:none;transition:transform .62s cubic-bezier(.32,.72,0,1),opacity .2s ease .42s}
 }
-#oc-bw{position:fixed;inset:0;z-index:205;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;
+#oc-bw{position:fixed;inset:0;z-index:1;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;
  padding:calc(env(safe-area-inset-top) + 72px) 24px calc(18px + env(safe-area-inset-bottom));transition:transform .55s cubic-bezier(.32,.72,0,1),opacity .4s ease}
 #oc-bw.pre,html:not(.oc-bi) #oc-bw{transform:translateY(-40px);opacity:0}
 html:not(.oc-bi) #oc-bw *{pointer-events:none!important}
