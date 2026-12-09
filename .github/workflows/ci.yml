@@ -73,6 +73,10 @@ jobs:
         run: node tests/student-user.js
       - name: Swipe to pay and sign (a tap never pays; phone + laptop)
         run: node tests/swipe-pay.js
+      - name: Student housing like a mini Airbnb (wishlist, gallery, swipe to reserve, $50 deposit to Whop)
+        run: node tests/housing-airbnb.js
+      - name: Team housing (reservations, residence contacts, HD photos, reserve for a student)
+        run: node tests/housing-team.js
       - name: WhatsApp templates pass the safety gate (no scam-like wording, links, emoji or posters)
         run: node tests/wa-template-lint.js
       - name: Every section × phone / tablet / laptop / desktop × dark / light

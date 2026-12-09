@@ -1,0 +1,24 @@
+-- Applied to project ytsebzdykfeiiuxbdtvr on 9 Dec 2026 (owner: "in the team portal we should have the details,
+-- the contact of the dorms, and reserve it"). Reference copy; the live database already has these.
+--
+-- orb_051_housing_team_contacts_reserve
+--   housing_listings: contact_name, contact_phone, contact_whatsapp, contact_email, contact_notes,
+--     contact_updated_at, contact_updated_by. Team-only: housing_listings is readable only with can_open('housing'),
+--     and housing_listings_public lists its columns one by one, so students and visitors never see these.
+--   housing_reservations: created_by, confirmed_at, confirmed_by (who booked it with the residence; the contract's
+--     USD 40 housing fee goes to the one person who did the booking), team_note.
+--   housing_set_contact(p_listing, p_name, p_phone, p_whatsapp, p_email, p_notes)      -- anyone with Housing open
+--   housing_team_reserve(p_student, p_listing, p_room, p_in, p_out, p_reserved, p_note) -- default: student pays the
+--     $50 deposit in their portal; p_reserved=true (housing manager or admin only) marks it reserved at once.
+--   housing_team_update(p_id, p_confirmed, p_arrival, p_note, p_status)                -- confirm with residence,
+--     arrival details (student sees them once reserved), team note, cancel an UNPAID reservation only.
+--
+-- orb_051b_housing_team_notify_and_ops_scope
+--   section_access: Housing opened for Ibrahim Kadeer (Operations Manager, his contract: "Housing, student arrival
+--     and in-person support"). Housing (manage) also opened for Godfrey (COO, Ibrahim reports to him).
+--   Restrictive "limited staff gate" on housing_reservations and housing_interest:
+--     not is_limited_staff() or ops_visible_student(student_id)  -- Ibrahim only sees students in his own queue.
+--   Notifications go through notify_people(...) (kinds service_booked / status_change, entity housing_reservation).
+--
+-- Verified by impersonation: Ibrahim can_open('housing') = true, sees all 35 residences, 0 reservations outside
+-- his queue; Godfrey can open Housing.
