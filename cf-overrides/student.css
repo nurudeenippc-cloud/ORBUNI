@@ -1896,3 +1896,26 @@ html.hxv-open,html.hxv-open body{overflow:hidden}
 @media (prefers-reduced-motion:reduce){.hx-in .hx-gal img:first-child,.hx-in .hx-body,.hx-in.hx-my,.hx-in .hx-body>*,.hx-grid .hx-card,.th-grid .th-card,.th-list .th-row,.th-stat,.th-steps li,.th-pane.in{animation:none!important}.hx-track img,.th-ph img,.th-cph img{transition:none;opacity:1}}
 .th-c,.th-c:visited,.th-c span{color:var(--ox-tx)!important}.th-c.wa,.th-c.wa span{color:#05210f!important}
 .th-page .hx-bar b{white-space:nowrap}
+
+/* ===== "Done" island (9 Dec 2026): saved / uploaded / sent / confirmed ===== */
+#oc-isl{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));z-index:2147483200;display:flex;align-items:center;gap:10px;
+ height:44px;max-width:min(92vw,420px);padding:0 18px 0 8px;border-radius:999px;background:#0b0b0c;color:#fff;
+ box-shadow:0 10px 34px rgba(0,0,0,.35),0 0 0 .5px rgba(255,255,255,.08) inset;font:600 15px/1.2 var(--ox-font,-apple-system,system-ui,sans-serif);
+ transform:translate(-50%,-8px) scale(.6);opacity:0;width:44px;overflow:hidden;white-space:nowrap;
+ transition:transform .5s cubic-bezier(.2,1.25,.35,1),opacity .25s ease,width .5s cubic-bezier(.2,.9,.25,1) .08s}
+#oc-isl.on{transform:translate(-50%,0) scale(1);opacity:1;width:auto}
+#oc-isl.off{transform:translate(-50%,-14px) scale(.85);opacity:0;transition:transform .45s cubic-bezier(.4,0,.2,1),opacity .35s ease}
+#oc-isl .oc-isl-ck{flex:none;width:28px;height:28px;display:grid;place-items:center}
+#oc-isl svg{width:28px;height:28px;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#oc-isl circle{stroke:#30d158;stroke-width:2;fill:rgba(48,209,88,.16);stroke-dasharray:66;stroke-dashoffset:66;transform:rotate(-90deg);transform-origin:center}
+#oc-isl path{stroke:#30d158;stroke-width:2.6;stroke-dasharray:18;stroke-dashoffset:18}
+#oc-isl.on circle{animation:iDraw .5s cubic-bezier(.65,0,.35,1) .12s forwards}
+#oc-isl.on path{animation:iDraw .32s cubic-bezier(.65,0,.35,1) .5s forwards}
+#oc-isl .oc-isl-t{opacity:0;transform:translateX(-6px);transition:opacity .3s ease .32s,transform .4s cubic-bezier(.2,.9,.25,1) .32s;overflow:hidden;text-overflow:ellipsis}
+#oc-isl.on .oc-isl-t{opacity:1;transform:none}
+@keyframes iDraw{to{stroke-dashoffset:0}}
+#oc-isl.red,#oc-isl.red *{transition:opacity .2s ease!important;animation:none!important}
+#oc-isl.red circle,#oc-isl.red path{stroke-dashoffset:0}
+#oc-isl.red.on{width:auto;transform:translate(-50%,0)}
+@media (min-width:900px){#oc-isl{top:18px}}
+@media (min-width:900px){.hx-gal .hx-all{right:36px;bottom:14px}}

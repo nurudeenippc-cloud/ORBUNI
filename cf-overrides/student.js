@@ -1948,4 +1948,25 @@ function hookServices(){if(!window.OXS||OX.role!=='student'||OXS.__oc)return;OXS
 function watch(){var root=document.getElementById('ox');if(!root)return setTimeout(watch,300);patchHome();new MutationObserver(function(){if(document.documentElement.classList.contains('ox-on')){patchHome();patchStage();fixLabels();patchPay();patchChoices();patchJourneyLinks();patchStories();hookOXN();}}).observe(root,{childList:true,subtree:true});}
 window.addEventListener('hashchange',function(){setTimeout(fixLabels,250);setTimeout(fixLabels,900);tipRoute()});setTimeout(tipRoute,2500);setTimeout(paidReturn,1500);var _hk=setInterval(function(){if(window.OXN){hookOXN();clearInterval(_hk)}},300);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watch);else watch();
+
+/* ===== 9 Dec 2026, owner's feedback =====
+   1. No "press and hold" anywhere: payment is a normal tap to continue, then the swipe to pay. orb-ux8.js wires
+      OFEEL.hold on pay buttons; it becomes a no-op and any caption already drawn is removed.
+   2. The sign-in robot check (Cloudflare Turnstile) never pops raw codes ("Security check problem (600010)…",
+      "Security check timed out"): sign-in carries on without it anyway, and a real failure shows its own plain message.
+   3. "Done" moments (saved, uploaded, sent, added, confirmed, reserved, copied) get one calm island at the top:
+      a dark pill grows, a green tick draws itself, the words slide in, a light haptic, then it folds away.
+      Errors keep the normal red toast. Reduced motion: a simple fade. */
+function noHold(){try{var F=window.OFEEL;if(F&&!F.__noHold){F.hold=function(){};F.__noHold=1}
+ document.querySelectorAll('.of-hold-cap').forEach(function(c){c.remove()});document.querySelectorAll('.of-holdable').forEach(function(b){b.classList.remove('of-holdable','of-holding');b.style.removeProperty('--of-p')})}catch(e){}}
+function quietTs(){try{var t=window.toast;if(typeof t!=='function'||t.__q)return;var w=function(m){if(/^\s*Security check (problem|timed out)/i.test(String(m||'')))return;return t.apply(this,arguments)};w.__q=1;window.toast=w;if(window.orbToast===t)window.orbToast=w}catch(e){}}
+var DONE_RE=/^(saved|uploaded|sent|added|done|updated|confirmed|reserved|copied|changed|deleted|removed|cancelled|renamed|posted|published|submitted|paid|booked|approved|created|invited|shared|marked|signed|moved|restored|archived)\b|\b(saved|uploaded|sent|added|confirmed|reserved|has been told)\.?$/i,NOTDONE_RE=/\b(not|no|nothing|couldn|can't|cannot|failed|error|wrong|try again|unable)\b/i;
+function island(msg){try{var red=OX.reduced&&OX.reduced();var o=document.getElementById('oc-isl');if(o)o.remove();o=document.createElement('div');o.id='oc-isl';o.setAttribute('role','status');o.setAttribute('aria-live','polite');
+ o.innerHTML='<span class="oc-isl-ck"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5"/><path d="M7 12.4l3.3 3.3L17.2 8.6"/></svg></span><span class="oc-isl-t"></span>';
+ o.querySelector('.oc-isl-t').textContent=String(msg).replace(/\s+/g,' ').trim().slice(0,90);if(red)o.classList.add('red');document.body.appendChild(o);
+ requestAnimationFrame(function(){requestAnimationFrame(function(){o.classList.add('on')})});swBuzz('lock');
+ clearTimeout(island.t);island.t=setTimeout(function(){o.classList.add('off');setTimeout(function(){if(o.parentNode)o.remove()},520)},2300)}catch(e){}}
+function doneToast(){try{if(!window.OX||typeof OX.toast!=='function'||OX.toast.__isl)return;var t=OX.toast;var w=function(msg,bad){if(!bad&&typeof msg==='string'&&msg.length<=90&&DONE_RE.test(msg.trim())&&!NOTDONE_RE.test(msg)){island(msg);return}return t.apply(this,arguments)};w.__isl=1;
+ /* keep marks other layers use to know they already wrapped this */Object.keys(t).forEach(function(k){try{w[k]=t[k]}catch(e){}});w.__isl=1;OX.toast=w}catch(e){}}
+noHold();quietTs();doneToast();setInterval(function(){noHold();quietTs();doneToast()},700);
 })();
