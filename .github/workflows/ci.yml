@@ -87,6 +87,8 @@ jobs:
         run: node tests/signin-bubbles.js
       - name: Old in-app pages never show (each goes to its new-site page)
         run: node tests/old-pages.js
+      - name: Sign-in and sign-up can be finished on every screen size (scrolls)
+        run: node tests/signin-scroll.js
       - name: WhatsApp templates pass the safety gate (no scam-like wording, links, emoji or posters)
         run: node tests/wa-template-lint.js
       - name: Every section × phone / tablet / laptop / desktop × dark / light

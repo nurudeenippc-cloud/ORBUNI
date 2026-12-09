@@ -2046,14 +2046,14 @@ html.ct-open,html.ct-open body{overflow:hidden}
 #oc-ct .th-steps li i svg{width:14px;height:14px}
 
 /* ===== Sign-in v2 (9 Dec, owner's reference video): soap-bubble faces, swipe-up only, liquid glass that follows the finger ===== */
-html.oc-bub-on #auth{position:relative;overflow:hidden;background:
+html.oc-bub-on #auth{position:relative;overflow-x:hidden;overflow-y:auto;height:100vh;height:100dvh;box-sizing:border-box;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:
  radial-gradient(95% 50% at 50% 108%,rgba(245,150,61,.55),rgba(245,150,61,0) 70%),
  radial-gradient(70% 42% at 4% 62%,rgba(112,84,255,.30),rgba(112,84,255,0) 70%),
  radial-gradient(60% 38% at 98% 38%,rgba(255,92,150,.18),rgba(255,92,150,0) 70%),
  linear-gradient(180deg,#08142c 0%,#0a0f22 48%,#170d1f 100%)!important}
 html.oc-bub-on #acard.v2-in{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:#1c1c1e!important;border-color:rgba(255,255,255,.08)!important;box-shadow:0 30px 80px rgba(0,0,0,.55)}
 html.oc-bub-on #acard{position:relative;z-index:2}
-#oc-bub{position:absolute;inset:0;z-index:0;pointer-events:none;--mx:0;--my:0;transform-origin:50% 70%;transition:filter .7s cubic-bezier(.32,.72,0,1),opacity .7s,transform .7s cubic-bezier(.32,.72,0,1)}
+#oc-bub{position:fixed;inset:0;z-index:0;pointer-events:none;--mx:0;--my:0;transform-origin:50% 70%;transition:filter .7s cubic-bezier(.32,.72,0,1),opacity .7s,transform .7s cubic-bezier(.32,.72,0,1)}
 #oc-bub i{position:absolute;left:var(--x);top:var(--y);width:calc(var(--d)*var(--k,1));height:calc(var(--d)*var(--k,1));margin:calc(var(--d)*var(--k,1)/-2) 0 0 calc(var(--d)*var(--k,1)/-2);
  transform:translate3d(calc(var(--mx)*var(--z,8)*-1px),calc(var(--my)*var(--z,8)*-1px),0);transition:transform 1.2s cubic-bezier(.22,.61,.36,1)}
 #oc-bub b{display:block;width:100%;height:100%;animation:ocFloat var(--t,10s) ease-in-out calc(var(--p,0s)*-7) infinite alternate}
@@ -2124,7 +2124,7 @@ html.oc-bub-on #acard{position:relative;z-index:2}
 #oc-bub .e3{--x:64%;--y:92%;--d:28px}#oc-bub .e4{--x:36%;--y:20%;--d:26px}#oc-bub .e5{--x:62%;--y:16%;--d:36px}}
 @media (min-width:760px) and (max-width:1099px){#oc-bub{--k:.78}}
 /* liquid glass: frosts everything behind the form. Its opacity is the swipe (0 = sharp bubbles, 1 = frosted), set live by the finger */
-#oc-lg{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;overflow:hidden;
+#oc-lg{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;overflow:hidden;
  -webkit-backdrop-filter:blur(30px) saturate(1.7) brightness(1.04);backdrop-filter:blur(30px) saturate(1.7) brightness(1.04);
  background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02) 45%,rgba(12,16,40,.18));transition:opacity .62s cubic-bezier(.32,.72,0,1)}
 #oc-lg .oc-lg-arc{position:absolute;left:-30%;right:-30%;top:-58vh;height:72vh;border-radius:50%;padding:3px;
@@ -2178,6 +2178,9 @@ html:not(.oc-bi) #oc-bw *{pointer-events:none!important}
 html.light #acard .oc-bh,html[data-theme=light] #acard .oc-bh{color:#8b98a5}html.light #acard .oc-bh i,html[data-theme=light] #acard .oc-bh i{background:rgba(15,20,25,.18)}
 @media (prefers-reduced-motion:reduce){.oc-orb,.oc-orb svg,#oc-bub span::before,.oc-orb::before,#oc-lg .oc-lg-orb{animation:none}}
 @media (min-width:760px){#oc-bw{display:none}#oc-lg{display:none}}
+/* the sign-in area scrolls on every screen (owner, 9 Dec: a short laptop could not reach the Sign in button); only the
+   phone bubble screen holds still, because the form waits below it until the swipe */
+@media (max-width:759px){html.oc-bi #auth{overflow:hidden;touch-action:none}}
 /* phone: no flash of the form before the bubbles arrive on a sign-in door (shows anyway after 1.5s if the script never runs) */
 @media (max-width:759px){html:not(.oc-bub-on) #acard:is([data-screen="student-in"],[data-screen="partner-in"],[data-screen="team-in"]){animation:ocGuard 1.5s steps(1,end) both!important}}
 @keyframes ocGuard{0%{opacity:0}100%{opacity:1}}

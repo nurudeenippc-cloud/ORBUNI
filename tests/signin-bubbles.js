@@ -36,6 +36,8 @@ const st=p=>p.evaluate(()=>document.documentElement.classList.contains('oc-bi')?
   ok(await st(page)==='faces','phone: swiping down from the top of the form goes back to the faces');
   await page.click('#oc-bw .oc-bw-up');await page.waitForTimeout(900);ok(await st(page)==='form','phone: tapping the glass orb also opens the form');
   await page.click('#acard input[type=email]');await page.waitForTimeout(300);ok(await st(page)==='form','phone: tapping into a field does not bounce back');
+  await page.evaluate(()=>{try{toast("This computer's clock is about 600 minutes ahead. Orbuni keeps working, but please turn on \u201cSet time automatically\u201d in your date and time settings.",true)}catch(e){}});await page.waitForTimeout(1500);
+  ok(await page.evaluate(()=>{const t=document.getElementById('toast');return !t||!/clock is about/i.test(t.textContent||'')||!/\bon\b/.test(t.className)}),'the "computer\'s clock is ahead" warning never shows');
   const errs=log.errors.filter(e=>!/Failed to load|WebSocket|net::|turnstile|ERR_|401/i.test(e));ok(!errs.length,'phone: no JS errors'+(errs.length?': '+errs[0]:''));
   const v=page.video();await context.close();await browser.close();if(v)fs.renameSync(await v.path(),path.join(OUT,'signin-bubbles-phone.webm'))}
  {const {browser,page}=await signedOut({width:390,height:844});
