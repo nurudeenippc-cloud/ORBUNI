@@ -1614,3 +1614,25 @@ html.ofx-pt #ox{animation:ofxRise .55s cubic-bezier(.2,.9,.1,1) .08s both}
 #ox .ox-top>.nx-bell{margin-left:-6px}
 #ox .ox-top>.nx-bell~.ox-top-av{margin-left:auto}
 #ox .ox-top>.nx-bell~.ox-top-t{margin-left:10px}
+/* swipe to pay / sign (9 Dec 2026): replaces the confirm button on every checkout */
+.oc-sw-hid{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;opacity:0!important;pointer-events:none!important;margin:0!important;padding:0!important}
+.oc-sw{position:relative;box-sizing:border-box;width:100%;height:60px;border-radius:999px;background:rgba(127,127,127,.14);box-shadow:inset 0 0 0 1px rgba(127,127,127,.18);overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;cursor:grab;margin:6px 0 4px;outline:none}
+.oc-sw:focus-visible{box-shadow:inset 0 0 0 1px rgba(127,127,127,.18),0 0 0 3px #0a84ff}
+.oc-sw-fill{position:absolute;inset:0 auto 0 0;width:58px;border-radius:999px;background:linear-gradient(90deg,rgba(246,196,69,.0),rgba(246,196,69,.38));transition:width .45s cubic-bezier(.32,.72,0,1)}
+.oc-sw-t{position:absolute;inset:0 18px 0 70px;display:flex;align-items:center;justify-content:center;font:600 15.5px/1.2 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .3s;
+ background:linear-gradient(100deg,currentColor 0 38%,rgba(255,255,255,.95) 48%,currentColor 58% 100%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:ocSwShine 2.6s linear infinite}
+@keyframes ocSwShine{from{background-position:130% 0}to{background-position:-130% 0}}
+.oc-sw-k{position:absolute;left:5px;top:5px;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;color:#1a1300;background:radial-gradient(circle at 35% 30%,#ffe08a,#f6c445 55%,#d99a1c);box-shadow:0 6px 16px rgba(217,154,28,.35),0 1px 0 rgba(255,255,255,.6) inset;transition:transform .45s cubic-bezier(.32,.72,0,1);will-change:transform;cursor:grab}
+.oc-sw:active .oc-sw-k{cursor:grabbing;transform-origin:center}
+.oc-sw-k svg{width:22px;height:22px;position:absolute;transition:opacity .25s,transform .35s cubic-bezier(.32,.72,0,1)}
+.oc-sw-k .c{opacity:0;transform:scale(.4)}
+.oc-sw-k .s{position:absolute;inset:-6px;border-radius:50%;border:2px solid rgba(246,196,69,.55);opacity:0}
+.oc-sw.hint .oc-sw-k .s{animation:ocSwRing 1s ease-out}
+@keyframes ocSwRing{0%{opacity:.9;transform:scale(.9)}100%{opacity:0;transform:scale(1.35)}}
+.oc-sw.done{cursor:default}
+.oc-sw.done .oc-sw-fill{background:linear-gradient(90deg,rgba(246,196,69,.18),rgba(246,196,69,.5))}
+.oc-sw.done .oc-sw-k .a{opacity:0;transform:scale(.4)}
+.oc-sw.done .oc-sw-k .c{opacity:1;transform:scale(1)}
+.oc-sw.done .oc-sw-t{inset:0 70px 0 18px;animation:none;-webkit-text-fill-color:currentColor;background:none}
+.oc-sw.shake{animation:ocSgShake .4s}
+@media (prefers-reduced-motion:reduce){.oc-sw-t{animation:none;-webkit-text-fill-color:currentColor;background:none}}

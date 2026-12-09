@@ -71,6 +71,8 @@ jobs:
         run: node tests/withdrawals.js
       - name: Student portal used like a student (Pixel 7 + iPhone 14, real taps)
         run: node tests/student-user.js
+      - name: Swipe to pay and sign (a tap never pays; phone + laptop)
+        run: node tests/swipe-pay.js
       - name: WhatsApp templates pass the safety gate (no scam-like wording, links, emoji or posters)
         run: node tests/wa-template-lint.js
       - name: Every section × phone / tablet / laptop / desktop × dark / light
