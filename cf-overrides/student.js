@@ -2150,4 +2150,52 @@ setInterval(rftHook,900);
 
 
 
+
+/* ===== Sign-in (9 Dec, user's reference video): real ORBUNI faces float in bubbles behind a solid card (the see-through glass is gone).
+   Phone: a welcome screen first; "Sign in" blurs the faces and the form rises like a sheet. Laptop: faces around the card, they soften
+   while you type. A drawn eye replaces the emoji, a wrong sign-in shakes and says why, and new passwords get a strength guide.
+   Only the real team's public photos (from /team/) and campus photos are used, never stock faces posing as students. ===== */
+var BU=[['/assets/v3/founder-nurudeen-800.webp','50% 20%'],['/assets/v3/founder-godfrey-desk-800.webp','50% 16%'],['/assets/v3/lenns-1-800.webp','52% 12%'],
+ ['/assets/claude/x/img/team/ibrahim-kadeer.webp','50% 20%'],['/assets/claude/x/img/team/hafsat-aliyu-abdulkareem.webp','50% 24%'],['/assets/img/hd/c-istanbul-800.webp','50% 50%'],
+ ['/photos/home/hero-3-m.webp','30% 70%'],['/assets/img/hd/c-ankara-800.webp','50% 50%'],['/photos/home/hero-5-m.webp','40% 60%']];
+var EYE='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+var EYEX='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1"/><path d="M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.8 9.8 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+try{window.tog=function(id,btn){var el=document.getElementById(id);if(!el)return;var show=el.type==='password';el.type=show?'text':'password';
+ if(btn){btn.innerHTML=show?EYEX:EYE;btn.classList.add('oc-eye');btn.setAttribute('aria-pressed',show?'true':'false');btn.setAttribute('aria-label',show?'Hide the password':'Show the password');btn.classList.remove('pop');void btn.offsetWidth;btn.classList.add('pop')}
+ try{swBuzz()}catch(e){}try{el.focus({preventScroll:true});var n=el.value.length;el.setSelectionRange(n,n)}catch(e){}}}catch(e){}
+var SI={scr:null,door:{'student-in':'Student','partner-in':'Partner','team-in':'ORBUNI team'}};
+function siPhone(){return window.matchMedia&&matchMedia('(max-width:759px)').matches}
+function siBub(au){var d=document.createElement('div');d.id='oc-bub';d.setAttribute('aria-hidden','true');
+ d.innerHTML=BU.map(function(b,i){return '<i class="b'+i+'"><span><img src="'+b[0]+'" alt="" decoding="async" style="object-position:'+b[1]+'" onerror="this.parentNode.parentNode.remove()"></span></i>'}).join('');au.insertBefore(d,au.firstChild);return d}
+function siIntro(au,scr){if(au.querySelector('#oc-bw'))return;var H=document.documentElement;var w=document.createElement('div');w.id='oc-bw';
+ var stu=scr==='student-in';
+ w.innerHTML='<span class="oc-bw-k">'+E(SI.door[scr]||'ORBUNI')+'</span><h1>Real people.<br>Your whole journey.</h1><p>'+(stu?'Your counsellor, your application, documents and offers, in one place.':scr==='partner-in'?'Your students, referrals and commission, in one place.':'Leads, students and your team, in one place.')+'</p>'
+  +'<button type="button" class="oc-bw-go">Sign in</button>'+(stu?'<button type="button" class="oc-bw-new">Create a free account</button>':'');
+ au.appendChild(w);H.classList.add('oc-bi');
+ w.querySelector('.oc-bw-go').onclick=function(){try{sessionStorage.setItem('oc-bi','1')}catch(e){}try{swBuzz()}catch(e){}H.classList.add('oc-bi-go');H.classList.remove('oc-bi');setTimeout(function(){w.remove();H.classList.remove('oc-bi-go')},800)};
+ var nb=w.querySelector('.oc-bw-new');if(nb)nb.onclick=function(){try{sessionStorage.setItem('oc-bi','1')}catch(e){}H.classList.remove('oc-bi');w.remove();try{setAuth('student-up')}catch(e){}}}
+function siGuide(inp){var g=document.createElement('div');g.className='oc-sg';g.setAttribute('aria-live','polite');g.innerHTML='<span class="oc-sg-b"><i></i><i></i><i></i><i></i></span><small>Use at least 8 characters</small>';
+ var host=inp.closest('.pw')||inp;host.insertAdjacentElement('afterend',g);
+ var up=function(){var v=inp.value||'',n=0;if(v.length>=8)n++;if(/\d/.test(v))n++;if(/[a-z]/.test(v)&&/[A-Z]/.test(v))n++;if(/[^A-Za-z0-9]/.test(v)||v.length>=12)n++;if(v.length<8)n=Math.min(n,1);
+  g.dataset.s=v?n:'';g.querySelector('small').textContent=!v?'Use at least 8 characters':v.length<8?(8-v.length)+' more character'+(8-v.length===1?'':'s'):n<=1?'Weak: add a number and a capital letter':n===2?'Okay: add a capital letter or a symbol':n===3?'Good':'Strong password'};
+ inp.addEventListener('input',up);up()}
+function signTick(){var H=document.documentElement;if(H.classList.contains('ox-on')){if(H.classList.contains('oc-bub-on'))H.classList.remove('oc-bub-on','oc-bi','oc-bi-go','oc-bub-f');return}
+ var a=document.getElementById('acard'),au=document.getElementById('auth');if(!a||!au||!a.hasAttribute('data-screen')){H.classList.remove('oc-bub-on');return}
+ var pt=document.getElementById('portal');if(pt&&getComputedStyle(pt).display==='none'){H.classList.remove('oc-bub-on');return}
+ var scr=a.getAttribute('data-screen');H.classList.add('oc-bub-on');if(!au.querySelector('#oc-bub'))siBub(au);
+ if(scr!==SI.scr){var first=SI.scr===null;SI.scr=scr;a.classList.remove('oc-rise');void a.offsetWidth;a.classList.add('oc-rise');
+  var seen=false;try{seen=!!sessionStorage.getItem('oc-bi')}catch(e){}
+  if(first&&SI.door[scr]&&siPhone()&&!seen)siIntro(au,scr);else if(!SI.door[scr]){var w=au.querySelector('#oc-bw');if(w){w.remove();H.classList.remove('oc-bi')}}}
+ a.querySelectorAll('button[onclick^="tog("]:not(.oc-eye)').forEach(function(b){b.innerHTML=EYE;b.classList.add('oc-eye');b.setAttribute('aria-label','Show the password')});
+ var er=a.querySelector('.err:not([data-sh])');if(er){er.setAttribute('data-sh','1');var t=er.textContent||'';
+  var bad=/password/i.test(t)&&!/email/i.test(t)?a.querySelector('[data-pw],.pw input'):/email|account|user/i.test(t)?a.querySelector('input[type=email]'):null;
+  var tgt=a.querySelector('.fld')?a:a;a.classList.remove('oc-shake');void a.offsetWidth;a.classList.add('oc-shake');setTimeout(function(){a.classList.remove('oc-shake')},520);
+  er.classList.add('oc-err');try{swBuzz('bad')}catch(e){}
+  if(bad){var box=bad.closest('.pw')||bad;box.classList.add('oc-bad');bad.addEventListener('input',function f(){box.classList.remove('oc-bad');bad.removeEventListener('input',f)})}}
+ if(!/-in$|^roles$|^team-link$/.test(scr)){var pw=a.querySelector('input[autocomplete="new-password"]:not([data-sg]),#np1:not([data-sg]),#fp1:not([data-sg])')||(/-up$/.test(scr)?a.querySelector('input[type=password]:not([data-sg])'):null);
+  if(pw&&!a.querySelector('.oc-sg')){pw.setAttribute('data-sg','1');siGuide(pw)}}}
+document.addEventListener('focusin',function(e){if(e.target&&e.target.closest&&e.target.closest('#acard'))document.documentElement.classList.add('oc-bub-f')},true);
+document.addEventListener('focusout',function(e){if(e.target&&e.target.closest&&e.target.closest('#acard'))setTimeout(function(){var f=document.activeElement;if(!f||!f.closest||!f.closest('#acard'))document.documentElement.classList.remove('oc-bub-f')},60)},true);
+setInterval(signTick,250);signTick();
+
 })();
