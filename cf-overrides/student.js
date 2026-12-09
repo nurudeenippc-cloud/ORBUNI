@@ -1984,5 +1984,70 @@ function bmHook(){try{if(!window.OX||typeof OX.busy!=='function'||OX.busy.__bm)r
  Object.keys(o).forEach(function(k){try{w[k]=o[k]}catch(e){}});w.__bm=1;OX.busy=w}catch(e){}}
 (function(){var isl0=island;island=function(m){BM.last=Date.now();if(BM.pend){var b=BM.pend;BM.pend=null;bmOff(b,true)}return isl0.apply(this,arguments)}})();
 bmHook();setInterval(bmHook,700);
+/* ===== Contact, one tap at a time (9 Dec 2026, owner: "not a form… four options, you click one, then your name").
+   Replaces the "Ask a counsellor" form (window.ask) and /app/#contact. Same back end as before: an enquiry row
+   (insert only) plus a scored lead (budget unknown, urgency from step 2), so routing and the 30-minute clock work as before.
+   Steps: topic (4 big cards, tap = next) → when (study/scholarship only) → name → WhatsApp or email → optional note →
+   done (a tick draws itself, haptic, bling). Progress bar, back arrow, slide between steps, Enter moves on, Esc closes. */
+var CT_TOP=[['study','I want to study abroad','Find the right university and apply',"M3 9.5 12 5l9 4.5-9 4.5z M7 11.5v4.2c2.8 2 7.2 2 10 0v-4.2"],
+ ['fees','Scholarships and fees','What it costs and how much you can save',"M12 3.5v17 M16.5 7.2c-.6-1.4-2.3-2.2-4.5-2.2-2.6 0-4.4 1.3-4.4 3.3 0 4.6 9 2.5 9 7 0 2-1.9 3.4-4.6 3.4-2.3 0-4.1-.9-4.7-2.5"],
+ ['visa','Visa, housing and arrival','From your visa to your first night',"M4 20h16 M6 20V9l6-4 6 4v11 M10 20v-5h4v5"],
+ ['other','Something else','Agencies, media, anything at all',"M5 12h.01 M12 12h.01 M19 12h.01"]];
+var CT_WHEN=[['this_intake','This intake'],['next_intake','The next intake'],['exploring','Just exploring']];
+function ctCC(){try{var z=Intl.DateTimeFormat().resolvedOptions().timeZone||'';var M={'Africa/Lagos':'+234','Africa/Accra':'+233','Africa/Nairobi':'+254','Africa/Douala':'+237','Africa/Kampala':'+256','Africa/Dar_es_Salaam':'+255','Africa/Addis_Ababa':'+251','Africa/Johannesburg':'+27','Africa/Cairo':'+20','Africa/Casablanca':'+212','Asia/Karachi':'+92','Europe/Istanbul':'+90','Asia/Dubai':'+971','Europe/London':'+44','America/New_York':'+1'};return M[z]||''}catch(e){return ''}}
+function orbContact(ctx,opts){opts=opts||{};var old=document.getElementById('oc-ct');if(old)old.remove();var pf={};try{pf=(window.OX&&OX.prof&&OX.prof())||{}}catch(e){}
+ var S={i:0,topic:ctx?'study':'',when:'',name:((pf.first_name||'')+' '+(pf.last_name||'')).trim(),reach:'wa',phone:pf.whatsapp||pf.phone||'',email:pf.email||'',note:'',ctx:ctx||null,opts:opts};
+ var o=document.createElement('div');o.id='oc-ct';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Contact ORBUNI');
+ o.innerHTML='<div class="ct-dim"></div><div class="ct-card"><div class="ct-grab" aria-hidden="true"></div><div class="ct-top"><button type="button" class="ct-back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="ct-prog"><i></i></div><button type="button" class="ct-x" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="ct-vp"><div class="ct-step"></div></div></div>';
+ document.body.appendChild(o);document.documentElement.classList.add('ct-open');var st=o.querySelector('.ct-step'),bar=o.querySelector('.ct-prog i'),back=o.querySelector('.ct-back');
+ function steps(){var a=['topic'];if(S.topic==='study'||S.topic==='fees')a.push('when');a.push('name','reach','note');return a}
+ function close(){o.classList.remove('on');o.classList.add('off');document.documentElement.classList.remove('ct-open');document.removeEventListener('keydown',key,true);setTimeout(function(){o.remove()},380);try{if(/#contact$/.test(location.hash))history.replaceState(history.state,'',location.pathname+location.search)}catch(e){}}
+ function key(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}}
+ document.addEventListener('keydown',key,true);o.querySelector('.ct-x').onclick=close;o.querySelector('.ct-dim').onclick=close;back.onclick=function(){if(S.i>0){S.i--;draw(-1)}};
+ function go(d){var L=steps();if(d>0&&S.i<L.length-1){S.i++;draw(1)}else if(d>0)send()}
+ function draw(dir){var L=steps(),k=L[S.i];bar.style.width=Math.round((S.i+1)/(L.length+1)*100)+'%';back.style.visibility=S.i?'visible':'hidden';
+  var h='';
+  if(k==='topic')h='<h2>What can we help you with?</h2><p class="ct-sub">'+(S.ctx?'About <b>'+E(S.ctx)+'</b>. ':'')+'Tap one. A real counsellor replies.</p><div class="ct-opts">'+CT_TOP.map(function(x,i){return '<button type="button" class="ct-opt'+(S.topic===x[0]?' on':'')+'" data-v="'+x[0]+'" style="--i:'+i+'"><span class="ct-oi"><svg viewBox="0 0 24 24"><path d="'+x[3]+'"/></svg></span><span class="ct-ot"><b>'+x[1]+'</b><small>'+x[2]+'</small></span><span class="ct-ok"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>'}).join('')+'</div>';
+  else if(k==='when')h='<h2>When do you want to start?</h2><p class="ct-sub">So we know how quickly to move.</p><div class="ct-opts ct-pills">'+CT_WHEN.map(function(x,i){return '<button type="button" class="ct-opt'+(S.when===x[0]?' on':'')+'" data-v="'+x[0]+'" style="--i:'+i+'"><span class="ct-ot"><b>'+x[1]+'</b></span><span class="ct-ok"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button>'}).join('')+'</div>';
+  else if(k==='name')h='<h2>What’s your name?</h2><p class="ct-sub">So we know who we’re talking to.</p><input class="ct-in" id="ct-name" autocomplete="name" autocapitalize="words" enterkeyhint="next" placeholder="Your full name" value="'+E(S.name)+'"><p class="ct-err" role="alert"></p><button type="button" class="ct-go">Continue</button>';
+  else if(k==='reach')h='<h2>Where should we reply'+(S.name?', '+E(S.name.split(' ')[0]):'')+'?</h2><p class="ct-sub">'+(S.reach==='wa'?'Most students hear back on WhatsApp the same day.':'We reply from hello@myorbuni.com.')+'</p><div class="ct-seg" role="tablist"><button type="button" role="tab" data-r="wa" aria-selected="'+(S.reach==='wa')+'">WhatsApp</button><button type="button" role="tab" data-r="em" aria-selected="'+(S.reach==='em')+'">Email</button><i></i></div>'
+   +(S.reach==='wa'?'<input class="ct-in" id="ct-reach" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="next" placeholder="'+(ctCC()||'+')+' your number" value="'+E(S.phone||ctCC())+'">':'<input class="ct-in" id="ct-reach" type="email" inputmode="email" autocomplete="email" enterkeyhint="next" placeholder="you@example.com" value="'+E(S.email)+'">')+'<p class="ct-err" role="alert"></p><button type="button" class="ct-go">Continue</button>';
+  else h='<h2>Anything you want to add?</h2><p class="ct-sub">Optional. Your grades, a university you like, a question.</p><textarea class="ct-in ct-ta" id="ct-note" rows="3" placeholder="Type here, or just send">'+E(S.note)+'</textarea><p class="ct-err" role="alert"></p><button type="button" class="ct-go ct-send">Send to a counsellor</button><p class="ct-fine">Free. We never sell your data.</p>';
+  var nx=document.createElement('div');nx.className='ct-step '+(dir>0?'in-r':dir<0?'in-l':'in-0');nx.innerHTML=h;var cur=o.querySelector('.ct-step');
+  if(dir&&cur){cur.classList.add(dir>0?'out-l':'out-r');setTimeout(function(){cur.remove()},360)}else if(cur)cur.remove();o.querySelector('.ct-vp').appendChild(nx);
+  nx.querySelectorAll('.ct-opt').forEach(function(b){b.onclick=function(){nx.querySelectorAll('.ct-opt').forEach(function(x){x.classList.toggle('on',x===b)});swBuzz('tick');if(k==='topic'){S.topic=b.dataset.v;if(S.topic!=='study'&&S.topic!=='fees')S.when=''}else S.when=b.dataset.v;setTimeout(function(){go(1)},260)}});
+  nx.querySelectorAll('[data-r]').forEach(function(b){b.onclick=function(){var inp=nx.querySelector('#ct-reach');if(inp){if(S.reach==='wa')S.phone=inp.value;else S.email=inp.value}S.reach=b.dataset.r;swBuzz('tick');draw(0);setTimeout(function(){var i=o.querySelector('#ct-reach');if(i)i.focus()},50)}});
+  var err=nx.querySelector('.ct-err'),inp=nx.querySelector('.ct-in'),btn=nx.querySelector('.ct-go');
+  function bad(m){if(err)err.textContent=m;if(inp){inp.classList.remove('shake');void inp.offsetWidth;inp.classList.add('shake')}swBuzz('bad')}
+  function next(){if(k==='name'){var v=inp.value.trim();if(v.length<2)return bad('Your name, please.');S.name=v}
+   if(k==='reach'){var v2=inp.value.trim();if(S.reach==='wa'){if(v2.replace(/[^0-9]/g,'').length<7)return bad('A WhatsApp number with the country code, please.');S.phone=v2}else{if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v2))return bad('That email doesn’t look right.');S.email=v2}}
+   if(k==='note')S.note=inp.value.trim();swBuzz('tick');go(1)}
+  if(inp)inp.addEventListener('input',function(){if(err&&err.textContent)err.textContent=''});if(btn)btn.onclick=next;if(inp&&k!=='note')inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();next()}});
+  if(inp)setTimeout(function(){try{inp.focus({preventScroll:true})}catch(e){}},dir?380:120)}
+ async function send(){var btn=o.querySelector('.ct-send'),err=o.querySelector('.ct-err');if(btn){btn.disabled=true;btn.classList.add('busy')}
+  var topic=(CT_TOP.filter(function(x){return x[0]===S.topic})[0]||['','General'])[1],when=(CT_WHEN.filter(function(x){return x[0]===S.when})[0]||['',''])[1];
+  var msg=['Topic: '+topic,when?'Start: '+when:null,S.note||null,S.ctx?'— asked about: '+S.ctx:null].filter(Boolean).join('\n');
+  var phone=S.reach==='wa'?S.phone:null,email=S.reach==='em'?S.email:(pf.email||null),src=(S.opts&&S.opts.source)||'contact_steps';
+  var c=window.orbSB||window.sb;try{if(!c&&window.orbWaitSB)await window.orbWaitSB(12000);c=window.orbSB||window.sb}catch(e){}
+  if(!c){if(btn){btn.disabled=false;btn.classList.remove('busy')}if(err)err.textContent='We couldn’t connect. Message us on WhatsApp: +1 (443) 702-5942.';return}
+  var row={name:S.name,email:email||null,phone:phone||null,message:msg,source:src};if(S.opts&&S.opts.programme_id!=null)row.programme_id=Number(S.opts.programme_id);
+  var r=await c.from('enquiries').insert(row);
+  if(r.error){if(btn){btn.disabled=false;btn.classList.remove('busy')}if(err)err.textContent='That didn’t send. Please try again, or message us on WhatsApp: +1 (443) 702-5942.';swBuzz('bad');return}
+  try{var utm=window.orbUTM?window.orbUTM():{},fromUni=S.opts&&S.opts.source==='university_page';
+   await c.from('leads').insert({name:S.name,email:email||null,phone:phone||null,region:window.regionFromPhone?window.regionFromPhone(phone||''):null,
+    programme_interest:(!fromUni&&S.ctx)||(S.topic==='study'?null:topic),university_interest:(fromUni&&S.ctx)||null,budget_band:'unknown',urgency:S.when||'exploring',decision_maker:false,
+    message:msg,source:utm.utm_medium==='cpc'?'ad':src,utm_source:utm.utm_source||null,utm_medium:utm.utm_medium||null,utm_campaign:utm.utm_campaign||null,utm_content:utm.utm_content||null,landing_page:utm.landing_page||null,enquiry_id:null})}catch(e){}
+  done()}
+ function done(){bar.style.width='100%';back.style.visibility='hidden';var first=(S.name||'').split(' ')[0];var cur=o.querySelector('.ct-step');
+  var nx=document.createElement('div');nx.className='ct-step ct-done in-r';nx.innerHTML='<div class="ct-tick"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="29"/><path d="M19 33.5l9 9L46 23"/></svg></div><h2>We have it'+(first?', '+E(first):'')+'</h2><p class="ct-sub">A counsellor replies '+(S.reach==='wa'?'on WhatsApp':'by email')+' within one working day, usually much sooner.</p><button type="button" class="ct-go ct-apply">Start my application</button><button type="button" class="ct-ghost">Done</button>';
+  if(cur){cur.classList.add('out-l');setTimeout(function(){cur.remove()},360)}o.querySelector('.ct-vp').appendChild(nx);swBuzz('lock');setTimeout(swBling,260);
+  nx.querySelector('.ct-ghost').onclick=close;nx.querySelector('.ct-apply').onclick=function(){close();setTimeout(function(){try{if(typeof window.orbApply==='function')window.orbApply(S.opts&&S.opts.programme_id!=null?S.opts.programme_id:null,S.ctx||null);else location.href='/app/#start'}catch(e){location.href='/app/#start'}},300)}}
+ requestAnimationFrame(function(){requestAnimationFrame(function(){o.classList.add('on')})});swBuzz('tick');draw(0)}
+window.orbContact=orbContact;
+function ctHook(){try{if(typeof window.ask==='function'&&!window.ask.__ct){var a0=window.ask;window.ask=function(ctx,opts){/* signed-in portals keep Space for counsellor chat; the public ask becomes the steps */return orbContact(ctx,opts)};window.ask.__ct=1;window.ask.__orig=a0}}catch(e){}}
+function ctRoute(){try{if(/^#contact$/.test(location.hash)&&!document.getElementById('oc-ct'))setTimeout(function(){orbContact()},120)}catch(e){}}
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href$="#contact"],[data-contact]');if(!a)return;e.preventDefault();orbContact()},true);
+window.addEventListener('hashchange',ctRoute);ctHook();ctRoute();setTimeout(function(){ctHook();ctRoute()},1500);setInterval(ctHook,2000);
+
 
 })();
