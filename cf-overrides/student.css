@@ -2049,28 +2049,56 @@ html.ct-open,html.ct-open body{overflow:hidden}
 html.oc-bub-on #auth{position:relative;overflow:hidden;background:radial-gradient(120% 70% at 50% 0%,#0d1f3d 0%,#05080f 55%,#000 100%)!important}
 html.oc-bub-on #acard.v2-in{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:#1c1c1e!important;border-color:rgba(255,255,255,.08)!important;box-shadow:0 30px 80px rgba(0,0,0,.55)}
 html.oc-bub-on #acard{position:relative;z-index:2}
-#oc-bub{position:absolute;inset:0;z-index:0;pointer-events:none;transition:filter .6s cubic-bezier(.32,.72,0,1),opacity .6s,transform .8s cubic-bezier(.32,.72,0,1)}
-#oc-bub i{position:absolute;left:var(--x);top:var(--y);width:var(--d);height:var(--d);margin:calc(var(--d)/-2) 0 0 calc(var(--d)/-2);animation:ocFloat var(--t,9s) ease-in-out var(--w,0s) infinite alternate}
-#oc-bub span{display:block;width:100%;height:100%;border-radius:50%;overflow:hidden;background:#13213a;box-shadow:0 0 0 2px rgba(245,184,61,.85),0 0 0 7px rgba(245,184,61,.12),0 18px 40px rgba(0,0,0,.45);animation:ocPop .8s cubic-bezier(.34,1.56,.64,1) var(--p,0s) both}
+#oc-bub{position:absolute;inset:0;z-index:0;pointer-events:none;--mx:0;--my:0;transition:filter .7s cubic-bezier(.32,.72,0,1),opacity .7s,transform .9s cubic-bezier(.32,.72,0,1)}
+#oc-bub i{position:absolute;left:var(--x);top:var(--y);width:calc(var(--d)*var(--k,1));height:calc(var(--d)*var(--k,1));margin:calc(var(--d)*var(--k,1)/-2) 0 0 calc(var(--d)*var(--k,1)/-2);
+ transform:translate3d(calc(var(--mx)*var(--z,8)*-1px),calc(var(--my)*var(--z,8)*-1px),0);transition:transform 1.2s cubic-bezier(.22,.61,.36,1)}
+#oc-bub b{display:block;width:100%;height:100%;animation:ocFloat var(--t,10s) ease-in-out calc(var(--p,0s)*-7) infinite alternate}
+#oc-bub span{display:block;width:100%;height:100%;border-radius:50%;overflow:hidden;background:#13213a;animation:ocPop 1s cubic-bezier(.34,1.56,.64,1) var(--p,0s) both}
 #oc-bub img{width:100%;height:100%;object-fit:cover;display:block}
-#oc-bub .b5 span,#oc-bub .b6 span,#oc-bub .b7 span,#oc-bub .b8 span{box-shadow:0 0 0 2px rgba(120,150,210,.6),0 14px 30px rgba(0,0,0,.4)}
-@keyframes ocFloat{0%{transform:translate3d(0,0,0)}50%{transform:translate3d(var(--fx,6px),-9px,0)}100%{transform:translate3d(calc(var(--fx,6px)*-1),7px,0)}}
-@keyframes ocPop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
-/* phone positions: the faces fill the top of the screen */
-#oc-bub .b0{--x:50%;--y:24%;--d:138px;--p:.05s;--t:8s}
-#oc-bub .b1{--x:17%;--y:13%;--d:92px;--p:.15s;--t:10s;--fx:-7px}
-#oc-bub .b2{--x:83%;--y:14%;--d:100px;--p:.22s;--t:9s}
-#oc-bub .b3{--x:20%;--y:39%;--d:102px;--p:.3s;--t:11s;--fx:-5px}
-#oc-bub .b4{--x:81%;--y:38%;--d:96px;--p:.38s;--t:9.5s}
-#oc-bub .b5{--x:50%;--y:46%;--d:66px;--p:.45s;--t:12s}
-#oc-bub .b6{--x:6%;--y:27%;--d:52px;--p:.5s;--t:10s}
-#oc-bub .b7{--x:95%;--y:27%;--d:48px;--p:.55s;--t:8.5s;--fx:-4px}
-#oc-bub .b8{--x:63%;--y:5%;--d:54px;--p:.6s;--t:11s}
+/* depth: near faces are sharp and move most, far ones are small, soft and slow */
+#oc-bub .z-n{--z:22;--t:8.5s}#oc-bub .z-m{--z:12;--t:10.5s}#oc-bub .z-f{--z:5;--t:13s}
+#oc-bub .z-f span{filter:blur(.6px) saturate(.9);opacity:.82}
+#oc-bub .k-t span{box-shadow:0 0 0 2px rgba(245,184,61,.9),0 0 22px 2px rgba(245,184,61,.18),0 18px 40px rgba(0,0,0,.45)}
+#oc-bub .k-s span{box-shadow:0 0 0 1.5px rgba(255,255,255,.55),0 0 18px rgba(120,160,255,.14),0 14px 32px rgba(0,0,0,.4)}
+#oc-bub .k-c span{box-shadow:0 0 0 1.5px rgba(120,150,210,.55),0 12px 28px rgba(0,0,0,.4)}
+@keyframes ocFloat{0%{transform:translate3d(0,0,0) scale(1)}35%{transform:translate3d(var(--fx,7px),-10px,0) scale(1.025)}70%{transform:translate3d(calc(var(--fx,7px)*-.6),6px,0) scale(.99)}100%{transform:translate3d(calc(var(--fx,7px)*-1),-4px,0) scale(1.015)}}
+@keyframes ocPop{0%{transform:scale(.2);opacity:0;filter:blur(8px)}60%{opacity:1;filter:blur(0)}100%{transform:scale(1);opacity:1}}
+#oc-bub .b1,#oc-bub .b3,#oc-bub .b7,#oc-bub .b10,#oc-bub .b13{--fx:-6px}
+/* phone positions: faces fill the top of the screen */
+#oc-bub .b0{--x:50%;--y:24%;--d:128px}
+#oc-bub .b1{--x:18%;--y:14%;--d:88px}
+#oc-bub .b2{--x:84%;--y:15%;--d:96px}
+#oc-bub .b3{--x:22%;--y:40%;--d:92px}
+#oc-bub .b4{--x:80%;--y:39%;--d:88px}
+#oc-bub .b5{--x:70%;--y:5%;--d:58px}
+#oc-bub .b6{--x:52%;--y:8%;--d:50px}
+#oc-bub .b7{--x:7%;--y:28%;--d:56px}
+#oc-bub .b8{--x:93%;--y:28%;--d:50px}
+#oc-bub .b9{--x:50%;--y:47%;--d:72px}
+#oc-bub .b10{--x:4%;--y:50%;--d:48px}
+#oc-bub .b11{--x:96%;--y:51%;--d:54px}
+#oc-bub .b12{--x:33%;--y:52%;--d:60px}
+#oc-bub .b13{--x:68%;--y:53%;--d:56px}
+#oc-bub .b14{--x:25%;--y:27%;--d:52px}
+#oc-bub .b15{--x:75%;--y:27%;--d:52px}
 @media (min-width:760px){
- #oc-bub .b0{--x:17%;--y:30%;--d:160px}#oc-bub .b1{--x:8%;--y:62%;--d:100px}#oc-bub .b2{--x:83%;--y:27%;--d:144px}
- #oc-bub .b3{--x:91%;--y:60%;--d:108px}#oc-bub .b4{--x:24%;--y:80%;--d:116px}#oc-bub .b5{--x:76%;--y:82%;--d:86px}
- #oc-bub .b6{--x:30%;--y:11%;--d:66px}#oc-bub .b7{--x:70%;--y:9%;--d:60px}#oc-bub .b8{--x:5%;--y:12%;--d:62px}}
-@media (min-width:760px) and (max-width:1099px){#oc-bub .b0,#oc-bub .b2{--d:118px}#oc-bub .b4,#oc-bub .b3{--d:90px}}
+#oc-bub .b0{--x:17%;--y:30%;--d:150px}
+#oc-bub .b1{--x:7%;--y:58%;--d:96px}
+#oc-bub .b2{--x:83%;--y:27%;--d:144px}
+#oc-bub .b3{--x:91%;--y:60%;--d:108px}
+#oc-bub .b4{--x:22%;--y:78%;--d:110px}
+#oc-bub .b5{--x:6%;--y:13%;--d:64px}
+#oc-bub .b6{--x:73%;--y:9%;--d:60px}
+#oc-bub .b7{--x:25%;--y:52%;--d:80px}
+#oc-bub .b8{--x:95%;--y:10%;--d:64px}
+#oc-bub .b9{--x:76%;--y:52%;--d:88px}
+#oc-bub .b10{--x:9%;--y:88%;--d:58px}
+#oc-bub .b11{--x:79%;--y:82%;--d:100px}
+#oc-bub .b12{--x:4%;--y:36%;--d:58px}
+#oc-bub .b13{--x:95%;--y:87%;--d:58px}
+#oc-bub .b14{--x:27%;--y:10%;--d:62px}
+#oc-bub .b15{--x:71%;--y:73%;--d:60px}}
+@media (min-width:760px) and (max-width:1099px){#oc-bub{--k:.78}}
 /* phone after the welcome (and while typing anywhere): the faces soften behind the card */
 @media (max-width:759px){html.oc-bub-on:not(.oc-bi) #oc-bub{filter:blur(14px) saturate(1.1);opacity:.45;transform:scale(1.08)}}
 html.oc-bub-f #oc-bub{filter:blur(7px);opacity:.55;transform:scale(1.03)}
@@ -2081,7 +2109,7 @@ html.oc-bub-on #acard.oc-rise{animation:ocRise .62s cubic-bezier(.32,.72,0,1) bo
 html.oc-bi #acard{opacity:0;transform:translateY(70vh);pointer-events:none;animation:none!important}
 html.oc-bi-go #acard{animation:ocSheet .72s cubic-bezier(.32,.72,0,1) both!important}
 @keyframes ocSheet{from{transform:translateY(70vh);opacity:.6}to{transform:none;opacity:1}}
-#oc-bw{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:24px 22px calc(26px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;text-align:left;
+#oc-bw{position:fixed;left:0;right:0;bottom:0;z-index:205;padding:24px 22px calc(26px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;text-align:left;
  background:linear-gradient(to bottom,rgba(0,0,0,0),rgba(0,0,0,.75) 32%,#000 70%);animation:ocBwIn .7s cubic-bezier(.32,.72,0,1) .35s both}
 @keyframes ocBwIn{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 html.oc-bi-go #oc-bw{transition:transform .5s cubic-bezier(.32,.72,0,1),opacity .3s;transform:translateY(60px);opacity:0}
@@ -2118,9 +2146,9 @@ html.oc-bi-go #oc-bw{transition:transform .5s cubic-bezier(.32,.72,0,1),opacity 
 /* light */
 html.light.oc-bub-on #auth,html[data-theme=light].oc-bub-on #auth{background:radial-gradient(120% 70% at 50% 0%,#e4ebf8 0%,#f5f5f7 60%)!important}
 html.light.oc-bub-on #acard.v2-in,html[data-theme=light].oc-bub-on #acard.v2-in{background:#fff!important;border-color:rgba(0,0,0,.06)!important;box-shadow:0 24px 60px rgba(17,34,68,.14)}
-html.light #oc-bub span,html[data-theme=light] #oc-bub span{background:#dfe6f3;box-shadow:0 0 0 3px #fff,0 0 0 5px rgba(245,184,61,.9),0 16px 34px rgba(17,34,68,.18)}
-html.light #oc-bub .b5 span,html.light #oc-bub .b6 span,html.light #oc-bub .b7 span,html.light #oc-bub .b8 span,
-html[data-theme=light] #oc-bub .b5 span,html[data-theme=light] #oc-bub .b6 span,html[data-theme=light] #oc-bub .b7 span,html[data-theme=light] #oc-bub .b8 span{box-shadow:0 0 0 3px #fff,0 12px 26px rgba(17,34,68,.16)}
+html.light #oc-bub span,html[data-theme=light] #oc-bub span{background:#dfe6f3}
+html.light #oc-bub .k-t span,html[data-theme=light] #oc-bub .k-t span{box-shadow:0 0 0 3px #fff,0 0 0 5px rgba(245,184,61,.9),0 16px 34px rgba(17,34,68,.18)}
+html.light #oc-bub .k-s span,html[data-theme=light] #oc-bub .k-s span,html.light #oc-bub .k-c span,html[data-theme=light] #oc-bub .k-c span{box-shadow:0 0 0 3px #fff,0 12px 26px rgba(17,34,68,.16)}
 html.light #oc-bw,html[data-theme=light] #oc-bw{background:linear-gradient(to bottom,rgba(245,245,247,0),rgba(245,245,247,.85) 32%,#f5f5f7 70%)}
 html.light #oc-bw h1,html[data-theme=light] #oc-bw h1{color:#0f1419}html.light #oc-bw p,html[data-theme=light] #oc-bw p{color:#536471}
 html.light .oc-bw-k,html[data-theme=light] .oc-bw-k{color:#b7791f}
@@ -2128,3 +2156,14 @@ html.light #oc-bw .oc-bw-new,html[data-theme=light] #oc-bw .oc-bw-new{background
 html.light #acard .pw button.oc-eye,html[data-theme=light] #acard .pw button.oc-eye{color:#8b98a5}
 html.light .oc-sg small,html[data-theme=light] .oc-sg small{color:#536471}
 @media (prefers-reduced-motion:reduce){#oc-bub i,#oc-bub span,#acard.oc-rise,#acard.oc-shake,#oc-bw{animation:none!important}}
+/* Continue with Google (shows only once Google is switched on in Supabase Auth) */
+#acard .oc-g{margin:4px 0 14px;animation:ocErrIn .3s ease both}
+#acard .oc-g-b{width:100%;min-height:52px;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:100px;border:1px solid rgba(255,255,255,.16);background:#fff;color:#1f1f1f;font-family:inherit;font-size:16px;line-height:20px;font-weight:600;cursor:pointer;transition:transform .2s,opacity .2s}
+#acard .oc-g-b:active{transform:scale(.98)}#acard .oc-g-b.busy{opacity:.6}
+#acard .oc-g-or{display:flex;align-items:center;gap:10px;margin:14px 0 2px;color:rgba(235,235,245,.5);font-size:13px}
+#acard .oc-g-or::before,#acard .oc-g-or::after{content:"";flex:1;height:1px;background:rgba(127,127,140,.28)}
+html[data-theme=light] #acard .oc-g-b,html.light #acard .oc-g-b{border-color:#dadce0}
+html[data-theme=light] #acard .oc-g-or,html.light #acard .oc-g-or{color:#8b98a5}
+/* peak-moment confetti (payments, signing, submitting, reserving) */
+.oc-cf{position:fixed;inset:0;pointer-events:none;z-index:2147483646}
+.oc-cf i{position:absolute;display:block;will-change:transform,opacity}

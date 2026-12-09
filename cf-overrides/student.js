@@ -1961,7 +1961,8 @@ function noHold(){try{var F=window.OFEEL;if(F&&!F.__noHold){F.hold=function(){};
  document.querySelectorAll('.of-hold-cap').forEach(function(c){c.remove()});document.querySelectorAll('.of-holdable').forEach(function(b){b.classList.remove('of-holdable','of-holding');b.style.removeProperty('--of-p')})}catch(e){}}
 function quietTs(){try{var t=window.toast;if(typeof t!=='function'||t.__q)return;var w=function(m){if(/^\s*Security check (problem|timed out)/i.test(String(m||'')))return;return t.apply(this,arguments)};w.__q=1;window.toast=w;if(window.orbToast===t)window.orbToast=w}catch(e){}}
 var DONE_RE=/^(saved|uploaded|sent|added|done|updated|confirmed|reserved|copied|changed|deleted|removed|cancelled|renamed|posted|published|submitted|paid|booked|approved|created|invited|shared|marked|signed|moved|restored|archived)\b|\b(saved|uploaded|sent|added|confirmed|reserved|has been told)\.?$/i,NOTDONE_RE=/\b(not|no|nothing|couldn|can't|cannot|failed|error|wrong|try again|unable)\b/i;
-function island(msg){try{var red=OX.reduced&&OX.reduced();var o=document.getElementById('oc-isl');if(o)o.remove();o=document.createElement('div');o.id='oc-isl';o.setAttribute('role','status');o.setAttribute('aria-live','polite');
+function island(msg){try{if(PEAK_RE.test(String(msg||'')))setTimeout(function(){ocConfetti(document.getElementById('oc-isl'))},180)}catch(e){}return island0(msg)}
+function island0(msg){try{var red=OX.reduced&&OX.reduced();var o=document.getElementById('oc-isl');if(o)o.remove();o=document.createElement('div');o.id='oc-isl';o.setAttribute('role','status');o.setAttribute('aria-live','polite');
  o.innerHTML='<span class="oc-isl-ck"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5"/><path d="M7 12.4l3.3 3.3L17.2 8.6"/></svg></span><span class="oc-isl-t"></span>';
  o.querySelector('.oc-isl-t').textContent=String(msg).replace(/\s+/g,' ').trim().slice(0,90);if(red)o.classList.add('red');document.body.appendChild(o);
  requestAnimationFrame(function(){requestAnimationFrame(function(){o.classList.add('on')})});swBuzz('lock');
@@ -2155,9 +2156,7 @@ setInterval(rftHook,900);
    Phone: a welcome screen first; "Sign in" blurs the faces and the form rises like a sheet. Laptop: faces around the card, they soften
    while you type. A drawn eye replaces the emoji, a wrong sign-in shakes and says why, and new passwords get a strength guide.
    Only the real team's public photos (from /team/) and campus photos are used, never stock faces posing as students. ===== */
-var BU=[['/assets/v3/founder-nurudeen-800.webp','50% 20%'],['/assets/v3/founder-godfrey-desk-800.webp','50% 16%'],['/assets/v3/lenns-1-800.webp','52% 12%'],
- ['/assets/claude/x/img/team/ibrahim-kadeer.webp','50% 20%'],['/assets/claude/x/img/team/hafsat-aliyu-abdulkareem.webp','50% 24%'],['/assets/img/hd/c-istanbul-800.webp','50% 50%'],
- ['/photos/home/hero-3-m.webp','30% 70%'],['/assets/img/hd/c-ankara-800.webp','50% 50%'],['/photos/home/hero-5-m.webp','40% 60%']];
+var BU=[['/assets/v3/founder-nurudeen-800.webp','50% 20%','t','n'],['/assets/v3/founder-godfrey-desk-800.webp','50% 16%','t','m'],['/assets/v3/lenns-1-800.webp','52% 12%','t','n'],['/assets/claude/x/img/team/ibrahim-kadeer.webp','50% 20%','t','m'],['/assets/claude/x/img/team/hafsat-aliyu-abdulkareem.webp','50% 24%','t','m'],['https://images.unsplash.com/photo-1671029773094-faae1c044b40?auto=format&fit=crop&crop=faces&w=320&h=320&q=72','50% 30%','s','f'],['https://images.unsplash.com/photo-1704305635819-d736512df011?auto=format&fit=crop&crop=faces&w=320&h=320&q=72','50% 30%','s','f'],['https://images.unsplash.com/photo-1746122084662-bab537a73872?auto=format&fit=crop&crop=faces&w=320&h=320&q=72','50% 30%','s','f'],['https://images.unsplash.com/photo-1670422649259-81bb778c556f?auto=format&fit=crop&crop=faces&w=320&h=320&q=72','50% 30%','s','f'],['https://images.unsplash.com/photo-1758874385197-07d99c183a6f?auto=format&fit=crop&crop=faces&w=320&h=320&q=72','50% 40%','s','m'],['https://images.unsplash.com/photo-1612299273045-362a39972259?auto=format&fit=crop&crop=faces&w=320&h=320&q=72','50% 40%','s','f'],['https://images.unsplash.com/photo-1763256377355-41eeb5e05590?auto=format&fit=crop&crop=faces&w=320&h=320&q=72','50% 30%','s','f'],['/assets/img/hd/c-istanbul-800.webp','50% 50%','c','f'],['/assets/img/hd/c-ankara-800.webp','50% 50%','c','f'],['/photos/home/hero-3-m.webp','28% 70%','c','f'],['/photos/home/hero-5-m.webp','30% 62%','c','f']];
 var EYE='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 var EYEX='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1"/><path d="M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.8 9.8 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
 try{window.tog=function(id,btn){var el=document.getElementById(id);if(!el)return;var show=el.type==='password';el.type=show?'text':'password';
@@ -2166,7 +2165,9 @@ try{window.tog=function(id,btn){var el=document.getElementById(id);if(!el)return
 var SI={scr:null,door:{'student-in':'Student','partner-in':'Partner','team-in':'ORBUNI team'}};
 function siPhone(){return window.matchMedia&&matchMedia('(max-width:759px)').matches}
 function siBub(au){var d=document.createElement('div');d.id='oc-bub';d.setAttribute('aria-hidden','true');
- d.innerHTML=BU.map(function(b,i){return '<i class="b'+i+'"><span><img src="'+b[0]+'" alt="" decoding="async" style="object-position:'+b[1]+'" onerror="this.parentNode.parentNode.remove()"></span></i>'}).join('');au.insertBefore(d,au.firstChild);return d}
+ d.innerHTML=BU.map(function(b,i){return '<i class="b'+i+' k-'+b[2]+' z-'+b[3]+'" style="--p:'+(.05+i*.06).toFixed(2)+'s"><b><span><img src="'+b[0]+'" alt="" decoding="async" style="object-position:'+b[1]+'" onerror="this.closest(\'i\').remove()"></span></b></i>'}).join('');au.insertBefore(d,au.firstChild);
+ if(!siPhone()&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)){var raf=0;au.addEventListener('mousemove',function(e){if(raf)return;raf=requestAnimationFrame(function(){raf=0;var r=au.getBoundingClientRect();d.style.setProperty('--mx',((e.clientX-r.left)/r.width-.5).toFixed(3));d.style.setProperty('--my',((e.clientY-r.top)/r.height-.5).toFixed(3))})})}
+ return d}
 function siIntro(au,scr){if(au.querySelector('#oc-bw'))return;var H=document.documentElement;var w=document.createElement('div');w.id='oc-bw';
  var stu=scr==='student-in';
  w.innerHTML='<span class="oc-bw-k">'+E(SI.door[scr]||'ORBUNI')+'</span><h1>Real people.<br>Your whole journey.</h1><p>'+(stu?'Your counsellor, your application, documents and offers, in one place.':scr==='partner-in'?'Your students, referrals and commission, in one place.':'Leads, students and your team, in one place.')+'</p>'
@@ -2197,5 +2198,45 @@ function signTick(){var H=document.documentElement;if(H.classList.contains('ox-o
 document.addEventListener('focusin',function(e){if(e.target&&e.target.closest&&e.target.closest('#acard'))document.documentElement.classList.add('oc-bub-f')},true);
 document.addEventListener('focusout',function(e){if(e.target&&e.target.closest&&e.target.closest('#acard'))setTimeout(function(){var f=document.activeElement;if(!f||!f.closest||!f.closest('#acard'))document.documentElement.classList.remove('oc-bub-f')},60)},true);
 setInterval(signTick,250);signTick();
+
+
+/* Team portal wording (9 Dec, owner): locked tools say "Admin only" / "Ask an admin", not "Owner only". */
+var OWN_RW=[[/\bOwner only\b/g,'Admin only'],[/\bAsk an owner\b/g,'Ask an admin'],[/\ban owner can open it\b/g,'an admin can open it'],[/\bOnly the owner can change these\b/g,'Only an admin can change these'],[/\bThe owner can change these too\b/g,'An admin can change these too']];
+function ownFix(root){try{if(!root)return;if(root.nodeType===3){var t=root.nodeValue;if(!/wner/.test(t))return;var n=t;OWN_RW.forEach(function(r){n=n.replace(r[0],r[1])});if(n!==t)root.nodeValue=n;return}
+ if(root.nodeType!==1||!/wner/.test(root.textContent||''))return;var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null),x;while((x=w.nextNode()))ownFix(x)}catch(e){}}
+try{new MutationObserver(function(ms){if(!document.documentElement.classList.contains('ox-on'))return;ms.forEach(function(m){if(m.type==='characterData')ownFix(m.target);else m.addedNodes.forEach(ownFix)})}).observe(document.documentElement,{childList:true,subtree:true,characterData:true})}catch(e){}
+
+
+/* Continue with Google (9 Dec, owner): students only (sign-in and sign-up), above the normal email form, which stays.
+   The button shows by itself once Google is switched on in Supabase Auth (it reads the public auth settings), so nothing
+   half-works before then. Partners and the team keep email only. */
+var GG='<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+var GQ={on:null,busy:false};
+function gCli(){return window.sb||window.orbSB||(window.OX&&OX.sb&&OX.sb())||null}
+function gCheck(){if(GQ.on!==null||GQ.busy)return;try{var c=sessionStorage.getItem('oc-gg');if(c){GQ.on=c==='1';return}}catch(e){}
+ var k=gCli();if(!k||!k.supabaseUrl||!k.supabaseKey)return;GQ.busy=true;
+ fetch(k.supabaseUrl+'/auth/v1/settings',{headers:{apikey:k.supabaseKey}}).then(function(r){return r.json()}).then(function(j){GQ.on=!!(j&&j.external&&j.external.google);try{sessionStorage.setItem('oc-gg',GQ.on?'1':'0')}catch(e){}}).catch(function(){GQ.on=false}).then(function(){GQ.busy=false})}
+async function gGo(btn){var k=gCli();if(!k)return;try{swBuzz()}catch(e){}btn.classList.add('busy');btn.disabled=true;
+ try{localStorage.setItem('orb-door','student-in')}catch(e){}
+ var r=await k.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+'/app/',queryParams:{prompt:'select_account'}}});
+ if(r&&r.error){btn.classList.remove('busy');btn.disabled=false;try{authErr('Google sign-in did not open. Try again, or use your email below.')}catch(e){}}}
+function gTick(){var a=document.getElementById('acard');if(!a)return;var scr=a.getAttribute('data-screen');if(scr!=='student-in'&&scr!=='student-up')return;gCheck();if(!GQ.on||a.querySelector('.oc-g'))return;
+ var first=a.querySelector('.fld');if(!first)return;var w=document.createElement('div');w.className='oc-g';
+ w.innerHTML='<button type="button" class="oc-g-b">'+GG+'<span>Continue with Google</span></button><div class="oc-g-or"><span>or use your email</span></div>';
+ first.parentNode.insertBefore(w,first);w.querySelector('.oc-g-b').onclick=function(){gGo(this)}}
+setInterval(gTick,300);
+
+
+/* Peak-end rule (9 Dec, owner's reels): the big moments end on a high: a short confetti burst from the green check.
+   Only for payments, signing, submitting an application and reserving a room; never for small saves. */
+var PEAK_RE=/\b(paid|payment (received|done|confirmed)|you'?re paid|signed|agreement (signed|done)|application (sent|submitted)|submitted to|reserved|room (is )?(yours|reserved)|offer accepted)\b/i;
+function ocConfetti(from){try{if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return;var r=from&&from.getBoundingClientRect?from.getBoundingClientRect():null;
+ var cx=r?r.left+r.width/2:innerWidth/2,cy=r?r.top+r.height/2:innerHeight*.28;var C=['#f5b83d','#ffd27a','#34c759','#5ac8fa','#ffffff','#1f3a6e','#ff7a59'];
+ var box=document.createElement('div');box.className='oc-cf';document.body.appendChild(box);
+ for(var i=0;i<34;i++){var d=document.createElement('i');var w=4+Math.random()*5,h=w*(Math.random()<.5?1:2.2);d.style.cssText='left:'+cx+'px;top:'+cy+'px;width:'+w+'px;height:'+h+'px;background:'+C[i%C.length]+';border-radius:'+(Math.random()<.35?'50%':'2px');box.appendChild(d);
+  var a=Math.random()*Math.PI*2,v=90+Math.random()*170,dx=Math.cos(a)*v,dy=Math.sin(a)*v*.7-60,rot=(Math.random()*720-360);
+  d.animate([{transform:'translate(-50%,-50%) scale(.4) rotate(0deg)',opacity:1},{transform:'translate(calc(-50% + '+dx*.75+'px),calc(-50% + '+dy*.75+'px)) scale(1) rotate('+rot*.6+'deg)',opacity:1,offset:.45},{transform:'translate(calc(-50% + '+dx+'px),calc(-50% + '+(dy+170)+'px)) scale(.9) rotate('+rot+'deg)',opacity:0}],{duration:1100+Math.random()*500,easing:'cubic-bezier(.2,.7,.3,1)',fill:'forwards'})}
+ setTimeout(function(){box.remove()},1800)}catch(e){}}
+window.ocConfetti=ocConfetti;
 
 })();
