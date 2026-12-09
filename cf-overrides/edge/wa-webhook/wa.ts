@@ -169,7 +169,10 @@ export async function buttonContent(db: ReturnType<typeof sb>, body: string, qui
 export function cleanButtons(b: unknown): string[] {
   const out: string[] = [];
   for (const x of Array.isArray(b) ? b : []) {
-    const t = String(x || "").replace(/[*_~`]/g, "").replace(/\s+/g, " ").trim().slice(0, 20).trim();
+    const f = String(x || "").replace(/[*_~`]/g, "").replace(/\s+/g, " ").trim();
+    // WhatsApp allows 20 characters: cut at a word, never mid-word ("Yes, arrange a meeti" -> "Yes, arrange a")
+    let t = f.length <= 20 ? f : f.slice(0, 21).replace(/\s+\S*$/, "").replace(/[,;:\-–]+$/, "").trim();
+    if (!t || t.length > 20) t = f.slice(0, 20).trim();
     if (t && !out.some((o) => o.toLowerCase() === t.toLowerCase())) out.push(t);
     if (out.length === 3) break;
   }
