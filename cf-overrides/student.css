@@ -2000,3 +2000,47 @@ html.ct-open,html.ct-open body{overflow:hidden}
 #oc-ct .ct-done h2,#oc-ct .ct-done .ct-sub{animation:ctFade .5s ease .55s both}#oc-ct .ct-done .ct-go,#oc-ct .ct-done .ct-ghost{animation:ctFade .5s ease .75s both}
 @keyframes ctPop{0%{transform:scale(.3);opacity:0}60%{opacity:1}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){#oc-ct *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* ===== Refunds ===== */
+.rf{padding:8px 16px 100px;max-width:720px;margin:0 auto}
+.rf-hero{text-align:center;padding:18px 8px 22px;border-bottom:1px solid var(--ox-line)}
+.rf-hi{width:64px;height:64px;margin:0 auto 14px;border-radius:20px;display:grid;place-items:center;background:rgba(242,181,68,.14);animation:bmPop .6s cubic-bezier(.2,1.5,.4,1) both}
+.rf-hi svg{width:30px;height:30px;fill:none;stroke:#f2b544;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.rf-hero h2{margin:0 0 6px;font-weight:750;font-size:26px;letter-spacing:-.02em;color:var(--ox-tx)}
+.rf-hero p{margin:0 auto 18px;max-width:380px;font-size:15px;line-height:1.45;color:var(--ox-dim)}
+.rf-h{margin:22px 0 10px;font-weight:700;font-size:18px;color:var(--ox-tx)}
+.rf-card{padding:16px;border-radius:18px;box-shadow:inset 0 0 0 1px var(--ox-line);margin-bottom:10px;animation:hxIn .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*60ms)}
+.rf-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.rf-top span{display:flex;flex-direction:column;gap:4px;min-width:0}.rf-top b{font-weight:650;font-size:15.5px;color:var(--ox-tx)}.rf-top small{font-size:13px;color:var(--ox-dim)}
+.rf-dn{margin:10px 0 0;font-size:14px;line-height:1.45;color:var(--ox-tx)}
+.rf-none{text-align:center;margin:26px 0}
+.rf-fine{margin:22px 4px 0;font-size:12.5px;line-height:1.5;color:var(--ox-dim);text-align:center}
+.rf-steps.no li.on:last-child i{background:#ff453a;color:#fff}
+.rf-pay{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;margin:8px 0 12px;padding:14px 16px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--ox-line);font-size:14px;color:var(--ox-dim)}
+.rf-pay b{margin-left:auto;color:var(--ox-tx);font-weight:650}.rf-pay svg{width:16px;height:16px}
+.rf-dec{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.th-res .ox-btn.wide{margin-top:10px}
+/* case cards you swipe through */
+#oc-ct .rf-cards{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:6px 10% 14px;margin:0 -24px;outline:none}
+#oc-ct .rf-cards::-webkit-scrollbar{display:none}
+#oc-ct .rf-cd{flex:none;width:80%;max-width:360px;scroll-snap-align:center;display:flex;flex-direction:column;gap:10px;padding:22px 20px 18px;border-radius:24px;background:var(--ct-opt);box-shadow:inset 0 0 0 1.5px transparent;
+ transition:transform .3s cubic-bezier(.2,1.2,.4,1),box-shadow .2s;min-height:280px}
+#oc-ct .rf-cd.on{box-shadow:inset 0 0 0 2px var(--ct-acc);transform:scale(1.02)}
+#oc-ct .rf-ci{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--ct-card)}
+#oc-ct .rf-ci svg{width:26px;height:26px;fill:none;stroke:var(--ct-tx);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#oc-ct .rf-cd b{font-weight:700;font-size:20px;line-height:1.2;letter-spacing:-.01em;color:var(--ct-tx)}
+#oc-ct .rf-cd p{margin:0;font-size:14.5px;line-height:1.5;color:var(--ct-dim);flex:1}
+#oc-ct .rf-pick{all:unset;cursor:pointer;text-align:center;height:48px;border-radius:999px;background:var(--ct-acc);color:var(--ct-acc-tx);font-weight:650;font-size:15.5px;line-height:48px;transition:transform .15s}
+#oc-ct .rf-pick:active{transform:scale(.96)}
+#oc-ct .rf-dots{display:flex;justify-content:center;gap:7px;margin-top:4px}
+#oc-ct .rf-dots i{width:7px;height:7px;border-radius:7px;background:var(--ct-line);transition:width .3s cubic-bezier(.2,1,.3,1),background .3s}
+#oc-ct .rf-dots i.on{width:22px;background:var(--ct-acc)}
+#oc-ct .oc-sw{margin-top:auto}
+/* the request flies off, then lands as a tracker */
+#oc-ct .rf-fly{width:96px;height:96px;margin:auto auto 18px;display:grid;place-items:center;border-radius:50%;background:rgba(48,209,88,.12);animation:ctPop .6s cubic-bezier(.2,1.5,.4,1) both}
+#oc-ct .rf-fly svg{width:48px;height:48px;fill:none;stroke:#30d158;stroke-width:3.2;stroke-linejoin:round;stroke-linecap:round;animation:rfFly 1.2s cubic-bezier(.5,0,.2,1) .25s both}
+@keyframes rfFly{0%{transform:translate(-30px,30px) scale(.6) rotate(-8deg);opacity:0}35%{opacity:1}60%{transform:translate(14px,-14px) scale(1.08) rotate(4deg)}100%{transform:none}}
+#oc-ct .rf-done .th-steps{width:100%;max-width:340px;margin:16px auto 4px;animation:ctFade .5s ease .7s both}
+#oc-ct .th-steps li{color:var(--ct-dim)}#oc-ct .th-steps li.on{color:var(--ct-tx)}#oc-ct .th-steps li i{background:var(--ct-card);box-shadow:inset 0 0 0 2px var(--ct-line)}
+#oc-ct .th-steps li.on i{background:#30d158;color:#05210f;box-shadow:none}#oc-ct .th-steps li+li:before{background:var(--ct-line)}#oc-ct .th-steps li.on+li.on:before{background:#30d158}
+#oc-ct .th-steps li i svg{width:14px;height:14px}

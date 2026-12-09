@@ -11,8 +11,8 @@ async function run(name,vp,theme){const {browser,context,page,log}=await open('s
  await page.goto('https://myorbuni.com/app/',{waitUntil:'domcontentloaded'});await waitOn(page,25000);await page.waitForTimeout(1500);
  await page.evaluate(t=>document.documentElement.setAttribute('data-theme',t),theme);
  const shot=async s=>{await page.waitForTimeout(700);await page.screenshot({path:path.join(OUT,'contact-'+theme+'-'+name+'-'+s+'.png')})};
- await page.evaluate(()=>orbContact());await page.waitForSelector('#oc-ct.on .ct-opt',{timeout:5000});await shot('1-topic');
- ok((await page.$$('#oc-ct .ct-step:last-child .ct-opt')).length===4,name+' '+theme+': four big choices');
+ await page.evaluate(()=>orbContact(null,{force:true}));await page.waitForSelector('#oc-ct.on .ct-opt',{timeout:5000});await shot('1-topic');
+ ok((await page.$$('#oc-ct .ct-step:last-child .ct-opt')).length===5,name+' '+theme+': five big choices (refund included)');
  await page.click('#oc-ct .ct-step:last-child .ct-opt[data-v=study]');await page.waitForSelector('#oc-ct .ct-step:last-child .ct-opt[data-v=this_intake]',{timeout:4000});await shot('2-when');
  ok(true,name+' '+theme+': tapping a choice moves on by itself');
  await page.click('#oc-ct .ct-step:last-child .ct-opt[data-v=this_intake]');await page.waitForSelector('#ct-name',{timeout:4000});await page.waitForTimeout(400);
@@ -26,6 +26,9 @@ async function run(name,vp,theme){const {browser,context,page,log}=await open('s
  ok(/"name":"Amina Yusuf"/.test(enq)&&/Topic: I want to study abroad/.test(enq)&&/Start: This intake/.test(enq)&&/\+234 803 123 4567/.test(enq),name+' '+theme+': the enquiry carries the choice, timing, name and WhatsApp');
  ok(/"urgency":"this_intake"/.test(lead)&&/"name":"Amina Yusuf"/.test(lead),name+' '+theme+': a scored lead is created too');
  ok(/We have it, Amina/.test(await page.$eval('#oc-ct .ct-done',e=>e.textContent)),name+' '+theme+': the done screen greets them by name');
+ await page.evaluate(()=>{var o=document.getElementById('oc-ct');if(o)o.remove()});
+ const went=await page.evaluate(()=>{var r=null;var g=OX.go;OX.go=function(v){r=v;return g.apply(this,arguments)};orbContact('Nursing');return new Promise(res=>setTimeout(()=>res({view:r,sheet:!!document.getElementById('oc-ct')}),300))});
+ ok(went.view==='space'&&!went.sheet,name+' '+theme+': a signed-in student goes to their counsellor in Space instead');
  const errs=log.errors.filter(e=>!/Failed to load|WebSocket|net::|turnstile|ERR_/i.test(e));ok(!errs.length,name+' '+theme+': no JS errors'+(errs.length?': '+errs[0]:''));
  await browser.close()}
 (async()=>{for(const th of ['light','dark']){await run('phone',{width:390,height:844},th);await run('laptop',{width:1366,height:850},th)}})().catch(e=>{console.error(e);process.exit(1)});

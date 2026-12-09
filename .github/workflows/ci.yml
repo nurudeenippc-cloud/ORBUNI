@@ -81,6 +81,8 @@ jobs:
         run: node tests/feedback-1209.js
       - name: Contact one tap at a time (4 choices, name, WhatsApp/email, note, done; light + dark)
         run: node tests/contact-steps.js
+      - name: Refunds (student asks with swipe cards, team decides, visitor uses Contact)
+        run: node tests/refunds.js
       - name: WhatsApp templates pass the safety gate (no scam-like wording, links, emoji or posters)
         run: node tests/wa-template-lint.js
       - name: Every section × phone / tablet / laptop / desktop × dark / light
