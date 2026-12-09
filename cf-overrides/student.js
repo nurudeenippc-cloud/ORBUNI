@@ -2237,6 +2237,28 @@ function signTick(){var H=document.documentElement;if(H.classList.contains('ox-o
   if(pw&&!a.querySelector('.oc-sg')){pw.setAttribute('data-sg','1');siGuide(pw)}}}
 /* "Back to ORBUNI" always goes to the new homepage, never to an old in-app page (owner, 9 Dec) */
 document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('#portal > button.exit');if(!b||document.documentElement.classList.contains('ox-on'))return;e.preventDefault();e.stopImmediatePropagation();location.href='/'},true);
+/* Old in-app pages never show (owner, 9 Dec): the /app/ file still holds the old site's pages (home, programmes, universities ...).
+   Whatever opens one (a button calling go(), the back gesture, a link, a typed URL, closing the portal), the visitor goes to the
+   same page on the new site instead. The funnels (start, webinar, arts) and the portal itself stay. Payment / sign-in returns are left alone. */
+var OLDPG={home:'/',progs:'/study/',unis:'/universities/',schol:'/scholarships/',about:'/about/',team:'/team/',careers:'/careers/',fairs:'/fairs/',privacy:'/privacy/',terms:'/terms/',legal:'/privacy/',agreement:'/agreement/'};
+var OLDSKIP=/[?&](classic|payment|payment_id|receipt_id|whop|paystack|reference|trxref|reset|token_hash|code|error|error_description)=/;
+if(OLDSKIP.test(location.search))document.documentElement.classList.add('oc-classic');
+function oldSigned(){try{for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i)))return true}}catch(e){}return false}
+function oldTarget(){var H=document.documentElement;if(H.classList.contains('ox-on')||H.classList.contains('ox-restoring'))return null;
+ var pt=document.getElementById('portal');if(pt&&pt.classList.contains('on')&&getComputedStyle(pt).display!=='none')return null;
+ var pg=document.querySelector('.page.on');var id=pg?pg.id.replace(/^pg-/,''):'home';return OLDPG[id]||null}
+/* signed-in people pass through the old home page for a moment while their portal starts: wait, and only act if they are really left there */
+function oldOut(){try{if(OLDSKIP.test(location.search)||window.__ocOldGone)return;var u=oldTarget();if(!u)return;
+ if(oldSigned()){clearTimeout(window.__ocOldT);window.__ocOldT=setTimeout(function(){var v=oldTarget();if(v&&!window.__ocOldGone){window.__ocOldGone=1;location.replace(v)}},4000);return}
+ window.__ocOldGone=1;location.replace(u)}catch(e){}}
+(function wrapGo(){if(typeof window.go!=='function')return setTimeout(wrapGo,40);if(window.go.__oc)return;var g=window.go;
+ var w=function(p){var r=g.apply(this,arguments);setTimeout(oldOut,0);return r};w.__oc=1;window.go=w})();
+(function watchPages(){var ps=document.querySelectorAll('.page');if(!ps.length)return setTimeout(watchPages,60);
+ var mo=new MutationObserver(function(){setTimeout(oldOut,0)});ps.forEach(function(x){mo.observe(x,{attributes:true,attributeFilter:['class']})});
+ var pt=document.getElementById('portal');if(pt)mo.observe(pt,{attributes:true,attributeFilter:['class','style']});
+ window.addEventListener('popstate',function(){setTimeout(oldOut,50)});window.addEventListener('hashchange',function(){setTimeout(oldOut,50)});
+ setTimeout(oldOut,0)})();
+
 document.addEventListener('focusin',function(e){if(e.target&&e.target.closest&&e.target.closest('#acard'))document.documentElement.classList.add('oc-bub-f')},true);
 document.addEventListener('focusout',function(e){if(e.target&&e.target.closest&&e.target.closest('#acard'))setTimeout(function(){var f=document.activeElement;if(!f||!f.closest||!f.closest('#acard'))document.documentElement.classList.remove('oc-bub-f')},60)},true);
 setInterval(signTick,250);signTick();

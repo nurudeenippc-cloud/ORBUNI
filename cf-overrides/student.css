@@ -2230,3 +2230,7 @@ html[data-theme=light] #acard .oc-g-or,html.light #acard .oc-g-or{color:#8b98a5}
 /* peak-moment confetti (payments, signing, submitting, reserving) */
 .oc-cf{position:fixed;inset:0;pointer-events:none;z-index:2147483646}
 .oc-cf i{position:absolute;display:block;will-change:transform,opacity}
+
+/* Old in-app pages never paint (owner, 9 Dec). student.js sends the visitor to the same page on the new site. Payment and sign-in
+   returns (html.oc-classic) are left as they were. The funnels (#pg-start, #pg-webinar, #pg-arts) and the portal are not touched. */
+html:not(.oc-classic) :is(#pg-home,#pg-progs,#pg-unis,#pg-schol,#pg-about,#pg-team,#pg-careers,#pg-fairs,#pg-privacy,#pg-terms,#pg-agreement).page{visibility:hidden!important}

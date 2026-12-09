@@ -85,6 +85,8 @@ jobs:
         run: node tests/refunds.js
       - name: Sign-in faces (swipe up to the form, swipe down back, every visit; Back to ORBUNI goes to the new homepage)
         run: node tests/signin-bubbles.js
+      - name: Old in-app pages never show (each goes to its new-site page)
+        run: node tests/old-pages.js
       - name: WhatsApp templates pass the safety gate (no scam-like wording, links, emoji or posters)
         run: node tests/wa-template-lint.js
       - name: Every section × phone / tablet / laptop / desktop × dark / light
