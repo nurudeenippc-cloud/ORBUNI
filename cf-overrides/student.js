@@ -2152,11 +2152,19 @@ setInterval(rftHook,900);
 
 
 
-/* ===== Sign-in (9 Dec, user's reference video): real ORBUNI faces float in bubbles behind a solid card (the see-through glass is gone).
-   Phone: a welcome screen first; "Sign in" blurs the faces and the form rises like a sheet. Laptop: faces around the card, they soften
-   while you type. A drawn eye replaces the emoji, a wrong sign-in shakes and says why, and new passwords get a strength guide.
-   Only the real team's public photos (from /team/) and campus photos are used, never stock faces posing as students. ===== */
-var BU=[['/assets/v3/founder-nurudeen-800.webp','50% 20%','t','n'],['/assets/v3/founder-godfrey-desk-800.webp','50% 16%','t','m'],['/assets/v3/lenns-1-800.webp','52% 12%','t','n'],['/assets/claude/x/img/team/ibrahim-kadeer.webp','50% 20%','t','m'],['/assets/claude/x/img/team/hafsat-aliyu-abdulkareem.webp','50% 24%','t','m'],['https://images.unsplash.com/photo-1671029773094-faae1c044b40?auto=format&fit=crop&crop=faces&w=320&h=320&q=72','50% 30%','s','f'],['https://images.unsplash.com/photo-1704305635819-d736512df011?auto=format&fit=crop&crop=faces&w=320&h=320&q=72','50% 30%','s','f'],['https://images.unsplash.com/photo-1746122084662-bab537a73872?auto=format&fit=crop&crop=faces&w=320&h=320&q=72','50% 30%','s','f'],['https://images.unsplash.com/photo-1670422649259-81bb778c556f?auto=format&fit=crop&crop=faces&w=320&h=320&q=72','50% 30%','s','f'],['https://images.unsplash.com/photo-1758874385197-07d99c183a6f?auto=format&fit=crop&crop=faces&w=320&h=320&q=72','50% 40%','s','m'],['https://images.unsplash.com/photo-1612299273045-362a39972259?auto=format&fit=crop&crop=faces&w=320&h=320&q=72','50% 40%','s','f'],['https://images.unsplash.com/photo-1763256377355-41eeb5e05590?auto=format&fit=crop&crop=faces&w=320&h=320&q=72','50% 30%','s','f'],['/assets/img/hd/c-istanbul-800.webp','50% 50%','c','f'],['/assets/img/hd/c-ankara-800.webp','50% 50%','c','f'],['/photos/home/hero-3-m.webp','28% 70%','c','f'],['/photos/home/hero-5-m.webp','30% 62%','c','f']];
+/* ===== Sign-in (9 Dec, v2 from the owner's reference video): faces float in soap-bubble rims. Each door has its own crowd:
+   Student = mostly students (2 team members, 3 campuses), Partner = professionals in suits and in casual wear, Team = the ORBUNI team.
+   Phone: the bubble screen shows only "Swipe up". The swipe is followed by the finger: a liquid-glass layer frosts the bubbles
+   and the form rises with it; swipe down (or the handle) goes back. Laptop: faces around the card. ===== */
+var UQ='?auto=format&fit=facearea&facepad=2.8&w=320&h=320&q=72';
+function bS(id,pos,k){return ['https://images.unsplash.com/photo-'+id+UQ,pos||'50% 45%',k||'s']}
+var TM={nu:['/assets/v3/founder-nurudeen-800.webp','50% 20%','t'],go:['/assets/v3/founder-godfrey-desk-800.webp','50% 16%','t'],le:['/assets/v3/lenns-1-800.webp','52% 12%','t'],ib:['/assets/claude/x/img/team/ibrahim-kadeer.webp','50% 20%','t'],ha:['/assets/claude/x/img/team/hafsat-aliyu-abdulkareem.webp','50% 24%','t']};
+var CP={ist:['/assets/img/hd/c-istanbul-800.webp','50% 50%','c'],ank:['/assets/img/hd/c-ankara-800.webp','50% 50%','c'],h3:['/photos/home/hero-3-m.webp','28% 70%','c'],h5:['/photos/home/hero-5-m.webp','30% 62%','c']};
+var BUS={
+ student:[bS('1759852692971-a2abc6799cbd'),bS('1617073201318-06ce39e6a224'),bS('1765650113773-0752556dcea0'),bS('1770235622269-bf3124d85032'),bS('1746122084662-bab537a73872'),TM.nu,bS('1763256377355-41eeb5e05590'),bS('1704305635819-d736512df011'),bS('1784569337709-61a33442110a'),CP.ist,bS('1612299273045-362a39972259'),bS('1671029773094-faae1c044b40'),TM.go,bS('1758874385197-07d99c183a6f'),CP.ank,CP.h3],
+ partner:[bS('1665495005618-6f55e5f77a07',0,'p'),bS('1611432579402-7037e3e2c1e4',0,'p'),bS('1783012039560-5690190a9b9b',0,'p'),bS('1666867540898-aaa1993ffabc',0,'p'),bS('1630494692744-815ca085732d',0,'p'),bS('1764169689207-e23fb66e1fcf',0,'p'),bS('1573497019418-b400bb3ab074',0,'p'),bS('1668752432076-3ba91a994219',0,'p'),bS('1563132337-f159f484226c',0,'p'),bS('1723221907187-3e88c1d74b99',0,'p'),bS('1573497491306-c8a68afac6f2',0,'p'),bS('1765648684630-ac9c15ac98d5',0,'p'),CP.ist,CP.ank],
+ team:[TM.nu,TM.go,TM.le,TM.ib,TM.ha,bS('1671029773094-faae1c044b40'),bS('1704305635819-d736512df011'),bS('1746122084662-bab537a73872'),bS('1617073201318-06ce39e6a224'),bS('1758874385197-07d99c183a6f'),bS('1612299273045-362a39972259'),bS('1763256377355-41eeb5e05590'),CP.ist,CP.ank,CP.h3,CP.h5]};
+var BU=BUS.team;
 var EYE='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 var EYEX='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1"/><path d="M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.8 9.8 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
 try{window.tog=function(id,btn){var el=document.getElementById(id);if(!el)return;var show=el.type==='password';el.type=show?'text':'password';
@@ -2164,32 +2172,47 @@ try{window.tog=function(id,btn){var el=document.getElementById(id);if(!el)return
  try{swBuzz()}catch(e){}try{el.focus({preventScroll:true});var n=el.value.length;el.setSelectionRange(n,n)}catch(e){}}}catch(e){}
 var SI={scr:null,door:{'student-in':'Student','partner-in':'Partner','team-in':'ORBUNI team'}};
 function siPhone(){return window.matchMedia&&matchMedia('(max-width:759px)').matches}
-function siBub(au){var d=document.createElement('div');d.id='oc-bub';d.setAttribute('aria-hidden','true');
- d.innerHTML=BU.map(function(b,i){return '<i class="b'+i+' k-'+b[2]+' z-'+b[3]+'" style="--p:'+(.05+i*.06).toFixed(2)+'s"><b><span><img src="'+b[0]+'" alt="" decoding="async" style="object-position:'+b[1]+'" onerror="this.closest(\'i\').remove()"></span></b></i>'}).join('');au.insertBefore(d,au.firstChild);
- if(!siPhone()&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)){var raf=0;au.addEventListener('mousemove',function(e){if(raf)return;raf=requestAnimationFrame(function(){raf=0;var r=au.getBoundingClientRect();d.style.setProperty('--mx',((e.clientX-r.left)/r.width-.5).toFixed(3));d.style.setProperty('--my',((e.clientY-r.top)/r.height-.5).toFixed(3))})})}
+function siSet(scr){return /^student/.test(scr)?'student':/^partner/.test(scr)?'partner':/^team/.test(scr)?'team':null}
+var CHEV='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';
+function siBub(au,set){var d=au.querySelector('#oc-bub');set=set||(d&&d.dataset.set)||'student';if(d&&d.dataset.set===set)return d;
+ if(!d){d=document.createElement('div');d.id='oc-bub';d.setAttribute('aria-hidden','true');au.insertBefore(d,au.firstChild);
+  var g=document.createElement('div');g.id='oc-lg';g.setAttribute('aria-hidden','true');g.innerHTML='<i class="oc-lg-arc"></i><i class="oc-lg-orb"></i>';d.insertAdjacentElement('afterend',g);
+  if(!siPhone()&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)){var raf=0;au.addEventListener('mousemove',function(e){if(raf)return;raf=requestAnimationFrame(function(){raf=0;var r=au.getBoundingClientRect(),q=document.getElementById('oc-bub');if(!q)return;q.style.setProperty('--mx',((e.clientX-r.left)/r.width-.5).toFixed(3));q.style.setProperty('--my',((e.clientY-r.top)/r.height-.5).toFixed(3))})})}}
+ d.dataset.set=set;
+ d.innerHTML=(BUS[set]||BU).map(function(b,i){return '<i class="b'+i+' k-'+b[2]+' z-'+(i<5?'n':i<11?'m':'f')+'" style="--p:'+(.04+i*.05).toFixed(2)+'s"><b><span><img src="'+b[0]+'" alt="" decoding="async" style="object-position:'+b[1]+'" onerror="this.closest(\'i\').remove()"></span></b></i>'}).join('')
+  +[0,1,2,3,4,5].map(function(i){return '<i class="e e'+i+' z-f" style="--p:'+(.3+i*.07).toFixed(2)+'s"><b><span></span></b></i>'}).join('');
  return d}
-function siIntro(au,scr){var H=document.documentElement;var w=au.querySelector('#oc-bw');var stu=scr==='student-in';
+var SI_TX={'student-in':['Real people.<br>Your whole <em>journey</em>.','Your counsellor, your application, documents and offers, in one place.'],
+ 'partner-in':['Your network.<br>Their <em>future</em>.','Your students, referrals and commission, in one place.'],
+ 'team-in':['One team.<br>Every <em>student</em>.','Leads, students and your team, in one place.']};
+function siIntro(au,scr){var H=document.documentElement;var w=au.querySelector('#oc-bw');var tx=SI_TX[scr]||SI_TX['student-in'];
  if(!w){w=document.createElement('div');w.id='oc-bw';w.className='pre';au.appendChild(w);requestAnimationFrame(function(){requestAnimationFrame(function(){w.classList.remove('pre')})})}
- w.innerHTML='<span class="oc-bw-k">'+E(SI.door[scr]||'ORBUNI')+'</span><h1>Real people.<br>Your whole journey.</h1><p>'+(stu?'Your counsellor, your application, documents and offers, in one place.':scr==='partner-in'?'Your students, referrals and commission, in one place.':'Leads, students and your team, in one place.')+'</p>'
-  +'<button type="button" class="oc-bw-up" aria-label="Swipe up to sign in"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg><span>Swipe up to sign in</span></button>'
-  +'<button type="button" class="oc-bw-go">Sign in</button>'+(stu?'<button type="button" class="oc-bw-new">Create a free account</button>':'');
+ w.innerHTML='<div class="oc-bw-top"><span class="oc-bw-k">'+E(SI.door[scr]||'ORBUNI')+'</span><h1>'+tx[0]+'</h1><p>'+tx[1]+'</p></div>'
+  +'<button type="button" class="oc-bw-up" aria-label="Swipe up to sign in"><i class="oc-orb">'+CHEV+'</i><span>Swipe up to sign in</span></button>';
  H.classList.add('oc-bi');
- w.querySelector('.oc-bw-go').onclick=biForm;w.querySelector('.oc-bw-up').onclick=biForm;
- var nb=w.querySelector('.oc-bw-new');if(nb)nb.onclick=function(){biForm();try{setAuth('student-up')}catch(e){}};
+ w.querySelector('.oc-bw-up').onclick=biForm;
  siGest(au)}
-/* swipe up: the form rises over the faces; swipe down on the handle (or the top of the form): back to the faces. Any number of times. */
+/* swipe up: the finger drives it. The glass frosts over the bubbles and the form rises with the finger; let go past a third (or flick) and it
+   finishes, otherwise it settles back. Swipe down on the handle / top of the form does the same in reverse. Any number of times. */
 function biForm(){var H=document.documentElement;if(!H.classList.contains('oc-bi'))return;try{swBuzz()}catch(e){}H.classList.remove('oc-bi')}
 function biBack(){var H=document.documentElement;if(H.classList.contains('oc-bi')||!document.getElementById('oc-bw'))return;try{document.activeElement&&document.activeElement.blur&&document.activeElement.blur()}catch(e){}try{swBuzz()}catch(e){}H.classList.add('oc-bi')}
-function siGest(au){if(au.__ocg)return;au.__ocg=1;var y0=null,x0=0,dy=0,mode='',H=document.documentElement;
- function els(){return {w:document.getElementById('oc-bw'),a:document.getElementById('acard'),b:document.getElementById('oc-bub')}}
- au.addEventListener('touchstart',function(e){if(!siPhone()||!document.getElementById('oc-bw'))return;var t=e.touches[0];y0=t.clientY;x0=t.clientX;dy=0;
+function siGest(au){if(au.__ocg)return;au.__ocg=1;var y0=null,x0=0,dy=0,t0=0,mode='',lock=0,H=document.documentElement;
+ function els(){return {w:document.getElementById('oc-bw'),a:document.getElementById('acard'),b:document.getElementById('oc-bub'),g:document.getElementById('oc-lg')}}
+ function paint(p){var E2=els(),vh=window.innerHeight;
+  if(E2.g){E2.g.style.transition='none';E2.g.style.opacity=Math.min(1,p*1.8).toFixed(3)}
+  if(E2.w){E2.w.style.transition='none';E2.w.style.opacity=Math.max(0,1-p*2.6).toFixed(3);E2.w.style.transform='translateY('+(-p*56).toFixed(1)+'px)'}
+  if(E2.a){E2.a.style.transition='none';E2.a.style.opacity='1';E2.a.style.pointerEvents='none';E2.a.style.transform='translateY('+((1-p)*vh).toFixed(1)+'px)'}
+  if(E2.b){E2.b.style.transition='none';E2.b.style.transform='translateY('+(-p*6).toFixed(2)+'%) scale('+(1+p*.08).toFixed(3)+')'}}
+ function clear(){var E2=els();[E2.w,E2.a,E2.b,E2.g].forEach(function(x){if(x){x.style.transition='';x.style.transform='';x.style.opacity='';x.style.pointerEvents=''}})}
+ au.addEventListener('touchstart',function(e){if(!siPhone()||!document.getElementById('oc-bw'))return;var t=e.touches[0];y0=t.clientY;x0=t.clientX;dy=0;t0=Date.now();lock=0;
   if(H.classList.contains('oc-bi'))mode='up';else{var a=document.getElementById('acard');var fromHandle=e.target.closest&&e.target.closest('.oc-bh');
-   mode=(fromHandle||((au.scrollTop||0)<=0&&a&&t.clientY<a.getBoundingClientRect().top+120&&!(e.target.closest&&e.target.closest('input,button,a'))))?'down':''}},{passive:true});
- au.addEventListener('touchmove',function(e){if(y0===null||!mode)return;var t=e.touches[0];dy=t.clientY-y0;if(Math.abs(t.clientX-x0)>Math.abs(dy)&&Math.abs(dy)<12)return;var E2=els();
-  if(mode==='up'&&dy<0){var k=Math.max(dy,-260);if(E2.w){E2.w.style.transition='none';E2.w.style.transform='translateY('+(k*.45)+'px)';E2.w.style.opacity=String(1+k/320)}if(E2.b){E2.b.style.transition='none';E2.b.style.filter='blur('+Math.min(14,-k/14)+'px)'}}
-  if(mode==='down'&&dy>0){if(E2.a){E2.a.style.transition='none';E2.a.style.transform='translateY('+(dy*.8)+'px)'}}},{passive:true});
- au.addEventListener('touchend',function(){if(y0===null||!mode){y0=null;return}var E2=els();[E2.w,E2.a,E2.b].forEach(function(x){if(x){x.style.transition='';x.style.transform='';x.style.opacity='';x.style.filter=''}});
-  if(mode==='up'&&dy<-50)biForm();else if(mode==='down'&&dy>80)biBack();y0=null;mode=''},{passive:true})}
+   mode=(fromHandle||((au.scrollTop||0)<=0&&a&&t.clientY<a.getBoundingClientRect().top+120&&!(e.target.closest&&e.target.closest('input,button,a,select,textarea'))))?'down':''}},{passive:true});
+ au.addEventListener('touchmove',function(e){if(y0===null||!mode)return;var t=e.touches[0];dy=t.clientY-y0;var dx=t.clientX-x0;
+  if(!lock){if(Math.abs(dy)<8&&Math.abs(dx)<8)return;if(Math.abs(dx)>Math.abs(dy)||(mode==='up'&&dy>0)||(mode==='down'&&dy<0)){mode='';y0=null;return}lock=1}
+  var D=window.innerHeight*.42,p=mode==='up'?Math.max(0,Math.min(1,-dy/D)):1-Math.max(0,Math.min(1,dy/D));paint(p);if(e.cancelable)e.preventDefault()},{passive:false});
+ au.addEventListener('touchend',function(){if(y0===null||!mode||!lock){y0=null;mode='';return}var D=window.innerHeight*.42,v=dy/Math.max(1,Date.now()-t0);clear();
+  if(mode==='up'&&(-dy/D>.3||(v<-.45&&dy<-30)))biForm();else if(mode==='down'&&(dy/D>.3||(v>.45&&dy>30)))biBack();y0=null;mode='';lock=0},{passive:true});
+ au.addEventListener('touchcancel',function(){if(mode&&lock)clear();y0=null;mode='';lock=0},{passive:true})}
 function siGuide(inp){var g=document.createElement('div');g.className='oc-sg';g.setAttribute('aria-live','polite');g.innerHTML='<span class="oc-sg-b"><i></i><i></i><i></i><i></i></span><small>Use at least 8 characters</small>';
  var host=inp.closest('.pw')||inp;host.insertAdjacentElement('afterend',g);
  var up=function(){var v=inp.value||'',n=0;if(v.length>=8)n++;if(/\d/.test(v))n++;if(/[a-z]/.test(v)&&/[A-Z]/.test(v))n++;if(/[^A-Za-z0-9]/.test(v)||v.length>=12)n++;if(v.length<8)n=Math.min(n,1);
@@ -2198,7 +2221,7 @@ function siGuide(inp){var g=document.createElement('div');g.className='oc-sg';g.
 function signTick(){var H=document.documentElement;if(H.classList.contains('ox-on')){if(H.classList.contains('oc-bub-on'))H.classList.remove('oc-bub-on','oc-bi','oc-bi-go','oc-bub-f');return}
  var a=document.getElementById('acard'),au=document.getElementById('auth');if(!a||!au||!a.hasAttribute('data-screen')){H.classList.remove('oc-bub-on');return}
  var pt=document.getElementById('portal');if(pt&&getComputedStyle(pt).display==='none'){H.classList.remove('oc-bub-on');return}
- var scr=a.getAttribute('data-screen');H.classList.add('oc-bub-on');if(!au.querySelector('#oc-bub'))siBub(au);
+ var scr=a.getAttribute('data-screen');H.classList.add('oc-bub-on');siBub(au,siSet(scr));
  if(scr!==SI.scr){var first=SI.scr===null;SI.scr=scr;a.classList.remove('oc-rise');void a.offsetWidth;a.classList.add('oc-rise');
   var wasDoor=!first&&!!SI.door[SI.prev];
   if(SI.door[scr]&&siPhone()){if(!wasDoor)siIntro(au,scr);else if(au.querySelector('#oc-bw'))siIntro(au,scr)}else if(!SI.door[scr]){var w=au.querySelector('#oc-bw');if(w){w.remove();H.classList.remove('oc-bi')}}}
