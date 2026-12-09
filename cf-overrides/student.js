@@ -1969,4 +1969,20 @@ function island(msg){try{var red=OX.reduced&&OX.reduced();var o=document.getElem
 function doneToast(){try{if(!window.OX||typeof OX.toast!=='function'||OX.toast.__isl)return;var t=OX.toast;var w=function(msg,bad){if(!bad&&typeof msg==='string'&&msg.length<=90&&DONE_RE.test(msg.trim())&&!NOTDONE_RE.test(msg)){island(msg);return}return t.apply(this,arguments)};w.__isl=1;
  /* keep marks other layers use to know they already wrapped this */Object.keys(t).forEach(function(k){try{w[k]=t[k]}catch(e){}});w.__isl=1;OX.toast=w}catch(e){}}
 noHold();quietTs();doneToast();setInterval(function(){noHold();quietTs();doneToast()},700);
+/* Spinner, then a check (the owner's "11 app buttons" reference, no. 1): the button you pressed shrinks to a circle
+   with a spinner while it works; on success it turns green and a tick draws itself, then it opens back to its label.
+   On an error it simply opens back (the red toast and shake say why). Wraps OX.busy; nothing else changes. */
+var BM={last:0,pend:null};
+function bmOn(b){try{if(!b||b.__bm||!b.isConnected||b.closest('.oc-sw')||(OX.reduced&&OX.reduced()))return;var r=b.getBoundingClientRect();if(r.width<60||r.height<28||r.width>520)return;
+ b.__bm={w:r.width,st:b.getAttribute('style')||''};b.style.width=r.width+'px';b.style.minWidth='0';b.classList.add('oc-bm');void b.offsetWidth;
+ b.style.width=Math.max(r.height,40)+'px';b.classList.add('oc-bm-busy')}catch(e){}}
+function bmOff(b,ok){try{var s=b&&b.__bm;if(!s)return;b.__bm=null;
+ function back(){b.classList.remove('oc-bm-ok');b.style.width=s.w+'px';setTimeout(function(){b.classList.remove('oc-bm','oc-bm-busy');if(s.st)b.setAttribute('style',s.st);else b.removeAttribute('style')},420)}
+ if(ok){b.classList.remove('oc-bm-busy');b.classList.add('oc-bm-ok');setTimeout(back,950)}else{b.classList.remove('oc-bm-busy');back()}}catch(e){}}
+function bmHook(){try{if(!window.OX||typeof OX.busy!=='function'||OX.busy.__bm)return;var o=OX.busy;var w=function(btn,on){var r=o.apply(this,arguments);
+  if(btn&&btn.nodeType===1){if(on)bmOn(btn);else{BM.pend=btn;var t0=Date.now();setTimeout(function(){if(BM.pend!==btn)return;BM.pend=null;bmOff(btn,BM.last>=t0-1500)},380)}}return r};
+ Object.keys(o).forEach(function(k){try{w[k]=o[k]}catch(e){}});w.__bm=1;OX.busy=w}catch(e){}}
+(function(){var isl0=island;island=function(m){BM.last=Date.now();if(BM.pend){var b=BM.pend;BM.pend=null;bmOff(b,true)}return isl0.apply(this,arguments)}})();
+bmHook();setInterval(bmHook,700);
+
 })();

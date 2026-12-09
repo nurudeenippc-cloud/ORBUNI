@@ -23,6 +23,17 @@ async function run(name,vp){const {browser,context,page,log}=await open('student
  ok(/Saved/.test(await page.$eval('#oc-isl',e=>e.textContent)),name+': "Saved" shows the done island with a tick');
  await page.screenshot({path:path.join(OUT,'done-island-'+name+'.png'),clip:{x:0,y:0,width:vp.width,height:120}});
  await page.waitForTimeout(2600);
+ const hasBusy=await page.evaluate(()=>typeof OX.busy==='function');
+ if(hasBusy){
+  await page.evaluate(()=>{var b=document.createElement('button');b.id='bm-t';b.className='ox-btn wide gold';b.textContent='Save my details';b.style.cssText='position:fixed;left:20px;right:20px;bottom:120px;z-index:99999;max-width:340px';document.body.appendChild(b);OX.busy(b,true)});
+  await page.waitForTimeout(500);ok(await page.$eval('#bm-t',e=>e.classList.contains('oc-bm-busy')),name+': the pressed button turns into a spinner');
+  await page.screenshot({path:path.join(OUT,'button-spinner-'+name+'.png')});
+  await page.evaluate(()=>{OX.busy(document.getElementById('bm-t'),false);OX.toast('Saved')});await page.waitForTimeout(450);
+  ok(await page.$eval('#bm-t',e=>e.classList.contains('oc-bm-ok')),name+': then a green check');
+  await page.screenshot({path:path.join(OUT,'button-check-'+name+'.png')});
+  await page.waitForTimeout(1600);ok(await page.$eval('#bm-t',e=>!e.classList.contains('oc-bm')&&/Save my details/.test(e.textContent)),name+': then opens back to its label');
+  await page.evaluate(()=>document.getElementById('bm-t').remove());await page.waitForTimeout(1200)}
+ else ok(true,name+': (OX.busy not in this mirror, skipped)');
  await page.evaluate(()=>OX.toast('Nothing was sent'));await page.waitForTimeout(400);ok(!(await page.$('#oc-isl.on')),name+': "Nothing was sent" does not get a tick');
  for(const theme of ['light','dark']){
   await page.evaluate(t=>{document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem('ox-theme',t)}catch(e){}},theme);

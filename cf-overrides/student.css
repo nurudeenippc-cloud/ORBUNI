@@ -1919,3 +1919,18 @@ html.hxv-open,html.hxv-open body{overflow:hidden}
 #oc-isl.red.on{width:auto;transform:translate(-50%,0)}
 @media (min-width:900px){#oc-isl{top:18px}}
 @media (min-width:900px){.hx-gal .hx-all{right:36px;bottom:14px}}
+
+/* Spinner, then a check: the pressed button becomes a circle, spins, turns green with a drawn tick, opens back */
+.oc-bm{position:relative;overflow:hidden;transition:width .42s cubic-bezier(.2,.9,.25,1),border-radius .42s ease,background-color .3s ease,color .2s ease!important;white-space:nowrap}
+.oc-bm-busy,.oc-bm-ok{border-radius:999px!important;color:transparent!important}
+.oc-bm-busy>*,.oc-bm-ok>*{opacity:0!important}
+.oc-bm-busy::after{content:"";position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:2.4px solid currentColor;border-color:rgba(127,127,127,.35);border-top-color:var(--ox-tx,#111);animation:bmSpin .7s linear infinite}
+.ox-btn.gold.oc-bm-busy::after,.oc-bm-busy.gold::after{border-top-color:#1a1204}
+.oc-bm-ok{background:#30d158!important;box-shadow:0 0 0 0 rgba(48,209,88,.45);animation:bmPulse .7s ease-out}
+.oc-bm-ok::after{content:"";position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;
+ background:no-repeat center/20px 20px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' stroke-dasharray='22' stroke-dashoffset='22'%3E%3Canimate attributeName='stroke-dashoffset' from='22' to='0' dur='.34s' begin='.05s' fill='freeze'/%3E%3C/path%3E%3C/svg%3E");
+ animation:bmPop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes bmSpin{to{transform:rotate(360deg)}}
+@keyframes bmPop{0%{transform:scale(.4)}100%{transform:scale(1)}}
+@keyframes bmPulse{0%{box-shadow:0 0 0 0 rgba(48,209,88,.45)}100%{box-shadow:0 0 0 14px rgba(48,209,88,0)}}
+.oc-bm.wide,.oc-bm.ox-btn.wide,.oc-bm.btn-w{display:block;margin-left:auto!important;margin-right:auto!important}
