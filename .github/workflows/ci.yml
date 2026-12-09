@@ -71,6 +71,8 @@ jobs:
         run: node tests/withdrawals.js
       - name: Student portal used like a student (Pixel 7 + iPhone 14, real taps)
         run: node tests/student-user.js
+      - name: WhatsApp templates pass the safety gate (no scam-like wording, links, emoji or posters)
+        run: node tests/wa-template-lint.js
       - name: Every section × phone / tablet / laptop / desktop × dark / light
         run: node tests/device-matrix.js "${{ inputs.roles || 'student,admin,partner' }}" "${{ inputs.themes || 'dark,light' }}"
       - uses: actions/upload-artifact@v4

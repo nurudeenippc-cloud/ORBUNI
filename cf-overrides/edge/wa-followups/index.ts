@@ -8,6 +8,12 @@
 //              told about the new WhatsApp number (+1 443 702 5942), so they save it
 // Never: outside 07-19 UTC, to anyone who sent STOP, to a chat active in the last 24 h, before Meta approved the
 // template, or to an archived / test account (public.followup_blocked). No payment-chasing on WhatsApp (email does it).
+// Safeguards (6 Dec 2026, after Meta disabled the old number):
+//  - public.wa_guard_state (set by wa-guard every 30 min): manual_pause / all_paused stop everything here,
+//    marketing_paused stops the MARKETING templates (check-in, assessment follow-up) but not the updates people expect;
+//  - per person: at most 1 automatic WhatsApp a day and 2 a week, whatever the trigger;
+//  - in total: at most DAILY_CAP automatic WhatsApps in any 24 h, well under Meta's 250-people limit;
+//  - order: application updates first (offer, documents), then the new-number notice, then marketing.
 // Also warns the team when the Twilio balance drops under $5.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { sb, json, sendAndLog, alertStaff } from "./wa.ts";
@@ -15,7 +21,9 @@ import { sb, json, sendAndLog, alertStaff } from "./wa.ts";
 const CRON = (Deno.env.get("ORB_CRON_SECRET") ?? "").trim();
 const SID = (Deno.env.get("TWILIO_ACCOUNT_SID") ?? "").trim();
 const TOKEN = (Deno.env.get("TWILIO_AUTH_TOKEN") ?? "").trim();
-const MAX_PER_RUN = 40;
+const MAX_PER_RUN = 40, DAILY_CAP = 150, PER_WEEK = 2;
+const MARKETING = new Set(["orbuni_checkin", "orbuni_checkin_btn", "orbuni_quiz_followup", "orbuni_quiz_followup_btn"]);
+const PRIORITY: Record<string, number> = { offer: 0, documents: 1, newnumber: 2, quiz: 3, checkin: 4 };
 const H = 3600e3;
 const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
 
@@ -47,9 +55,21 @@ Deno.serve(async (req) => {
   const hour = new Date().getUTCHours();
   if (hour < 7 || hour >= 19) return json(200, { ...out, skipped: "quiet hours" });
 
+  // the health guard decides whether anything automatic may go out right now
+  const { data: guard } = await db.from("wa_guard_state").select("manual_pause,all_paused,marketing_paused,reasons,checked_at").eq("id", 1).maybeSingle();
+  if (!guard) return json(200, { ...out, skipped: "health guard has not run yet" });
+  if (guard.manual_pause) return json(200, { ...out, skipped: "paused by the team" });
+  if (guard.all_paused) return json(200, { ...out, skipped: "paused by the health guard", reasons: guard.reasons });
+  if (Date.parse(guard.checked_at) < Date.now() - 2 * H) return json(200, { ...out, skipped: "health guard has not checked in 2 hours; not sending blind" });
+  const { count: sent24 } = await db.from("wa_messages").select("id", { count: "exact", head: true })
+    .eq("direction", "out").not("template_key", "is", null).gte("created_at", ago(24 * H));
+  const budget = Math.max(0, DAILY_CAP - (sent24 || 0));
+  out.daily_budget_left = budget;
+  if (!budget) return json(200, { ...out, skipped: "daily cap reached" });
+
   const { data: tpls } = await db.from("wa_templates").select("key,content_sid,approval,body");
   const T: Record<string, any> = {};
-  for (const t of tpls || []) if (t.approval === "approved" && t.content_sid) T[t.key] = t;
+  for (const t of tpls || []) if (t.approval === "approved" && t.content_sid && !(guard.marketing_paused && MARKETING.has(t.key))) T[t.key] = t;
   if (!Object.keys(T).length) return json(200, { ...out, skipped: "no approved templates yet" });
 
   type Job = { trigger: string; key: string; tpl: string; phone: string; name: string; profile_id?: string | null; lead_id?: string | null };
@@ -89,6 +109,8 @@ Deno.serve(async (req) => {
     for (const c of wc || []) jobs.push({ trigger: "newnumber", key: `newnumber:${c.phone}`, tpl: "orbuni_new_number", phone: c.phone, name: first(c.wa_name), profile_id: c.profile_id, lead_id: c.lead_id });
   }
 
+  jobs.sort((a, b) => (PRIORITY[a.trigger] ?? 9) - (PRIORITY[b.trigger] ?? 9));
+
   // archived accounts and test emails are never messaged
   const pIds = [...new Set(jobs.map((j) => j.profile_id).filter(Boolean))] as string[];
   const lIds = [...new Set(jobs.map((j) => j.lead_id).filter(Boolean))] as string[];
@@ -102,7 +124,7 @@ Deno.serve(async (req) => {
   const sent: string[] = [], skipped: Record<string, number> = {};
   const skip = (why: string) => { skipped[why] = (skipped[why] || 0) + 1; };
   for (const j of jobs) {
-    if (sent.length >= MAX_PER_RUN) { skip("run limit"); continue; }
+    if (sent.length >= MAX_PER_RUN || sent.length >= budget) { skip("run or daily limit"); continue; }
     if (!j.phone) { skip("no number with country code"); continue; }
     if ((j.profile_id && blocked.has(j.profile_id)) || (j.lead_id && blocked.has(j.lead_id))) { skip("archived or test"); continue; }
     const { data: done } = await db.from("wa_followups").select("id").eq("dedupe_key", j.key).maybeSingle();
@@ -110,7 +132,12 @@ Deno.serve(async (req) => {
 
     let { data: c } = await db.from("wa_contacts").select("*").eq("phone", j.phone).maybeSingle();
     if (c?.opted_out) { skip("sent STOP"); continue; }
-    if (c?.last_message_at && Date.parse(c.last_message_at) > Date.now() - 24 * H) { skip("chat active"); continue; }
+    if (c?.last_message_at && Date.parse(c.last_message_at) > Date.now() - 24 * H) { skip("messaged in the last 24 h"); continue; }
+    if (c) {
+      const { count: week } = await db.from("wa_messages").select("id", { count: "exact", head: true })
+        .eq("contact_id", c.id).eq("direction", "out").not("template_key", "is", null).gte("created_at", ago(7 * 24 * H));
+      if ((week || 0) >= PER_WEEK) { skip("already 2 this week"); continue; }
+    }
     if (!c) {
       c = (await db.from("wa_contacts").insert({ phone: j.phone, wa_name: j.name !== "there" ? j.name : null, profile_id: j.profile_id || null, lead_id: j.lead_id || null }).select("*").single()).data;
       if (!c) { skip("could not create chat"); continue; }
