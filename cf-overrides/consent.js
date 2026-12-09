@@ -8,6 +8,16 @@
    - Tracker scripts (Meta Pixel, Whop Pixel) that any other code tries to add before a "yes" are held, not loaded,
      and released only if the visitor accepts.
    Public API kept from the old script: window.orbTrack(event, data), window.orbCookieSettings(). */
+/* Portal opening (owner, 9 Dec 2026): decided here because this file is the first thing /app/ runs, so the opening covers
+   the very first frame (the portal can be on screen before student.js loads). Every time the app opens while signed in,
+   except within 90 seconds of the last opening; never with reduced motion or ?classic=1. student.js plays it. */
+try{(function(){var L=location;if(!/^\/app\/?(index\.html)?$/.test(L.pathname)||/[?&]classic=1/.test(L.search))return;
+ var s=false;for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i)||'')){s=true;break}}if(!s)return;
+ if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ if(Date.now()-(+localStorage.getItem('orb-ofx-t')||0)<90000)return;
+ var r=localStorage.getItem('orb-ofx-role');if(!/^(st|pt|tm)$/.test(r||''))r='st';
+ document.documentElement.classList.add('ofx-pre','ofx-r-'+r)})()}catch(e){}
+
 (function(){
   if(window.__orbCk2)return;window.__orbCk2=1;
   var KEY="orb-consent-v1",VER="2026-12-05",WHOP_SCOPE="biz_340OHdZOPCa81N",META_ID="1662842908878793",YEAR=365*864e5;

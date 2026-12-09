@@ -1578,6 +1578,35 @@ html.ofx-st #ox,html.ofx-tm #ox{animation:ofxZoom .62s cubic-bezier(.2,.9,.1,1) 
 html.ofx-pt #ox{animation:ofxRise .55s cubic-bezier(.2,.9,.1,1) .08s both}
 @keyframes ofxRise{from{opacity:0;transform:translateY(28px) scale(.985)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#ofx{display:none}html.ofx-st #ox,html.ofx-tm #ox,html.ofx-pt #ox{animation:none}}
+/* ===== Openings v2 (owner, 9 Dec: the partner and team portals need their own opening, every time the app opens) =====
+   The head script (consent.js) sets html.ofx-pre before anything paints: a plain cover with the mark until student.js takes
+   over (it lets go by itself after 3.5s if student.js never runs). Then, per role:
+   student = Apple (the mark draws, the app zooms up from the centre) · partner = Threads (the mark presses, spins once, pops;
+   the feed rises in) · team = X (the mark grows towards you and the portal appears through it). */
+html.ofx-pre body::before{content:"";position:fixed;inset:0;z-index:2147483599;pointer-events:none;
+ background:#000 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23F2B544' stroke-width='5' stroke-linecap='round'%3E%3Ccircle cx='60' cy='60' r='44'/%3E%3Cellipse cx='60' cy='60' rx='44' ry='17' transform='rotate(-28 60 60)'/%3E%3Cellipse cx='60' cy='60' rx='17' ry='44' transform='rotate(-28 60 60)'/%3E%3C/g%3E%3Ccircle cx='98' cy='38' r='6' fill='%23F2B544'/%3E%3C/svg%3E") center/84px 84px no-repeat;
+ opacity:0;animation:ofxPre 3.5s linear both}
+@keyframes ofxPre{0%{opacity:1}92%{opacity:1}100%{opacity:0}}
+html[data-theme=light].ofx-pre body::before{background-color:#f5f5f7}
+/* Threads (partner): press, one full spin, pop; the feed rises */
+#ofx.go.pt .ofx-logo{animation:ofxThreads .72s cubic-bezier(.45,0,.2,1) both!important}
+@keyframes ofxThreads{0%{transform:scale(1) rotate(0);opacity:1}18%{transform:scale(.8) rotate(0);opacity:1}70%{transform:scale(1.12) rotate(330deg);opacity:1}100%{transform:scale(2.4) rotate(360deg);opacity:0}}
+#ofx.go.pt{transition:opacity .4s ease .32s!important}
+html.ofx-pt #ox{animation:ofxRise2 .62s cubic-bezier(.2,.9,.1,1) .3s both!important}
+@keyframes ofxRise2{from{opacity:0;transform:translateY(46px) scale(.97)}to{opacity:1;transform:none}}
+/* X (team): the mark grows towards you; the portal appears through it */
+#ofx.go.tm{opacity:0;transition:opacity .34s ease .26s!important}
+#ofx.go.tm .ofx-logo{transform:scale(28)!important;opacity:0!important;transition:transform .62s cubic-bezier(.7,0,.84,0),opacity .3s ease .3s!important}
+html.ofx-tm #ox{animation:ofxThrough .6s cubic-bezier(.2,.9,.1,1) .18s both!important}
+@keyframes ofxThrough{from{opacity:0;transform:scale(1.08)}to{opacity:1;transform:none}}
+/* after a sign-in (the welcome card): make each role's exit unmistakable too */
+html #orb-welcome.r-partner.out .oxo-logo{animation:ofxThreads .72s cubic-bezier(.45,0,.2,1) both!important;transition:none!important}
+html #orb-welcome.r-partner.out .oxo-bg{opacity:0!important;transition:opacity .38s ease .34s!important}
+html.oxo-rise #ox{animation:ofxRise2 .62s cubic-bezier(.2,.9,.1,1) .28s both!important}
+html #orb-welcome.r-student.out .oxo-logo{transform:scale(1.6)!important;opacity:0!important;transition:transform .5s cubic-bezier(.2,.9,.1,1),opacity .34s ease!important}
+html #orb-welcome.r-student.out .oxo-bg{opacity:0!important;transition:opacity .42s ease .08s!important}
+html.oxo-settle:not(:has(#orb-welcome.r-team)) #ox{animation:ofxZoom .6s cubic-bezier(.2,.9,.1,1) both!important;transform-origin:50% 45%}
+@media (prefers-reduced-motion:reduce){html.ofx-pre body::before{display:none}html #orb-welcome .oxo-logo{animation:none!important}html.oxo-rise #ox,html.oxo-settle #ox,html.ofx-pt #ox,html.ofx-tm #ox{animation:none!important}}
 
 /* ---------- Withdrawals ---------- */
 .pw{padding:0 0 32px}
