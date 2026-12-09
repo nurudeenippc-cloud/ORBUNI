@@ -1595,6 +1595,7 @@ html.ofx-pt #ox{animation:ofxRise .55s cubic-bezier(.2,.9,.1,1) .08s both}
 .pw-dim{color:var(--ox-mute,#71767b);font-size:13px}
 .pw-b p{margin:4px 0 0}
 .pw-err{color:#f4212e!important;font-size:13px}
+.pw-two{display:flex;align-items:center;gap:6px;margin:8px 0 2px;font-size:13px;color:var(--ox-dim,#8b8b8b)}.pw-two i{width:22px;height:6px;border-radius:3px;background:rgba(127,127,127,.28);transition:background .3s}.pw-two i.on{background:#00ba7c}.pw-two span{margin-left:4px}
 .pw-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .pw-acts .ox-btn{height:36px;padding:0 16px;font-size:14px}
 .pw-st{flex:none;display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(29,155,240,.14);color:#1d9bf0;white-space:nowrap}

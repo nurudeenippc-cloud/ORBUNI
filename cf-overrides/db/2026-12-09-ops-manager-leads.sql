@@ -1,0 +1,8 @@
+-- 9 Dec 2026, applied on Supabase (owner's request: "Ibrahim can receive leads ... can close them").
+-- orb_049_ops_manager_own_leads: limited team members see/work only leads where owner_id or senior_id is them,
+--   and those leads' history (lead_events). Ibrahim: takes_leads = true, accepts_students = true (automatic rotation).
+-- orb_049b_convert_lead_own_only_for_limited: convert_lead refuses a limited team member converting someone else's lead.
+-- orb_049c_claim_lead_limited: claim_lead refuses a limited team member taking a lead already owned by someone else.
+-- Money stays hidden from limited tiers (finance, payments, payouts, refunds: migrations 042-048 unchanged).
+-- Undo: restore the two "limited staff gate" policies on leads / lead_events to (not is_limited_staff()),
+--   update profiles set takes_leads=false where id='8864925d-2d7a-41b2-b331-c26021c99789'.
