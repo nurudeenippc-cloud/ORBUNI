@@ -45,5 +45,9 @@
   `{"strategy":"percentage","versions":[{"version_id":"23641d9a-3a25-4f55-aa63-5bec4b0f442e","percentage":100}]}`
   (or Cloudflare dashboard → Workers → orbuni-edge → Deployments → that version → Deploy). Nothing else to remove.
   Pages cached at the edge under `p4c` expire within 2 minutes.
-- Note: some university pages are older than the database (e.g. Gelisim lists 137 rows, the database has 194 active
+- a3 (10 Dec 2026, live as orbuni-edge version `1569a066-eb6d-48b4-897f-b218d43088ad`, previous `b8416efb-0cc1-4d5d-a0f0-a2a5c56e3ab3`):
+  university pages now also list every active programme the static page is missing (Gelisim: 55 added, new PhD tab),
+  in the page's own card markup, show the database fee where it differs, and re-run tabs, counts, search and Show all.
+  Identical duplicate rows are shown once. Undo: redeploy `b8416efb…` (100%).
+- Note (before a3): some university pages are older than the database (e.g. Gelisim lists 137 rows, the database has 194 active
   programmes incl. new master/PhD ones); the line then says "The list below shows 137 of them."
