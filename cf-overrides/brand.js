@@ -19,7 +19,7 @@
       'transform:rotate(-7deg);transform-origin:left bottom;pointer-events:none;white-space:nowrap;letter-spacing:0;text-transform:none}' +
       '.wm-in{white-space:nowrap}' +
       '.wm-in>.wm-i{font-family:"Instrument Serif",Georgia,"Times New Roman",serif;font-style:italic;font-weight:400;font-size:1.12em;line-height:1;' +
-      'color:var(--gold,#F2B544);letter-spacing:0;text-transform:none;margin-right:.03em}' +
+      'color:var(--gold,#F2B544);letter-spacing:0;text-transform:none;margin:0 .1em 0 .02em;padding-right:.02em;display:inline-block}' +
       ':is(button,.btn,[role=button]) .wm-in>.wm-i{color:inherit}' +
       'html[data-theme=light] .wm-in>.wm-i,html.light .wm-in>.wm-i,body.light .wm-in>.wm-i,html[data-theme=light] .wm-top>.wm-my,html.light .wm-top>.wm-my{color:#B8791A}';
     (D.head || D.documentElement).appendChild(l); (D.head || D.documentElement).appendChild(s);
@@ -30,11 +30,21 @@
     return !!(p && !p.classList.contains('on'));
   }
 
+  // "my" on top only where there is room for it: a logo lockup, i.e. the word sits beside the ORBUNI mark
+  // (an <img>/<svg> or a .mk/.orb element) or inside something called logo/brand. Everywhere else it goes inline.
+  function isLogo(p) {
+    for (var el = p, i = 0; el && i < 2; el = el.parentElement, i++) {
+      if (/(^|[\s_-])(logo|brand|abrand|wordmark)([\s_-]|$)/i.test(el.className || '')) return true;
+      if (el.querySelector && el.querySelector(':scope > img, :scope > svg, :scope > .mk, :scope > .orb')) return true;
+    }
+    return false;
+  }
+
   function fixText(tn) {
     var s = tn.nodeValue; if (!s || !RX.test(s)) return;
     var p = tn.parentElement; if (!p || p.closest(SKIP) || hiddenOldPage(p)) return;
     var t = s.trim(), f = D.createDocumentFragment();
-    if (t === 'ORBUNI' || t === 'Orbuni') {          // a logo label: "my" on top
+    if ((t === 'ORBUNI' || t === 'Orbuni') && isLogo(p)) {   // a real logo (next to the mark): "my" on top
       var lead = s.slice(0, s.indexOf(t)), tail = s.slice(s.indexOf(t) + t.length);
       if (lead) f.appendChild(D.createTextNode(lead));
       var w = D.createElement('span'); w.className = 'wm-top';
