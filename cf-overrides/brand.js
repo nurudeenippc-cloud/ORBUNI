@@ -1,0 +1,97 @@
+/* myORBUNI wordmark everywhere (owner, 10 Dec 2026): "the name is myORBUNI, with 'my' in cursive like the reference".
+   Every visible ORBUNI / Orbuni in the site and the portals becomes  my + ORBUNI  with "my" in a gold script
+   (Instrument Serif Italic). A label that is just "ORBUNI" (a logo lockup) gets "my" sitting on top; anywhere else
+   "my" sits inline. Skips text boxes, code, web addresses (myorbuni.com) and anything already done. Placeholders
+   become plain "myORBUNI". Loaded by the worker on the public pages and in /app/. Safe to load twice. */
+(function () {
+  if (window.__orbWM) return; window.__orbWM = 1;
+  var D = document, RX = /\b(ORBUNI|Orbuni)\b/, RXG = /\b(ORBUNI|Orbuni)\b/g;
+  var SKIP = 'script,style,noscript,textarea,input,select,option,code,pre,svg,title,[contenteditable="true"],[contenteditable=""],.wm,.wm-top,.wm-in,.wm-my,.wm-i,[data-no-wm]';
+
+  function css() {
+    if (D.getElementById('wm2-css')) return;
+    var l = D.createElement('link'); l.rel = 'stylesheet'; l.id = 'wm2-font';
+    l.href = 'https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&display=swap';
+    var s = D.createElement('style'); s.id = 'wm2-css';
+    s.textContent =
+      '.wm-top{position:relative;display:inline-block;line-height:1}' +
+      '.wm-top>.wm-my{position:absolute;left:.02em;bottom:74%;font:italic 400 1em/1 "Instrument Serif",Georgia,"Times New Roman",serif;color:var(--gold,#F2B544);' +
+      'transform:rotate(-7deg);transform-origin:left bottom;pointer-events:none;white-space:nowrap;letter-spacing:0;text-transform:none}' +
+      '.wm-in{white-space:nowrap}' +
+      '.wm-in>.wm-i{font-family:"Instrument Serif",Georgia,"Times New Roman",serif;font-style:italic;font-weight:400;font-size:1.12em;line-height:1;' +
+      'color:var(--gold,#F2B544);letter-spacing:0;text-transform:none;margin-right:.03em}' +
+      ':is(button,.btn,[role=button]) .wm-in>.wm-i{color:inherit}' +
+      'html[data-theme=light] .wm-in>.wm-i,html.light .wm-in>.wm-i,body.light .wm-in>.wm-i,html[data-theme=light] .wm-top>.wm-my,html.light .wm-top>.wm-my{color:#B8791A}';
+    (D.head || D.documentElement).appendChild(l); (D.head || D.documentElement).appendChild(s);
+  }
+
+  function hiddenOldPage(el) {                 // the old in-app pages are never shown: do not spend time on them
+    var p = el.closest && el.closest('main.page');
+    return !!(p && !p.classList.contains('on'));
+  }
+
+  function fixText(tn) {
+    var s = tn.nodeValue; if (!s || !RX.test(s)) return;
+    var p = tn.parentElement; if (!p || p.closest(SKIP) || hiddenOldPage(p)) return;
+    var t = s.trim(), f = D.createDocumentFragment();
+    if (t === 'ORBUNI' || t === 'Orbuni') {          // a logo label: "my" on top
+      var lead = s.slice(0, s.indexOf(t)), tail = s.slice(s.indexOf(t) + t.length);
+      if (lead) f.appendChild(D.createTextNode(lead));
+      var w = D.createElement('span'); w.className = 'wm-top';
+      w.innerHTML = '<em class="wm-my" aria-hidden="true">my</em>' + t; f.appendChild(w);
+      if (tail) f.appendChild(D.createTextNode(tail));
+      tn.parentNode.replaceChild(f, tn); return;
+    }
+    var last = 0, m, changed = false; RXG.lastIndex = 0;
+    while ((m = RXG.exec(s))) {
+      var before = s.slice(0, m.index), after = s.slice(m.index + m[0].length);
+      if (/my$/i.test(before) || /^\.(com|org|net)/i.test(after) || /[@\/]$/.test(before)) continue;   // myORBUNI already, urls, emails
+      if (m.index > last) f.appendChild(D.createTextNode(s.slice(last, m.index)));
+      var w2 = D.createElement('span'); w2.className = 'wm-in';
+      w2.innerHTML = '<em class="wm-i">my</em>' + m[0]; f.appendChild(w2);
+      last = m.index + m[0].length; changed = true;
+    }
+    if (!changed) return;
+    if (last < s.length) f.appendChild(D.createTextNode(s.slice(last)));
+    tn.parentNode.replaceChild(f, tn);
+  }
+
+  function fixPlaceholders(root) {
+    var els = root.querySelectorAll ? root.querySelectorAll('[placeholder*="ORBUNI"],[placeholder*="Orbuni"]') : [];
+    for (var i = 0; i < els.length; i++) {
+      var v = els[i].getAttribute('placeholder');
+      els[i].setAttribute('placeholder', v.replace(/(^|[^a-z])(ORBUNI|Orbuni)\b/g, function (x, a, b) { return a + 'my' + b; }));
+    }
+  }
+
+  function scan(root) {
+    if (!root) return;
+    if (root.nodeType === 3) { fixText(root); return; }
+    if (root.nodeType !== 1 || root.closest(SKIP) || hiddenOldPage(root)) return;
+    var tw = D.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: function (n) { return RX.test(n.nodeValue) ? 1 : 3; } });
+    var list = [], n; while ((n = tw.nextNode())) list.push(n);
+    for (var i = 0; i < list.length; i++) fixText(list[i]);
+    fixPlaceholders(root);
+  }
+
+  var queue = [], timer = 0;
+  function flush() { timer = 0; var q = queue; queue = []; for (var i = 0; i < q.length; i++) if (q[i].isConnected) scan(q[i]); }
+  function later(node) { queue.push(node); if (!timer) timer = setTimeout(flush, 60); }
+
+  function start() {
+    css();
+    var roots = D.getElementById('portal') ? [D.getElementById('portal'), D.getElementById('auth')] : [D.body];
+    // in /app/ only the live parts; on the public pages the whole page (it is small)
+    if (D.getElementById('portal')) { var on = D.querySelector('main.page.on'); if (on) roots.push(on); }
+    roots.forEach(function (r) { if (r) scan(r); });
+    new MutationObserver(function (ms) {
+      for (var i = 0; i < ms.length; i++) {
+        var m = ms[i];
+        if (m.type === 'characterData') { if (RX.test(m.target.nodeValue || '')) later(m.target); continue; }
+        if (m.type === 'attributes') { if (m.attributeName === 'placeholder' || (m.target.matches && m.target.matches('main.page.on'))) later(m.target); continue; }
+        for (var j = 0; j < m.addedNodes.length; j++) later(m.addedNodes[j]);
+      }
+    }).observe(D.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'placeholder'] });
+  }
+  if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', start); else start();
+})();
