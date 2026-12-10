@@ -26,3 +26,24 @@
 - **Signing**: the package checkout's first step is a signing screen (3 key points to tap, typed
   name, live signature) and still records through `accept_agreement()`. Services → Your signed agreement
   opens the signed copy (Save as PDF).
+
+## 10 Dec 2026: Spring availability labels (ASKUNI closed programmes)
+- `availability.js` (served by `orbuni-edge` at `/assets/claude/availability.js?v=a2`) runs on `/universities/<slug>/` and `/search/`.
+  It reads `public.programmes.availability` (publishable key, active rows only) and marks each programme row:
+  closed = "Not available for Spring · expected to open for Fall", open = small "Open for Spring" tag. Rows it cannot match
+  with certainty get nothing. On university pages it adds "N of M programmes are open for the Spring intake…" under
+  "Programmes and fees" and sets the "programmes" stat tile to the live count. If Supabase is unreachable it changes nothing.
+  Applications to closed programmes are blocked separately by the database trigger.
+- `worker-availability.js` is the piece appended to the live `orbuni-edge` script (same pattern as the other `worker-*.js`).
+  Wiring in the live script: `__ORB` serves the file (`if(p==='/assets/claude/availability.js')…`), `__main` wraps its
+  output as `__av(await __wa(…),u)`, and `__PPV` went `p4a` → `p4c` so cached pages refresh. No routes were added:
+  the existing `myorbuni.com/*` and `www.myorbuni.com/*` routes already send these pages to `orbuni-edge`.
+- Live versions: before = `23641d9a-3a25-4f55-aa63-5bec4b0f442e`; first label version `aa0259b8-200c-4f91-9936-97a02340003c`;
+  current `4d8c1c16-ab0b-4dae-a82d-8aabfb4c9323`.
+- **Undo (one step):** redeploy the previous version 100%:
+  `POST /accounts/<account>/workers/scripts/orbuni-edge/deployments` with
+  `{"strategy":"percentage","versions":[{"version_id":"23641d9a-3a25-4f55-aa63-5bec4b0f442e","percentage":100}]}`
+  (or Cloudflare dashboard → Workers → orbuni-edge → Deployments → that version → Deploy). Nothing else to remove.
+  Pages cached at the edge under `p4c` expire within 2 minutes.
+- Note: some university pages are older than the database (e.g. Gelisim lists 137 rows, the database has 194 active
+  programmes incl. new master/PhD ones); the line then says "The list below shows 137 of them."
