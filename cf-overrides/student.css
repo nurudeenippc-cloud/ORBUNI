@@ -1972,6 +1972,8 @@ html[data-theme=light] #oc-ct{--ct-bg:#fff;--ct-card:#fff;--ct-tx:#111214;--ct-d
 html.ct-open,html.ct-open body{overflow:hidden}
 #oc-ct .ct-dim{position:absolute;inset:0;background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity .35s ease}
 #oc-ct.on .ct-dim{opacity:1}#oc-ct.off .ct-dim{opacity:0}
+/* Contact opened from the website (no portal behind it): a solid backdrop, so nothing of the old in-app page shows through (owner, 10 Dec) */
+html.ct-open:not(.ox-on) #oc-ct .ct-dim{background:rgba(9,11,16,.96)}
 #oc-ct .ct-card{position:relative;width:100%;max-width:520px;min-height:min(640px,88vh);max-height:94vh;display:flex;flex-direction:column;background:var(--ct-card);border-radius:28px 28px 0 0;
  box-shadow:0 -10px 50px rgba(0,0,0,.35);padding:8px 22px calc(22px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .55s cubic-bezier(.32,.72,0,1);overflow:hidden}
 #oc-ct.on .ct-card{transform:none}#oc-ct.off .ct-card{transform:translateY(105%);transition-duration:.35s}

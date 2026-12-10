@@ -2011,7 +2011,7 @@ function orbContact(ctx,opts){opts=opts||{};if(ctInPortal()&&!opts.force){ctToSp
  o.innerHTML='<div class="ct-dim"></div><div class="ct-card"><div class="ct-grab" aria-hidden="true"></div><div class="ct-top"><button type="button" class="ct-back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="ct-prog"><i></i></div><button type="button" class="ct-x" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="ct-vp"><div class="ct-step"></div></div></div>';
  document.body.appendChild(o);document.documentElement.classList.add('ct-open');var st=o.querySelector('.ct-step'),bar=o.querySelector('.ct-prog i'),back=o.querySelector('.ct-back');
  function steps(){var a=['topic'];if(S.topic==='study'||S.topic==='fees')a.push('when');a.push('name','reach','note');return a}
- function close(){o.classList.remove('on');o.classList.add('off');document.documentElement.classList.remove('ct-open');document.removeEventListener('keydown',key,true);setTimeout(function(){o.remove()},380);try{if(/#contact$/.test(location.hash))history.replaceState(history.state,'',location.pathname+location.search)}catch(e){}}
+ function close(){o.classList.remove('on');o.classList.add('off');document.documentElement.classList.remove('ct-open');document.removeEventListener('keydown',key,true);setTimeout(function(){o.remove()},380);try{if(/#contact$/.test(location.hash))history.replaceState(history.state,'',location.pathname+location.search)}catch(e){}setTimeout(function(){try{oldOut()}catch(e){}},400)}
  function key(e){if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}}
  document.addEventListener('keydown',key,true);o.querySelector('.ct-x').onclick=close;o.querySelector('.ct-dim').onclick=close;back.onclick=function(){if(S.i>0){S.i--;draw(-1)}};
  function go(d){var L=steps();if(d>0&&S.i<L.length-1){S.i++;draw(1)}else if(d>0)send()}
@@ -2249,12 +2249,15 @@ var OLDSKIP=/[?&](classic|payment|payment_id|receipt_id|whop|paystack|reference|
 if(OLDSKIP.test(location.search))document.documentElement.classList.add('oc-classic');
 function oldSigned(){try{for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i)))return true}}catch(e){}return false}
 function oldTarget(){var H=document.documentElement;if(H.classList.contains('ox-on')||H.classList.contains('ox-restoring'))return null;
+ /* the contact window (/app/#contact, opened from every page's Contact link) is not an old page: let it open (owner, 10 Dec) */
+ if(/^#contact\b/.test(location.hash)||H.classList.contains('ct-open')||document.getElementById('oc-ct'))return null;
  var pt=document.getElementById('portal');if(pt&&pt.classList.contains('on')&&getComputedStyle(pt).display!=='none')return null;
  var pg=document.querySelector('.page.on');var id=pg?pg.id.replace(/^pg-/,''):'home';return OLDPG[id]||null}
 /* signed-in people pass through the old home page for a moment while their portal starts: wait, and only act if they are really left there */
 function oldOut(){try{if(OLDSKIP.test(location.search)||window.__ocOldGone)return;var u=oldTarget();if(!u)return;
- if(oldSigned()){clearTimeout(window.__ocOldT);window.__ocOldT=setTimeout(function(){var v=oldTarget();if(v&&!window.__ocOldGone){window.__ocOldGone=1;location.replace(v)}},4000);return}
- window.__ocOldGone=1;location.replace(u)}catch(e){}}
+ if(oldSigned()){clearTimeout(window.__ocOldT);window.__ocOldT=setTimeout(function(){var v=oldTarget();if(v&&!window.__ocOldGone){window.__ocOldGone=1;location.replace(oldBack(v))}},4000);return}
+ window.__ocOldGone=1;location.replace(oldBack(u))}catch(e){}}
+function oldBack(u){try{if(u!=='/')return u;var r=document.referrer?new URL(document.referrer):null;if(r&&r.origin===location.origin&&!/^\/app\//.test(r.pathname))return r.pathname+r.search}catch(e){}return u}
 (function wrapGo(){if(typeof window.go!=='function')return setTimeout(wrapGo,40);if(window.go.__oc)return;var g=window.go;
  var w=function(p){var r=g.apply(this,arguments);setTimeout(oldOut,0);return r};w.__oc=1;window.go=w})();
 (function watchPages(){var ps=document.querySelectorAll('.page');if(!ps.length)return setTimeout(watchPages,60);

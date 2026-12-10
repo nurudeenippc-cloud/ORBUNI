@@ -43,6 +43,9 @@
   function fixText(tn) {
     var s = tn.nodeValue; if (!s || !RX.test(s)) return;
     var p = tn.parentElement; if (!p || p.closest(SKIP) || hiddenOldPage(p)) return;
+    // already branded by the server: "<em>my</em>ORBUNI" (the "my" sits in the element just before this text)
+    var prev = tn.previousSibling;
+    if (prev && /my\s*$/i.test(prev.textContent || '') && /^\s*(ORBUNI|Orbuni)/.test(s)) return;
     var t = s.trim(), f = D.createDocumentFragment();
     if ((t === 'ORBUNI' || t === 'Orbuni') && isLogo(p)) {   // a real logo (next to the mark): "my" on top
       var lead = s.slice(0, s.indexOf(t)), tail = s.slice(s.indexOf(t) + t.length);
