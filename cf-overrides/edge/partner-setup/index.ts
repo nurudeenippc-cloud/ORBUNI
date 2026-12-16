@@ -54,6 +54,40 @@ Deno.serve(async (req) => {
   let body: any = {}; try { body = await req.json(); } catch (_) { /* empty */ }
   const action = String(body.action || "");
 
+  /* ---------- Request payment: a payment link on the partner's own account (myorbuni.com/pay/<code>) ---------- */
+  if (action === "request" || action === "links") {
+    if (me.role !== "partner" || !me.partner_id) return json(403, { error: "Partners only." });
+    const { data: p } = await svc.from("partners").select("id, status, agency_name, whop_account_id, whop_product_id").eq("id", me.partner_id).maybeSingle();
+    if (!p || p.status !== "approved") return json(409, { error: "Your agency is not approved yet." });
+    if (action === "links") {
+      const { data: l } = await svc.from("pay_links").select("code, title, amount, currency, billing, created_at").eq("partner_id", p.id).is("disabled_at", null).order("created_at", { ascending: false }).limit(30);
+      return json(200, { links: (l || []).map((x: any) => ({ ...x, url: SITE + "/pay/" + x.code })) });
+    }
+    if (!p.whop_account_id) return json(409, { error: "Your wallet is still being set up." });
+    if (!WHOP_KEY) return json(503, { error: "Payments are not connected right now." });
+    const amount = Math.round(Number(body.amount) * 100) / 100;
+    if (!(amount >= 1 && amount <= 50000)) return json(400, { error: "Enter an amount between $1 and $50,000." });
+    const title = String(body.title || "").trim().slice(0, 80) || "Payment to " + (p.agency_name || "your agent");
+    const billing = body.billing === "monthly" ? "monthly" : "one_time";
+    let prod = p.whop_product_id as string | null;
+    if (!prod) {
+      const pr = await whop("/products", { account_id: p.whop_account_id, title: ((p.agency_name || "Payments") + "").slice(0, 70) + " payments", visibility: "hidden" }, "orbuni-prod-" + p.id);
+      if (!pr.ok || !/^prod_/.test(String(pr.j?.id || ""))) return json(502, { error: "The payment link couldn't be made. Try again in a minute." });
+      prod = String(pr.j.id);
+      await svc.from("partners").update({ whop_product_id: prod }).eq("id", p.id);
+    }
+    const variant: any = { account_id: p.whop_account_id, product_id: prod, currency: "usd", description: title, force_create_new_plan: true };
+    if (billing === "monthly") { variant.billing_type = "renewal"; variant.renewal_price = amount; variant.billing_period = 30; }
+    else { variant.billing_type = "one_time"; variant.initial_price = amount; }
+    const code = crypto.randomUUID().replace(/-/g, "").slice(0, 10);
+    const ck = await whop("/checkout_configurations", { account_id: p.whop_account_id, variant, redirect_url: SITE + "/paid/", metadata: { orbuni_partner_id: p.id, pay_code: code } }, "orbuni-pay-" + code);
+    const url = String(ck.j?.purchase_url || "");
+    if (!ck.ok || !/^https:\/\/(www\.)?whop\.com\//.test(url)) return json(502, { error: "The payment link couldn't be made. Try again in a minute." });
+    const { error: ie } = await svc.from("pay_links").insert({ code, partner_id: p.id, created_by: me.id, title, amount, billing, target_url: url, checkout_id: String(ck.j?.id || "") });
+    if (ie) return json(500, { error: "The link was made but couldn't be saved. Try again." });
+    return json(200, { ok: true, code, url: SITE + "/pay/" + code, title, amount, billing });
+  }
+
   /* ---------- the partner's own wallet token ---------- */
   if (action === "token" || action === "status") {
     if (me.role !== "partner" || !me.partner_id) return json(403, { error: "Partners only." });

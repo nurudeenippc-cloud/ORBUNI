@@ -50,14 +50,14 @@ async function freshLink(db: ReturnType<typeof sb>, userId: string) {
   return { user: u.user, link: data.properties.action_link as string };
 }
 
-function emailHtml(first: string, link: string, until: string) {
+function emailHtml(first: string, link: string, until: string, partner = false) {
   const SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
   return `<!doctype html><html><body style="margin:0;background:#EEF1F6"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EEF1F6"><tr><td align="center" style="padding:24px 10px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:100%">
 <tr><td style="background:#0E1626;border-radius:16px 16px 0 0;padding:18px 28px;font:800 19px/1 ${SANS};color:#fff"><i style="font-family:Georgia,serif;font-weight:400;color:#F2B544">my</i>ORBUNI</td></tr>
 <tr><td style="background:#fff;padding:30px 32px;border-left:1px solid #E4E8EF;border-right:1px solid #E4E8EF;font:400 16px/1.6 ${SANS};color:#3B475A">
-<h1 style="margin:0 0 14px;font:800 26px/1.2 ${SANS};color:#111826">Welcome to the team, ${esc(first)}</h1>
-<p style="margin:0 0 18px">Your myORBUNI team account is ready. Tap the button, choose your password, and you are in your portal.</p>
+<h1 style="margin:0 0 14px;font:800 26px/1.2 ${SANS};color:#111826">${partner ? "Welcome, " : "Welcome to the team, "}${esc(first)}</h1>
+<p style="margin:0 0 18px">Your myORBUNI ${partner ? "partner" : "team"} account is ready. Tap the button, choose your password, and you are in your portal.</p>
 <table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#F2B544" style="border-radius:12px"><a href="${link}" style="display:block;padding:16px 30px;font:800 16px/1 ${SANS};color:#0E1626;text-decoration:none">Set my password &rarr;</a></td></tr></table>
 <p style="margin:18px 0 0;font-size:14px;color:#6B778C">This link works until ${esc(until)}. After you have signed in once, sign in with your email and password.</p>
 </td></tr>
@@ -103,7 +103,8 @@ Deno.serve(async (req) => {
     if (!userId || isNaN(exp.getTime()) || exp.getTime() < Date.now()) return Response.json({ ok: false, error: "user_id and a future expires_at are needed" }, { status: 400 });
     const { data: u } = await db2.auth.admin.getUserById(userId);
     const { data: prof } = await db2.from("profiles").select("first_name, role").eq("id", userId).maybeSingle();
-    if (!u?.user?.email || !prof || !["staff", "admin"].includes(prof.role)) return Response.json({ ok: false, error: "not a team account" }, { status: 400 });
+    if (!u?.user?.email || !prof || !["staff", "admin", "partner"].includes(prof.role)) return Response.json({ ok: false, error: "not a team or partner account" }, { status: 400 });
+    const isPartner = prof.role === "partner";
     // one live link per person: older unused links stop working
     await db2.from("team_welcome_links").update({ revoked_at: new Date().toISOString() }).eq("user_id", userId).is("revoked_at", null);
     const t = token();
@@ -117,7 +118,7 @@ Deno.serve(async (req) => {
         method: "POST",
         headers: { authorization: "Bearer " + env("RESEND_API_KEY"), "content-type": "application/json" },
         body: JSON.stringify({ from: env("RESEND_FROM") || "Orbuni <hello@myorbuni.com>", reply_to: env("RESEND_REPLY_TO") || undefined, to: [u.user.email],
-          subject: "Your myORBUNI team account: set your password", html: emailHtml(prof.first_name || "there", link, until) }),
+          subject: "Your myORBUNI " + (isPartner ? "partner" : "team") + " account: set your password", html: emailHtml(prof.first_name || "there", link, until, isPartner) }),
       });
       sent = r.ok ? (await r.json()).id || true : "resend " + r.status;
     }
