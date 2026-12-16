@@ -1,5 +1,13 @@
 // Supabase edge function "payout-whop": pays an APPROVED withdrawal request (public.payout_requests, method 'whop')
 // by moving money from the ORBUNI Whop balance to the requester's Whop balance (Whop POST /transfers).
+// v6 (8 Dec 2026, two-person rule, migration orb_047): pays ONLY when two DIFFERENT finance people (neither the requester)
+// approved. Checked twice before any Whop call: public.payout_whop_claim() (locks the row, checks status, approvals and the
+// caller, claims it so only one call is in flight) and a direct count of public.payout_approvals here. The DB triggers refuse
+// a transfer id / paid status without 2 approvals as well. {"id", "dry_run": true} runs every check and returns what would
+// be paid, with no Whop call. Amounts and Whop settings are unchanged from v5.
+// v7 (16 Dec 2026): a partner who has their own myORBUNI Whop sub-account (partners.whop_account_id, made by partner-setup)
+// is paid into THAT account, so the money shows in the wallet inside their portal and they withdraw it from there.
+// Everything else (two-person rule, idempotence, marking paid) is unchanged.
 // Auth: the caller's Supabase JWT (verify_jwt) + finance access (can_open('finance')) checked with the caller's own token.
 // Safe to retry: the request id is the Whop idempotence key, so a retry never pays twice.
 // After Whop confirms, mark_payout_paid() is called AS THE CALLER, so the same finance rule, the paid rows and the
@@ -33,22 +41,45 @@ Deno.serve(async (req) => {
   if (!u?.user) return json(401, { error: "Sign in first." });
   const { data: fin } = await asUser.rpc("can_open", { p_section: "finance" });
   if (fin !== true) return json(403, { error: "Only finance can pay withdrawals." });
-  if (!WHOP_KEY) return json(503, { error: "Whop is not connected (WHOP_API_KEY missing)." });
 
   let body: any = {}; try { body = await req.json(); } catch (_) { /* empty */ }
   const id = String(body.id || "");
+  const dry = body.dry_run === true;
   if (!UUID.test(id)) return json(400, { error: "Which request?" });
   const svc = createClient(URL_, SERVICE, { auth: { persistSession: false } });
   const { data: r } = await svc.from("payout_requests").select("*").eq("id", id).maybeSingle();
   if (!r) return json(404, { error: "Request not found." });
-  if (r.status !== "approved") return json(409, { error: "Approve the request first." });
+  if (r.requester_id === u.user.id) return json(403, { error: "Someone else in finance must pay your own withdrawal." });
+  // two-person rule, check 1: distinct approvers other than the requester
+  const { data: ap } = await svc.from("payout_approvals").select("approver_id").eq("request_id", id);
+  const approvers = new Set((ap || []).map((a: any) => String(a.approver_id)).filter((a: string) => a !== String(r.requester_id)));
+  if (approvers.size < 2) return json(409, { error: "Two different people in finance must approve this withdrawal first (" + approvers.size + " of 2 so far).", approvals: approvers.size });
+  if (r.status !== "approved" && r.status !== "paid") return json(409, { error: "Approve the request first." });
   if (r.method !== "whop") return json(409, { error: "This request is not a Whop payout. Pay it, then mark it paid." });
   if (String(r.currency || "USD").toUpperCase() !== "USD") return json(409, { error: "Whop payouts here are in USD only." });
-  const fail = async (msg: string) => { await svc.from("payout_requests").update({ error: msg.slice(0, 300) }).eq("id", id); return json(502, { error: msg }); };
+  // two-person rule, check 2 (database, row locked): status, approvals, caller; claims the request unless dry run
+  const { data: cl, error: ce } = await svc.rpc("payout_whop_claim", { p_id: id, p_actor: u.user.id, p_dry: dry });
+  if (ce || !cl) return json(409, { error: (ce?.message || "This withdrawal cannot be paid now.").slice(0, 300) });
+  if (cl.state === "already_paid") return json(200, { ok: true, already: true, transfer: cl.transfer });
 
-  // resolve the Whop username (or user_ id) the requester gave
+  // v7: a partner with their own myORBUNI Whop account is paid into it
   let dest = String(r.whop_user_id || r.destination || "").trim();
-  if (!/^user_[A-Za-z0-9]{6,40}$/.test(dest)) {
+  const { data: rq } = await svc.from("profiles").select("partner_id").eq("id", r.requester_id).maybeSingle();
+  if (rq?.partner_id) {
+    const { data: pp } = await svc.from("partners").select("whop_account_id").eq("id", rq.partner_id).maybeSingle();
+    if (pp?.whop_account_id && /^biz_/.test(pp.whop_account_id)) dest = pp.whop_account_id;
+  }
+  if (dry) return json(200, { ok: true, dry_run: true, would_pay: { amount: Number(r.amount), currency: "USD", to: /^biz_/.test(dest) ? "partner wallet" : "whop user" }, approvals: cl.approvals });
+  if (cl.state === "already_sent") { // Whop already took it: only finish the paid marking, never call Whop again
+    const { error: pe0 } = await asUser.rpc("mark_payout_paid", { p_id: id, p_ref: String(cl.transfer) });
+    return json(200, pe0 ? { ok: true, transfer: cl.transfer, warning: "Paid on Whop, but marking it paid failed: " + pe0.message } : { ok: true, transfer: cl.transfer });
+  }
+  if (cl.state !== "claimed") return json(409, { error: "This withdrawal cannot be paid now." });
+  const fail = async (msg: string) => { await svc.from("payout_requests").update({ error: msg.slice(0, 300), whop_claimed_at: null }).eq("id", id); return json(502, { error: msg }); };
+  if (!WHOP_KEY) return fail("Whop is not connected (WHOP_API_KEY missing).");
+
+  // resolve the Whop username (or user_ id) the requester gave, unless it is the partner's own biz_ account
+  if (!/^biz_[A-Za-z0-9]{6,40}$/.test(dest) && !/^user_[A-Za-z0-9]{6,40}$/.test(dest)) {
     if (!/^[A-Za-z0-9_.-]{2,40}$/.test(dest)) return fail("The Whop username on this request is not valid.");
     const ur = await fetch(API + "/users/" + encodeURIComponent(dest), { headers: { Authorization: "Bearer " + WHOP_KEY, Accept: "application/json" } });
     const uj: any = await ur.json().catch(() => ({}));
@@ -60,7 +91,7 @@ Deno.serve(async (req) => {
   const tr = await fetch(API + "/transfers", { method: "POST",
     headers: { Authorization: "Bearer " + WHOP_KEY, "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({ type: "balance", amount: Number(r.amount), currency: "usd", origin_id: ACC, destination_id: dest,
-      idempotence_key: "orbuni-payout-" + id, notes: "ORBUNI withdrawal", metadata: { payout_request: id } }) });
+      idempotence_key: "orbuni-payout-" + id, notes: "myORBUNI commission", metadata: { payout_request: id } }) });
   const tj: any = await tr.json().catch(() => ({}));
   if (!tr.ok || !tj.id) return fail("Whop said " + tr.status + ": " + scrub(tj.message || tj.error?.message || JSON.stringify(tj)).slice(0, 200));
   await svc.from("payout_requests").update({ whop_transfer_id: String(tj.id), error: null }).eq("id", id);

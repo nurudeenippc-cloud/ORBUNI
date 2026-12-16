@@ -1,0 +1,119 @@
+// Supabase edge function "partner-setup" (16 Dec 2026).
+// 1) One-tap Accept for a partner application, run one step at a time so the team screen can show each one finishing:
+//      { action:"accept", partner_id, step:"approve" | "whop" | "invite" }   (admins only)
+//      { action:"check",  partner_id }                                      (admins only, dry run, no Whop call)
+//    "whop" creates the partner's own Whop sub-account under myORBUNI with the platform key (Idempotency-Key = partner id,
+//    external_id = partner id, so a retry or a second tap returns the same account, never a second one).
+// 2) The partner's "mini Whop" in the portal: { action:"token" } returns a short-lived Whop access token for THEIR OWN
+//    sub-account only, scoped to the wallet screens (balance, activity, withdraw, add a payout method, identity check).
+//    The platform key never leaves this function and is never logged.
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "jsr:@supabase/supabase-js@2";
+
+const env = (k: string) => Deno.env.get(k) ?? "";
+const URL_ = env("SUPABASE_URL"), SERVICE = env("SUPABASE_SERVICE_ROLE_KEY"), ANON = env("SUPABASE_ANON_KEY");
+const WHOP_KEY = env("WHOP_API_KEY").replace(/\s+/g, "");
+const API = "https://api.whop.com/api/v1";
+const SITE = env("SITE_URL") || "https://myorbuni.com";
+const ORIGINS = ["https://myorbuni.com", "https://www.myorbuni.com"];
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const scrub = (x: unknown) => String(x).replace(/apik_[A-Za-z0-9_]+/g, "[key]").replace(/Bearer\s+[^\s"']+/g, "Bearer [key]");
+const WALLET_SCOPES = ["company:balance:read", "payout:withdraw_funds", "payout:destination:read", "payout:create_destination", "identity:read", "identity:write"];
+const COUNTRY: Record<string, string> = { nigeria: "NG", ghana: "GH", kenya: "KE", "south africa": "ZA", cameroon: "CM", turkey: "TR", "türkiye": "TR", turkiye: "TR", pakistan: "PK", india: "IN", bangladesh: "BD", egypt: "EG", morocco: "MA", "united kingdom": "GB", uk: "GB", "united states": "US", usa: "US", uae: "AE", "united arab emirates": "AE", "saudi arabia": "SA", ethiopia: "ET", uganda: "UG", tanzania: "TZ", rwanda: "RW", senegal: "SN", "ivory coast": "CI", "côte d'ivoire": "CI", zambia: "ZM", zimbabwe: "ZW", sudan: "SD", somalia: "SO", niger: "NE", mali: "ML", chad: "TD", iran: "IR", iraq: "IQ", jordan: "JO", azerbaijan: "AZ", kazakhstan: "KZ", uzbekistan: "UZ", indonesia: "ID", malaysia: "MY" };
+
+function cors(o: string | null) {
+  return { "Access-Control-Allow-Origin": o && ORIGINS.includes(o) ? o : ORIGINS[0], "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info", "Vary": "Origin" };
+}
+async function whop(path: string, body: unknown, idem?: string) {
+  const r = await fetch(API + path, { method: "POST", headers: { Authorization: "Bearer " + WHOP_KEY, "Content-Type": "application/json", Accept: "application/json", ...(idem ? { "Idempotency-Key": idem } : {}) }, body: JSON.stringify(body) });
+  const j: any = await r.json().catch(() => ({}));
+  return { ok: r.ok, status: r.status, j };
+}
+function whopErr(w: { status: number; j: any }) { return "Whop said " + w.status + ": " + scrub(w.j?.error?.message || w.j?.message || JSON.stringify(w.j)).slice(0, 220); }
+
+Deno.serve(async (req) => {
+  const h = cors(req.headers.get("origin"));
+  const json = (s: number, b: unknown) => new Response(JSON.stringify(b), { status: s, headers: { ...h, "content-type": "application/json", "cache-control": "no-store" } });
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
+  if (req.method !== "POST") return json(405, { error: "POST only" });
+  const auth = req.headers.get("authorization") || "";
+  if (!/^Bearer [A-Za-z0-9._-]{20,}$/.test(auth)) return json(401, { error: "Sign in first." });
+  const asUser = createClient(URL_, ANON, { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
+  const { data: u } = await asUser.auth.getUser();
+  if (!u?.user) return json(401, { error: "Sign in first." });
+  const svc = createClient(URL_, SERVICE, { auth: { persistSession: false } });
+  const { data: me } = await svc.from("profiles").select("id, role, partner_id").eq("id", u.user.id).maybeSingle();
+  if (!me) return json(403, { error: "No profile." });
+  let body: any = {}; try { body = await req.json(); } catch (_) { /* empty */ }
+  const action = String(body.action || "");
+
+  /* ---------- the partner's own wallet token ---------- */
+  if (action === "token" || action === "status") {
+    if (me.role !== "partner" || !me.partner_id) return json(403, { error: "Partners only." });
+    const { data: p } = await svc.from("partners").select("id, status, whop_account_id").eq("id", me.partner_id).maybeSingle();
+    if (!p || p.status !== "approved") return json(409, { error: "Your agency is not approved yet." });
+    if (!p.whop_account_id) return json(200, { ready: false });
+    if (action === "status") return json(200, { ready: true, account_id: p.whop_account_id });
+    if (!WHOP_KEY) return json(503, { error: "Payments are not connected right now." });
+    const exp = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+    const t = await whop("/access_tokens", { account_id: p.whop_account_id, scoped_actions: WALLET_SCOPES, expires_at: exp });
+    if (!t.ok || !t.j?.token) return json(502, { error: "Your wallet couldn't open. Try again in a minute." , detail: whopErr(t) });
+    return json(200, { ready: true, account_id: p.whop_account_id, token: t.j.token, expires_at: t.j.expires_at || exp });
+  }
+
+  /* ---------- one-tap Accept (admins) ---------- */
+  if (action !== "accept" && action !== "check") return json(400, { error: "Unknown action." });
+  if (me.role !== "admin") return json(403, { error: "Only an admin can accept a partner." });
+  const pid = String(body.partner_id || "");
+  if (!UUID.test(pid)) return json(400, { error: "Which partner?" });
+  const { data: p } = await svc.from("partners").select("*").eq("id", pid).maybeSingle();
+  if (!p) return json(404, { error: "That application no longer exists." });
+  const { data: login } = await svc.from("profiles").select("id").eq("partner_id", pid).limit(1).maybeSingle();
+  const log = async (step: string, ok: boolean, note: string) => {
+    const l = Array.isArray(p.setup_log) ? p.setup_log : [];
+    l.push({ step, ok, note: note.slice(0, 240), by: me.id, at: new Date().toISOString() });
+    await svc.from("partners").update({ setup_log: l.slice(-40) }).eq("id", pid);
+  };
+
+  if (action === "check") {
+    return json(200, { ok: true, agency: p.agency_name, email: p.email, status: p.status,
+      steps: { approve: p.status === "approved" ? "done" : "todo", whop: p.whop_account_id ? "done" : (p.email ? "todo" : "blocked: no email"), invite: login ? "done (signed in)" : p.login_invited_at ? "sent before" : "todo" } });
+  }
+
+  const step = String(body.step || "");
+  if (step === "approve") {
+    if (p.status === "approved") return json(200, { ok: true, already: true });
+    const { error } = await svc.from("partners").update({ status: "approved", approved_by: me.id }).eq("id", pid);
+    if (error) { await log("approve", false, error.message); return json(500, { error: "Couldn't approve: " + error.message }); }
+    await log("approve", true, "approved");
+    return json(200, { ok: true });
+  }
+  if (step === "whop") {
+    if (p.whop_account_id) return json(200, { ok: true, already: true, account_id: p.whop_account_id });
+    if (p.status !== "approved") return json(409, { error: "Approve them first." });
+    if (!p.email) return json(409, { error: "This application has no email, so Whop can't make their account." });
+    if (!WHOP_KEY) return json(503, { error: "Whop is not connected (key missing on the server)." });
+    const cc = COUNTRY[String(p.country || "").trim().toLowerCase()];
+    const w = await whop("/accounts", { email: p.email, title: p.agency_name || p.contact_name || p.email, external_id: "partner_" + pid,
+      metadata: { orbuni_partner_id: pid, agency: p.agency_name || "" }, ...(cc ? { country: cc } : {}) }, "orbuni-partner-" + pid);
+    if (!w.ok || !/^biz_/.test(String(w.j?.id || ""))) { const m = whopErr(w); await log("whop", false, m); return json(502, { error: m }); }
+    await svc.from("partners").update({ whop_account_id: String(w.j.id), whop_created_at: new Date().toISOString() }).eq("id", pid);
+    await log("whop", true, String(w.j.id));
+    return json(200, { ok: true, account_id: String(w.j.id) });
+  }
+  if (step === "invite") {
+    if (login) return json(200, { ok: true, already: true, note: "They already have a sign-in." });
+    if (p.status !== "approved") return json(409, { error: "Approve them first." });
+    if (!p.email) return json(409, { error: "No email on this application." });
+    const { error } = await svc.auth.admin.inviteUserByEmail(p.email, { redirectTo: SITE + "/app/" });
+    if (error) {
+      const msg = /already been registered|already exists/i.test(error.message) ? "That email already has an account on myORBUNI." : error.message;
+      await log("invite", false, msg); return json(400, { error: msg });
+    }
+    await svc.from("partners").update({ login_invited_at: new Date().toISOString() }).eq("id", pid);
+    await log("invite", true, "sent to " + p.email);
+    return json(200, { ok: true, sent_to: p.email });
+  }
+  return json(400, { error: "Unknown step." });
+});
