@@ -108,7 +108,7 @@
   /* ---------- shared actions ---------- */
   var X = window.OXP3 = {};
   X.add = function(){ try{ window.OXP.add(); }catch(e){ OX.toast("Couldn’t open the form", true); } };
-  X.share = function(btn){ var u = refUrl(); if(!u) return;
+  X.share = function(btn){ var u = refUrl(); if(!u) return; try{ localStorage.setItem("p3-shared", "1"); }catch(e){}
     if(navigator.share && matchMedia("(pointer:coarse)").matches){ navigator.share({ title:"myORBUNI", text:"Start your free study-abroad assessment with myORBUNI", url:u }).catch(function(){}); return; }
     try{ navigator.clipboard.writeText(u).then(function(){ if(btn) done(btn, "Link copied"); else OX.toast("Link copied"); }, function(){ prompt("Copy your link", u); }); }catch(e){ prompt("Copy your link", u); } };
   X.withdraw = function(){ if(typeof window.payoutsX === "function") window.payoutsX(); else OX.go("wallet"); };
@@ -121,6 +121,12 @@
     OX.sheet('<div class="p3-menu">' + (ph ? '<button onclick="OX.closeSheet(true);OXP3.wa(\'' + J(id) + '\')">' + I("wa") + "<span>Message on WhatsApp</span></button>" : "")
       + (s.email ? '<a href="mailto:' + E(s.email) + '">' + I("mail") + "<span>Email " + E(s.first_name || "them") + "</span></a>" : "")
       + '<button onclick="OX.closeSheet(true);OXP3.copy(\'' + J(s.email || "") + '\')">' + I("copy") + "<span>Copy email</span></button></div>", { title:OX.name(s) }); };
+  var INFO = {
+    commission:["How commission works", "You earn your rate on the service fee each student you referred pays to myORBUNI. It shows as <b>On the way</b> straight away and moves to <b>Paid to you</b> once the university confirms enrolment. If a payment is refunded, its commission is cancelled."],
+    stages:["The six steps", "<b>Signed up</b> \u2192 <b>Documents</b> \u2192 <b>Applied</b> \u2192 <b>Offer</b> \u2192 <b>Visa</b> \u2192 <b>Enrolled</b>. Each student sits at the furthest step any of their applications has reached."],
+    payout:["Getting paid", "Ask for a withdrawal any time your balance is paid out. myORBUNI sends it to your Whop wallet, bank or mobile money; two people on our finance team approve every payout."]
+  };
+  X.info = function(k){ var x = INFO[k]; if(!x) return; OX.sheet('<div class="p3-infos"><p>' + x[1] + "</p></div>", { title:x[0] }); };
   X.copy = function(t){ try{ navigator.clipboard.writeText(t); OX.toast("Copied"); }catch(e){} };
 
   /* ---------- Overview ---------- */
@@ -140,7 +146,7 @@
       + '<section class="p3-hero"><div class="p3-hero-bg" aria-hidden="true"></div><div class="p3-hero-in">'
       + '<div class="p3-hero-top"><small>' + E(d) + " · " + E(ag.agency_name || "") + '</small><button class="p3-btn glass sm" onclick="OXP3.withdraw()">Withdraw</button></div>'
       + '<h1 class="p3-greet">' + words(hello() + ", " + first()) + "</h1>"
-      + '<div class="p3-money"><div class="p3-total"><small>Commission' + (r != null ? " · " + E(r) + "% rate" : "") + '</small><b data-count="' + m.total + '" data-cur="' + E(m.cur) + '">' + E(money(m.total, m.cur)) + "</b></div>"
+      + '<div class="p3-money"><div class="p3-total"><small>Commission' + (r != null ? " · " + E(r) + "% rate" : "") + ' <button class="p3-info" aria-label="How commission works" onclick="event.stopPropagation();OXP3.info(\'commission\')">i</button></small><b data-count="' + m.total + '" data-cur="' + E(m.cur) + '">' + E(money(m.total, m.cur)) + "</b></div>"
       + '<div class="p3-sub"><span><small>On the way</small><b data-count="' + m.pending + '" data-cur="' + E(m.cur) + '">' + E(money(m.pending, m.cur)) + '</b></span><span><small>Paid to you</small><b data-count="' + m.paid + '" data-cur="' + E(m.cur) + '">' + E(money(m.paid, m.cur)) + "</b></span></div></div>"
       + '<div class="p3-acts"><button class="p3-btn gold" onclick="OXP3.add()">' + I("plus") + '<span>Add a student</span></button><button class="p3-btn glass" onclick="OXP3.share(this)">' + SV.link + '<span>Share link</span></button><button class="p3-btn glass p3-wide" onclick="OX.go(\'wallet\')">' + SV.card + "<span>Earnings</span></button></div>"
       + "</div></section>"
@@ -149,14 +155,23 @@
       + '<button class="p3-tile p3-r" onclick="OX.go(\'students\',\'~offers\')"><small>Offers received</small><b data-count="' + offers.length + '">' + offers.length + "</b><span>" + waiting + " awaiting a decision</span></button>"
       + '<button class="p3-tile p3-r" onclick="OX.go(\'more\',\'apps\')"><small>Applications</small><b data-count="' + C.apps.length + '">' + C.apps.length + "</b><span>Across " + Object.keys(withApps).length + " students</span></button>"
       + '<button class="p3-tile p3-ai p3-r' + (PLAN.lvl < 2 ? " locked" : "") + '" onclick="OX.go(\'ai\')"><small><i>my</i>ORBUNI AI' + (PLAN.lvl < 2 ? lockChip() : "") + "</small><b>" + SV.spark + 'Ask</b><span class="p3-rot">' + (PLAN.lvl < 2 ? "Unlock with the Growth plan" : E(asks[new Date().getMinutes() % asks.length])) + "</span></button></div>"
-      + '<section class="p3-card p3-where p3-r"><header><h2>Where your students are</h2><button class="p3-lnk" onclick="OX.go(\'students\')">' + C.students.length + " total</button></header><div class=\"p3-stages\">"
+      + '<section class="p3-card p3-where p3-r"><header><h2>Where your students are <button class="p3-info" aria-label="About the steps" onclick="OXP3.info(\'stages\')">i</button></h2><button class="p3-lnk" onclick="OX.go(\'students\')">' + C.students.length + " total</button></header><div class=\"p3-stages\">"
       + STAGES.map(function(s, i){ return '<button class="p3-stage" onclick="OX.go(\'students\',\'~s' + i + '\')"><b data-count="' + g[i] + '">' + g[i] + '</b><small><span class="p3-long">' + E(s[0]) + '</span><span class="p3-short">' + E(s[1]) + '</span></small><span class="p3-bar"><i data-w="' + (g[i] / mx).toFixed(3) + '"></i></span></button>'; }).join("") + "</div></section>"
       + '<section class="p3-card p3-need p3-r"><header><h2>Needs your attention</h2><button class="p3-lnk" onclick="OX.go(\'students\',\'~need\')">See all</button></header>'
       + (need.length ? need.slice(0, 6).map(function(x){ return rowHtml(x); }).join("") : '<div class="p3-calm">' + I("check") + "<b>You’re all caught up</b><small>Nothing needs you right now. New steps show up here.</small></div>")
       + "</section>"
+      + startCard(offers.length)
       + linkCard()
       + "</div>";
     after(box);
+  }
+  /* new partners: a short checklist with progress (Whop's launch checklist), hidden once everything is done */
+  function startCard(nOffers){
+    var shared = false; try{ shared = localStorage.getItem("p3-shared") === "1"; }catch(e){}
+    var it = [["Agency approved", true, ""], ["Share your link", shared || C.students.length > 0, "OXP3.share()"], ["Add your first student", C.students.length > 0, "OXP3.add()"], ["First application sent", C.apps.length > 0, "OX.go('students')"], ["First offer", nOffers > 0, "OX.go('students','~offers')"], ["First student enrolled", C.students.some(function(x){ return statusOf(x).k === "enrolled"; }), "OX.go('students','~enrolled')"]];
+    var dn = it.filter(function(x){ return x[1]; }).length; if(dn === it.length) return "";
+    return '<section class="p3-card p3-start p3-r"><header><h2>Get started</h2><small>' + dn + "/" + it.length + ' complete</small></header><span class="p3-bar big"><i data-w="' + (dn / it.length).toFixed(3) + '"></i></span>'
+      + it.map(function(x){ return '<button class="p3-ck' + (x[1] ? " ok" : "") + '"' + (x[1] || !x[2] ? " disabled" : ' onclick="' + x[2] + '"') + "><i>" + (x[1] ? I("check") : "") + "</i><span>" + E(x[0]) + "</span>" + (x[1] ? "" : chev()) + "</button>"; }).join("") + "</section>";
   }
   function rowHtml(s, sel){ var st = statusOf(s);
     return '<button class="p3-row' + (sel ? " on" : "") + '" data-sid="' + E(s.id) + '" onclick="OXP3.student(\'' + J(s.id) + '\')">' + face(s) + '<span class="p3-row-t"><b>' + E(OX.name(s) || "Student") + "</b><small>" + E(s.email || "") + '</small></span><span class="p3-row-r">' + pill(st.t, st.tone) + "<time>" + E(OX.ago(st.at)) + "</time></span>" + chev() + "</button>"; }
@@ -279,6 +294,7 @@
     var acts = [["withdraw", SV.down, "Withdraw", "OXP3.withdraw()"], ["share", SV.link, "Share link", "OXP3.share(this)"], ["csv", I("doc"), "Statement", "OXP3.csv(this)"], ["plan", I("star"), planName(), "OXP3.plans()"]];
     box.innerHTML = '<div class="p3-pg p3-earn">'
       + '<div class="p3-earn-top p3-r"><h1 class="p3-title">Earnings</h1>' + (r != null ? '<span class="p3-rate">' + E(r) + "% commission</span>" : "") + "</div>"
+      + '<p class="p3-deal p3-r">' + (r != null ? "You earn <b>" + E(r) + "%</b> of every service fee your students pay." : "You earn commission on every service fee your students pay.") + ' Commission clears once the university confirms enrolment. <button class="p3-info" aria-label="Getting paid" onclick="OXP3.info(\'payout\')">i</button></p>'
       + '<section class="p3-wcard p3-r" id="p3-wcard"><div class="p3-wc-mesh" aria-hidden="true"></div><div class="p3-wc-sheen" aria-hidden="true"></div>'
       + '<div class="p3-wc-head">' + GLOBE + '<b class="p3-wm"><i>my</i>ORBUNI</b><span>Partner</span></div>'
       + '<div class="p3-wc-mid"><small>Commission balance</small><b data-count="' + tot + '" data-cur="' + E(m.cur) + '">' + E(money(tot, m.cur)) + "</b></div>"

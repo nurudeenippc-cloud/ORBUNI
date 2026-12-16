@@ -446,3 +446,18 @@ html[data-theme="light"] .p3-txa b.paid{color:#15803d}
 .p3-up .p3-btn{height:50px!important;min-height:50px!important;flex:none!important}
 #ox.p3 .ox-tabs a .p3-navlock{top:7px;right:calc(50% - 24px);width:17px;height:17px;border-radius:50%;background:var(--p3-card);place-items:center}
 #ox.p3 .ox-tabs a .p3-navlock .oxi{width:10px!important;height:10px!important}
+/* Whop-study additions: launch checklist, info buttons, the deal in one line */
+.p3-start header small{color:var(--p3-dim);font:600 13px system-ui}
+.p3-bar.big{height:7px;margin:0 0 8px}
+.p3-ck{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:12px;padding:10px 4px;cursor:pointer;font:500 15px system-ui;border-radius:12px}
+.p3-ck:not([disabled]):hover{background:var(--p3-card2)}
+.p3-ck>span{flex:1}
+.p3-ck i{width:24px;height:24px;border-radius:50%;border:2px solid var(--p3-line);display:grid;place-items:center;box-sizing:border-box;flex:none}
+.p3-ck.ok i{background:#22c55e;border-color:#22c55e;color:#fff}.p3-ck.ok i .oxi{width:14px;height:14px;stroke-width:3}
+.p3-ck.ok span{color:var(--p3-dim);text-decoration:line-through}
+.p3-ck[disabled]{cursor:default}
+.p3-info{all:unset;cursor:pointer;display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;border:1.5px solid currentColor;font:700 10.5px/1 Georgia,serif;font-style:italic;opacity:.75;vertical-align:1px;margin-left:4px}
+.p3-info:hover{opacity:1}
+.p3-card h2 .p3-info{color:var(--p3-dim)}
+.p3-deal{margin:0 2px;color:var(--p3-dim);font-size:14.5px;line-height:1.45}.p3-deal b{color:var(--p3-tx)}
+.p3-infos p{font-size:15.5px;line-height:1.55;margin:4px 2px 12px}
