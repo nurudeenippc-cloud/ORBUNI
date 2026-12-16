@@ -1799,7 +1799,7 @@ function swipeBack(){if(swipeBack.on||!('ontouchstart' in window))return;swipeBa
 /* ===== Withdrawals. Partners and the team ask for what ORBUNI owes them (the whole available balance); finance approves;
    ORBUNI pays through Whop (edge function payout-whop) or by bank / mobile money and marks it paid. Every rule lives in the
    database functions (payout_balance, request_payout, cancel_payout, decide_payout, mark_payout_paid); this is only the screen. */
-var PAY_M={whop:'Whop',bank:'Bank transfer',mobile:'Mobile money'},PAY_S={pending:'Waiting for approval',approved:'Approved, being paid',paid:'Paid',rejected:'Not approved',cancelled:'Cancelled'};
+var PAY_M={get whop(){return (window.OX&&OX.role==='partner')?'myORBUNI wallet':'Whop'},bank:'Bank transfer',mobile:'Mobile money'},PAY_S={pending:'Waiting for approval',approved:'Approved, being paid',paid:'Paid',rejected:'Not approved',cancelled:'Cancelled'};
 function payMoney(a,c){try{return OX.money(Number(a||0),c||'USD')}catch(e){return (c||'USD')+' '+Number(a||0).toFixed(2)}}
 function payWhen(d){try{return OX.date(d)}catch(e){return String(d||'').slice(0,10)}}
 function payoutsX(){var c=OX.push('Withdrawals',OX.skel?OX.skel(4):'');if(c)payDraw(c)}
