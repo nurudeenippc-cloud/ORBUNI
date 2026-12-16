@@ -502,3 +502,4 @@ html[data-theme="light"] .p3-acc{--a-tx:#111114;--a-dim:rgba(17,17,20,.58);--a-l
 .p3-acc-modal{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px}
 .p3-acc-card{background:#111;border-radius:24px;padding:20px;max-width:440px;width:100%}
 .p3-acc-x{all:unset;cursor:pointer;display:block;margin:12px auto 0;color:#aaa;font:500 14px system-ui}
+.p3-sendrow{display:flex;gap:10px}.p3-sendrow .p3-btn{flex:1}

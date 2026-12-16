@@ -18,9 +18,13 @@ const SITE = env("SITE_URL") || "https://myorbuni.com";
 const ORIGINS = ["https://myorbuni.com", "https://www.myorbuni.com"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const scrub = (x: unknown) => String(x).replace(/apik_[A-Za-z0-9_]+/g, "[key]").replace(/Bearer\s+[^\s"']+/g, "Bearer [key]");
-const WALLET_SCOPES = ["company:balance:read", "payout:account:read", "payout:withdraw_funds", "payout:destination:read", "payout:create_destination", "identity:read", "identity:write"];
-// if the platform key lacks a scope, fall back to the core wallet set (never to "inherit everything")
+// The wallet token is minted in tiers: the fullest set the platform key can grant wins, and the screen turns off
+// whatever the granted tier can't do (never falls back to "inherit everything").
 const WALLET_CORE = ["company:balance:read", "payout:account:read", "payout:withdraw_funds", "identity:read", "identity:write"];
+const WALLET_PAYOUT = [...WALLET_CORE, "payout:destination:read", "payout:create_destination"];
+const WALLET_SEND = [...WALLET_PAYOUT, "payout:transfer_funds"];
+const WALLET_FULL = [...WALLET_SEND, "company:authorized_user:read", "member:basic:read", "airdrop_link:manage", "crypto_wallet:swap"];
+const TIERS: [string, string[]][] = [["full", WALLET_FULL], ["send", WALLET_SEND], ["payout", WALLET_PAYOUT], ["core", WALLET_CORE]];
 const COUNTRY: Record<string, string> = { nigeria: "NG", ghana: "GH", kenya: "KE", "south africa": "ZA", cameroon: "CM", turkey: "TR", "türkiye": "TR", turkiye: "TR", pakistan: "PK", india: "IN", bangladesh: "BD", egypt: "EG", morocco: "MA", "united kingdom": "GB", uk: "GB", "united states": "US", usa: "US", uae: "AE", "united arab emirates": "AE", "saudi arabia": "SA", ethiopia: "ET", uganda: "UG", tanzania: "TZ", rwanda: "RW", senegal: "SN", "ivory coast": "CI", "côte d'ivoire": "CI", zambia: "ZM", zimbabwe: "ZW", sudan: "SD", somalia: "SO", niger: "NE", mali: "ML", chad: "TD", iran: "IR", iraq: "IQ", jordan: "JO", azerbaijan: "AZ", kazakhstan: "KZ", uzbekistan: "UZ", indonesia: "ID", malaysia: "MY" };
 
 function cors(o: string | null) {
@@ -59,10 +63,15 @@ Deno.serve(async (req) => {
     if (action === "status") return json(200, { ready: true, account_id: p.whop_account_id });
     if (!WHOP_KEY) return json(503, { error: "Payments are not connected right now." });
     const exp = new Date(Date.now() + 60 * 60 * 1000).toISOString();
-    let t = await whop("/access_tokens", { account_id: p.whop_account_id, scoped_actions: WALLET_SCOPES, expires_at: exp });
-    if (!t.ok && t.status >= 400 && t.status < 500) t = await whop("/access_tokens", { account_id: p.whop_account_id, scoped_actions: WALLET_CORE, expires_at: exp });
-    if (!t.ok || !t.j?.token) return json(502, { error: "Your wallet couldn't open. Try again in a minute." , detail: whopErr(t) });
-    return json(200, { ready: true, account_id: p.whop_account_id, token: t.j.token, expires_at: t.j.expires_at || exp });
+    let t: any = null, tier = "";
+    for (const [name, scopes] of TIERS) {
+      t = await whop("/access_tokens", { account_id: p.whop_account_id, scoped_actions: scopes, expires_at: exp });
+      if (t.ok && t.j?.token) { tier = name; break; }
+      if (t.status < 400 || t.status >= 500) break;
+    }
+    if (!tier) return json(502, { error: "Your wallet couldn't open. Try again in a minute." });
+    const caps = { send: tier === "full" || tier === "send", search: tier === "full", links: tier === "full", convert: tier === "full", addMethod: tier !== "core" };
+    return json(200, { ready: true, account_id: p.whop_account_id, token: t.j.token, expires_at: t.j.expires_at || exp, caps });
   }
 
   /* ---------- one-tap Accept (admins) ---------- */

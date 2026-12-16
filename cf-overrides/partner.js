@@ -339,7 +339,7 @@
     var n = 0, t = setInterval(function(){ if(window.WhopElements){ clearInterval(t); ok(window.WhopElements); } else if(++n > 150){ clearInterval(t); no(new Error("The wallet didn’t load")); } }, 80); }); }
   async function walletToken(){ var r = await sb().functions.invoke("partner-setup", { body:{ action:"token" } }); if(r.error && !r.data){ var m = ""; try{ m = (await r.error.context.json()).error; }catch(e){} throw new Error(m || "Your wallet couldn’t open."); } return r.data || {}; }
   function theme(){ var light = H.getAttribute("data-theme") === "light"; return { theme:{ appearance:light ? "light" : "dark", accentColor:"amber", grayColor:"sand", successColor:"grass" }, variables:{ "--radius":"14px" } }; }
-  X.unwallet = function(){ clearTimeout(WL.t); ["w","d","v"].forEach(function(k){ try{ WL[k] && WL[k].destroy && WL[k].destroy(); }catch(e){} WL[k] = null; }); };
+  X.unwallet = function(){ clearTimeout(WL.t); ["s","w","d","v"].forEach(function(k){ try{ WL[k] && WL[k].destroy && WL[k].destroy(); }catch(e){} WL[k] = null; }); };
   async function walletPane(box){
     box.innerHTML = '<div class="p3-pg p3-wall"><div class="p3-card p3-wload p3-r"><span class="p3-spin"></span><div><b>Opening your wallet</b><small>Connecting securely…</small></div></div></div>';
     after(box);
@@ -361,7 +361,10 @@
       WL.d.create("required-actions", { kind:"individual" }).mount("#p3-w-act");
       WL.w = wh.wallet.create({ accountId:acc, accessToken:at, appearance:theme(), onIdentityVerificationRequested:function(){ X.verify(); } });
       WL.w.create("balances").create("balance").mount("#p3-w-bal");
-      WL.w.create("actions", { showWithdraw:true, showDeposit:false, showAccept:false, showSend:true, showConvert:true }).mount("#p3-w-row");
+      var cp = tk.caps || {}; WL.caps = cp;
+      /* Send opens in our own sheet so it only offers what this wallet is allowed to do */
+      WL.w.create("actions", { showWithdraw:true, showDeposit:false, showAccept:false, showSend:false, showConvert:!!cp.convert, withdrawDisabled:cp.addMethod === false }).mount("#p3-w-row");
+      if(cp.send){ var sr = document.createElement("div"); sr.className = "p3-sendrow"; sr.innerHTML = '<button class="p3-btn gold" onclick="OXP3.send()">' + I("send") + '<span>Send money</span></button><button class="p3-btn soft" onclick="OXP3.send(\'link\')">' + SV.link + "<span>Payment link</span></button>"; document.getElementById("p3-w-row").parentNode.appendChild(sr); if(!cp.links) sr.lastChild.remove(); }
       WL.w.create("activity", { maxItems:25 }).mount("#p3-w-acts");
       WL.acc = acc;
       /* tokens last an hour: refresh quietly before then */
@@ -369,6 +372,16 @@
     }catch(e){ walletMsg(box, "alert", "Your wallet didn’t open", "It couldn’t open right now. Try again in a minute.", true); }
   }
   function walletMsg(box, ic, t, sub, retry){ box.innerHTML = '<div class="p3-pg p3-wall"><div class="p3-card p3-calm p3-r">' + I(ic === "alert" ? "help" : ic) + "<b>" + E(t) + "</b><small>" + E(sub) + "</small>" + (retry ? '<button class="p3-btn soft" onclick="OX.go(\'wallet\',\'wallet\')">' + I("refresh") + "<span>Try again</span></button>" : "") + "</div></div>"; after(box); }
+  /* send money: to a person or business on the platform by name or email, or as a payment link anyone can claim */
+  X.send = async function(kind){
+    if(!WL.w) return OX.go("wallet", "wallet");
+    var cp = WL.caps || {};
+    OX.sheet('<div id="p3-send" class="p3-wslot tall"></div><p class="p3-dim" style="text-align:center">Sends are instant between myORBUNI wallets. Check the name before you confirm.</p>', { title:kind === "link" ? "Payment link" : "Send money" });
+    try{ if(WL.s && WL.s.destroy) WL.s.destroy(); }catch(e){}
+    try{ WL.s = WL.w.create("send", { title:kind === "link" ? "Create a payment link" : "Who are you paying?", canSearchRecipients:!!cp.search, canCreateLink:!!cp.links,
+      onDone:function(){ try{ OX.closeSheet(true); }catch(e){} OX.toast(kind === "link" ? "Link ready" : "Sent"); try{ navigator.vibrate && navigator.vibrate([10, 40, 10]); }catch(e){} } });
+      WL.s.mount("#p3-send"); }catch(e){ OX.toast("Sending couldn\u2019t open", true); }
+  };
   /* identity check in a sheet (Whop's own KYC screen) */
   X.verify = async function(){
     var W; try{ W = await whopLib(); }catch(e){ return OX.toast("The identity check didn’t load", true); }
