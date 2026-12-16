@@ -18,7 +18,9 @@ const SITE = env("SITE_URL") || "https://myorbuni.com";
 const ORIGINS = ["https://myorbuni.com", "https://www.myorbuni.com"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const scrub = (x: unknown) => String(x).replace(/apik_[A-Za-z0-9_]+/g, "[key]").replace(/Bearer\s+[^\s"']+/g, "Bearer [key]");
-const WALLET_SCOPES = ["company:balance:read", "payout:withdraw_funds", "payout:destination:read", "payout:create_destination", "identity:read", "identity:write"];
+const WALLET_SCOPES = ["company:balance:read", "payout:account:read", "payout:withdraw_funds", "payout:destination:read", "payout:create_destination", "identity:read", "identity:write"];
+// if the platform key lacks a scope, fall back to the core wallet set (never to "inherit everything")
+const WALLET_CORE = ["company:balance:read", "payout:account:read", "payout:withdraw_funds", "identity:read", "identity:write"];
 const COUNTRY: Record<string, string> = { nigeria: "NG", ghana: "GH", kenya: "KE", "south africa": "ZA", cameroon: "CM", turkey: "TR", "türkiye": "TR", turkiye: "TR", pakistan: "PK", india: "IN", bangladesh: "BD", egypt: "EG", morocco: "MA", "united kingdom": "GB", uk: "GB", "united states": "US", usa: "US", uae: "AE", "united arab emirates": "AE", "saudi arabia": "SA", ethiopia: "ET", uganda: "UG", tanzania: "TZ", rwanda: "RW", senegal: "SN", "ivory coast": "CI", "côte d'ivoire": "CI", zambia: "ZM", zimbabwe: "ZW", sudan: "SD", somalia: "SO", niger: "NE", mali: "ML", chad: "TD", iran: "IR", iraq: "IQ", jordan: "JO", azerbaijan: "AZ", kazakhstan: "KZ", uzbekistan: "UZ", indonesia: "ID", malaysia: "MY" };
 
 function cors(o: string | null) {
@@ -57,7 +59,8 @@ Deno.serve(async (req) => {
     if (action === "status") return json(200, { ready: true, account_id: p.whop_account_id });
     if (!WHOP_KEY) return json(503, { error: "Payments are not connected right now." });
     const exp = new Date(Date.now() + 60 * 60 * 1000).toISOString();
-    const t = await whop("/access_tokens", { account_id: p.whop_account_id, scoped_actions: WALLET_SCOPES, expires_at: exp });
+    let t = await whop("/access_tokens", { account_id: p.whop_account_id, scoped_actions: WALLET_SCOPES, expires_at: exp });
+    if (!t.ok && t.status >= 400 && t.status < 500) t = await whop("/access_tokens", { account_id: p.whop_account_id, scoped_actions: WALLET_CORE, expires_at: exp });
     if (!t.ok || !t.j?.token) return json(502, { error: "Your wallet couldn't open. Try again in a minute." , detail: whopErr(t) });
     return json(200, { ready: true, account_id: p.whop_account_id, token: t.j.token, expires_at: t.j.expires_at || exp });
   }

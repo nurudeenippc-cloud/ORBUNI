@@ -124,6 +124,7 @@
   var INFO = {
     commission:["How commission works", "You earn your rate on the service fee each student you referred pays to myORBUNI. It shows as <b>On the way</b> straight away and moves to <b>Paid to you</b> once the university confirms enrolment. If a payment is refunded, its commission is cancelled."],
     stages:["The six steps", "<b>Signed up</b> \u2192 <b>Documents</b> \u2192 <b>Applied</b> \u2192 <b>Offer</b> \u2192 <b>Visa</b> \u2192 <b>Enrolled</b>. Each student sits at the furthest step any of their applications has reached."],
+    wallet:["Your wallet", "This is your own Whop wallet, made for you by myORBUNI. Commission you withdraw from <b>Commission</b> arrives here once two people in our finance team approve it. From here you can withdraw to your bank, mobile money or crypto. Whop asks you to verify your identity once before your first withdrawal."],
     payout:["Getting paid", "Ask for a withdrawal any time your balance is paid out. myORBUNI sends it to your Whop wallet, bank or mobile money; two people on our finance team approve every payout."]
   };
   X.info = function(k){ var x = INFO[k]; if(!x) return; OX.sheet('<div class="p3-infos"><p>' + x[1] + "</p></div>", { title:x[0] }); };
@@ -261,7 +262,17 @@
     card.addEventListener("pointerleave", function(){ card.style.transform = ""; });
   }
   function who(x){ var m = /·\s*(.+)$/.exec(x.description || ""); return m ? m[1] : ""; }
-  async function earnings(box){
+  var EFACE = "commission";
+  async function earnings(box, arg){
+    if(arg === "wallet") EFACE = "wallet";
+    box.innerHTML = '<div class="p3-pg p3-earn"><div class="p3-earn-top p3-r p3-on"><h1 class="p3-title">Earnings</h1>' + seg("p3-face", [["commission","Commission"],["wallet","Wallet"]], EFACE) + '</div><div id="p3-eface"></div></div>';
+    var fc = box.querySelector("#p3-face"), host = box.querySelector("#p3-eface");
+    requestAnimationFrame(function(){ segMove(fc, true); });
+    fc.onclick = function(e){ var b = e.target.closest("button[data-v]"); if(!b || b.getAttribute("data-v") === EFACE) return; EFACE = b.getAttribute("data-v"); fc.querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x === b); }); segMove(fc); try{ history.replaceState(history.state, "", location.pathname + location.search + "#x/wallet" + (EFACE === "wallet" ? "/wallet" : "")); }catch(_){} host.classList.remove("p3-swap"); void host.offsetWidth; host.classList.add("p3-swap"); paintFace(); };
+    function paintFace(){ X.unwallet(); if(EFACE === "wallet") return walletPane(host); return commission(host); }
+    return paintFace();
+  }
+  async function commission(box){
     box.innerHTML = skel("list");
     await load(); if(!approved()) return locked(box);
     var m = await moneyLoad(true); await plan();
@@ -292,8 +303,7 @@
       bars.classList.remove("go"); void bars.offsetWidth; requestAnimationFrame(function(){ bars.classList.add("go"); }); pick(last);
     }
     var acts = [["withdraw", SV.down, "Withdraw", "OXP3.withdraw()"], ["share", SV.link, "Share link", "OXP3.share(this)"], ["csv", I("doc"), "Statement", "OXP3.csv(this)"], ["plan", I("star"), planName(), "OXP3.plans()"]];
-    box.innerHTML = '<div class="p3-pg p3-earn">'
-      + '<div class="p3-earn-top p3-r"><h1 class="p3-title">Earnings</h1>' + (r != null ? '<span class="p3-rate">' + E(r) + "% commission</span>" : "") + "</div>"
+    box.innerHTML = '<div class="p3-pg">'
       + '<p class="p3-deal p3-r">' + (r != null ? "You earn <b>" + E(r) + "%</b> of every service fee your students pay." : "You earn commission on every service fee your students pay.") + ' Commission clears once the university confirms enrolment. <button class="p3-info" aria-label="Getting paid" onclick="OXP3.info(\'payout\')">i</button></p>'
       + '<section class="p3-wcard p3-r" id="p3-wcard"><div class="p3-wc-mesh" aria-hidden="true"></div><div class="p3-wc-sheen" aria-hidden="true"></div>'
       + '<div class="p3-wc-head">' + GLOBE + '<b class="p3-wm"><i>my</i>ORBUNI</b><span>Partner</span></div>'
@@ -319,6 +329,53 @@
     after(box);
     setTimeout(function(){ box.querySelectorAll(".p3-sbar i").forEach(function(i){ i.classList.add("go"); }); var fg = box.querySelector(".p3-ring .fg"); if(fg) fg.classList.add("go"); }, 250);
   }
+
+  /* ---------- Wallet: Whop's own screens (Whop Elements) for the partner's own myORBUNI Whop account ----------
+     Balance with its chart, the action row (Withdraw, Send, Convert), the identity check and every movement, exactly as
+     Whop shows them. The token comes from partner-setup, is scoped to this one account and expires within the hour. */
+  var WL = { w:null, d:null, v:null, t:0 };
+  function whopLib(){ return new Promise(function(ok, no){ if(window.WhopElements) return ok(window.WhopElements);
+    var s = document.querySelector('script[data-whop-elements]'); if(!s){ s = document.createElement("script"); s.src = "https://cdn.whop.com/elements/amber/elements.js"; s.setAttribute("data-whop-elements", ""); s.async = true; document.head.appendChild(s); }
+    var n = 0, t = setInterval(function(){ if(window.WhopElements){ clearInterval(t); ok(window.WhopElements); } else if(++n > 150){ clearInterval(t); no(new Error("Whop didn’t load")); } }, 80); }); }
+  async function walletToken(){ var r = await sb().functions.invoke("partner-setup", { body:{ action:"token" } }); if(r.error && !r.data){ var m = ""; try{ m = (await r.error.context.json()).error; }catch(e){} throw new Error(m || "Your wallet couldn’t open."); } return r.data || {}; }
+  function theme(){ var light = H.getAttribute("data-theme") === "light"; return { theme:{ appearance:light ? "light" : "dark", accentColor:"amber", grayColor:"sand", successColor:"grass" }, variables:{ "--radius":"14px" } }; }
+  X.unwallet = function(){ clearTimeout(WL.t); ["w","d","v"].forEach(function(k){ try{ WL[k] && WL[k].destroy && WL[k].destroy(); }catch(e){} WL[k] = null; }); };
+  async function walletPane(box){
+    box.innerHTML = '<div class="p3-pg p3-wall"><div class="p3-card p3-wload p3-r"><span class="p3-spin"></span><div><b>Opening your wallet</b><small>Connecting securely to Whop…</small></div></div></div>';
+    after(box);
+    var tk;
+    try{ tk = await walletToken(); }catch(e){ return walletMsg(box, "alert", "Your wallet didn’t open", (e && e.message) || "Try again in a minute.", true); }
+    if(!tk.ready) return walletMsg(box, "clock", "Your wallet is being set up", "myORBUNI is creating your Whop wallet. It appears here as soon as it’s ready — usually the same day you’re approved.");
+    var W; try{ W = await whopLib(); }catch(e){ return walletMsg(box, "alert", "Whop didn’t load", "Check your connection and try again.", true); }
+    box.innerHTML = '<div class="p3-pg p3-wall">'
+      + '<p class="p3-deal p3-r">Your own Whop wallet inside myORBUNI. Commission lands here when it’s paid out; withdraw it to your bank, mobile money or crypto whenever you like. <button class="p3-info" aria-label="How your wallet works" onclick="OXP3.info(\'wallet\')">i</button></p>'
+      + '<div id="p3-w-act" class="p3-wslot p3-wslot-a p3-r"></div>'
+      + '<section class="p3-card p3-wcardw p3-r"><div id="p3-w-bal" class="p3-wslot"></div><div id="p3-w-row" class="p3-wslot"></div></section>'
+      + '<section class="p3-card p3-r"><header><h2>Activity</h2></header><div id="p3-w-acts" class="p3-wslot tall"></div></section>'
+      + '<p class="p3-pw p3-r">' + I("shield") + '<span>Payments and withdrawals by <b>Whop</b>. myORBUNI never sees your bank details.</span></p></div>';
+    after(box);
+    try{
+      var wh = W({ appearance:theme() });
+      var acc = tk.account_id, at = tk.token;
+      WL.d = wh.dashboard.create({ accountId:acc, accessToken:at, appearance:theme() });
+      WL.d.create("required-actions", { kind:"individual" }).mount("#p3-w-act");
+      WL.w = wh.wallet.create({ accountId:acc, accessToken:at, appearance:theme(), onIdentityVerificationRequested:function(){ X.verify(); } });
+      WL.w.create("balances").create("balance").mount("#p3-w-bal");
+      WL.w.create("actions", { showWithdraw:true, showDeposit:false, showAccept:false, showSend:true, showConvert:true }).mount("#p3-w-row");
+      WL.w.create("activity", { maxItems:25 }).mount("#p3-w-acts");
+      WL.acc = acc;
+      /* tokens last an hour: refresh quietly before then */
+      var again = function(){ WL.t = setTimeout(async function(){ try{ var n = await walletToken(); if(n.token){ WL.w && WL.w.update({ accessToken:n.token }); WL.d && WL.d.update({ accessToken:n.token }); } }catch(e){} again(); }, 50 * 60 * 1000); }; again();
+    }catch(e){ walletMsg(box, "alert", "Your wallet didn’t open", "Whop couldn’t show it right now. Try again in a minute.", true); }
+  }
+  function walletMsg(box, ic, t, sub, retry){ box.innerHTML = '<div class="p3-pg p3-wall"><div class="p3-card p3-calm p3-r">' + I(ic === "alert" ? "help" : ic) + "<b>" + E(t) + "</b><small>" + E(sub) + "</small>" + (retry ? '<button class="p3-btn soft" onclick="OX.go(\'wallet\',\'wallet\')">' + I("refresh") + "<span>Try again</span></button>" : "") + "</div></div>"; after(box); }
+  /* identity check in a sheet (Whop's own KYC screen) */
+  X.verify = async function(){
+    var W; try{ W = await whopLib(); }catch(e){ return OX.toast("Whop didn’t load", true); }
+    var sh = OX.sheet('<div id="p3-kyc" class="p3-wslot tall"><div class="p3-wload"><span class="p3-spin"></span><div><b>Opening the identity check</b><small>Have your passport or ID ready.</small></div></div></div>', { title:"Verify your identity" });
+    try{ WL.v = W({ appearance:theme() }).verifications.create({ accountId:WL.acc, appearance:theme(), getToken:function(){ return walletToken().then(function(x){ return x.token; }); } });
+      WL.v.create("kyc", { onCompleted:function(){ OX.toast("Identity verified"); try{ OX.closeSheet(true); }catch(e){} OX.go("wallet", "wallet"); } }).mount("#p3-kyc"); }catch(e){ OX.toast("The identity check couldn’t open", true); }
+  };
   X.csv = async function(btn){ if(!MON) return; await plan(); if(PLAN.lvl < 2) return X.upsell("Statements"); busy(btn, true, "Preparing…");
     setTimeout(function(){ var rows = [["Date","Description","Status","Amount","Currency"]].concat(MON.all.map(function(x){ return [x.occurred_on || "", (x.description || "Commission").replace(/"/g, "'"), x.status || "", x.amount, x.currency || MON.cur]; }));
       var csv = rows.map(function(r){ return r.map(function(c){ return '"' + String(c) + '"'; }).join(","); }).join("\n"), a = document.createElement("a");
@@ -452,6 +509,7 @@
   if(R.byId.home) R.byId.home.label = "Feed";
 
   var NAV = [["overview","Overview"],["students","Students"],["updates","Updates"],["ai","<i>my</i>ORBUNI AI"],["wallet","Earnings"],["spaces","Space"],["more","More"]];
+  new MutationObserver(function(){ if(WL.w && !document.getElementById("p3-w-bal")) X.unwallet(); }).observe(document.documentElement, { attributes:true, attributeFilter:["class"] });
   R.after = function(){
     if(!OX.el) return;
     OX.el.classList.add("no-fab", "p3"); H.classList.add("p3-on");
@@ -479,4 +537,75 @@
   /* late load: remount with the new shape if the old one is already on screen */
   if(OX.el && OX.role === "partner"){ OX.mountedFor = null; OX.unmount(); }
   }
+})();
+
+/* ===== Team: one-tap Accept for partner applications (16 Dec 2026) =====
+   "Approve" on Partner requests now runs the whole set-up, one step at a time, each with a live tick:
+   approve the agency -> create their own Whop wallet (sub-account) -> send their portal sign-in -> identity check ready.
+   Every step runs on the server (partner-setup) with the platform key; a step that fails says why and can be retried. */
+(function(){
+  "use strict";
+  if(window.__p3acc) return; window.__p3acc = 1;
+  var STEPS = [["approve", "Approve the agency", "Opens their chat with the partner team"], ["whop", "Create their Whop wallet", "Their own account under myORBUNI"], ["invite", "Send their portal sign-in", "An email with a link to set their password"], ["ready", "Identity check ready", "They verify their ID once, inside their portal"]];
+  function E(x){ return String(x == null ? "" : x).replace(/[&<>"']/g, function(c){ return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]; }); }
+  function S(){ return (window.OX && OX.sb) ? OX.sb() : window.sb; }
+  function toast(m, bad){ try{ (window.OX && OX.toast ? OX.toast : window.toast)(m, bad); }catch(e){} }
+  async function call(step, id){
+    var r = await S().functions.invoke("partner-setup", { body:{ action:"accept", partner_id:id, step:step } });
+    if(r.data && r.data.ok) return r.data;
+    var m = (r.data && r.data.error) || ""; if(!m && r.error){ try{ m = (await r.error.context.json()).error; }catch(e){ m = r.error.message; } }
+    throw new Error(m || "That step didn’t work.");
+  }
+  var RUN = null;
+  async function open(id){
+    var p = (await S().from("partners").select("id,agency_name,contact_name,email,country,status,whop_account_id").eq("id", id).maybeSingle()).data;
+    if(!p) return toast("That application no longer exists.", true);
+    var html = '<div class="p3-acc"><div class="p3-acc-h"><span class="p3-acc-av">' + E((p.agency_name || "?").slice(0, 2).toUpperCase()) + "</span><div><b>" + E(p.agency_name || "Agency") + "</b><small>" + E([p.contact_name, p.email, p.country].filter(Boolean).join(" · ")) + "</small></div></div>"
+      + '<div class="p3-acc-steps">' + STEPS.map(function(s, i){ return '<div class="p3-acc-s" data-s="' + s[0] + '"><i></i><span><b>' + E(s[1]) + "</b><small>" + E(s[2]) + "</small></span></div>"; }).join("") + "</div>"
+      + '<p class="p3-acc-err" id="p3-acc-err"></p>'
+      + '<button class="p3-acc-go" id="p3-acc-go">Accept and set everything up</button><p class="p3-acc-fine">Only admins can do this. Whop asks the partner to verify their ID themselves before their first withdrawal.</p></div>';
+    if(window.OX && OX.sheet) OX.sheet(html, { title:"Accept partner" });
+    else { var d = document.createElement("div"); d.className = "p3-acc-modal"; d.innerHTML = '<div class="p3-acc-card">' + html + '<button class="p3-acc-x" onclick="this.closest(\'.p3-acc-modal\').remove()">Close</button></div>'; document.body.appendChild(d); }
+    var root = document.querySelector(".p3-acc:last-of-type") || document.querySelector(".p3-acc");
+    var all = document.querySelectorAll(".p3-acc"); root = all[all.length - 1];
+    function mark(step, cls, note){ var r = root.querySelector('[data-s="' + step + '"]'); if(!r) return; r.className = "p3-acc-s " + cls; if(note){ var sm = r.querySelector("small"); sm.textContent = note; } }
+    if(p.status === "approved") mark("approve", "ok", "Already approved");
+    if(p.whop_account_id) mark("whop", "ok", "Wallet ready");
+    var go = root.querySelector("#p3-acc-go"), err = root.querySelector("#p3-acc-err");
+    go.onclick = async function(){
+      if(RUN) return; RUN = 1; go.disabled = true; go.textContent = "Setting up…"; err.textContent = "";
+      var at = null;
+      try{
+        for(var i = 0; i < STEPS.length; i++){
+          var st = STEPS[i][0]; at = st;
+          if(root.querySelector('[data-s="' + st + '"]').classList.contains("ok")) continue;
+          mark(st, "run");
+          if(st === "ready"){ await new Promise(function(r){ setTimeout(r, 450); }); mark(st, "ok", "They’ll see “Verify your identity” in their wallet"); continue; }
+          var out = await call(st, id);
+          mark(st, "ok", st === "whop" ? "Wallet created" + (out.already ? " (already there)" : "") : st === "invite" ? (out.already ? (out.note || "Already signed in") : "Sent to " + (out.sent_to || p.email)) : out.already ? "Already approved" : "Approved");
+        }
+        go.textContent = "Done — " + (p.agency_name || "partner") + " is set up"; go.classList.add("ok");
+        try{ navigator.vibrate && navigator.vibrate([10, 40, 10]); }catch(e){}
+        toast((p.agency_name || "Partner") + " is accepted and set up.");
+        try{ if(typeof window.aGo === "function") setTimeout(function(){ window.aGo("partners"); }, 900); }catch(e){}
+      }catch(e){
+        mark(at, "bad", e.message); err.textContent = "Stopped at “" + (STEPS.filter(function(s){ return s[0] === at; })[0] || [0, "a step"])[1] + "”. Fix it and press Try again — finished steps are kept.";
+        go.disabled = false; go.textContent = "Try again";
+      }finally{ RUN = null; }
+    };
+  }
+  window.OXACC = { open:open };
+  /* approved partners without a wallet get a "Set up wallet" button; those with one get a small badge */
+  async function decorate(){
+    try{ var r = await S().from("partners").select("id,status,whop_account_id").eq("status", "approved"); (r.data || []).forEach(function(p){
+      var b = document.querySelector('button[onclick*="aPartnerOpen(\'' + p.id + '\')"]'); if(!b || b.parentNode.querySelector(".p3-acc-tag")) return;
+      var x = document.createElement(p.whop_account_id ? "span" : "button"); x.className = "p3-acc-tag" + (p.whop_account_id ? " ok" : " btn btn-p btn-s");
+      if(p.whop_account_id) x.textContent = "Wallet ✓"; else { x.textContent = "Set up wallet"; x.onclick = function(ev){ ev.stopPropagation(); open(p.id); }; }
+      b.parentNode.insertBefore(x, b.nextSibling); b.parentNode.insertBefore(document.createTextNode(" "), x); }); }catch(e){}
+  }
+  function hook(){
+    if(typeof window.aPartner === "function" && !window.aPartner.__acc){ var o = window.aPartner; window.aPartner = function(id, st){ if(st === "approved") return open(id); return o.apply(this, arguments); }; window.aPartner.__acc = 1; }
+    if(typeof window.aPartners === "function" && !window.aPartners.__acc){ var op = window.aPartners; window.aPartners = async function(){ var r = await op.apply(this, arguments); decorate(); return r; }; window.aPartners.__acc = 1; }
+  }
+  hook(); setInterval(hook, 1500);
 })();
