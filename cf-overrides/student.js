@@ -1731,6 +1731,7 @@ function appsBarLegend(){try{var t=document.getElementById('ox-apps-t');if(!t)re
    Payments & receipts. Students also get a bell with an unread count (top bar on phones, sidebar on laptops). ===== */
 function nxRoute(n){var r=OX.role,et=n.entity_type||'',k=n.kind||'',t=String(n.title||''),p=n.payload||{};
  if(et==='payout_request'&&(r==='team'||r==='partner')){payoutsX();return true}
+ if((r==='team'||r==='partner')&&(p.handoff||p.handoff_out)&&p.channel_id&&OX.R&&OX.R.byId&&OX.R.byId.spaces){OX.go('spaces',p.channel_id);return true}
  if(r==='team'){
   if(k==='lead_overdue'||/leads? (are|is) waiting/i.test(t)){OX.go('leads');setTimeout(function(){var b=[].filter.call(document.querySelectorAll('#ox .om-tabbar button'),function(x){return /overdue/i.test(x.textContent)})[0];if(b)b.click()},500);return true}
   if(et==='wa_chat'||k==='whatsapp_handoff'){OX.go('m','wa');return true}

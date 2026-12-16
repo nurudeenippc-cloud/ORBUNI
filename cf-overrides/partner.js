@@ -1,0 +1,466 @@
+/* myORBUNI partner portal v3 (owner's reference screens, 15 Dec: Overview · Students · Updates · AI · Earnings).
+   Loads right after orb-x-pth.js and reshapes the registered "partner" role. Same data and the same server calls as
+   orb-x-partner.js / orb-x-create.js (nothing new on the server): partners, profiles, applications, documents,
+   finance_transactions, pending_students + invite-student-login. Patterns from Whop: big balance, range chips, action tiles,
+   grouped More list, status pills, every action shows a processing state. Motion: kinetic greeting, count-up numbers,
+   staggered rise, bars that grow, spring presses. Phone: floating glass pill top bar + glass tab bar. Laptop: top pill nav. */
+(function(){
+  "use strict";
+  if(window.__p3) return;
+  function ready(){ return window.OX && OX.roles && OX.roles.partner && OX.roles.partner.byId; }
+  if(!ready()){ var n0 = 0, t0 = setInterval(function(){ if(ready() || ++n0 > 200){ clearInterval(t0); if(ready()) boot(); } }, 50); return; }
+  boot();
+
+  function boot(){
+  if(window.__p3) return; window.__p3 = 1;
+  var R = OX.roles.partner, E = OX.esc, J = OX.jsq, I = OX.i, H = document.documentElement;
+  function sb(){ return OX.sb(); } function P(){ return OX.prof() || {}; } function me(){ return OX.me ? OX.me() : {}; }
+  var SV = {
+    link:'<svg class="oxi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>',
+    spark:'<svg class="oxi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7z"/><path d="M19 15.5c.3 1.9 1 2.6 2.5 3-1.5.3-2.2 1-2.5 2.5-.3-1.5-1-2.2-2.5-2.5 1.5-.4 2.2-1.1 2.5-3z"/></svg>',
+    card:'<svg class="oxi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h3"/></svg>',
+    down:'<svg class="oxi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>',
+    hist:'<svg class="oxi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 4v4.5H8M12 7.5V12l3 2"/></svg>',
+    edit:'<svg class="oxi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/></svg>',
+    bolt:'<svg class="oxi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M13 2.5 4.5 13.5H11l-1 8 8.5-11H12z"/></svg>'
+  };
+  var GLOBE = '<img src="/assets/brand/orbuni-mark-transparent-112.png" alt="" width="30" height="30">';
+  var ST = { draft:"Draft", submitted:"Submitted", in_review:"Being reviewed", docs_needed:"Documents needed", sent_to_university:"With the university", offer_received:"Offer received", offer_accepted:"Offer accepted", deposit_paid:"Deposit paid", visa_stage:"Visa", enrolled:"Enrolled", rejected:"Not accepted" };
+  var TONE = { draft:"amber", docs_needed:"amber", submitted:"blue", in_review:"blue", sent_to_university:"blue", offer_received:"green", offer_accepted:"green", deposit_paid:"green", visa_stage:"gold", enrolled:"green", rejected:"grey" };
+  var RANK = { draft:1, docs_needed:1, submitted:2, in_review:2, sent_to_university:2, offer_received:3, offer_accepted:3, deposit_paid:4, visa_stage:4, enrolled:5 };
+  var STAGES = [["Signed up","Signed"],["Documents","Docs"],["Applied","Applied"],["Offer","Offer"],["Visa","Visa"],["Enrolled","Enrolled"]];
+  var DOCK = { passport:"Passport", transcript:"Transcript", diploma:"Diploma", photo:"Photo", cv:"CV", english:"English test", language:"English test", motivation:"Motivation letter", recommendation:"Recommendation", offer:"Offer letter", visa:"Visa letter" };
+  var DOCS = { pending:["In review","amber"], uploaded:["In review","amber"], in_review:["In review","amber"], verified:["Approved","green"], approved:["Approved","green"], rejected:["Needs fixing","red"] };
+  function reduced(){ try{ return matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){ return false; } }
+  function pill(t, tone){ return '<span class="p3-pill ' + (tone || "grey") + '">' + E(t) + "</span>"; }
+  function face(s, sz){ return OX.face(OX.name(s) || "Student", s.photo_path, sz || null, null, s.id); }
+  function money(n, cur){ return OX.money(Math.round(Number(n) || 0), cur || "USD"); }
+  function chev(){ return I("chev", "p3-chev"); }
+
+  /* ---------- data ---------- */
+  var C = null, MON = null, BUSY = null;
+  async function load(force){
+    if(C && !force && Date.now() - C.at < 30000) return C;
+    if(BUSY) return BUSY;
+    BUSY = (async function(){
+      var pid = P().partner_id;
+      var q = await Promise.all([
+        pid ? sb().from("partners").select("*").eq("id", pid).maybeSingle() : Promise.resolve({ data:null }),
+        pid ? sb().from("profiles").select("id,first_name,last_name,email,phone,whatsapp,photo_path,created_at,counsellor_id").eq("partner_id", pid).eq("role", "student").order("created_at", { ascending:false }) : Promise.resolve({ data:[] })
+      ]);
+      var st = q[1].data || [], apps = [], docs = [], staff = {};
+      if(st.length){
+        var ids = st.map(function(x){ return x.id; });
+        var r2 = await Promise.all([
+          sb().from("applications").select("id,profile_id,status,choice_rank,updated_at,created_at,programmes(course,universities(name))").in("profile_id", ids).neq("status", "withdrawn").order("updated_at", { ascending:false }),
+          sb().from("documents").select("id,profile_id,kind,status,uploaded_at,original_name").in("profile_id", ids).order("uploaded_at", { ascending:false })
+        ]);
+        apps = r2[0].data || []; docs = r2[1].data || [];
+        var cids = st.map(function(x){ return x.counsellor_id; }).filter(function(x, i, a){ return x && a.indexOf(x) === i; });
+        if(cids.length){ try{ var r3 = await sb().from("profiles").select("id,first_name,last_name,photo_path,job_title").in("id", cids); (r3.data || []).forEach(function(x){ staff[x.id] = x; }); }catch(e){} }
+      }
+      var by = {}; st.forEach(function(x){ by[x.id] = x; });
+      C = { at:Date.now(), ag:q[0].data, students:st, by:by, apps:apps, docs:docs, staff:staff };
+      return C;
+    })();
+    try{ return await BUSY; } finally { BUSY = null; }
+  }
+  async function moneyLoad(force){
+    if(MON && !force && Date.now() - MON.at < 30000) return MON;
+    await load();
+    var r = C && C.ag ? await sb().from("finance_transactions").select("id,kind,amount,currency,status,description,occurred_on,created_at").eq("partner_id", C.ag.id).order("occurred_on", { ascending:false }).limit(500) : { data:[] };
+    var t = (r.data || []).filter(function(x){ return x.status !== "void"; }), sum = function(f){ return t.filter(f).reduce(function(n, x){ return n + Number(x.amount || 0); }, 0); };
+    MON = { at:Date.now(), t:t, all:r.data || [], paid:sum(function(x){ return x.status === "paid"; }), pending:sum(function(x){ return x.status !== "paid"; }), cur:(t[0] && t[0].currency) || "USD", err:r.error };
+    MON.total = MON.paid + MON.pending;
+    return MON;
+  }
+  function approved(){ return C && C.ag && C.ag.status === "approved"; }
+  function stageOf(sid){ var best = 0, last = null; C.apps.forEach(function(a){ if(a.profile_id !== sid) return; var r = RANK[a.status] || 0; if(r >= best){ best = r; last = a; } }); return { i:best, app:last }; }
+  function latestApp(sid){ return C.apps.filter(function(a){ return a.profile_id === sid; }).sort(function(a, b){ return String(b.updated_at || "").localeCompare(String(a.updated_at || "")); })[0] || null; }
+  function statusOf(s){ var a = latestApp(s.id); return a ? { t:ST[a.status] || a.status, tone:TONE[a.status] || "blue", k:a.status, at:a.updated_at } : { t:"Signed up", tone:"grey", k:"signed", at:s.created_at }; }
+  function needs(s){ var k = statusOf(s).k; return k === "signed" || k === "draft" || k === "docs_needed" || k === "offer_received"; }
+  function rate(){ var r = C && C.ag && C.ag.commission_rate; return r != null && r !== "" ? Number(r) : null; }
+  function refUrl(){ var id = (C && C.ag && C.ag.id) || P().partner_id || ""; return id ? "https://myorbuni.com/start/p-" + String(id).replace(/-/g, "").slice(0, 8) : ""; }
+  function first(){ var p = P(); return p.first_name || String((C && C.ag && C.ag.agency_name) || "there").split(/\s+/)[0]; }
+  function hello(){ var h = new Date().getHours(); return h < 5 ? "Good evening" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; }
+
+  /* ---------- motion helpers ---------- */
+  function countUp(root){
+    (root || document).querySelectorAll("[data-count]:not([data-counted])").forEach(function(el){
+      el.setAttribute("data-counted", "1");
+      var to = Number(el.getAttribute("data-count")) || 0, cur = el.getAttribute("data-cur") || "", fmt = function(v){ return cur ? money(v, cur) : String(Math.round(v)); };
+      if(reduced() || to === 0){ el.textContent = fmt(to); return; }
+      var t0 = performance.now(), d = Math.min(1400, 700 + String(Math.round(to)).length * 90);
+      (function step(now){ var p = Math.min(1, (now - t0) / d), e = 1 - Math.pow(2, -10 * p); el.textContent = fmt(to * (p >= 1 ? 1 : e)); if(p < 1) requestAnimationFrame(step); })(t0);
+    });
+  }
+  function words(t){ return String(t).split(" ").map(function(w, i){ return '<span class="p3-w" style="--i:' + i + '">' + E(w) + "</span>"; }).join(" "); }
+  function rise(root){ var k = 0; (root || document).querySelectorAll(".p3-r:not(.p3-on)").forEach(function(el){ el.style.setProperty("--d", (k++ * 55) + "ms"); requestAnimationFrame(function(){ el.classList.add("p3-on"); }); }); }
+  function after(box){ requestAnimationFrame(function(){ rise(box); countUp(box); setTimeout(function(){ box.querySelectorAll(".p3-bar i").forEach(function(b){ b.style.transform = "scaleX(" + (b.getAttribute("data-w") || 0) + ")"; }); }, 120); }); }
+  function skel(kind){
+    if(kind === "overview") return '<div class="p3-pg"><div class="p3-hero p3-sk"></div><div class="p3-tiles">' + [1,2,3,4].map(function(){ return '<div class="p3-tile p3-sk"></div>'; }).join("") + '</div><div class="p3-card p3-sk" style="height:150px"></div><div class="p3-card p3-sk" style="height:260px"></div></div>';
+    return '<div class="p3-pg">' + [1,2,3,4,5,6].map(function(){ return '<div class="p3-skrow"><i></i><span><b></b><small></small></span></div>'; }).join("") + "</div>";
+  }
+  function busy(btn, on, label){ if(!btn) return; if(on){ btn.dataset.t = btn.innerHTML; btn.disabled = true; btn.classList.add("p3-busy"); btn.innerHTML = '<span class="p3-spin"></span><span>' + E(label || "Working…") + "</span>"; } else { btn.disabled = false; btn.classList.remove("p3-busy"); if(btn.dataset.t) btn.innerHTML = btn.dataset.t; } }
+  function done(btn, label){ if(!btn) return; btn.classList.remove("p3-busy"); btn.classList.add("p3-ok"); btn.innerHTML = I("check") + "<span>" + E(label || "Done") + "</span>"; setTimeout(function(){ btn.classList.remove("p3-ok"); btn.disabled = false; if(btn.dataset.t) btn.innerHTML = btn.dataset.t; }, 1600); }
+  function locked(box){ box.innerHTML = '<div class="p3-pg"><div class="p3-card p3-lock p3-r"><span class="p3-lock-ic">' + I("clock") + '</span><h2>Your agency is being reviewed</h2><p>Once myORBUNI approves your agency you get your students, your link and your commission here. We usually reply within one working day.</p><button class="p3-btn gold" onclick="OX.go(\'spaces\')">' + I("chat") + "<span>Talk to myORBUNI</span></button></div></div>"; after(box); }
+
+  /* ---------- shared actions ---------- */
+  var X = window.OXP3 = {};
+  X.add = function(){ try{ window.OXP.add(); }catch(e){ OX.toast("Couldn’t open the form", true); } };
+  X.share = function(btn){ var u = refUrl(); if(!u) return;
+    if(navigator.share && matchMedia("(pointer:coarse)").matches){ navigator.share({ title:"myORBUNI", text:"Start your free study-abroad assessment with myORBUNI", url:u }).catch(function(){}); return; }
+    try{ navigator.clipboard.writeText(u).then(function(){ if(btn) done(btn, "Link copied"); else OX.toast("Link copied"); }, function(){ prompt("Copy your link", u); }); }catch(e){ prompt("Copy your link", u); } };
+  X.withdraw = function(){ if(typeof window.payoutsX === "function") window.payoutsX(); else OX.go("wallet"); };
+  X.student = function(id){ if(innerWidth >= 900){ OX.go("students", id); return; } detailPush(id); };
+  X.space = async function(id, btn){ busy(btn, true, "Opening Space…"); try{ var r = await sb().rpc("open_partner_student", { p_student:id }); if(r.error) throw r.error; var ch = typeof r.data === "string" ? r.data : (r.data && (r.data.id || r.data.channel_id)); done(btn, "Opened"); setTimeout(function(){ OX.go("spaces", ch || ""); }, 350); }catch(e){ busy(btn, false); OX.toast(OX.err ? OX.err(e) : "Couldn’t open Space", true); } };
+  X.wa = function(id){ var s = C && C.by[id]; if(!s) return; var ph = String(s.whatsapp || s.phone || "").replace(/\D/g, ""); var st = statusOf(s);
+    var msg = "Hi " + (s.first_name || "") + ", it’s " + ((C.ag && C.ag.agency_name) || "your agent") + ". " + nextStep(s).wa;
+    window.open("https://wa.me/" + ph + "?text=" + encodeURIComponent(msg), "_blank", "noopener"); };
+  X.more = function(id){ var s = C && C.by[id]; if(!s) return; var ph = s.whatsapp || s.phone;
+    OX.sheet('<div class="p3-menu">' + (ph ? '<button onclick="OX.closeSheet(true);OXP3.wa(\'' + J(id) + '\')">' + I("wa") + "<span>Message on WhatsApp</span></button>" : "")
+      + (s.email ? '<a href="mailto:' + E(s.email) + '">' + I("mail") + "<span>Email " + E(s.first_name || "them") + "</span></a>" : "")
+      + '<button onclick="OX.closeSheet(true);OXP3.copy(\'' + J(s.email || "") + '\')">' + I("copy") + "<span>Copy email</span></button></div>", { title:OX.name(s) }); };
+  X.copy = function(t){ try{ navigator.clipboard.writeText(t); OX.toast("Copied"); }catch(e){} };
+
+  /* ---------- Overview ---------- */
+  async function overview(box){
+    box.innerHTML = skel("overview");
+    await load(true); if(!approved()) return locked(box);
+    var m = await moneyLoad(true), ag = C.ag; await plan();
+    var active = C.students.filter(function(s){ return statusOf(s).k !== "enrolled"; }).length;
+    var need = C.students.filter(needs).sort(function(a, b){ return String(statusOf(b).at || "").localeCompare(String(statusOf(a).at || "")); });
+    var offers = C.apps.filter(function(a){ return a.status === "offer_received" || a.status === "offer_accepted"; });
+    var waiting = C.apps.filter(function(a){ return a.status === "offer_received"; }).length;
+    var withApps = {}; C.apps.forEach(function(a){ withApps[a.profile_id] = 1; });
+    var g = STAGES.map(function(){ return 0; }); C.students.forEach(function(s){ g[stageOf(s.id).i]++; }); var mx = Math.max.apply(null, g.concat([1]));
+    var d = new Date().toLocaleDateString(undefined, { weekday:"long", month:"long", day:"numeric" }), r = rate();
+    var asks = ["“Who is missing documents?”", "“How are my students doing?”", "“Find a cheap English-taught bachelor”"];
+    box.innerHTML = '<div class="p3-pg p3-ov">'
+      + '<section class="p3-hero"><div class="p3-hero-bg" aria-hidden="true"></div><div class="p3-hero-in">'
+      + '<div class="p3-hero-top"><small>' + E(d) + " · " + E(ag.agency_name || "") + '</small><button class="p3-btn glass sm" onclick="OXP3.withdraw()">Withdraw</button></div>'
+      + '<h1 class="p3-greet">' + words(hello() + ", " + first()) + "</h1>"
+      + '<div class="p3-money"><div class="p3-total"><small>Commission' + (r != null ? " · " + E(r) + "% rate" : "") + '</small><b data-count="' + m.total + '" data-cur="' + E(m.cur) + '">' + E(money(m.total, m.cur)) + "</b></div>"
+      + '<div class="p3-sub"><span><small>On the way</small><b data-count="' + m.pending + '" data-cur="' + E(m.cur) + '">' + E(money(m.pending, m.cur)) + '</b></span><span><small>Paid to you</small><b data-count="' + m.paid + '" data-cur="' + E(m.cur) + '">' + E(money(m.paid, m.cur)) + "</b></span></div></div>"
+      + '<div class="p3-acts"><button class="p3-btn gold" onclick="OXP3.add()">' + I("plus") + '<span>Add a student</span></button><button class="p3-btn glass" onclick="OXP3.share(this)">' + SV.link + '<span>Share link</span></button><button class="p3-btn glass p3-wide" onclick="OX.go(\'wallet\')">' + SV.card + "<span>Earnings</span></button></div>"
+      + "</div></section>"
+      + '<div class="p3-tiles">'
+      + '<button class="p3-tile p3-r" onclick="OX.go(\'students\')"><small>Active students</small><b data-count="' + active + '">' + active + "</b><span>" + need.length + " need your action</span></button>"
+      + '<button class="p3-tile p3-r" onclick="OX.go(\'students\',\'~offers\')"><small>Offers received</small><b data-count="' + offers.length + '">' + offers.length + "</b><span>" + waiting + " awaiting a decision</span></button>"
+      + '<button class="p3-tile p3-r" onclick="OX.go(\'more\',\'apps\')"><small>Applications</small><b data-count="' + C.apps.length + '">' + C.apps.length + "</b><span>Across " + Object.keys(withApps).length + " students</span></button>"
+      + '<button class="p3-tile p3-ai p3-r' + (PLAN.lvl < 2 ? " locked" : "") + '" onclick="OX.go(\'ai\')"><small><i>my</i>ORBUNI AI' + (PLAN.lvl < 2 ? lockChip() : "") + "</small><b>" + SV.spark + 'Ask</b><span class="p3-rot">' + (PLAN.lvl < 2 ? "Unlock with the Growth plan" : E(asks[new Date().getMinutes() % asks.length])) + "</span></button></div>"
+      + '<section class="p3-card p3-where p3-r"><header><h2>Where your students are</h2><button class="p3-lnk" onclick="OX.go(\'students\')">' + C.students.length + " total</button></header><div class=\"p3-stages\">"
+      + STAGES.map(function(s, i){ return '<button class="p3-stage" onclick="OX.go(\'students\',\'~s' + i + '\')"><b data-count="' + g[i] + '">' + g[i] + '</b><small><span class="p3-long">' + E(s[0]) + '</span><span class="p3-short">' + E(s[1]) + '</span></small><span class="p3-bar"><i data-w="' + (g[i] / mx).toFixed(3) + '"></i></span></button>'; }).join("") + "</div></section>"
+      + '<section class="p3-card p3-need p3-r"><header><h2>Needs your attention</h2><button class="p3-lnk" onclick="OX.go(\'students\',\'~need\')">See all</button></header>'
+      + (need.length ? need.slice(0, 6).map(function(x){ return rowHtml(x); }).join("") : '<div class="p3-calm">' + I("check") + "<b>You’re all caught up</b><small>Nothing needs you right now. New steps show up here.</small></div>")
+      + "</section>"
+      + linkCard()
+      + "</div>";
+    after(box);
+  }
+  function rowHtml(s, sel){ var st = statusOf(s);
+    return '<button class="p3-row' + (sel ? " on" : "") + '" data-sid="' + E(s.id) + '" onclick="OXP3.student(\'' + J(s.id) + '\')">' + face(s) + '<span class="p3-row-t"><b>' + E(OX.name(s) || "Student") + "</b><small>" + E(s.email || "") + '</small></span><span class="p3-row-r">' + pill(st.t, st.tone) + "<time>" + E(OX.ago(st.at)) + "</time></span>" + chev() + "</button>"; }
+  function linkCard(){ var u = refUrl(); if(!u) return "";
+    return '<section class="p3-card p3-link p3-r"><div><h2>Your link</h2><p>Everyone who signs up through it is recorded as yours.</p><code>' + E(u.replace("https://", "")) + '</code></div><div class="p3-acts"><button class="p3-btn soft" onclick="OXP3.share(this)">' + I("copy") + '<span>Copy</span></button><a class="p3-btn soft" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent("Start your free study-abroad assessment with myORBUNI: " + u) + '">' + I("wa") + "<span>WhatsApp</span></a></div></section>"; }
+
+  /* ---------- Students: list + detail (side by side on laptop, pushed page on phone) ---------- */
+  var SF = { f:"all", q:"" };
+  var FILT = [["all","All"],["need","Needs action"],["offers","Offers"],["enrolled","Enrolled"]];
+  function match(s, f){ var k = statusOf(s).k; if(f === "need") return needs(s); if(f === "offers") return k === "offer_received" || k === "offer_accepted"; if(f === "enrolled") return k === "enrolled"; if(/^s\d$/.test(f)) return stageOf(s.id).i === Number(f.slice(1)); return true; }
+  async function studentsPage(box, arg){
+    box.innerHTML = skel("list");
+    await load(); if(!approved()) return locked(box);
+    if(arg && arg.charAt(0) === "~"){ SF.f = arg.slice(1); arg = null; }
+    var wide = innerWidth >= 900, sel = arg || (wide && C.students[0] && C.students[0].id) || null;
+    box.innerHTML = '<div class="p3-pg p3-st' + (wide ? " two" : "") + '"><h1 class="p3-title p3-r">Students</h1><div class="p3-st-grid">'
+      + '<section class="p3-card p3-list p3-r"><div class="p3-search">' + I("search") + '<input id="p3-q" type="search" placeholder="Search your students" value="' + E(SF.q) + '"></div><div class="p3-chips" id="p3-chips"></div><div id="p3-rows"></div></section>'
+      + (wide ? '<section class="p3-card p3-detail p3-r" id="p3-det"></section>' : "") + "</div></div>";
+    function draw(){
+      var stg = /^s\d$/.test(SF.f) ? [[SF.f, STAGES[Number(SF.f.slice(1))][0]]] : [];
+      box.querySelector("#p3-chips").innerHTML = FILT.concat(stg).map(function(f){ var n = C.students.filter(function(s){ return match(s, f[0]); }).length; return '<button data-f="' + f[0] + '"' + (SF.f === f[0] ? ' class="on"' : "") + ">" + E(f[1]) + " <em>" + n + "</em></button>"; }).join("");
+      var q = SF.q.toLowerCase(), l = C.students.filter(function(s){ return match(s, SF.f) && (!q || (OX.name(s) + " " + (s.email || "")).toLowerCase().indexOf(q) > -1); });
+      box.querySelector("#p3-rows").innerHTML = l.map(function(s){ return rowHtml(s, wide && s.id === sel); }).join("") || '<div class="p3-calm">' + I("search") + "<b>No students here</b><small>" + (C.students.length ? "Try another filter or name." : "Add your first student or share your link.") + "</small>" + (C.students.length ? "" : '<button class="p3-btn gold" onclick="OXP3.add()">' + I("plus") + "<span>Add a student</span></button>") + "</div>";
+    }
+    draw();
+    box.querySelector("#p3-chips").onclick = function(e){ var b = e.target.closest("button[data-f]"); if(!b) return; SF.f = b.getAttribute("data-f"); draw(); };
+    var tq; box.querySelector("#p3-q").oninput = function(){ var v = this.value; clearTimeout(tq); tq = setTimeout(function(){ SF.q = v.trim(); draw(); }, 120); };
+    if(wide){
+      box.querySelector("#p3-rows").addEventListener("click", function(e){ var b = e.target.closest(".p3-row"); if(!b) return; e.stopPropagation(); e.preventDefault(); sel = b.getAttribute("data-sid"); box.querySelectorAll(".p3-row").forEach(function(x){ x.classList.toggle("on", x === b); }); try{ history.replaceState(history.state, "", location.pathname + location.search + "#x/students/" + encodeURIComponent(sel)); }catch(_){} detail(box.querySelector("#p3-det"), sel); }, true);
+      if(sel) detail(box.querySelector("#p3-det"), sel); else box.querySelector("#p3-det").innerHTML = '<div class="p3-calm">' + I("users") + "<b>Pick a student</b><small>Their steps, applications and documents show here.</small></div>";
+    } else if(arg){ setTimeout(function(){ detailPush(arg); }, 60); }
+    after(box);
+  }
+  function nextStep(s){
+    var k = statusOf(s).k, nm = s.first_name || "them";
+    if(k === "signed") return { t:nm + " signed up but hasn’t picked a programme yet. Help them choose one so myORBUNI can apply.", b:"Remind them in Space", wa:"Have you picked your programme yet? I can help you choose today." };
+    if(k === "draft" || k === "docs_needed") return { t:"Documents are missing or need fixing. Remind them in Space so myORBUNI can submit.", b:"Remind them in Space", wa:"Your application is waiting for a few documents. Can you upload them in your myORBUNI portal today?" };
+    if(k === "offer_received") return { t:"An offer arrived. Help " + nm + " decide and accept it before the deadline.", b:"Talk about the offer", wa:"Great news: your offer has arrived! Let’s talk about accepting it." };
+    if(k === "offer_accepted" || k === "deposit_paid") return { t:"Offer accepted. Next is the deposit and the visa letter — myORBUNI guides them.", b:"Check in on Space", wa:"Congratulations on accepting your offer! Let me know if you need help with the next steps." };
+    if(k === "visa_stage") return { t:nm + " is at the visa stage. Make sure their appointment and papers are ready.", b:"Check visa steps", wa:"How is your visa going? Tell me if anything is missing." };
+    if(k === "enrolled") return { t:nm + " is enrolled. Your commission is on the way.", b:"Say congratulations", wa:"Congratulations on starting your studies!" };
+    return { t:"The university is reviewing " + nm + "’s application. Nothing needed from you right now.", b:"Message myORBUNI", wa:"Your application is with the university. I’ll tell you as soon as we hear back." };
+  }
+  function detailHtml(id){
+    var s = C.by[id]; if(!s) return '<div class="p3-calm"><b>Student not found</b></div>';
+    var sg = stageOf(id).i, ap = C.apps.filter(function(a){ return a.profile_id === id; }), dc = C.docs.filter(function(d){ return d.profile_id === id; }), ns = nextStep(s), cs = s.counsellor_id && C.staff[s.counsellor_id];
+    return '<div class="p3-dh">' + face(s, "lg") + '<div><h2>' + E(OX.name(s) || "Student") + "</h2><small>Added " + E(OX.date(s.created_at)) + '</small></div><button class="p3-btn soft sm" onclick="OXP3.space(\'' + J(id) + '\',this)">' + I("chat") + '<span>Space</span></button><button class="p3-ib" aria-label="More" onclick="OXP3.more(\'' + J(id) + '\')">' + I("more") + "</button></div>"
+      + '<ol class="p3-track">' + STAGES.map(function(x, i){ return '<li class="' + (i < sg ? "done" : i === sg ? "now" : "") + '" style="--i:' + i + '"><i>' + (i < sg ? I("check") : "") + "</i><small>" + E(x[0]) + "</small></li>"; }).join("") + "</ol>"
+      + '<div class="p3-box"><h3>Applications</h3>' + (ap.length ? ap.map(function(a){ var pg = a.programmes || {}, u = (pg.universities || {}).name; return '<div class="p3-li">' + I("cap") + "<span><b>" + E(pg.course || "Programme") + "</b><small>" + E([u, a.choice_rank ? "Choice " + a.choice_rank : ""].filter(Boolean).join(" · ")) + "</small></span>" + pill(ST[a.status] || a.status, TONE[a.status]) + "</div>"; }).join("") : '<p class="p3-dim">No application yet.</p>') + "</div>"
+      + '<div class="p3-box"><h3>Documents</h3>' + (dc.length ? dc.map(function(d){ var t = DOCS[d.status] || ["In review", "amber"]; return '<div class="p3-li">' + I("doc") + "<span><b>" + E(DOCK[d.kind] || (d.kind ? String(d.kind).replace(/_/g, " ").replace(/^./, function(c){ return c.toUpperCase(); }) : "Document")) + "</b><small>" + E(d.uploaded_at ? OX.ago(d.uploaded_at) : "") + "</small></span>" + pill(t[0], t[1]) + "</div>"; }).join("") : '<p class="p3-dim">Nothing uploaded yet.</p>') + "</div>"
+      + '<div class="p3-box p3-next"><h3>Next step</h3><p>' + E(ns.t) + '</p><div class="p3-acts"><button class="p3-btn gold full" onclick="OXP3.space(\'' + J(id) + '\',this)">' + I("chat") + "<span>" + E(ns.b) + "</span></button>" + ((s.whatsapp || s.phone) ? '<button class="p3-btn soft" onclick="OXP3.wa(\'' + J(id) + '\')">' + I("wa") + "<span>WhatsApp</span></button>" : "") + "</div></div>"
+      + '<div class="p3-box p3-coun"><h3>Counsellor</h3>' + (cs ? '<div class="p3-li">' + OX.face(OX.name(cs), cs.photo_path, null, null, cs.id) + "<span><b>" + E(OX.name(cs)) + "</b><small>" + E(cs.job_title || "Counsellor") + " · myORBUNI</small></span></div>" : '<p class="p3-dim">myORBUNI gives ' + E(s.first_name || "them") + " a counsellor once they apply.</p>") + "</div>";
+  }
+  function detail(el, id){ if(!el) return; el.classList.remove("p3-swap"); void el.offsetWidth; el.innerHTML = detailHtml(id); el.classList.add("p3-swap"); el.scrollTop = 0; }
+  function detailPush(id){ var s = C && C.by[id]; if(!s) return; var c = OX.push(OX.name(s) || "Student", ""); if(!c) return; c.classList.add("p3-push"); c.innerHTML = '<div class="p3-pg"><section class="p3-card p3-detail p3-swap">' + detailHtml(id) + "</section></div>"; }
+
+  /* ---------- plan (subscription) ---------- */
+  var PLAN = null, TIER = { verified:1, growth:2, pro:3, max:4 }, TNAME = { verified:"Verified", growth:"Growth", pro:"Pro", max:"Max" };
+  async function plan(){
+    if(PLAN && Date.now() - PLAN.at < 60000) return PLAN;
+    var t = "", on = false;
+    try{ var r = await sb().rpc("my_partner_plan"), p = r && r.data; if(r && !r.error && p){ t = String(p.tier || "").toLowerCase(); on = !!p.active; } }catch(e){}
+    PLAN = { at:Date.now(), tier:on ? t : "", lvl:on ? (TIER[t] || 0) : 0 };
+    return PLAN;
+  }
+  function planName(){ return PLAN && PLAN.lvl ? TNAME[PLAN.tier] || "Partner" : "Free"; }
+  function price(t){ try{ if(typeof vpTier === "function"){ var x = vpTier(t); if(x && x.price) return "$" + x.price + " a month"; } }catch(e){} return ""; }
+  async function hasAi(){ var p = await plan(); return p.lvl >= 2; }
+  function lockChip(t){ return '<span class="p3-lockchip">' + I("lock") + "<span>" + E(t || "Growth") + "</span></span>"; }
+  X.plans = function(){ try{ if(typeof VP !== "undefined") VP.tab = "growth"; }catch(e){} OX.go("profile", "plan"); };
+  X.upsell = function(what){
+    var pr = price("growth");
+    OX.sheet('<div class="p3-up"><span class="p3-up-ic">' + SV.spark + "</span><h2>" + E(what || "This") + " comes with Growth</h2><p>Subscribe to unlock it. Your students, links and commission stay free on every plan.</p>"
+      + '<ul class="p3-up-l">' + ["myORBUNI AI that knows your students", "“Do it for me”: add, remind and follow up for you", "WhatsApp messages written for each student", "Statements to download for your records"].map(function(x){ return "<li>" + I("check") + "<span>" + E(x) + "</span></li>"; }).join("") + "</ul>"
+      + '<button class="p3-btn gold full" onclick="OX.closeSheet(true);OXP3.plans()">' + I("star") + "<span>See plans" + (pr ? " · from " + E(pr) : "") + "</span></button></div>", { title:"Growth plan" });
+  };
+
+  /* ---------- Earnings: an Apple Wallet-style commission card, where the money is, the next payout, a scrubbable chart ---------- */
+  var RANGE = "1y";
+  function seg(id, items, cur){ return '<div class="p3-seg" id="' + id + '"><i class="p3-seg-t"></i>' + items.map(function(x){ return '<button data-v="' + x[0] + '"' + (cur === x[0] ? ' class="on"' : "") + ">" + x[1] + "</button>"; }).join("") + "</div>"; }
+  function segMove(el, instant){ var on = el.querySelector("button.on"), t = el.querySelector(".p3-seg-t"); if(!on || !t) return; t.style.transition = instant ? "none" : ""; t.style.width = on.offsetWidth + "px"; t.style.transform = "translateX(" + on.offsetLeft + "px)"; }
+  function ring(p){ var r = 26, c = 2 * Math.PI * r; return '<svg class="p3-ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="' + r + '" class="bg"/><circle cx="32" cy="32" r="' + r + '" class="fg" style="--c:' + c.toFixed(1) + ';--o:' + (c * (1 - p)).toFixed(1) + '"/></svg>'; }
+  function tilt(card){
+    if(!card || matchMedia("(pointer:coarse)").matches || reduced()) return;
+    card.addEventListener("pointermove", function(e){ var r = card.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+      card.style.transform = "perspective(900px) rotateY(" + (x * 9).toFixed(2) + "deg) rotateX(" + (-y * 9).toFixed(2) + "deg)"; card.style.setProperty("--mx", (x + .5) * 100 + "%"); card.style.setProperty("--my", (y + .5) * 100 + "%"); });
+    card.addEventListener("pointerleave", function(){ card.style.transform = ""; });
+  }
+  function who(x){ var m = /·\s*(.+)$/.exec(x.description || ""); return m ? m[1] : ""; }
+  async function earnings(box){
+    box.innerHTML = skel("list");
+    await load(); if(!approved()) return locked(box);
+    var m = await moneyLoad(true); await plan();
+    if(m.err){ box.innerHTML = OX.fail ? OX.fail(m.err, { title:"Earnings didn’t load" }) : "Earnings didn’t load"; return; }
+    var r = rate(), tot = m.total || 0, pp = tot ? m.paid / tot : 0, ag = C.ag || {};
+    var pend = m.t.filter(function(x){ return x.status !== "paid"; }), oldest = pend.map(function(x){ return x.occurred_on || x.created_at; }).sort()[0];
+    function series(){
+      var now = new Date(), n = RANGE === "1m" ? 30 : RANGE === "3m" ? 13 : 12, out = [];
+      for(var i = n - 1; i >= 0; i--){
+        var a, b, lab, full;
+        if(RANGE === "1m"){ a = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i); b = new Date(a.getTime() + 864e5); lab = i % 5 ? "" : a.getDate(); full = a.toLocaleDateString(undefined, { month:"short", day:"numeric" }); }
+        else if(RANGE === "3m"){ a = new Date(now.getTime() - (i + 1) * 7 * 864e5); b = new Date(a.getTime() + 7 * 864e5); lab = ""; full = "Week of " + a.toLocaleDateString(undefined, { month:"short", day:"numeric" }); }
+        else { a = new Date(now.getFullYear(), now.getMonth() - i, 1); b = new Date(now.getFullYear(), now.getMonth() - i + 1, 1); lab = a.toLocaleDateString(undefined, { month:"short" }).slice(0, 1); full = a.toLocaleDateString(undefined, { month:"long", year:"numeric" }); }
+        var v = m.t.filter(function(x){ var d = new Date((x.occurred_on || x.created_at || "") + (x.occurred_on && x.occurred_on.length === 10 ? "T12:00:00" : "")); return d >= a && d < b; }).reduce(function(s, x){ return s + Number(x.amount || 0); }, 0);
+        out.push({ v:v, lab:lab, full:full });
+      }
+      if(RANGE === "all"){ var by = {}; m.t.forEach(function(x){ var k = String(x.occurred_on || x.created_at || "").slice(0, 7); if(k) by[k] = (by[k] || 0) + Number(x.amount || 0); }); var ks = Object.keys(by).sort(); if(ks.length) out = ks.map(function(k){ return { v:by[k], lab:"", full:new Date(k + "-01T12:00:00").toLocaleDateString(undefined, { month:"long", year:"numeric" }) }; }); }
+      return out;
+    }
+    var S = [];
+    function pick(i){ var x = S[i]; if(!x) return; box.querySelectorAll("#p3-bars span").forEach(function(b, j){ b.classList.toggle("sel", j === i); }); var o = box.querySelector("#p3-pick"); o.innerHTML = "<b>" + E(money(x.v, m.cur)) + "</b><small>" + E(x.full) + "</small>"; }
+    function chart(){
+      S = series(); var mx = Math.max.apply(null, S.map(function(x){ return x.v; }).concat([1])), sum = S.reduce(function(a, x){ return a + x.v; }, 0), last = 0;
+      S.forEach(function(x, i){ if(x.v) last = i; });
+      var bars = box.querySelector("#p3-bars"); bars.style.setProperty("--n", S.length);
+      bars.innerHTML = S.map(function(x, i){ return '<span data-i="' + i + '" style="--h:' + Math.max(x.v ? 8 : 3, Math.round(x.v / mx * 100)) + '%;--i:' + i + '"' + (x.v ? "" : ' class="z"') + "><i></i><small>" + E(x.lab) + "</small></span>"; }).join("");
+      box.querySelector("#p3-csum").textContent = money(sum, m.cur);
+      bars.classList.remove("go"); void bars.offsetWidth; requestAnimationFrame(function(){ bars.classList.add("go"); }); pick(last);
+    }
+    var acts = [["withdraw", SV.down, "Withdraw", "OXP3.withdraw()"], ["share", SV.link, "Share link", "OXP3.share(this)"], ["csv", I("doc"), "Statement", "OXP3.csv(this)"], ["plan", I("star"), planName(), "OXP3.plans()"]];
+    box.innerHTML = '<div class="p3-pg p3-earn">'
+      + '<div class="p3-earn-top p3-r"><h1 class="p3-title">Earnings</h1>' + (r != null ? '<span class="p3-rate">' + E(r) + "% commission</span>" : "") + "</div>"
+      + '<section class="p3-wcard p3-r" id="p3-wcard"><div class="p3-wc-mesh" aria-hidden="true"></div><div class="p3-wc-sheen" aria-hidden="true"></div>'
+      + '<div class="p3-wc-head">' + GLOBE + '<b class="p3-wm"><i>my</i>ORBUNI</b><span>Partner</span></div>'
+      + '<div class="p3-wc-mid"><small>Commission balance</small><b data-count="' + tot + '" data-cur="' + E(m.cur) + '">' + E(money(tot, m.cur)) + "</b></div>"
+      + '<div class="p3-wc-foot"><span>' + E(String(ag.agency_name || "").toUpperCase()) + "</span><span>" + E(money(m.paid, m.cur)) + " paid</span></div></section>"
+      + '<div class="p3-wact p3-r">' + acts.map(function(a){ return '<button onclick="' + a[3] + '"><span class="p3-wact-ic' + (a[0] === "withdraw" ? " gold" : "") + '">' + a[1] + (a[0] === "csv" && PLAN.lvl < 2 ? '<em class="p3-mini-lock">' + I("lock") + "</em>" : "") + "</span><small>" + E(a[2]) + "</small></button>"; }).join("") + "</div>"
+      + '<section class="p3-card p3-split p3-r"><header><h2>Where your money is</h2></header><div class="p3-sbar"><i class="paid" style="--w:' + (pp * 100).toFixed(1) + '%"></i><i class="way" style="--w:' + ((1 - pp) * 100).toFixed(1) + '%"></i></div>'
+      + '<div class="p3-leg"><div><span class="dot paid"></span><small>Paid to you</small><b data-count="' + m.paid + '" data-cur="' + E(m.cur) + '">' + E(money(m.paid, m.cur)) + '</b></div><div><span class="dot way"></span><small>On the way</small><b data-count="' + m.pending + '" data-cur="' + E(m.cur) + '">' + E(money(m.pending, m.cur)) + "</b></div></div></section>"
+      + '<section class="p3-card p3-next2 p3-r">' + ring(pp) + '<div><small>Next payout</small><b>' + E(money(m.pending, m.cur)) + " on the way</b><p>" + (pend.length ? pend.length + " commission" + (pend.length > 1 ? "s" : "") + " clearing" + (oldest ? " · oldest from " + E(OX.date(oldest)) : "") + ". Paid out once the university confirms enrolment." : "Nothing waiting. New commission shows up here the moment a student pays.") + '</p><button class="p3-paym" onclick="OXP3.withdraw()"><span class="p3-ic">' + SV.card + "</span><span><b>Payout method</b><small>Whop wallet, bank or mobile money</small></span>" + chev() + "</button></div></section>"
+      + '<section class="p3-card p3-chart p3-r"><header><div><small class="p3-dim">Earned</small><h2 id="p3-csum"></h2></div>' + seg("p3-range", [["1m","1M"],["3m","3M"],["1y","1Y"],["all","All"]], RANGE) + '</header><div class="p3-pick" id="p3-pick"></div><div class="p3-bars" id="p3-bars"></div></section>'
+      + '<section class="p3-card p3-tx p3-r"><header><h2>Latest activity</h2></header>'
+      + (m.all.length ? m.all.slice(0, 40).map(function(x){ var paid = x.status === "paid", vd = x.status === "void", nm = who(x) || "Commission";
+          return '<div class="p3-txr">' + OX.face(nm, null, null, null, null) + '<span class="p3-txm"><b>' + E(nm) + "</b><small>" + E((x.description || "Commission").replace(/\s*·.*$/, "")) + " · " + E(x.occurred_on ? OX.date(x.occurred_on) : "") + '</small></span><span class="p3-txa"><b class="' + (vd ? "void" : paid ? "paid" : "way") + '">+' + E(money(x.amount, x.currency || m.cur)) + "</b><small>" + (vd ? "Cancelled" : paid ? "Paid" : "On the way") + "</small></span></div>"; }).join("")
+        : '<div class="p3-calm">' + I("money") + "<b>No commission yet</b><small>It appears here the moment a student you referred pays.</small></div>")
+      + "</section></div>";
+    chart();
+    var rg = box.querySelector("#p3-range"); requestAnimationFrame(function(){ segMove(rg, true); });
+    rg.onclick = function(e){ var b = e.target.closest("button[data-v]"); if(!b) return; RANGE = b.getAttribute("data-v"); rg.querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x === b); }); segMove(rg); chart(); };
+    var bars = box.querySelector("#p3-bars");
+    function scrub(e){ var t = document.elementFromPoint(e.clientX, e.clientY), s = t && t.closest && t.closest("#p3-bars span"); if(s) pick(Number(s.getAttribute("data-i"))); }
+    bars.addEventListener("pointerdown", function(e){ scrub(e); bars.setPointerCapture && bars.setPointerCapture(e.pointerId); }); bars.addEventListener("pointermove", function(e){ if(e.buttons || e.pointerType === "mouse") scrub(e); });
+    tilt(box.querySelector("#p3-wcard"));
+    after(box);
+    setTimeout(function(){ box.querySelectorAll(".p3-sbar i").forEach(function(i){ i.classList.add("go"); }); var fg = box.querySelector(".p3-ring .fg"); if(fg) fg.classList.add("go"); }, 250);
+  }
+  X.csv = async function(btn){ if(!MON) return; await plan(); if(PLAN.lvl < 2) return X.upsell("Statements"); busy(btn, true, "Preparing…");
+    setTimeout(function(){ var rows = [["Date","Description","Status","Amount","Currency"]].concat(MON.all.map(function(x){ return [x.occurred_on || "", (x.description || "Commission").replace(/"/g, "'"), x.status || "", x.amount, x.currency || MON.cur]; }));
+      var csv = rows.map(function(r){ return r.map(function(c){ return '"' + String(c) + '"'; }).join(","); }).join("\n"), a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type:"text/csv" })); a.download = "myorbuni-commission.csv"; document.body.appendChild(a); a.click(); a.remove(); done(btn, "Downloaded"); }, 450); };
+
+  /* ---------- myORBUNI AI with "Do it for me" tasks (Growth plan and up; the server re-checks) ---------- */
+  var TASK = null;
+  async function aiPage(box){
+    await load();
+    var ok = await hasAi(), chips = ["How are my students doing?", "Who is missing documents?", "Find a cheap English-taught Computer Engineering bachelor", "Write a WhatsApp message telling a parent the offer arrived"];
+    if(!ok){ aiLocked(box); return; }
+    OX.ai(box, "partner", chips);
+    var root = box.querySelector(".aix") || box.querySelector(".ox-ai"); if(!root) return; root.classList.add("p3-ai"); var aix = root.classList.contains("aix");
+    var hi = '<div class="p3-ai-hi"><h1>' + words("Hi " + first() + ", what can I help with?") + "</h1><p>Ask about leads, students, documents, programmes or anything else.</p></div>";
+    var log = root.querySelector(".ox-ai-log");
+    function hello(){ var e = log.querySelector(".ox-ai-empty"); if(e){ e.outerHTML = hi; } else if(!ok && !log.querySelector(".p3-ai-hi")) log.innerHTML = hi + '<div class="p3-card p3-ai-lock"><b>Chat comes with the Growth plan</b><p>The “Do it for me” tasks below work on every plan.</p><button class="p3-btn soft sm" onclick="OX.go(\'profile\',\'plan\')">' + I("star") + "<span>See plans</span></button></div>"; }
+    if(!aix && log){ hello(); new MutationObserver(hello).observe(log, { childList:true }); }
+    var bot = root.querySelector(".aix-bot,.ox-ai-bot"), form = root.querySelector(".aix-bar,.ox-ai-bar"); if(!bot) return;
+    var tk = document.createElement("div"); tk.id = "p3-task"; bot.insertBefore(tk, bot.firstChild);
+    var dfm = document.createElement("div"); dfm.className = "p3-dfm";
+    dfm.innerHTML = "<small>Do it for me</small><div>" + [["add","plus","Add a student"],["remind","chat","Remind a student"],["share","link","Share my link"],["offers","star","Check offers"]].map(function(x){ return '<button data-t="' + x[0] + '">' + (x[1] === "link" ? SV.link : I(x[1])) + "<span>" + x[2] + "</span></button>"; }).join("") + "</div>";
+    if(form) bot.insertBefore(dfm, form); else bot.appendChild(dfm);
+    dfm.onclick = function(e){ var b = e.target.closest("button[data-t]"); if(b) X.task(b.getAttribute("data-t")); };
+    var inp = root.querySelector("#ox-ai-in"); if(inp) inp.placeholder = "Ask myORBUNI anything";
+    if(aix){ after(root); return; }
+    var ft = document.createElement("p"); ft.className = "p3-ai-ft"; ft.innerHTML = "<i>my</i>ORBUNI AI checks before it answers. Anything it drafts waits for your OK."; bot.appendChild(ft);
+    after(root);
+  }
+  function aiLocked(box){
+    var pr = price("growth"), need = C.students.filter(needs).slice(0, 2).map(function(x){ return x.first_name; }).filter(Boolean);
+    var demoA = need.length ? need.join(" and ") + (need.length > 1 ? " still need" : " still needs") + " documents. Want me to remind " + (need.length > 1 ? "them" : "them") + " on WhatsApp?" : "Everyone is on track. Two offers are waiting for a decision \u2014 want me to draft the messages?";
+    box.innerHTML = '<div class="p3-pg p3-ail">'
+      + '<section class="p3-ail-hero p3-r"><div class="p3-aurora" aria-hidden="true"><i></i><i></i><i></i></div><span class="p3-lockchip big">' + I("lock") + '<span>Growth plan</span></span>'
+      + "<h1>" + words("myORBUNI AI works for your agency") + "</h1><p>It knows your students, finds programmes and does the follow-ups for you. Subscribe to switch it on.</p>"
+      + '<div class="p3-demo"><div class="me">Who is missing documents?</div><div class="ai"><span>' + GLOBE + "</span><p>" + E(demoA) + '</p></div><div class="p3-demo-b"><span>' + I("wa") + "Remind on WhatsApp</span><span>" + I("plus") + "Add a student</span></div></div>"
+      + '<button class="p3-btn gold full" onclick="OXP3.plans()">' + I("star") + "<span>Unlock with Growth" + (pr ? " \u00b7 " + E(pr) : "") + "</span></button></section>"
+      + '<section class="p3-card p3-r"><h4 class="p3-mh">What you get</h4>' + [["chat","Ask anything","Your students, documents, programmes and fees, answered in seconds"],["bolt","Do it for me","Add students, send reminders and follow up, step by step"],["wa","Messages written for you","WhatsApp texts for students and parents, ready to send"],["doc","Statements","Download your commission for your records"]].map(function(x){ return '<div class="p3-li"><span class="p3-ic">' + (x[0] === "bolt" ? SV.bolt : I(x[0])) + "</span><span><b>" + x[1] + "</b><small>" + x[2] + "</small></span></div>"; }).join("") + "</section>"
+      + '<section class="p3-card p3-r"><h4 class="p3-mh">Do it for me</h4><div class="p3-dfm locked"><div>' + [["plus","Add a student"],["chat","Remind a student"],["star","Check offers"]].map(function(x){ return '<button onclick="OXP3.upsell(\'Do it for me\')">' + I(x[0]) + "<span>" + x[1] + "</span>" + I("lock", "p3-l") + "</button>"; }).join("") + '</div></div><p class="p3-dim">You can still add students yourself from Overview \u2014 that\u2019s free on every plan.</p></section></div>';
+    after(box);
+  }
+  /* each task is a short guided card: one question per step, a review, then live processing steps with ticks */
+  var TASKS = {
+    add:{ title:"Add a student", steps:[["fn","What is the student’s first name?","First name","text"],["ln","And their last name?","Last name","text"],["em","Their email address?","name@example.com","email"],["wa","Their WhatsApp number?","+234 800 000 0000","tel"],["pg","Any programme in mind? (optional)","e.g. Computer Engineering","text",1]] },
+    remind:{ title:"Remind a student", steps:[["sid","Who should I remind?","","student"],["msg","Here’s a message. Change anything you like.","","textarea"]] }
+  };
+  X.task = async function(k){
+    if(k === "share"){ X.share(); return; }
+    if(!(await hasAi())){ X.upsell("Do it for me"); return; }
+    if(k === "offers"){ OX.go("students", "~offers"); return; }
+    TASK = { k:k, i:0, v:{} }; paintTask();
+  };
+  X.taskClose = function(){ TASK = null; var t = document.getElementById("p3-task"); if(t){ t.classList.add("out"); setTimeout(function(){ t.innerHTML = ""; t.classList.remove("out"); }, 260); } };
+  function paintTask(){
+    var host = document.getElementById("p3-task"); if(!host || !TASK) return;
+    var T = TASKS[TASK.k], n = T.steps.length, s = T.steps[TASK.i], v = TASK.v;
+    var head = '<header><span class="p3-tag">Task</span><b>' + E(T.title) + "</b><small>" + (s ? "Step " + (TASK.i + 1) + " of " + n : "Review") + '</small><button class="p3-ib" aria-label="Close" onclick="OXP3.taskClose()">' + I("x") + '</button></header><div class="p3-steps">' + Array.apply(null, Array(n + 1)).map(function(_, i){ return "<i" + (i <= TASK.i ? ' class="on"' : "") + "></i>"; }).join("") + "</div>";
+    var body = "";
+    if(s){
+      if(s[3] === "student"){ body = "<h3>" + E(s[1]) + '</h3><div class="p3-pick">' + (C.students.slice().sort(function(a, b){ return needs(b) - needs(a); }).slice(0, 8).map(function(x){ var st = statusOf(x); return '<button data-sid="' + E(x.id) + '"' + (v.sid === x.id ? ' class="on"' : "") + ">" + face(x, "sm") + "<span><b>" + E(OX.name(x)) + "</b><small>" + E(st.t) + "</small></span></button>"; }).join("") || '<p class="p3-dim">No students yet.</p>') + "</div>"; }
+      else if(s[3] === "textarea"){ var stu = C.by[v.sid] || {}; if(v.msg == null) v.msg = "Hi " + (stu.first_name || "") + ", it’s " + ((C.ag && C.ag.agency_name) || "your agent") + ". " + nextStep(stu).wa; body = "<h3>" + E(s[1]) + '</h3><textarea id="p3-tin" rows="4">' + E(v.msg) + "</textarea>"; }
+      else body = "<h3>" + E(s[1]) + '</h3><input id="p3-tin" type="' + s[3] + '" placeholder="' + E(s[2]) + '" value="' + E(v[s[0]] || "") + '" autocomplete="off">';
+      body += '<p class="p3-terr" id="p3-terr"></p><div class="p3-tact"><button class="p3-btn soft" onclick="' + (TASK.i ? "OXP3.taskBack()" : "OXP3.taskClose()") + '">' + (TASK.i ? "Back" : "Cancel") + '</button><button class="p3-btn gold" onclick="OXP3.taskNext()"><span>' + (s[4] ? "Continue or skip" : "Continue") + "</span>" + I("chev") + "</button></div>";
+    } else {
+      body = "<h3>Check it, then I’ll do it</h3>" + reviewHtml() + '<div class="p3-proc" id="p3-proc"></div><div class="p3-tact"><button class="p3-btn soft" onclick="OXP3.taskBack()">Back</button><button class="p3-btn gold" id="p3-go" onclick="OXP3.taskRun(this)">' + SV.bolt + "<span>" + (TASK.k === "add" ? "Add and invite" : "Send on WhatsApp") + "</span></button></div>";
+    }
+    host.innerHTML = '<div class="p3-taskc">' + head + '<div class="p3-tb">' + body + "</div></div>";
+    var f = host.querySelector("#p3-tin"); if(f){ setTimeout(function(){ try{ f.focus({ preventScroll:true }); }catch(e){} }, 80); f.onkeydown = function(e){ if(e.key === "Enter" && f.tagName === "INPUT"){ e.preventDefault(); X.taskNext(); } }; }
+    host.querySelectorAll(".p3-pick button").forEach(function(b){ b.onclick = function(){ v.sid = b.getAttribute("data-sid"); v.msg = null; X.taskNext(); }; });
+  }
+  function reviewHtml(){ var v = TASK.v;
+    if(TASK.k === "add") return '<dl class="p3-rev"><dt>Name</dt><dd>' + E(v.fn + " " + v.ln) + "</dd><dt>Email</dt><dd>" + E(v.em) + "</dd><dt>WhatsApp</dt><dd>" + E(v.wa) + "</dd>" + (v.pg ? "<dt>Interested in</dt><dd>" + E(v.pg) + "</dd>" : "") + '</dl><p class="p3-dim">I’ll add them to your agency and email them a link to set their password.</p>';
+    var s = C.by[v.sid] || {}; return '<dl class="p3-rev"><dt>To</dt><dd>' + E(OX.name(s)) + "</dd><dt>Message</dt><dd>" + E(v.msg) + '</dd></dl><p class="p3-dim">WhatsApp opens with this message ready. You press send.</p>'; }
+  X.taskBack = function(){ grab(); TASK.i = Math.max(0, TASK.i - 1); paintTask(); };
+  function grab(){ var f = document.getElementById("p3-tin"), s = TASK && TASKS[TASK.k].steps[TASK.i]; if(f && s) TASK.v[s[0]] = f.value.trim(); }
+  X.taskNext = function(){
+    grab(); var s = TASKS[TASK.k].steps[TASK.i], v = TASK.v, er = document.getElementById("p3-terr"), bad = "";
+    if(s){ var val = v[s[0]] || "";
+      if(!s[4] && !val) bad = s[3] === "student" ? "Pick a student." : "Please fill this in.";
+      else if(s[3] === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val)) bad = "That email doesn’t look right.";
+      else if(s[3] === "tel" && String(val).replace(/\D/g, "").length < 7) bad = "Add the full number with the country code.";
+      else if(s[3] === "student"){ var st = C.by[val]; if(st && !(st.whatsapp || st.phone)) bad = "There’s no WhatsApp number for " + (st.first_name || "them") + ". Use Space instead."; } }
+    if(bad){ if(er){ er.textContent = bad; var c = er.closest(".p3-taskc"); c.classList.remove("shake"); void c.offsetWidth; c.classList.add("shake"); } return; }
+    TASK.i++; paintTask();
+  };
+  function proc(list){ var el = document.getElementById("p3-proc"); if(!el) return { step:function(){}, ok:function(){}, bad:function(){} };
+    el.innerHTML = list.map(function(t, i){ return '<div data-i="' + i + '"><i></i><span>' + E(t) + "</span></div>"; }).join("");
+    return { step:function(i){ var r = el.querySelector('[data-i="' + i + '"]'); if(r) r.className = "run"; }, ok:function(i){ var r = el.querySelector('[data-i="' + i + '"]'); if(r) r.className = "ok"; }, bad:function(i, m){ var r = el.querySelector('[data-i="' + i + '"]'); if(r){ r.className = "bad"; r.querySelector("span").textContent = m; } } };
+  }
+  function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+  X.taskRun = async function(btn){
+    var v = TASK.v; busy(btn, true, "Working…");
+    if(TASK.k === "remind"){
+      var pr = proc(["Getting the message ready", "Opening WhatsApp"]); pr.step(0); await wait(380); pr.ok(0); pr.step(1);
+      var s = C.by[v.sid] || {}; window.open("https://wa.me/" + String(s.whatsapp || s.phone || "").replace(/\D/g, "") + "?text=" + encodeURIComponent(v.msg), "_blank", "noopener");
+      await wait(300); pr.ok(1); done(btn, "Ready in WhatsApp"); setTimeout(X.taskClose, 1800); return;
+    }
+    var p = proc(["Adding " + v.fn + " to your agency", "Emailing " + v.em + " a sign-in link", "Showing them on your Overview"]);
+    try{
+      p.step(0);
+      var ins = await sb().from("pending_students").insert({ email:v.em, first_name:v.fn, last_name:v.ln, phone:v.wa, created_by:me().id, partner_id:P().partner_id || null, counsellor_id:null, status:"invited", details:v.pg ? { programme_interest:v.pg } : {} }).select("id").single();
+      if(ins.error) throw ins.error; p.ok(0); p.step(1);
+      var inv = await sb().functions.invoke("invite-student-login", { body:{ pending_id:ins.data.id } });
+      if((inv.data && inv.data.error) || inv.error){ p.bad(1, "The record is saved, but the email didn’t send. Try again from Students."); busy(btn, false); return; }
+      p.ok(1); p.step(2); C = null; await wait(350); p.ok(2);
+      done(btn, v.fn + " is added"); try{ navigator.vibrate && navigator.vibrate(12); }catch(e){}
+      setTimeout(X.taskClose, 2200);
+    }catch(e){ p.bad(0, OX.err ? OX.err(e) : "Couldn’t add them"); busy(btn, false); }
+  };
+
+  /* ---------- More (Whop-style grouped list) ---------- */
+  function moreHtml(){
+    function it(go, ic, t, sub){ return '<button class="p3-li p3-mi" onclick="' + go + '"><span class="p3-ic">' + ic + "</span><span><b>" + t + "</b>" + (sub ? "<small>" + sub + "</small>" : "") + "</span>" + chev() + "</button>"; }
+    return '<div class="p3-pg p3-more"><h1 class="p3-title p3-r">More</h1>'
+      + '<section class="p3-card p3-r"><h4 class="p3-mh">Grow</h4>' + it("OXP3.share()", SV.link, "Share your link", "Everyone who signs up through it is yours") + it("OX.go('home')", I("home"), "Feed", "News and posts from myORBUNI and partners") + it("OX.go('progs')", I("cap"), "Find a programme", "Fees, scholarships and languages") + it("OXP3.plans()", I("star"), "Your plan \u00b7 " + planName(), PLAN && PLAN.lvl >= 2 ? "myORBUNI AI and Do it for me are on" : "Subscribe to unlock myORBUNI AI and Do it for me") + "</section>"
+      + '<section class="p3-card p3-r"><h4 class="p3-mh">Work</h4>' + it("OX.go('apps')", I("chart"), "Applications", "Every application and where it is") + it("OX.go('spaces')", I("chat"), "Space", "Your counsellor and the partner team") + it("OX.go('alerts')", I("bell"), "Notifications", "") + it("OX.search()", I("search"), "Search", "Students and programmes") + "</section>"
+      + '<section class="p3-card p3-r"><h4 class="p3-mh">Account</h4>' + it("OX.classic('settings','Agency settings')", I("gear"), "Agency details and password", "") + it("OX.meMenu()", I("sun"), "Appearance and language", "") + it("orbHelp()", I("help"), "Help and support", "") + it("OX.signOut()", I("out"), "Sign out", "") + "</section></div>";
+  }
+
+  /* ---------- registration ---------- */
+  function sec(o){ var s = R.byId[o.id]; if(!s){ s = { id:o.id }; R.sections.push(s); R.byId[o.id] = s; } Object.keys(o).forEach(function(k){ s[k] = o[k]; }); return s; }
+  sec({ id:"overview", label:"Overview", tab:"Overview", icon:"home", noHead:true, wide:true, render:overview });
+  sec({ id:"students", label:"Students", tab:"Students", icon:"users", nav:true, noHead:true, wide:true, render:studentsPage });
+  sec({ id:"updates", label:"Updates", tab:"Updates", icon:"inbox", wide:true, render:function(b, a, c){ var al = R.byId.alerts; return al && al.render ? al.render(b, a, c) : null; } });
+  sec({ id:"ai", label:"myORBUNI AI", tab:"AI", icon:"star", nav:true, noHead:true, wide:true, render:aiPage });
+  sec({ id:"wallet", label:"Earnings", tab:"Earnings", icon:"wallet", nav:true, noHead:true, wide:true, render:earnings });
+  sec({ id:"more", label:"More", tab:"More", icon:"grid", noHead:true, wide:true, render:async function(b, a){ if(a === "apps"){ OX.go("apps"); return; } await plan(); b.innerHTML = moreHtml(); after(b); } });
+  R.home = "overview";
+  R.tabs = ["overview", "students", "updates", "ai", "wallet"];
+  R.side = function(el){ el.innerHTML = ""; };
+  ["apps","progs","alerts","spaces","home","profile","search"].forEach(function(k){ if(R.byId[k]) R.byId[k].wide = true; });
+  if(R.byId.home) R.byId.home.label = "Feed";
+
+  var NAV = [["overview","Overview"],["students","Students"],["updates","Updates"],["ai","<i>my</i>ORBUNI AI"],["wallet","Earnings"],["spaces","Space"],["more","More"]];
+  R.after = function(){
+    if(!OX.el) return;
+    OX.el.classList.add("no-fab", "p3"); H.classList.add("p3-on");
+    var p = P(), nm = OX.name(p);
+    var top = document.createElement("header"); top.className = "p3-top";
+    top.innerHTML = '<a class="p3-logo" href="#x/overview" aria-label="myORBUNI home">' + GLOBE + '<span><b class="p3-wm"><i>my</i>ORBUNI</b><small>Partner portal</small></span></a>'
+      + '<nav class="p3-nav" aria-label="Sections">' + NAV.map(function(x){ return '<a href="#x/' + x[0] + '" data-id="' + x[0] + '">' + x[1] + (x[0] === "spaces" ? '<em class="ox-nb" data-b="spaces" hidden></em>' : "") + "</a>"; }).join("") + "</nav>"
+      + '<div class="p3-tr"><button class="p3-ib" aria-label="Search" onclick="OX.search()">' + I("search") + '</button><button class="p3-ib p3-msg" aria-label="Messages" onclick="OX.go(\'spaces\')">' + I("chat") + '<em class="ox-nb" data-b="spaces" hidden></em></button><button class="p3-ib" aria-label="Updates" onclick="OX.go(\'updates\')">' + I("bell") + '<em class="ox-nb" data-b="alerts" hidden></em></button><button class="p3-me" aria-label="Account" onclick="OX.account()">' + OX.face(nm, p.photo_path, "sm", null, p.id) + "</button></div>";
+    OX.el.insertBefore(top, OX.el.firstChild);
+    /* tab labels under the icons, like the reference */
+    OX.el.querySelectorAll(".ox-tabs a[data-id]").forEach(function(a){ var s = R.byId[a.getAttribute("data-id")]; if(s && !a.querySelector(".p3-tl")){ var l = document.createElement("span"); l.className = "p3-tl"; l.textContent = s.tab || s.label; a.appendChild(l); } });
+    function mark(){ var id = OX.el && OX.el.getAttribute("data-sec"); top.querySelectorAll(".p3-nav a").forEach(function(a){ a.classList.toggle("on", a.getAttribute("data-id") === id); }); var tb = OX.el && OX.el.querySelector(".ox-tabs a.on"); if(OX.bub) OX.bub(); }
+    new MutationObserver(mark).observe(OX.el, { attributes:true, attributeFilter:["data-sec"] }); mark();
+    /* pushed pages (a student, a form) bring their own back bar: our top pill and tab bar step aside */
+    var stk = OX.el.querySelector("#ox-stack"); if(stk){ var deep = function(){ H.classList.toggle("p3-deep", stk.children.length > 1); }; new MutationObserver(deep).observe(stk, { childList:true }); deep(); }
+    /* the glass top pill hides while scrolling down, comes back on the way up (phone) */
+    var ly = scrollY; addEventListener("scroll", function(){ var y = scrollY; top.classList.toggle("p3-hide", y > ly && y > 90 && innerWidth < 900); top.classList.toggle("p3-sc", y > 8); ly = y; }, { passive:true });
+    /* a small lock on "AI" until they subscribe */
+    plan().then(function(p){ if(p.lvl >= 2 || !OX.el) return; OX.el.querySelectorAll('.p3-nav a[data-id="ai"], .ox-tabs a[data-id="ai"]').forEach(function(a){ if(!a.querySelector(".p3-navlock")){ var l = document.createElement("span"); l.className = "p3-navlock"; l.innerHTML = I("lock"); a.appendChild(l); } }); });
+    /* the unread count for Space, as far as the counters already know it */
+    try{ var b = OX.el.querySelector('.ox-nav .ox-nb[data-b="spaces"]'); if(b && !b.hidden) OX.setBadge("spaces", parseInt(b.textContent, 10) || 0); }catch(e){}
+  };
+  /* earlier hash routes still land somewhere sensible */
+  if(/^#x\/home\/?$/.test(location.hash) && !/fx=/.test(location.search)) try{ history.replaceState(null, "", location.pathname + location.search + "#x/overview"); }catch(e){}
+  /* late load: remount with the new shape if the old one is already on screen */
+  if(OX.el && OX.role === "partner"){ OX.mountedFor = null; OX.unmount(); }
+  }
+})();
