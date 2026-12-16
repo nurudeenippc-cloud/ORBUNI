@@ -339,7 +339,7 @@
     var n = 0, t = setInterval(function(){ if(window.WhopElements){ clearInterval(t); ok(window.WhopElements); } else if(++n > 150){ clearInterval(t); no(new Error("The wallet didn’t load")); } }, 80); }); }
   async function walletToken(){ var r = await sb().functions.invoke("partner-setup", { body:{ action:"token" } }); if(r.error && !r.data){ var m = ""; try{ m = (await r.error.context.json()).error; }catch(e){} throw new Error(m || "Your wallet couldn’t open."); } return r.data || {}; }
   function theme(){ var light = H.getAttribute("data-theme") === "light"; return { theme:{ appearance:light ? "light" : "dark", accentColor:"amber", grayColor:"sand", successColor:"grass" }, variables:{ "--radius":"14px" } }; }
-  X.unwallet = function(){ clearTimeout(WL.t); ["s","w","d","v"].forEach(function(k){ try{ WL[k] && WL[k].destroy && WL[k].destroy(); }catch(e){} WL[k] = null; }); };
+  X.unwallet = function(){ clearTimeout(WL.t); ["s","x","w","d","v"].forEach(function(k){ try{ WL[k] && WL[k].destroy && WL[k].destroy(); }catch(e){} WL[k] = null; }); };
   async function walletPane(box){
     box.innerHTML = '<div class="p3-pg p3-wall"><div class="p3-card p3-wload p3-r"><span class="p3-spin"></span><div><b>Opening your wallet</b><small>Connecting securely…</small></div></div></div>';
     after(box);
@@ -350,7 +350,8 @@
     box.innerHTML = '<div class="p3-pg p3-wall">'
       + '<p class="p3-deal p3-r">Your own myORBUNI wallet. Commission lands here when it’s paid out; withdraw it to your bank, mobile money or crypto whenever you like. <button class="p3-info" aria-label="How your wallet works" onclick="OXP3.info(\'wallet\')">i</button></p>'
       + '<div id="p3-w-act" class="p3-wslot p3-wslot-a p3-r"></div>'
-      + '<section class="p3-card p3-wcardw p3-r"><div id="p3-w-bal" class="p3-wslot"></div><div id="p3-w-row" class="p3-wslot"></div></section>'
+      + '<section class="p3-card p3-wcardw p3-r"><div id="p3-w-bal" class="p3-wslot"></div><div class="p3-wrow" id="p3-w-row"></div></section>'
+      + '<section class="p3-card p3-r" id="p3-w-links" hidden><header><h2>Payment links</h2><button class="p3-lnk" onclick="OXP3.request()">New</button></header><div id="p3-w-ll"></div></section>'
       + '<section class="p3-card p3-r"><header><h2>Activity</h2></header><div id="p3-w-acts" class="p3-wslot tall"></div></section>'
       + '<p class="p3-pw p3-r">' + I("shield") + '<span>Protected payments. Your bank details are encrypted and never shown to anyone at myORBUNI.</span></p></div>';
     after(box);
@@ -363,8 +364,10 @@
       WL.w.create("balances").create("balance").mount("#p3-w-bal");
       var cp = tk.caps || {}; WL.caps = cp;
       /* Send opens in our own sheet so it only offers what this wallet is allowed to do */
-      WL.w.create("actions", { showWithdraw:true, showDeposit:false, showAccept:false, showSend:false, showConvert:!!cp.convert, withdrawDisabled:cp.addMethod === false }).mount("#p3-w-row");
-      if(cp.send){ var sr = document.createElement("div"); sr.className = "p3-sendrow"; sr.innerHTML = '<button class="p3-btn gold" onclick="OXP3.send()">' + I("send") + '<span>Send money</span></button><button class="p3-btn soft" onclick="OXP3.send(\'link\')">' + SV.link + "<span>Payment link</span></button>"; document.getElementById("p3-w-row").parentNode.appendChild(sr); if(!cp.links) sr.lastChild.remove(); }
+      /* the money row, like the one people know: Send, Request, Deposit, Withdraw */
+      var row = [["send", I("send"), "Send", "OXP3.send()", cp.send], ["request", SV.down.replace('M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14', 'M12 20V9M7.5 13.5 12 9l4.5 4.5M5 4.5h14'), "Request", "OXP3.request()", true], ["deposit", I("plus"), "Deposit", "OXP3.deposit()", true], ["withdraw", SV.down, "Withdraw", "OXP3.withdrawW()", true]];
+      document.getElementById("p3-w-row").innerHTML = row.filter(function(x){ return x[4]; }).map(function(x){ return '<button onclick="' + x[3] + '"><span class="p3-wact-ic' + (x[0] === "withdraw" ? " gold" : "") + '">' + x[1] + "</span><small>" + x[2] + "</small></button>"; }).join("");
+      linksCard();
       WL.w.create("activity", { maxItems:25 }).mount("#p3-w-acts");
       WL.acc = acc;
       /* tokens last an hour: refresh quietly before then */
@@ -382,6 +385,61 @@
       onDone:function(){ try{ OX.closeSheet(true); }catch(e){} OX.toast(kind === "link" ? "Link ready" : "Sent"); try{ navigator.vibrate && navigator.vibrate([10, 40, 10]); }catch(e){} } });
       WL.s.mount("#p3-send"); }catch(e){ OX.toast("Sending couldn\u2019t open", true); }
   };
+  function wsheet(title, kind, opts){
+    if(!WL.w) return OX.go("wallet", "wallet");
+    OX.sheet('<div id="p3-ws" class="p3-wslot tall"></div>', { title:title });
+    try{ if(WL.x && WL.x.destroy) WL.x.destroy(); }catch(e){}
+    try{ WL.x = WL.w.create(kind, Object.assign({ onDone:function(){ try{ OX.closeSheet(true); }catch(e){} OX.toast("Done"); } }, opts || {})); WL.x.mount("#p3-ws"); }catch(e){ OX.toast("That couldn\u2019t open", true); }
+  }
+  X.deposit = function(){ wsheet("Add money", "deposit"); };
+  X.withdrawW = function(){ wsheet("Withdraw", "withdraw"); };
+  /* Request: amount on a keypad, one-time or monthly, then a payment link with a QR code */
+  var RQ = { v:"", billing:"one_time" };
+  function rqAmt(){ var v = RQ.v || "0"; return "$" + v; }
+  function rqPaint(el){ el.querySelector(".p3-rq-amt").textContent = rqAmt(); el.querySelector(".p3-rq-amt").classList.toggle("z", !RQ.v);
+    el.querySelectorAll(".p3-rq-bill button").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-b") === RQ.billing); }); }
+  X.request = function(){
+    RQ = { v:"", billing:"one_time" };
+    var keys = ["1","2","3","4","5","6","7","8","9",".","0","del"];
+    OX.sheet('<div class="p3-rq"><div class="p3-rq-amt z">$0</div><div class="p3-rq-bill"><button data-b="one_time" class="on">One-time</button><button data-b="monthly">Monthly</button></div>'
+      + '<div class="p3-rq-quick">' + [25, 50, 100].map(function(n){ return '<button data-q="' + n + '">$' + n + "</button>"; }).join("") + "</div>"
+      + '<input class="p3-rq-for" maxlength="80" placeholder="What is it for? e.g. Application fee">'
+      + '<div class="p3-rq-pad">' + keys.map(function(k){ return '<button data-k="' + k + '">' + (k === "del" ? I("back") : k) + "</button>"; }).join("") + "</div>"
+      + '<button class="p3-btn gold full p3-rq-go">' + SV.link + "<span>Create payment link</span></button></div>", { title:"Request payment" });
+    var el = [].slice.call(document.querySelectorAll(".p3-rq")).pop(); if(!el) return;
+    el.onclick = function(e){
+      var k = e.target.closest("[data-k]"), q = e.target.closest("[data-q]"), b = e.target.closest("[data-b]");
+      if(k){ k = k.getAttribute("data-k"); if(k === "del") RQ.v = RQ.v.slice(0, -1); else if(k === "." ){ if(RQ.v.indexOf(".") < 0) RQ.v = (RQ.v || "0") + "."; } else { if(/\.\d\d$/.test(RQ.v) || RQ.v.replace(".", "").length >= 7) return; RQ.v = (RQ.v === "0" ? "" : RQ.v) + k; } try{ navigator.vibrate && navigator.vibrate(4); }catch(_){} }
+      if(q) RQ.v = q.getAttribute("data-q");
+      if(b) RQ.billing = b.getAttribute("data-b");
+      if(k || q || b) rqPaint(el);
+    };
+    el.querySelector(".p3-rq-go").onclick = async function(){
+      var amt = Number(RQ.v || 0), btn = this;
+      if(!(amt >= 1)){ var a = el.querySelector(".p3-rq-amt"); a.classList.remove("shake"); void a.offsetWidth; a.classList.add("shake"); return; }
+      busy(btn, true, "Creating link\u2026");
+      try{
+        var r = await sb().functions.invoke("partner-setup", { body:{ action:"request", amount:amt, billing:RQ.billing, title:el.querySelector(".p3-rq-for").value.trim() } });
+        var d = r.data || {}; if(!d.ok){ var m = d.error || ""; if(!m && r.error){ try{ m = (await r.error.context.json()).error; }catch(_){ } } throw new Error(m || "The link couldn\u2019t be made."); }
+        rqDone(el, d); linksCard();
+      }catch(e){ busy(btn, false); OX.toast(e.message, true); }
+    };
+  };
+  function qrLib(){ return new Promise(function(ok, no){ if(window.qrcode) return ok(window.qrcode); var s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"; s.onload = function(){ window.qrcode ? ok(window.qrcode) : no(); }; s.onerror = no; document.head.appendChild(s); }); }
+  async function rqDone(el, d){
+    el.innerHTML = '<div class="p3-rq-done"><small>' + E(d.title) + '</small><b>' + E(money(d.amount)) + (d.billing === "monthly" ? " a month" : " one-time") + '</b><div class="p3-qr" id="p3-qr"><span class="p3-spin"></span></div>'
+      + '<code>' + E(String(d.url).replace("https://", "")) + '</code><div class="p3-rq-acts"><button onclick="OXP3.copy(\'' + J(d.url) + '\')">' + I("copy") + '<small>Copy link</small></button><button onclick="OXP3.shareUrl(\'' + J(d.url) + "','" + J(d.title) + '\')">' + I("send") + '<small>Share link</small></button><a target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(d.title + " \u2014 " + money(d.amount) + ": " + d.url) + '">' + I("wa") + "<small>WhatsApp</small></a></div></div>";
+    try{ navigator.vibrate && navigator.vibrate([10, 40, 10]); }catch(e){}
+    try{ var Q = await qrLib(), qr = Q(0, "M"); qr.addData(d.url); qr.make(); el.querySelector("#p3-qr").innerHTML = qr.createSvgTag({ cellSize:5, margin:2, scalable:true }); }catch(e){ el.querySelector("#p3-qr").innerHTML = '<small class="p3-dim">QR code didn\u2019t load</small>'; }
+  }
+  X.shareUrl = function(u, t){ if(navigator.share) navigator.share({ title:t || "Payment", url:u }).catch(function(){}); else X.copy(u); };
+  async function linksCard(){
+    var c = document.getElementById("p3-w-links"); if(!c) return;
+    try{ var r = await sb().functions.invoke("partner-setup", { body:{ action:"links" } }); var l = (r.data && r.data.links) || [];
+      if(!l.length){ c.hidden = true; return; } c.hidden = false;
+      c.querySelector("#p3-w-ll").innerHTML = l.slice(0, 8).map(function(x){ return '<div class="p3-li"><span class="p3-ic">' + SV.link + "</span><span><b>" + E(x.title) + "</b><small>" + E(money(x.amount) + (x.billing === "monthly" ? " a month" : "")) + " \u00b7 " + E(OX.ago(x.created_at)) + '</small></span><button class="p3-ib" aria-label="Copy" onclick="OXP3.copy(\'' + J(x.url) + '\')">' + I("copy") + "</button></div>"; }).join("");
+    }catch(e){ c.hidden = true; }
+  }
   /* identity check in a sheet (Whop's own KYC screen) */
   X.verify = async function(){
     var W; try{ W = await whopLib(); }catch(e){ return OX.toast("The identity check didn’t load", true); }
