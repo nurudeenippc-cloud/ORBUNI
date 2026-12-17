@@ -80,7 +80,7 @@
   function statusOf(s){ var a = latestApp(s.id); return a ? { t:ST[a.status] || a.status, tone:TONE[a.status] || "blue", k:a.status, at:a.updated_at } : { t:"Signed up", tone:"grey", k:"signed", at:s.created_at }; }
   function needs(s){ var k = statusOf(s).k; return k === "signed" || k === "draft" || k === "docs_needed" || k === "offer_received"; }
   function rate(){ var r = C && C.ag && C.ag.commission_rate; return r != null && r !== "" ? Number(r) : null; }
-  function refUrl(){ var id = (C && C.ag && C.ag.id) || P().partner_id || ""; return id ? "https://myorbuni.com/start/p-" + String(id).replace(/-/g, "").slice(0, 8) : ""; }
+  function refUrl(){ var id = (C && C.ag && C.ag.id) || P().partner_id || ""; return id ? "https://myorbuni.com/r/p-" + String(id).replace(/-/g, "").slice(0, 8) : ""; }
   function first(){ var p = P(); return p.first_name || String((C && C.ag && C.ag.agency_name) || "there").split(/\s+/)[0]; }
   function hello(){ var h = new Date().getHours(); return h < 5 ? "Good evening" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; }
 
@@ -679,4 +679,51 @@
     if(typeof window.aPartners === "function" && !window.aPartners.__acc){ var op = window.aPartners; window.aPartners = async function(){ var r = await op.apply(this, arguments); decorate(); return r; }; window.aPartners.__acc = 1; }
   }
   hook(); setInterval(hook, 1500);
+})();
+
+
+/* ===== Referrals for everyone (17 Dec 2026) =====
+   1) Whoever opened a myorbuni.com/r/<code> link carries the orb_ref cookie (set by the edge worker). When they are a
+      signed-in student, claim_referral() links them to the partner or student who sent it, once. The cookie is then cleared.
+   2) Students get "Refer & earn": their own link, friends who joined, and the reward they've earned (my_referrals()). */
+(function(){
+  "use strict";
+  if(window.__p3ref) return; window.__p3ref = 1;
+  function ck(){ var m = /(?:^|;\s*)orb_ref=([ps]-[0-9a-f]{8})/i.exec(document.cookie || ""); return m ? m[1].toLowerCase() : null; }
+  function clear(){ document.cookie = "orb_ref=; Max-Age=0; Path=/; Secure; SameSite=Lax"; }
+  var tries = 0;
+  function claim(){
+    var c = ck(); if(!c) return;
+    if(!window.OX || !OX.sb || !OX.role){ if(++tries < 60) setTimeout(claim, 1000); return; }
+    if(OX.role !== "student"){ return; }
+    OX.sb().rpc("claim_referral", { p_code:c }).then(function(r){ if(r && !r.error) clear(); }, function(){});
+  }
+  setTimeout(claim, 1500);
+  function E(x){ return String(x == null ? "" : x).replace(/[&<>"']/g, function(c){ return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]; }); }
+  var D = null;
+  async function data(){ var c = await OX.sb().rpc("my_ref_code"); var r = await OX.sb().rpc("my_referrals"); D = r.data || {}; D.code = c.data || D.code; return D; }
+  function url(){ return D && D.code ? "https://myorbuni.com/r/" + D.code : ""; }
+  function usd(n){ try{ return new Intl.NumberFormat(undefined, { style:"currency", currency:"USD", maximumFractionDigits:0 }).format(Number(n) || 0); }catch(e){ return "$" + Math.round(n || 0); } }
+  window.OXREF = {
+    copy:function(){ var u = url(); try{ navigator.clipboard.writeText(u); OX.toast("Link copied"); }catch(e){ prompt("Copy your link", u); } },
+    share:function(){ var u = url(); var t = "I'm applying to study abroad with myORBUNI. Start your free assessment here:"; if(navigator.share) navigator.share({ title:"myORBUNI", text:t, url:u }).catch(function(){}); else window.open("https://wa.me/?text=" + encodeURIComponent(t + " " + u), "_blank", "noopener"); }
+  };
+  function card(compact){
+    var f = (D && D.friends) || [], rw = usd(D && D.reward);
+    return '<section class="rf-card' + (compact ? " sm" : "") + '"><div class="rf-glow" aria-hidden="true"></div><small>Refer &amp; earn</small><h2>Earn ' + E(rw) + ' for every friend</h2><p>Share your link. When a friend joins and pays their service fee, you get ' + E(rw) + '.</p>'
+      + '<code>' + E(url().replace("https://", "")) + '</code><div class="rf-acts"><button class="rf-b gold" onclick="OXREF.share()">Share link</button><button class="rf-b" onclick="OXREF.copy()">Copy</button></div>'
+      + (compact ? (f.length ? '<p class="rf-mini">' + f.length + " friend" + (f.length > 1 ? "s" : "") + " joined \u00b7 " + E(usd(D.earned)) + " earned</p>" : "") + '<button class="rf-more" onclick="OX.go(\'refer\')">See your referrals \u203a</button>'
+        : '<div class="rf-stats"><div><b>' + f.length + '</b><small>Friends joined</small></div><div><b>' + E(usd(D.earned)) + '</b><small>Earned</small></div><div><b>' + E(usd(D.paid)) + '</b><small>Paid to you</small></div></div>'
+          + (f.length ? '<div class="rf-list">' + f.map(function(x){ return '<div class="rf-row"><span class="rf-av">' + E((x.name || "?").slice(0, 1)) + "</span><span><b>" + E(x.name) + "</b><small>Joined " + E(x.joined ? new Date(x.joined).toLocaleDateString() : "") + "</small></span><em class=\"" + (x.paid ? "ok" : "") + "\">" + (x.paid ? "Reward earned" : "Joined") + "</em></div>"; }).join("") + "</div>" : '<p class="rf-mini">No friends yet. Your first ' + E(rw) + " is one share away.</p>")
+          + '<p class="rf-fine">Rewards are paid by bank transfer or mobile money once they clear. Friends must be new to myORBUNI and join within 30 days of opening your link.</p>')
+      + "</section>";
+  }
+  function hook(){
+    if(!window.OX || !OX.roles || !OX.roles.student || OX.roles.student.__ref) return;
+    var R = OX.roles.student; R.__ref = 1;
+    var s = { id:"refer", label:"Refer & earn", icon:"heart", nav:false, render:async function(box){ box.innerHTML = '<div style="padding:16px"><span class="orb-loader"></span></div>'; try{ await data(); box.innerHTML = '<div style="padding:12px 16px 40px">' + card(false) + "</div>"; }catch(e){ box.innerHTML = '<p style="padding:20px">Couldn\u2019t load your referrals. Try again.</p>'; } } };
+    if(!R.byId.refer){ R.sections.push(s); R.byId.refer = s; }
+    var lib = R.byId.library; if(lib && !lib.__ref){ lib.__ref = 1; var o = lib.render; lib.render = async function(box, arg, col){ var out = await o.apply(this, arguments); try{ if(!arg){ await data(); if(D.code){ var d = document.createElement("div"); d.style.padding = "12px 16px 0"; d.innerHTML = card(true); box.insertBefore(d, box.firstChild); } } }catch(e){} return out; }; }
+  }
+  hook(); var hn = 0, ht = setInterval(function(){ hook(); if(++hn > 40) clearInterval(ht); }, 500);
 })();

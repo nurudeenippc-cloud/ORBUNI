@@ -536,3 +536,28 @@ html.p3-on{--p3-bg:#0b0b0d;--p3-card:#17171a;--p3-card2:#1e1e22;--p3-line:rgba(2
 html.p3-on[data-theme="light"]{--p3-bg:#f2f2f5;--p3-card:#fff;--p3-card2:#f6f6f8;--p3-line:rgba(0,0,0,.07);--p3-tx:#111114;--p3-dim:rgba(17,17,20,.58);--p3-goldtx:#b8791a}
 .p3-rq .p3-btn,.p3-up .p3-btn{height:52px!important;min-height:52px!important;flex:none!important}
 .p3-rq-acts .oxi{width:50px!important;height:50px!important;padding:13px;box-sizing:border-box;stroke:currentColor}
+/* ===== Refer & earn (students) ===== */
+.rf-card{position:relative;isolation:isolate;overflow:hidden;border-radius:24px;padding:20px;background:#121216;color:#f5f5f7;border:1px solid rgba(255,255,255,.1)}
+html[data-theme="light"] .rf-card{background:#fff;color:#111114;border-color:rgba(0,0,0,.08)}
+.rf-glow{position:absolute;inset:-40% -20% auto auto;width:70%;height:120%;z-index:-1;background:radial-gradient(circle,rgba(244,183,64,.35),transparent 65%);filter:blur(10px);animation:p3aur 10s ease-in-out infinite alternate}
+.rf-card small{font:700 12px system-ui;letter-spacing:.08em;text-transform:uppercase;color:#f4b740}
+html[data-theme="light"] .rf-card small{color:#b8791a}
+.rf-card h2{font:600 22px/1.2 'Poppins',system-ui,sans-serif;margin:6px 0 6px}
+.rf-card p{margin:0 0 12px;opacity:.75;font-size:14.5px;line-height:1.45}
+.rf-card code{display:block;padding:11px 14px;border-radius:14px;background:rgba(127,127,127,.12);font:500 13.5px ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rf-acts{display:flex;gap:10px;margin:12px 0 4px}
+.rf-b{all:unset;cursor:pointer;flex:1;text-align:center;height:46px;line-height:46px;border-radius:999px;font:600 15px/46px system-ui;background:rgba(127,127,127,.15);transition:transform .35s cubic-bezier(.22,1.2,.36,1)}
+.rf-b.gold{background:linear-gradient(180deg,#f7c454,#eba63a);color:#1b1305;box-shadow:0 8px 20px rgba(240,170,50,.3)}
+.rf-b:active{transform:scale(.95)}
+.rf-mini{margin:10px 0 0!important;font-size:13.5px!important}
+.rf-more{all:unset;cursor:pointer;margin-top:8px;font:600 14px system-ui;color:#f4b740}
+html[data-theme="light"] .rf-more{color:#b8791a}
+.rf-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.rf-stats div{background:rgba(127,127,127,.1);border-radius:16px;padding:12px}.rf-stats b{display:block;font:600 22px 'Poppins',system-ui}.rf-stats small{color:inherit;opacity:.65;text-transform:none;letter-spacing:0;font-weight:500}
+.rf-list{display:flex;flex-direction:column;gap:2px;margin:6px 0 10px}
+.rf-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(127,127,127,.15)}
+.rf-row>span:nth-child(2){flex:1;display:flex;flex-direction:column}.rf-row small{text-transform:none;letter-spacing:0;color:inherit;opacity:.6;font-weight:400}
+.rf-av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#f7c454,#d9922c);color:#1b1305;font-weight:700}
+.rf-row em{font:600 12px system-ui;font-style:normal;padding:4px 10px;border-radius:999px;background:rgba(127,127,127,.15)}.rf-row em.ok{background:rgba(34,197,94,.15);color:#22c55e}
+.rf-fine{font-size:12.5px!important;opacity:.55!important}
+.rf-stats small,.rf-row small{color:inherit!important;font:500 12.5px system-ui!important}
