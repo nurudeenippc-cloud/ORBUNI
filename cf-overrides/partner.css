@@ -767,3 +767,16 @@ html[data-theme="light"] #p3-tour{color:#111114}html[data-theme="light"] .p3-tou
 html[data-theme="light"] .p3-tour-dots i{background:rgba(0,0,0,.14)}html[data-theme="light"] .p3-tour-skip{color:rgba(17,17,20,.55)}
 html[data-theme="light"] .p3-tour-link{background:rgba(0,0,0,.05)}html[data-theme="light"] .p3-tour-link code{color:#111114}
 @media (prefers-reduced-motion:reduce){.p3-tour-track,.p3-tour-c{transition:none}}
+
+/* ---------- your counsellor ---------- */
+.p3-coun{display:flex;align-items:center;gap:14px;background:linear-gradient(120deg,rgba(244,183,64,.10),rgba(47,123,255,.08)),var(--p3-card)}
+.p3-coun-ph{position:relative;flex:none}
+.p3-coun-ph>:first-child{width:54px!important;height:54px!important;border-radius:50%!important;font-size:19px!important}
+.p3-coun-on{position:absolute;right:1px;bottom:1px;width:13px;height:13px;border-radius:50%;background:#30d158;border:2.5px solid var(--p3-card)}
+.p3-coun-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.p3-coun-tx small{font:700 11.5px system-ui;letter-spacing:.06em;text-transform:uppercase;color:var(--p3-goldtx)}
+.p3-coun-tx b{font:700 17px/1.25 var(--p3-h,system-ui);color:var(--p3-tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p3-coun-tx span{font:400 13px/1.35 system-ui;color:var(--p3-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p3-coun .p3-btn{flex:none}
+@media (max-width:380px){.p3-coun .p3-btn span{display:none}.p3-coun .p3-btn{width:42px;padding:0}}
+.p3-coun-tx small{white-space:nowrap}

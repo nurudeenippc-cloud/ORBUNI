@@ -156,6 +156,7 @@
       + '<button class="p3-tile p3-r" onclick="OX.go(\'students\',\'~offers\')"><small>Offers received</small><b data-count="' + offers.length + '">' + offers.length + "</b><span>" + waiting + " awaiting a decision</span></button>"
       + '<button class="p3-tile p3-r" onclick="OX.go(\'more\',\'apps\')"><small>Applications</small><b data-count="' + C.apps.length + '">' + C.apps.length + "</b><span>Across " + Object.keys(withApps).length + " students</span></button>"
       + '<button class="p3-tile p3-ai p3-r' + (PLAN.lvl < 2 ? " locked" : "") + '" onclick="OX.go(\'ai\')"><small><i>my</i>ORBUNI AI' + (PLAN.lvl < 2 ? lockChip() : "") + "</small><b>" + SV.spark + 'Ask</b><span class="p3-rot">' + (PLAN.lvl < 2 ? "Unlock with the Growth plan" : E(asks[new Date().getMinutes() % asks.length])) + "</span></button></div>"
+      + '<div id="p3-coun"></div>'
       + '<section class="p3-card p3-where p3-r"><header><h2>Where your students are <button class="p3-info" aria-label="About the steps" onclick="OXP3.info(\'stages\')">i</button></h2><button class="p3-lnk" onclick="OX.go(\'students\')">' + C.students.length + " total</button></header><div class=\"p3-stages\">"
       + STAGES.map(function(s, i){ return '<button class="p3-stage" onclick="OX.go(\'students\',\'~s' + i + '\')"><b data-count="' + g[i] + '">' + g[i] + '</b><small><span class="p3-long">' + E(s[0]) + '</span><span class="p3-short">' + E(s[1]) + '</span></small><span class="p3-bar"><i data-w="' + (g[i] / mx).toFixed(3) + '"></i></span></button>'; }).join("") + "</div></section>"
       + '<section class="p3-card p3-need p3-r"><header><h2>Needs your attention</h2><button class="p3-lnk" onclick="OX.go(\'students\',\'~need\')">See all</button></header>'
@@ -165,7 +166,15 @@
       + linkCard()
       + "</div>";
     after(box);
+    counsellorCard(box.querySelector("#p3-coun"));
   }
+  /* ---------- your dedicated counsellor (18 Dec): one person from the team for each partner; the whole team is in Space too ---------- */
+  var COUN = null;
+  async function counsellor(){ if(COUN && Date.now() - COUN.at < 120000) return COUN.c; var c = null; try{ var r = await sb().rpc("my_partner_counsellor"); c = r.data || null; }catch(e){} COUN = { at:Date.now(), c:c }; return c; }
+  X.coun = async function(){ var c = await counsellor(); if(c && c.channel_id) return OX.go("spaces", c.channel_id); OX.go("spaces"); };
+  function counName(c){ return ((c.first_name || "") + " " + (c.last_name || "")).trim() || "Your counsellor"; }
+  async function counsellorCard(el){ if(!el) return; var c = await counsellor(); if(!c || !c.id){ el.remove(); return; }
+    el.outerHTML = '<section class="p3-card p3-coun p3-r"><div class="p3-coun-ph">' + OX.face(counName(c), c.photo, "lg", null, c.id) + '<i class="p3-coun-on" aria-hidden="true"></i></div><div class="p3-coun-tx"><small>Your counsellor</small><b>' + E(counName(c)) + '</b><span>' + E(c.title || "myORBUNI team") + ' \u00b7 here for anything you need</span></div><button class="p3-btn gold sm" onclick="OXP3.coun()">' + I("chat") + "<span>Message</span></button></section>"; }
   /* new partners: a short checklist with progress (Whop's launch checklist), hidden once everything is done */
   function startCard(nOffers){
     var shared = false; try{ shared = localStorage.getItem("p3-shared") === "1"; }catch(e){}
@@ -566,12 +575,13 @@
     function row(go, ic, t, sub, cls){ return '<button class="p3-li p3-mi' + (cls ? " " + cls : "") + '" onclick="' + go + '"><span class="p3-ic">' + ic + "</span><span><b>" + t + "</b>" + (sub ? "<small>" + sub + "</small>" : "") + "</span>" + (cls === "bad" ? "" : chev()) + "</button>"; }
     return '<div class="p3-pg p3-hub">'
       + '<section class="p3-card p3-me p3-r"><button class="p3-me-ph" onclick="OXP3.settings()" aria-label="Edit profile">' + OX.face(nm, p.photo_path, "lg", null, p.id) + '</button><div class="p3-me-tx"><b>' + E(nm) + X.tick() + "</b><small>" + E(ag.agency_name || p.email || "") + '</small><span class="p3-me-lv"><span class="p3-pill ' + (lvl >= 2 ? "gold" : lvl ? "blue" : "grey") + '">' + E(planName()) + " partner</span>" + (lvl < 1 ? '<button class="p3-lnk" onclick="OXP3.plans()">Get verified</button>' : "") + '</span></div><button class="p3-ib" aria-label="Settings" onclick="OXP3.settings()">' + I("gear") + "</button></section>"
+      + '<div id="p3-coun-h"></div>'
       + '<section class="p3-card p3-r" id="p3-hub-n"><header><h2>Notifications</h2></header><div class="p3-wload"><span class="p3-spin"></span></div></section>'
       + TOOLS.map(function(g){ return '<section class="p3-card p3-r"><h4 class="p3-mh">' + g[0] + '</h4><div class="p3-tools">' + g[1].map(tile).join("") + "</div></section>"; }).join("")
       + '<section class="p3-card p3-r"><h4 class="p3-mh">Account</h4>' + row("OXP3.settings()", I("gear"), "Settings", "Profile, password, appearance and language") + row("OX.go('alerts')", I("bell"), "Notifications", "") + row("OX.search()", I("search"), "Search", "Students and programmes") + row("orbHelp()", I("help"), "Help and support", "") + row("OXP3.tour(true)", I("play"), "Replay the welcome tour", "") + row("OX.signOut()", I("out"), "Sign out", "", "bad") + "</section>"
       + '<p class="p3-pw">' + I("shield") + "<span>Protected payments and private student files. myORBUNI never shares your details.</span></p></div>";
   }
-  async function hub(b){ await Promise.all([plan(), load().catch(function(){})]); b.innerHTML = hubHtml(); after(b); var n = b.querySelector("#p3-hub-n"); if(n) hubNotes(n); }
+  async function hub(b){ await Promise.all([plan(), load().catch(function(){})]); b.innerHTML = hubHtml(); after(b); var n = b.querySelector("#p3-hub-n"); if(n) hubNotes(n); counsellorCard(b.querySelector("#p3-coun-h")); }
 
   /* ---------- Settings, arranged for the phone ---------- */
   X.settings = function(){ OX.go("more", "settings"); };
@@ -613,19 +623,19 @@
   ];
   X.hero = function(){ var i = Math.floor(Date.now() / (2 * 864e5)) % HERO.length; return HERO[i]; };
   /* ---------- First open: a short guided tour, one card at a time (phone first). Once per person; replay from You. ---------- */
-  X.tour = function(force){
+  X.tour = async function(force){
     var p = P(), seen = false;
     try{ seen = !!localStorage.getItem("p3-tour-v1") || !!((p.ui_seen || {}).p3tour); }catch(e){}
     if(seen && !force) return;
     if(document.getElementById("p3-tour")) return;
-    var ref = refUrl(), fn = first();
+    var ref = refUrl(), fn = first(), cc = await counsellor(), CN = cc && cc.id ? counName(cc) : "";
     var S = [
       { ic:GLOBE, k:"Welcome", t:"Welcome to <i>my</i>ORBUNI, " + E(fn), s:"You\u2019re an approved partner. This one-minute tour shows you where everything is.", x:'<span class="p3-tour-ok">' + I("check") + "<span>Approved partner</span></span>" },
       { ic:I("home"), k:"Overview", t:"Your day at a glance", s:"Your students, your commission and anything that needs you, on one screen. It\u2019s the first tab at the bottom." },
       { ic:I("users"), k:"Students", t:"Add a student in 30 seconds", s:"Name, email and WhatsApp. They get a sign-in link, and you follow every step: documents, application, offer, visa, enrolled. Our counsellors do the paperwork." },
       { ic:SV.link, k:"Your link", t:"Share your link", s:"Everyone who signs up through your link is your student, automatically.", x:ref ? '<div class="p3-tour-link"><code>' + E(ref.replace("https://", "")) + '</code><button class="p3-btn soft sm" onclick="OXP3.copy(\'' + J(ref) + '\')">' + I("copy") + "<span>Copy</span></button></div>" : "" },
       { ic:I("wallet"), k:"Earnings", t:"Your own wallet", s:"You keep the full university commission for your students. It lands in your myORBUNI wallet, and you withdraw to your bank, mobile money or crypto. Verify your ID once before your first withdrawal." },
-      { ic:I("chat"), k:"Space", t:"We\u2019re one message away", s:"Space is where you chat with your counsellor and the myORBUNI partner team. Tap your photo (top right) for every tool, notifications and settings." },
+      { ic:I("chat"), k:"Your counsellor", t:CN ? E(CN) + " is your counsellor" : "We\u2019re one message away", s:(CN ? E(CN.split(" ")[0]) + " is your dedicated counsellor from the myORBUNI team. " : "") + "Message them any time in Space for help with students, documents or payments, and the whole team is there too. Tap your photo (top right) for every tool and settings." },
       { ic:I("star"), k:"Ready", t:"You\u2019re all set", s:"Start with one student or share your link today. We\u2019ll handle everything from A to Z.", end:true }
     ];
     var o = document.createElement("div"); o.id = "p3-tour"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Welcome tour");
@@ -825,7 +835,7 @@
     var p = proc(["Adding " + v.fn + " to your agency", "Emailing " + v.em + " a sign-in link", "Showing them on your Overview"]);
     try{
       p.step(0);
-      var ins = await sb().from("pending_students").insert({ email:v.em, first_name:v.fn, last_name:v.ln, phone:v.wa, created_by:me().id, partner_id:P().partner_id || null, counsellor_id:null, status:"invited", details:v.pg ? { programme_interest:v.pg } : {} }).select("id").single();
+      var ins = await sb().from("pending_students").insert({ email:v.em, first_name:v.fn, last_name:v.ln, phone:v.wa, created_by:me().id, partner_id:P().partner_id || null, counsellor_id:(C && C.ag && C.ag.counsellor_id) || null, status:"invited", details:v.pg ? { programme_interest:v.pg } : {} }).select("id").single();
       if(ins.error) throw ins.error; p.ok(0); p.step(1);
       var inv = await sb().functions.invoke("invite-student-login", { body:{ pending_id:ins.data.id } });
       if((inv.data && inv.data.error) || inv.error){ p.bad(1, "The record is saved, but the email didn’t send. Try again from Students."); busy(btn, false); return; }
