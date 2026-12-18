@@ -49,8 +49,42 @@ Deno.serve(async (req) => {
   const CRON = env("ORB_CRON_SECRET");
   if (CRON && req.headers.get("x-orb-secret") === CRON) {
     let b: any = {}; try { b = await req.json(); } catch (_) { /* empty */ }
-    if (b.action !== "selftest" || !UUID.test(String(b.partner_id || ""))) return json(400, { error: "selftest + partner_id only" });
     const svc0 = createClient(URL_, SERVICE, { auth: { persistSession: false } });
+    /* "welcome": the owner approved a partner; set everything up and send the welcome email (server-to-server only) */
+    if (b.action === "welcome" && UUID.test(String(b.partner_id || ""))) {
+      const { data: pw } = await svc0.from("partners").select("*").eq("id", b.partner_id).maybeSingle();
+      if (!pw || pw.status !== "approved" || !pw.email) return json(409, { error: "approved partner with an email only" });
+      const out: any = { agency: pw.agency_name, steps: {} };
+      let acc = pw.whop_account_id as string | null;
+      if (!acc && WHOP_KEY) {
+        const cc = COUNTRY[String(pw.country || "").trim().toLowerCase()] || (String(pw.phone || "").replace(/\s/g, "").startsWith("+90") ? "TR" : undefined);
+        const w = await whop("/accounts", { email: pw.email, title: pw.agency_name || pw.contact_name || pw.email, external_id: "partner_" + pw.id, metadata: { orbuni_partner_id: pw.id, agency: pw.agency_name || "" }, ...(cc ? { country: cc } : {}) }, "orbuni-partner-" + pw.id);
+        if (w.ok && /^biz_/.test(String(w.j?.id || ""))) { acc = String(w.j.id); await svc0.from("partners").update({ whop_account_id: acc, whop_created_at: new Date().toISOString() }).eq("id", pw.id); out.steps.wallet = "created"; }
+        else out.steps.wallet = whopErr(w);
+      } else out.steps.wallet = acc ? "already there" : "no key";
+      const email = String(pw.email).trim().toLowerCase();
+      const first = String(pw.contact_name || pw.agency_name || "").trim().split(/\s+/)[0] || null;
+      let uid: string | null = null;
+      const { data: ex } = await svc0.from("profiles").select("id, role, partner_id").ilike("email", email.replace(/[%_\\]/g, "\\$&")).maybeSingle();
+      if (ex) { uid = ex.id; if (ex.role !== "partner" || ex.partner_id !== pw.id) { out.steps.login = "email already used by a " + ex.role + " account"; return json(200, out); } out.steps.login = "already there"; }
+      else {
+        const last = String(pw.contact_name || "").trim().split(/\s+/).slice(1).join(" ") || null;
+        const { data: cu, error: ce } = await svc0.auth.admin.createUser({ email, email_confirm: true, user_metadata: { first_name: first, last_name: last } });
+        if (ce || !cu?.user) { out.steps.login = "could not create: " + scrub(ce?.message || ""); return json(200, out); }
+        uid = cu.user.id; out.steps.login = "created";
+      }
+      await svc0.from("partners").update({ owner_id: uid, login_invited_at: new Date().toISOString() }).eq("id", pw.id);
+      if (b.send !== false) {
+        const exp = new Date(Date.now() + 14 * 864e5);
+        const r = await fetch(URL_ + "/functions/v1/team-welcome", { method: "POST", headers: { "content-type": "application/json", "x-orb-secret": CRON },
+          body: JSON.stringify({ action: "create", user_id: uid, expires_at: exp.toISOString(), send: true, by: "owner-approve", until_text: exp.toUTCString().slice(0, 16) }) }).catch(() => null);
+        const j: any = r ? await r.json().catch(() => ({})) : {};
+        out.steps.email = j && j.ok && j.sent && !/^resend/.test(String(j.sent)) ? "sent" : "not sent: " + JSON.stringify(j).slice(0, 160);
+      }
+      out.user_id = uid;
+      return json(200, out);
+    }
+    if (b.action !== "selftest" || !UUID.test(String(b.partner_id || ""))) return json(400, { error: "selftest + partner_id only" });
     const { data: p0 } = await svc0.from("partners").select("*").eq("id", b.partner_id).maybeSingle();
     if (!p0 || !/not real|demo/i.test(String(p0.agency_name || ""))) return json(403, { error: "demo agencies only" });
     const out: any = { agency: p0.agency_name, steps: {} };

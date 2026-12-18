@@ -50,18 +50,41 @@ async function freshLink(db: ReturnType<typeof sb>, userId: string) {
   return { user: u.user, link: data.properties.action_link as string };
 }
 
-function emailHtml(first: string, link: string, until: string, partner = false) {
+function emailHtml(first: string, link: string, until: string, partner = false, reset = false) {
   const SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+  const step = (n: number, t: string, d: string) => `<tr><td valign="top" style="padding:0 14px 16px 0;width:34px"><div style="width:30px;height:30px;border-radius:15px;background:#F2B544;color:#0E1626;font:800 14px/30px ${SANS};text-align:center">${n}</div></td><td valign="top" style="padding:0 0 16px;font:400 15px/1.55 ${SANS};color:#3B475A"><b style="color:#111826">${t}</b><br>${d}</td></tr>`;
+  const partnerBody = `
+<p style="margin:0 0 18px">Congratulations, your agency is approved as a <b>myORBUNI partner</b>. Your portal, your referral link and your own wallet are ready.</p>
+<table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#F2B544" style="border-radius:12px"><a href="${link}" style="display:block;padding:16px 30px;font:800 16px/1 ${SANS};color:#0E1626;text-decoration:none">Set my password &rarr;</a></td></tr></table>
+<p style="margin:12px 0 26px;font-size:13px;color:#6B778C">This button works until ${esc(until)}. After your first sign-in, use your email and password.</p>
+<h2 style="margin:0 0 14px;font:800 19px/1.3 ${SANS};color:#111826">Your first 10 minutes, step by step</h2>
+<table role="presentation" cellpadding="0" cellspacing="0" width="100%">
+${step(1, "Set your password", "Tap the gold button above and choose a password (at least 8 characters).")}
+${step(2, "Sign in on your phone", "Open <a href=\"https://myorbuni.com/app/\" style=\"color:#B8791A\">myorbuni.com/app</a>, choose <b>Partner</b>, swipe up and sign in with this email.")}
+${step(3, "Take the 1-minute tour", "It opens by itself the first time and shows you where everything is: Overview, Students, Feed, Space and Earnings.")}
+${step(4, "Bring your first student", "Tap <b>Add a student</b> (name, email, WhatsApp), or share your link. Everyone who signs up through your link is your student.")}
+${step(5, "Open your wallet", "Go to <b>Earnings &rarr; Wallet</b> and verify your ID once. Then you can withdraw to your bank, mobile money or crypto.")}
+${step(6, "Talk to us anytime", "Open <b>Space</b> to message your counsellor and the partner team, or reply to this email.")}
+</table>
+<h2 style="margin:10px 0 12px;font:800 19px/1.3 ${SANS};color:#111826">How we work together</h2>
+<ul style="margin:0 0 6px;padding-left:20px;font:400 15px/1.6 ${SANS};color:#3B475A">
+<li style="margin-bottom:8px"><b>You get the full university commission</b> for every student you bring. We take nothing out of it.</li>
+<li style="margin-bottom:8px"><b>Service fees:</b> students pay myORBUNI for services such as applications, visa support, housing and airport pickup. If you handle some of these yourself (for example meeting your student at the airport), you share in the service fee for that service. We agree it with you first.</li>
+<li style="margin-bottom:8px"><b>Prefer to rest?</b> Our team handles everything from A to Z, and you still get the full commission.</li>
+<li><b>Your own account and wallet</b>, with every payment and withdrawal in your portal.</li>
+</ul>`;
+  const teamBody = `
+<p style="margin:0 0 18px">Your myORBUNI team account is ready. Tap the button, choose your password, and you are in your portal.</p>
+<table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#F2B544" style="border-radius:12px"><a href="${link}" style="display:block;padding:16px 30px;font:800 16px/1 ${SANS};color:#0E1626;text-decoration:none">Set my password &rarr;</a></td></tr></table>
+<p style="margin:18px 0 0;font-size:14px;color:#6B778C">This link works until ${esc(until)}. After you have signed in once, sign in with your email and password.</p>`;
   return `<!doctype html><html><body style="margin:0;background:#EEF1F6"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EEF1F6"><tr><td align="center" style="padding:24px 10px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:100%">
 <tr><td style="background:#0E1626;border-radius:16px 16px 0 0;padding:18px 28px;font:800 19px/1 ${SANS};color:#fff"><i style="font-family:Georgia,serif;font-weight:400;color:#F2B544">my</i>ORBUNI</td></tr>
 <tr><td style="background:#fff;padding:30px 32px;border-left:1px solid #E4E8EF;border-right:1px solid #E4E8EF;font:400 16px/1.6 ${SANS};color:#3B475A">
-<h1 style="margin:0 0 14px;font:800 26px/1.2 ${SANS};color:#111826">${partner ? "Welcome, " : "Welcome to the team, "}${esc(first)}</h1>
-<p style="margin:0 0 18px">Your myORBUNI ${partner ? "partner" : "team"} account is ready. Tap the button, choose your password, and you are in your portal.</p>
-<table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#F2B544" style="border-radius:12px"><a href="${link}" style="display:block;padding:16px 30px;font:800 16px/1 ${SANS};color:#0E1626;text-decoration:none">Set my password &rarr;</a></td></tr></table>
-<p style="margin:18px 0 0;font-size:14px;color:#6B778C">This link works until ${esc(until)}. After you have signed in once, sign in with your email and password.</p>
+<h1 style="margin:0 0 14px;font:800 26px/1.2 ${SANS};color:#111826">${reset ? "Set a new password, " : partner ? "Welcome, " : "Welcome to the team, "}${esc(first)}</h1>
+${reset ? teamBody.replace("Your myORBUNI team account is ready.", "Here is the link you asked for.") : partner ? partnerBody : teamBody}
 </td></tr>
-<tr><td style="background:#0E1626;border-radius:0 0 16px 16px;padding:18px 32px;font:400 12px/1.6 ${SANS};color:#7183A0">&copy; 2026 <i style="font-family:Georgia,serif;color:#F2B544">my</i>ORBUNI</td></tr>
+<tr><td style="background:#0E1626;border-radius:0 0 16px 16px;padding:18px 32px;font:400 12px/1.6 ${SANS};color:#7183A0">&copy; 2026 <i style="font-family:Georgia,serif;color:#F2B544">my</i>ORBUNI &middot; Istanbul</td></tr>
 </table></td></tr></table></body></html>`;
 }
 
@@ -110,7 +133,7 @@ Deno.serve(async (req) => {
       method: "POST",
       headers: { authorization: "Bearer " + env("RESEND_API_KEY"), "content-type": "application/json" },
       body: JSON.stringify({ from: env("RESEND_FROM") || "Orbuni <hello@myorbuni.com>", reply_to: env("RESEND_REPLY_TO") || undefined, to: [r.user.email],
-        subject: "Set a new password for your myORBUNI " + (isPartner ? "partner" : "team") + " account", html: emailHtml(prof.first_name || "there", r.link, "about an hour from now", isPartner) }),
+        subject: "Set a new password for your myORBUNI " + (isPartner ? "partner" : "team") + " account", html: emailHtml(prof.first_name || "there", r.link, "about an hour from now", isPartner, true) }),
     });
     return Response.json({ ok: rs.ok, sent: rs.ok ? (await rs.json()).id || true : "resend " + rs.status });
   }
@@ -136,7 +159,7 @@ Deno.serve(async (req) => {
         method: "POST",
         headers: { authorization: "Bearer " + env("RESEND_API_KEY"), "content-type": "application/json" },
         body: JSON.stringify({ from: env("RESEND_FROM") || "Orbuni <hello@myorbuni.com>", reply_to: env("RESEND_REPLY_TO") || undefined, to: [u.user.email],
-          subject: "Your myORBUNI " + (isPartner ? "partner" : "team") + " account: set your password", html: emailHtml(prof.first_name || "there", link, until, isPartner) }),
+          subject: isPartner ? "You're approved: welcome to myORBUNI partners" : "Your myORBUNI team account: set your password", html: emailHtml(prof.first_name || "there", link, until, isPartner) }),
       });
       sent = r.ok ? (await r.json()).id || true : "resend " + r.status;
     }
