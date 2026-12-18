@@ -20,6 +20,10 @@ export const TEMPLATES = [
     body: "Hello {{1}},\n\nThere is an update on one of your students.\n\n*{{2}}*\n{{3}}\n\nTap the button below to open the full file.",
     vars: { "1": "Lagos Study Hub", "2": "Aisha Bello: offer received", "3": "Istinye University sent the offer letter." },
     link: { title: "Open partner portal", url: PORTAL } },
+  // sent once when the owner approves a partner agency (18 Dec 2026)
+  { key: "orbuni_partner_approved", category: "UTILITY",
+    body: "Hello {{1}},\n\nGood news: your myORBUNI partner application is approved. We have emailed your sign-in details to the address you applied with.\n\nOpen your partner portal, take the 1-minute tour, and reply here if you have any questions.",
+    link: { title: "Open partner portal", url: PORTAL } },
   { key: "orbuni_documents_needed", category: "UTILITY",
     body: "Hello {{1}}, your Orbuni application is waiting for one or more documents. Please upload them in your Orbuni portal under Documents so we can send your file to the university. Reply here if you need help." },
   { key: "orbuni_documents_needed_btn", category: "UTILITY",
