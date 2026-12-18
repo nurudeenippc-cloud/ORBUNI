@@ -171,10 +171,15 @@
   /* ---------- your dedicated counsellor (18 Dec): one person from the team for each partner; the whole team is in Space too ---------- */
   var COUN = null;
   async function counsellor(){ if(COUN && Date.now() - COUN.at < 120000) return COUN.c; var c = null; try{ var r = await sb().rpc("my_partner_counsellor"); c = r.data || null; }catch(e){} COUN = { at:Date.now(), c:c }; return c; }
-  X.coun = async function(){ var c = await counsellor(); if(c && c.channel_id) return OX.go("spaces", c.channel_id); OX.go("spaces"); };
+  /* 18 Dec: never a dead button. If the chat is missing, the server makes it (my_partner_chat) and adds the counsellor */
+  X.coun = async function(btn){ if(btn && btn.disabled) return; busy(btn, true, "Opening chat…");
+    try{ var c = await counsellor(); var ch = c && c.channel_id;
+      if(!ch){ var r = await sb().rpc("my_partner_chat"); if(r.error) throw r.error; ch = r.data; COUN = null; }
+      busy(btn, false); OX.go("spaces", ch || "");
+    }catch(e){ busy(btn, false); OX.toast("Couldn\u2019t open the chat. Please try again.", true); OX.go("spaces"); } };
   function counName(c){ return ((c.first_name || "") + " " + (c.last_name || "")).trim() || "Your counsellor"; }
   async function counsellorCard(el){ if(!el) return; var c = await counsellor(); if(!c || !c.id){ el.remove(); return; }
-    el.outerHTML = '<section class="p3-card p3-coun p3-r"><div class="p3-coun-ph">' + OX.face(counName(c), c.photo, "lg", null, c.id) + '<i class="p3-coun-on" aria-hidden="true"></i></div><div class="p3-coun-tx"><small>Your counsellor</small><b>' + E(counName(c)) + '</b><span>' + E(c.title || "myORBUNI team") + ' \u00b7 here for anything you need</span></div><button class="p3-btn gold sm" onclick="OXP3.coun()">' + I("chat") + "<span>Message</span></button></section>"; }
+    el.outerHTML = '<section class="p3-card p3-coun p3-r"><div class="p3-coun-ph">' + OX.face(counName(c), c.photo, "lg", null, c.id) + '<i class="p3-coun-on" aria-hidden="true"></i></div><div class="p3-coun-tx"><small>Your counsellor</small><b>' + E(counName(c)) + '</b><span>' + E(c.title || "myORBUNI team") + ' \u00b7 here for anything you need</span></div><button class="p3-btn gold sm" onclick="OXP3.coun(this)">' + I("chat") + "<span>Message</span></button></section>"; }
   /* new partners: a short checklist with progress (Whop's launch checklist), hidden once everything is done */
   function startCard(nOffers){
     var shared = false; try{ shared = localStorage.getItem("p3-shared") === "1"; }catch(e){}

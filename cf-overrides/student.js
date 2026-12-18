@@ -743,10 +743,11 @@ function fxZoom(p,i){var im=(p.images||[]).filter(function(m){return m&&m.src&&m
  var show=function(){d.querySelector('img').src=fxSrc(im[k].src);d.querySelector('img').alt=im[k].alt||'';var n=d.querySelector('.fx-lbn');if(n)n.textContent=(k+1)+' / '+im.length};show();requestAnimationFrame(function(){d.classList.add('on')});
  var x0=null;d.addEventListener('touchstart',function(e){x0=e.touches[0].clientX},{passive:true});d.addEventListener('touchend',function(e){if(x0==null)return;var dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>40){k=(k+(dx<0?1:-1)+im.length)%im.length;show()}});
  d.onclick=function(e){if(e.target===d||e.target.classList.contains('fx-lbx')){d.classList.remove('on');setTimeout(function(){d.remove()},250)}else if(e.target.tagName==='IMG'&&im.length>1){k=(k+1)%im.length;show()}};}
-function fxTabs(cur){var t=[['today',OX.role==='partner'?'Home':'Today'],['foryou','For you'],['latest','Latest']];
+/* 18 Dec: partners get only For you and Latest (their own updates live on Overview) */
+function fxTabs(cur){var t=OX.role==='partner'?[['foryou','For you'],['latest','Latest']]:[['today','Today'],['foryou','For you'],['latest','Latest']];
  return '<div class="fx-tabs" role="tablist">'+t.map(function(x){return '<button type="button" role="tab" data-t="'+x[0]+'" aria-selected="'+(x[0]===cur)+'" class="'+(x[0]===cur?'on':'')+'"><span>'+x[1]+'</span></button>'}).join('')+'</div>'}
 function fxCanPost(){try{return OX.role==='team'||OX.role==='partner'}catch(e){return false}}
-function feedHome(c,arg,col,orig){var cur=FX.tab||'today';FX.tab=cur;document.documentElement.classList.toggle('fx-feed',cur!=='today');
+function feedHome(c,arg,col,orig){var cur=FX.tab||(OX.role==='partner'?'foryou':'today');if(OX.role==='partner'&&cur==='today')cur='foryou';FX.tab=cur;document.documentElement.classList.toggle('fx-feed',cur!=='today');
  c.innerHTML=fxTabs(cur)+'<div class="fx-pane"></div>';var pane=c.querySelector('.fx-pane');
  c.querySelector('.fx-tabs').onclick=function(e){var b=e.target.closest('[data-t]');if(!b)return;var t=b.dataset.t;if(t===FX.tab){if(t!=='today'){window.scrollTo({top:0,behavior:'smooth'})}return}FX.tab=t;feedHome(c,arg,col,orig);try{window.scrollTo(0,0)}catch(_){}};
  if(cur==='today'){clearInterval(FX.poll);FX.poll=null;return orig.call(this,pane,arg,col);}
@@ -2351,7 +2352,7 @@ window.ocConfetti=ocConfetti;
  function nameNow(){try{var p=(window.OX&&OX.prof&&OX.prof())||window.PROFILE||{};return p.first_name||''}catch(e){return ''}}
  (function hookAuth(){var c=cli();if(!c||!c.auth||!c.auth.onAuthStateChange)return setTimeout(hookAuth,120);
   c.auth.onAuthStateChange(function(ev,s){if(ev!=='SIGNED_IN'||!/-in$/.test(scr())||Date.now()-(OK.tap||0)>45000)return;var u=s&&s.user,m=(u&&u.user_metadata)||{};welcome(m.first_name||nameNow())})})();
- (function hookFetch(){if(window.fetch.__s2)return;var f=window.fetch;var w=function(u,o){var p=f.apply(this,arguments);try{var url=String((u&&u.url)||u||'');if(/\/auth\/v1\/token\?grant_type=password/.test(url)&&/-in$/.test(scr()))p.then(function(r){if(r&&r.ok){var nm='';try{var e=card().querySelector('input[type=email]');nm=''}catch(_){}welcome(nm)}}).catch(function(){})}catch(e){}return p};w.__s2=1;window.fetch=w})();
+ /* 18 Dec: the 'You're in' overlay is switched off (owner prefers the original openings: X for the team, Threads for partners, the student one) */
  /* the Sign in button shows it is working, and shakes on a wrong password (the existing code already writes the reason) */
  D.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#acard button');if(!b||!/^sign in$/i.test((b.textContent||'').trim()))return;OK.tap=Date.now();b.classList.add('oc-going');setTimeout(function(){b.classList.remove('oc-going')},12000)},true);
  setInterval(function(){var a=card();if(!a)return;var b=a.querySelector('button.oc-going');if(b&&(a.querySelector('.err')||!b.disabled&&!/…|\.\.\./.test(b.textContent)))b.classList.remove('oc-going')},300);
@@ -2423,3 +2424,7 @@ window.ocConfetti=ocConfetti;
   clearInterval(iv);var last=0;try{if(localStorage.getItem('oc-app-done'))return;last=Number(localStorage.getItem('oc-app-later')||0)}catch(e){}
   if(Date.now()-last<4*864e5)return;setTimeout(open,2500)},1000);
 })();
+/* 18 Dec: the assessment start page said "eight questions"; the quiz asks ten */
+(function(){if(window.__ocTen)return;window.__ocTen=1;
+ function fix(){var p=document.getElementById('pg-start');if(!p)return;var w=document.createTreeWalker(p,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){if(/\beight(\s+)honest/i.test(n.nodeValue))n.nodeValue=n.nodeValue.replace(/\beight(\s+)honest/i,'ten$1honest')}}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fix);else fix();setTimeout(fix,1500);window.addEventListener('hashchange',function(){setTimeout(fix,100)});})();
