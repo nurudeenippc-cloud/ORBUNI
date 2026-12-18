@@ -144,9 +144,9 @@
     var d = new Date().toLocaleDateString(undefined, { weekday:"long", month:"long", day:"numeric" }), r = rate();
     var asks = ["“Who is missing documents?”", "“How are my students doing?”", "“Find a cheap English-taught bachelor”"];
     box.innerHTML = '<div class="p3-pg p3-ov">'
-      + '<section class="p3-hero"><div class="p3-hero-bg" aria-hidden="true"></div><div class="p3-hero-in">'
+      + '<section class="p3-hero"><div class="p3-hero-bg" aria-hidden="true" style="background-image:url(' + X.hero()[0] + ')"></div>' + (X.hero()[1] ? '<a class="p3-hero-cr" target="_blank" rel="noopener" href="https://unsplash.com/?utm_source=myorbuni&utm_medium=referral">Photo: ' + E(X.hero()[1]) + ' / Unsplash</a>' : '') + '<div class="p3-hero-in">'
       + '<div class="p3-hero-top"><small>' + E(d) + " · " + E(ag.agency_name || "") + '</small><button class="p3-btn glass sm" onclick="OXP3.withdraw()">Withdraw</button></div>'
-      + '<h1 class="p3-greet">' + words(hello() + ", " + first()) + "</h1>"
+      + '<h1 class="p3-greet">' + words(hello() + ", " + first()) + X.tick() + "</h1>"
       + '<div class="p3-money"><div class="p3-total"><small>Commission' + (r != null ? " · " + E(r) + "% rate" : "") + ' <button class="p3-info" aria-label="How commission works" onclick="event.stopPropagation();OXP3.info(\'commission\')">i</button></small><b data-count="' + m.total + '" data-cur="' + E(m.cur) + '">' + E(money(m.total, m.cur)) + "</b></div>"
       + '<div class="p3-sub"><span><small>On the way</small><b data-count="' + m.pending + '" data-cur="' + E(m.cur) + '">' + E(money(m.pending, m.cur)) + '</b></span><span><small>Paid to you</small><b data-count="' + m.paid + '" data-cur="' + E(m.cur) + '">' + E(money(m.paid, m.cur)) + "</b></span></div></div>"
       + '<div class="p3-acts"><button class="p3-btn gold" onclick="OXP3.add()">' + I("plus") + '<span>Add a student</span></button><button class="p3-btn glass" onclick="OXP3.share(this)">' + SV.link + '<span>Share link</span></button><button class="p3-btn glass p3-wide" onclick="OX.go(\'wallet\')">' + SV.card + "<span>Earnings</span></button></div>"
@@ -512,6 +512,106 @@
     };
   };
   X.teamRevoke = async function(id, b){ busy(b, true, "\u2026"); var d = await teamCall({ action:"team_revoke", id:id }); if(!d.ok){ busy(b, false); return OX.toast(d.error || "Didn\u2019t cancel", true); } TEAM = null; X.teamRefresh(); };
+  /* ---------- You (the profile photo): every tool in one place, like the team's More tools, Whop-style ---------- */
+  var TICK = '<svg class="p3-tick" viewBox="0 0 24 24" aria-label="Verified partner"><path fill="#1d9bf0" d="M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81c-.66-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.33 2.19c-1.4-.46-2.91-.2-3.92.81s-1.26 2.52-.8 3.91C2.63 9.33 1.75 10.57 1.75 12s.88 2.67 2.19 3.34c-.46 1.39-.21 2.9.8 3.91s2.52 1.26 3.91.81c.67 1.31 1.91 2.19 3.34 2.19s2.68-.88 3.34-2.19c1.39.45 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34z"/><path fill="#fff" d="m10.54 16.2-3.6-3.6 1.42-1.42 2.18 2.19 5.3-5.3 1.41 1.42z"/></svg>';
+  X.tick = function(){ return PLAN && PLAN.lvl >= 1 ? TICK : ""; };
+  var TOOLS = [
+    ["Money", [
+      ["wallet", I("wallet"), "Wallet", "OX.go('wallet','wallet')", "#f4b740"],
+      ["pay", I("send"), "Pay", "OXP3.go2pay()", "#2f7bff"],
+      ["request", SV.link, "Request", "OXP3.go2('request')", "#34c759"],
+      ["withdraw", SV.down, "Withdraw", "OXP3.go2('withdrawW')", "#ff9f0a"],
+      ["links", SV.link, "Payment links", "OX.go('wallet','wallet')", "#5e5ce6"],
+      ["statements", I("doc"), "Statements", "OX.go('wallet');setTimeout(function(){var b=document.querySelector('[onclick*=\\'OXP3.csv\\']');b&&b.click()},900)", "#64d2ff", "growth"],
+      ["deposit", I("plus"), "Deposit", "OXP3.go2('deposit')", "#30d158"],
+      ["cards", SV.card, "Cards", "OXP3.soon('Cards','Spend your balance with a myORBUNI card, online and in shops.','cards')", "#bf5af2", "beta"]
+    ]],
+    ["Grow", [
+      ["ai", SV.spark, "<i>my</i>ORBUNI AI", "OX.go('ai')", "#f4b740", "ai"],
+      ["share", SV.link, "Share link", "OXP3.share()", "#34c759"],
+      ["ads", SV.ads, "Ads", "OXP3.ads()", "#ff375f", "beta"],
+      ["feed", I("globe"), "Feed", "OX.go('home')", "#2f7bff"],
+      ["progs", I("cap"), "Programmes", "OX.go('progs')", "#64d2ff"],
+      ["plan", I("star"), "Your plan", "OXP3.plans()", "#ffd60a"]
+    ]],
+    ["Agency", [
+      ["team", I("users"), "Your team", "OXP3.team()", "#5e5ce6"],
+      ["students", I("user"), "Students", "OX.go('students')", "#30d158"],
+      ["apps", I("chart"), "Applications", "OX.go('apps')", "#ff9f0a"],
+      ["space", I("chat"), "Space", "OX.go('spaces')", "#2f7bff"],
+      ["analytics", I("chart"), "Analytics", "OXP3.soon('Analytics','Sign-ups, offers and earnings by month, by source and by programme.','analytics')", "#64d2ff", "soon"],
+      ["customers", I("users"), "Customers", "OXP3.soon('Customers','Everyone who paid one of your payment links, with their history.','customers')", "#bf5af2", "soon"]
+    ]]
+  ];
+  X.go2 = function(fn){ OX.go("wallet", "wallet"); var n = 0, t = setInterval(function(){ if(WL.w || ++n > 40){ clearInterval(t); if(WL.w) X[fn](); } }, 150); };
+  X.go2pay = function(){ X.go2("pay"); };
+  X.soon = function(t, sub, k){
+    OX.sheet('<div class="p3-adsx"><div class="p3-loop" aria-hidden="true"><span class="p3-loop-ring"></span><span class="p3-loop-dot"></span><b>' + I("clock") + '</b></div><em class="p3-beta big">Coming soon</em><h2>' + E(t) + "</h2><p>" + E(sub) + '</p><button class="p3-btn gold full p3-soon-join">' + I("bell") + "<span>Tell me when it\u2019s ready</span></button></div>", { title:t });
+    var b = [].slice.call(document.querySelectorAll(".p3-soon-join")).pop(); if(!b) return;
+    b.onclick = async function(){ busy(b, true, "Saving\u2026"); try{ var r = await sb().rpc("join_waitlist", { p_feature:k === "cards" ? "cards" : "agencies" }); if(r.error) throw r.error; b.classList.remove("p3-busy"); b.innerHTML = I("check") + "<span>You\u2019re on the list</span>"; b.disabled = true; }catch(e){ busy(b, false); OX.toast("That didn\u2019t save. Try again.", true); } };
+  };
+  async function hubNotes(el){
+    try{
+      var r = await sb().from("notification_recipients").select("read_at,notifications(id,title,body,created_at)").eq("profile_id", me().id).order("notification_id", { ascending:false }).limit(12);
+      var l = (r.data || []).map(function(x){ return Object.assign({ read:!!x.read_at }, x.notifications || {}); }).filter(function(x){ return x.id; }).sort(function(a, b){ return String(b.created_at).localeCompare(String(a.created_at)); }).slice(0, 3);
+      var un = (r.data || []).filter(function(x){ return !x.read_at; }).length;
+      el.innerHTML = '<header><h2>Notifications' + (un ? ' <em class="p3-unb">' + un + "</em>" : "") + '</h2><button class="p3-lnk" onclick="OX.go(\'alerts\')">See all</button></header>'
+        + (l.length ? l.map(function(n){ return '<button class="p3-li p3-nli' + (n.read ? "" : " un") + '" onclick="OX.go(\'alerts\')"><span class="p3-ic">' + I("bell") + "</span><span><b>" + E(n.title || "Update") + "</b><small>" + E(String(n.body || "").slice(0, 90)) + "</small></span><time>" + E(OX.ago(n.created_at)) + "</time></button>"; }).join("") : '<p class="p3-dim" style="margin:4px 0 2px">You\u2019re all caught up.</p>');
+    }catch(e){ el.hidden = true; }
+  }
+  function hubHtml(){
+    var p = P(), nm = OX.name(p) || "Partner", ag = (C && C.ag) || {}, lvl = PLAN ? PLAN.lvl : 0;
+    function tile(t){ var badge = t[5] === "beta" ? '<em class="p3-beta">Beta</em>' : t[5] === "soon" ? '<em class="p3-soonb">Soon</em>' : (t[5] === "growth" || t[5] === "ai") && lvl < 2 ? '<em class="p3-lockb">' + I("lock") + "</em>" : "";
+      return '<button class="p3-tool" style="--c:' + t[4] + '" onclick="' + t[3] + '"><span class="p3-tool-ic">' + t[1] + badge + "</span><small>" + t[2] + "</small></button>"; }
+    function row(go, ic, t, sub, cls){ return '<button class="p3-li p3-mi' + (cls ? " " + cls : "") + '" onclick="' + go + '"><span class="p3-ic">' + ic + "</span><span><b>" + t + "</b>" + (sub ? "<small>" + sub + "</small>" : "") + "</span>" + (cls === "bad" ? "" : chev()) + "</button>"; }
+    return '<div class="p3-pg p3-hub">'
+      + '<section class="p3-card p3-me p3-r"><button class="p3-me-ph" onclick="OXP3.settings()" aria-label="Edit profile">' + OX.face(nm, p.photo_path, "lg", null, p.id) + '</button><div class="p3-me-tx"><b>' + E(nm) + X.tick() + "</b><small>" + E(ag.agency_name || p.email || "") + '</small><span class="p3-me-lv"><span class="p3-pill ' + (lvl >= 2 ? "gold" : lvl ? "blue" : "grey") + '">' + E(planName()) + " partner</span>" + (lvl < 1 ? '<button class="p3-lnk" onclick="OXP3.plans()">Get verified</button>' : "") + '</span></div><button class="p3-ib" aria-label="Settings" onclick="OXP3.settings()">' + I("gear") + "</button></section>"
+      + '<section class="p3-card p3-r" id="p3-hub-n"><header><h2>Notifications</h2></header><div class="p3-wload"><span class="p3-spin"></span></div></section>'
+      + TOOLS.map(function(g){ return '<section class="p3-card p3-r"><h4 class="p3-mh">' + g[0] + '</h4><div class="p3-tools">' + g[1].map(tile).join("") + "</div></section>"; }).join("")
+      + '<section class="p3-card p3-r"><h4 class="p3-mh">Account</h4>' + row("OXP3.settings()", I("gear"), "Settings", "Profile, password, appearance and language") + row("OX.go('alerts')", I("bell"), "Notifications", "") + row("OX.search()", I("search"), "Search", "Students and programmes") + row("orbHelp()", I("help"), "Help and support", "") + row("orbOnboarding()", I("play"), "Replay the welcome tour", "") + row("OX.signOut()", I("out"), "Sign out", "", "bad") + "</section>"
+      + '<p class="p3-pw">' + I("shield") + "<span>Protected payments and private student files. myORBUNI never shares your details.</span></p></div>";
+  }
+  async function hub(b){ await Promise.all([plan(), load().catch(function(){})]); b.innerHTML = hubHtml(); after(b); var n = b.querySelector("#p3-hub-n"); if(n) hubNotes(n); }
+
+  /* ---------- Settings, arranged for the phone ---------- */
+  X.settings = function(){ OX.go("more", "settings"); };
+  async function settingsPage(b){
+    var p = P(), ag = (C && C.ag) || {};
+    var th = (function(){ try{ return localStorage.getItem("orb-theme") || "dark"; }catch(e){ return "dark"; } })(), lang = (document.documentElement.lang || "en").slice(0, 2);
+    function fld(n, l, v, t){ return '<label class="p3-fld"><small>' + l + '</small><input class="p3-in" name="' + n + '" ' + (t ? 'type="' + t + '" ' : "") + 'value="' + E(v || "") + '" autocomplete="off"></label>'; }
+    function seg(id, opts, on){ return '<div class="p3-seg" id="' + id + '">' + opts.map(function(o){ return '<button data-v="' + o[0] + '"' + (o[0] === on ? ' class="on"' : "") + ">" + o[1] + "</button>"; }).join("") + "</div>"; }
+    b.innerHTML = '<div class="p3-pg p3-set"><div class="p3-set-h p3-r"><button class="p3-ib" aria-label="Back" onclick="OX.go(\'more\')">' + I("back") + '</button><h1 class="p3-title">Settings</h1></div>'
+      + '<section class="p3-card p3-r"><h4 class="p3-mh">Your profile</h4><div class="p3-set-me">' + OX.face(OX.name(p), p.photo_path, "lg", null, p.id) + "<div><b>" + E(OX.name(p) || "") + X.tick() + "</b><small>" + E(p.email || "") + "</small></div></div>"
+      + '<div class="p3-2">' + fld("first_name", "First name", p.first_name) + fld("last_name", "Last name", p.last_name) + "</div>" + '<div class="p3-2">' + fld("phone", "Phone", p.phone, "tel") + fld("whatsapp", "WhatsApp", p.whatsapp, "tel") + "</div>"
+      + '<button class="p3-btn gold full" id="p3-set-save">' + I("check") + "<span>Save profile</span></button></section>"
+      + '<section class="p3-card p3-r"><h4 class="p3-mh">Agency</h4>' + [["Agency", ag.agency_name], ["Country", ag.country], ["Email", ag.email], ["Commission rate", ag.commission_rate != null ? ag.commission_rate + "%" : ""], ["Plan", planName()]].filter(function(x){ return x[1]; }).map(function(x){ return '<div class="p3-kv"><small>' + x[0] + "</small><b>" + E(String(x[1])) + "</b></div>"; }).join("")
+      + '<p class="p3-dim" style="margin:10px 0 0">To change agency details, message the myORBUNI partner team in <a href="#x/spaces">Space</a>.</p></section>'
+      + '<section class="p3-card p3-r"><h4 class="p3-mh">Password</h4>' + fld("pw1", "New password", "", "password") + fld("pw2", "Type it again", "", "password") + '<button class="p3-btn soft full" id="p3-set-pw">' + I("lock") + "<span>Change password</span></button></section>"
+      + '<section class="p3-card p3-r"><h4 class="p3-mh">Appearance</h4>' + seg("p3-th", [["dark", "Dark"], ["light", "Light"], ["system", "Automatic"]], th) + '<h4 class="p3-mh" style="margin-top:16px">Language</h4>' + seg("p3-lg", [["en", "English"], ["fr", "Fran\u00e7ais"], ["ar", "\u0627\u0644\u0639\u0631\u0628\u064a\u0629"]], lang) + "</section>"
+      + '<section class="p3-card p3-r">' + '<button class="p3-li p3-mi" onclick="OX.classic(\'settings\',\'Agency settings\')"><span class="p3-ic">' + I("gear") + "</span><span><b>More settings</b><small>Profile photo and everything else</small></span>" + chev() + '</button><button class="p3-li p3-mi bad" onclick="OX.signOut()"><span class="p3-ic">' + I("out") + "</span><span><b>Sign out</b></span></button></section></div>";
+    after(b);
+    var v = function(n){ var i = b.querySelector('[name="' + n + '"]'); return i ? i.value.trim() : ""; };
+    b.querySelector("#p3-set-save").onclick = async function(){ var btn = this; busy(btn, true, "Saving\u2026");
+      var up = { first_name:v("first_name") || null, last_name:v("last_name") || null, phone:v("phone") || null, whatsapp:v("whatsapp") || null };
+      var r = await sb().from("profiles").update(up).eq("id", me().id || p.id); if(r.error){ busy(btn, false); return OX.toast("Didn\u2019t save. Try again.", true); }
+      try{ Object.assign(OX.prof(), up); }catch(e){} done(btn, "Saved"); };
+    b.querySelector("#p3-set-pw").onclick = async function(){ var btn = this, a = v("pw1"), c = v("pw2");
+      if(a.length < 8) return OX.toast("Use at least 8 characters", true); if(a !== c) return OX.toast("The two passwords don\u2019t match", true);
+      busy(btn, true, "Changing\u2026"); var r = await sb().auth.updateUser({ password:a }); if(r.error){ busy(btn, false); return OX.toast(r.error.message || "Didn\u2019t change", true); }
+      b.querySelector('[name="pw1"]').value = ""; b.querySelector('[name="pw2"]').value = ""; done(btn, "Password changed"); };
+    b.querySelectorAll("#p3-th button").forEach(function(x){ x.onclick = function(){ b.querySelectorAll("#p3-th button").forEach(function(y){ y.classList.toggle("on", y === x); }); try{ th7Set(x.dataset.v); }catch(e){ try{ localStorage.setItem("orb-theme", x.dataset.v); }catch(_){} H.setAttribute("data-theme", x.dataset.v === "system" ? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : x.dataset.v); } }; });
+    b.querySelectorAll("#p3-lg button").forEach(function(x){ x.onclick = function(){ if(typeof window.orbSetLang === "function") window.orbSetLang(x.dataset.v); b.querySelectorAll("#p3-lg button").forEach(function(y){ y.classList.toggle("on", y === x); }); }; });
+  }
+
+  /* ---------- Overview photo: five, one every two days ---------- */
+  var HERO = [
+    ["/assets/img/hd/c-istanbul-p1200.webp", ""],
+    ["https://images.unsplash.com/photo-1623613229313-5e59f698526f?auto=format&fit=crop&w=1400&q=72", "Ibrahim Uzun"],
+    ["https://images.unsplash.com/photo-1627556704290-2b1f5853ff78?auto=format&fit=crop&w=1400&q=72", "RUT MIIT"],
+    ["https://images.unsplash.com/photo-1738334383330-cce0db3cdee1?auto=format&fit=crop&w=1400&q=72", "Ahmet Kahveci"],
+    ["https://images.unsplash.com/photo-1623439845420-6eb167001b2a?auto=format&fit=crop&w=1400&q=72", "Ibrahim Uzun"]
+  ];
+  X.hero = function(){ var i = Math.floor(Date.now() / (2 * 864e5)) % HERO.length; return HERO[i]; };
   /* ---------- Ads (beta): coming soon, people can join the list ---------- */
   function adsCard(){ return '<button class="p3-card p3-ads p3-r" onclick="OXP3.ads()"><span class="p3-ads-l"><span class="p3-ic">' + SV.ads + '</span><span><b>Ads <em class="p3-beta">Beta</em></b><small>Turn your earnings into more students. Coming soon.</small></span></span>' + chev() + "</button>"; }
   X.ads = async function(){
@@ -710,23 +810,28 @@
   sec({ id:"updates", label:"Updates", tab:"Updates", icon:"inbox", wide:true, render:function(b, a, c){ var al = R.byId.alerts; return al && al.render ? al.render(b, a, c) : null; } });
   sec({ id:"ai", label:"myORBUNI AI", tab:"AI", icon:"star", nav:true, noHead:true, wide:true, render:aiPage });
   sec({ id:"wallet", label:"Earnings", tab:"Earnings", icon:"wallet", nav:true, noHead:true, wide:true, render:earnings });
-  sec({ id:"more", label:"More", tab:"More", icon:"grid", noHead:true, wide:true, render:async function(b, a){ if(a === "apps"){ OX.go("apps"); return; } await plan(); b.innerHTML = moreHtml(); after(b); } });
+  sec({ id:"more", label:"You", tab:"More", icon:"grid", noHead:true, wide:true, render:async function(b, a){ if(a === "apps"){ OX.go("apps"); return; } if(a === "settings") return settingsPage(b); return hub(b); } });
   R.home = "overview";
-  R.tabs = ["overview", "students", "updates", "ai", "wallet"];
+  R.tabs = ["overview", "students", "home", "spaces", "wallet"];
+  if(R.byId.home){ R.byId.home.tab = "Feed"; R.byId.home.icon = "globe"; }
+  if(R.byId.spaces){ R.byId.spaces.tab = "Space"; R.byId.spaces.icon = "chat"; }
   R.side = function(el){ el.innerHTML = ""; };
   ["apps","progs","alerts","spaces","home","profile","search"].forEach(function(k){ if(R.byId[k]) R.byId[k].wide = true; });
   if(R.byId.home) R.byId.home.label = "Feed";
 
-  var NAV = [["overview","Overview"],["students","Students"],["updates","Updates"],["ai","<i>my</i>ORBUNI AI"],["wallet","Earnings"],["spaces","Space"],["more","More"]];
+  var NAV = [["overview","Overview"],["students","Students"],["home","Feed"],["spaces","Space"],["wallet","Earnings"],["ai","<i>my</i>ORBUNI AI"],["more","More"]];
   new MutationObserver(function(){ if(WL.w && !document.getElementById("p3-w-bal")) X.unwallet(); }).observe(document.documentElement, { attributes:true, attributeFilter:["class"] });
   R.after = function(){
     if(!OX.el) return;
     OX.el.classList.add("no-fab", "p3"); H.classList.add("p3-on");
+    /* iPhone zooms the whole page when a small text box inside the wallet gets focus, and the page is left zoomed and
+       sliding sideways. Keep the page at its own width: no auto-zoom (pinch zoom on iPhone still works). */
+    try{ var vm = document.querySelector('meta[name="viewport"]'); if(vm && !/maximum-scale/.test(vm.content)) vm.setAttribute("content", "width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"); }catch(e){}
     var p = P(), nm = OX.name(p);
     var top = document.createElement("header"); top.className = "p3-top";
     top.innerHTML = '<a class="p3-logo" href="#x/overview" aria-label="myORBUNI home">' + GLOBE + '<span><b class="p3-wm"><i>my</i>ORBUNI</b><small>Partner portal</small></span></a>'
       + '<nav class="p3-nav" aria-label="Sections">' + NAV.map(function(x){ return '<a href="#x/' + x[0] + '" data-id="' + x[0] + '">' + x[1] + (x[0] === "spaces" ? '<em class="ox-nb" data-b="spaces" hidden></em>' : "") + "</a>"; }).join("") + "</nav>"
-      + '<div class="p3-tr"><button class="p3-ib" aria-label="Search" onclick="OX.search()">' + I("search") + '</button><button class="p3-ib p3-msg" aria-label="Messages" onclick="OX.go(\'spaces\')">' + I("chat") + '<em class="ox-nb" data-b="spaces" hidden></em></button><button class="p3-ib" aria-label="Updates" onclick="OX.go(\'updates\')">' + I("bell") + '<em class="ox-nb" data-b="alerts" hidden></em></button><button class="p3-me" aria-label="Account" onclick="OX.account()">' + OX.face(nm, p.photo_path, "sm", null, p.id) + "</button></div>";
+      + '<div class="p3-tr"><button class="p3-ib" aria-label="Search" onclick="OX.search()">' + I("search") + '</button><button class="p3-ib p3-aib" aria-label="myORBUNI AI" onclick="OX.go(\'ai\')">' + SV.spark + '</button><button class="p3-ib" aria-label="Notifications" onclick="OX.go(\'updates\')">' + I("bell") + '<em class="ox-nb" data-b="alerts" hidden></em></button><button class="p3-me" aria-label="You: tools and settings" onclick="OX.go(\'more\')">' + OX.face(nm, p.photo_path, "sm", null, p.id) + "</button></div>";
     OX.el.insertBefore(top, OX.el.firstChild);
     /* tab labels under the icons, like the reference */
     OX.el.querySelectorAll(".ox-tabs a[data-id]").forEach(function(a){ var s = R.byId[a.getAttribute("data-id")]; if(s && !a.querySelector(".p3-tl")){ var l = document.createElement("span"); l.className = "p3-tl"; l.textContent = s.tab || s.label; a.appendChild(l); } });
@@ -735,7 +840,11 @@
     /* pushed pages (a student, a form) bring their own back bar: our top pill and tab bar step aside */
     var stk = OX.el.querySelector("#ox-stack"); if(stk){ var deep = function(){ H.classList.toggle("p3-deep", stk.children.length > 1); }; new MutationObserver(deep).observe(stk, { childList:true }); deep(); }
     /* the glass top pill hides while scrolling down, comes back on the way up (phone) */
-    var ly = scrollY; addEventListener("scroll", function(){ var y = scrollY; top.classList.toggle("p3-hide", y > ly && y > 90 && innerWidth < 900); top.classList.toggle("p3-sc", y > 8); ly = y; }, { passive:true });
+    var ly = scrollY; addEventListener("scroll", function(){ var y = scrollY, dn = y > ly + 2, up = y < ly - 2, ph = innerWidth < 900, tb = OX.el && OX.el.querySelector(".ox-tabs");
+      if(dn && y > 90 && ph){ top.classList.add("p3-hide"); tb && tb.classList.add("p3-tbh"); } else if(up || y < 60 || !ph){ top.classList.remove("p3-hide"); tb && tb.classList.remove("p3-tbh"); }
+      top.classList.toggle("p3-sc", y > 8); ly = y; }, { passive:true });
+    /* the profile photo anywhere opens You: every tool, notifications and settings */
+    if(!OX.__p3acc){ OX.__p3acc = OX.account; OX.account = function(ev){ if(OX.role === "partner"){ try{ ev && ev.stopPropagation && ev.stopPropagation(); }catch(e){} return OX.go("more"); } return OX.__p3acc.apply(this, arguments); }; }
     /* a small lock on "AI" until they subscribe */
     plan().then(function(p){ if(p.lvl >= 2 || !OX.el) return; OX.el.querySelectorAll('.p3-nav a[data-id="ai"], .ox-tabs a[data-id="ai"]').forEach(function(a){ if(!a.querySelector(".p3-navlock")){ var l = document.createElement("span"); l.className = "p3-navlock"; l.innerHTML = I("lock"); a.appendChild(l); } }); });
     /* the unread count for Space, as far as the counters already know it */
