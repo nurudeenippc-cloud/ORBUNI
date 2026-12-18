@@ -97,6 +97,24 @@ Deno.serve(async (req) => {
     return Response.json({ ok: true, verify_host: lu.host, redirect_to: lu.searchParams.get("redirect_to"), type: lu.searchParams.get("type"), signed_in_before: !!r.user.last_sign_in_at });
   }
 
+  // "reset": a fresh password link (valid about an hour), emailed straight to the person. For someone who has
+  // already signed in and forgot their password (the welcome link stops working after the first sign-in).
+  if (b.action === "reset") {
+    const userId = String(b.user_id || "");
+    const { data: prof } = await db2.from("profiles").select("first_name, role").eq("id", userId).maybeSingle();
+    if (!prof || !["staff", "admin", "partner"].includes(prof.role)) return Response.json({ ok: false, error: "not a team or partner account" }, { status: 400 });
+    const r = await freshLink(db2, userId);
+    if ("error" in r) return Response.json({ ok: false, error: r.error });
+    const isPartner = prof.role === "partner";
+    const rs = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { authorization: "Bearer " + env("RESEND_API_KEY"), "content-type": "application/json" },
+      body: JSON.stringify({ from: env("RESEND_FROM") || "Orbuni <hello@myorbuni.com>", reply_to: env("RESEND_REPLY_TO") || undefined, to: [r.user.email],
+        subject: "Set a new password for your myORBUNI " + (isPartner ? "partner" : "team") + " account", html: emailHtml(prof.first_name || "there", r.link, "about an hour from now", isPartner) }),
+    });
+    return Response.json({ ok: rs.ok, sent: rs.ok ? (await rs.json()).id || true : "resend " + rs.status });
+  }
+
   if (b.action === "create") {
     const userId = String(b.user_id || "");
     const exp = new Date(String(b.expires_at || ""));
