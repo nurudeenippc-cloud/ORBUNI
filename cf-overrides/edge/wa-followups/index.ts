@@ -5,6 +5,7 @@
 //   offer      an application moved to "offer received" in the last 2 days
 //   checkin    wrote to us 14 days ago and has been silent since
 //   partner    (18 Dec 2026) a partner agency approved in the last 3 days: a congratulations message with the portal button
+//   team       (18 Dec 2026) tells a partner's counsellor (team WhatsApp): you have a new partner, and when that partner first signs in
 //   newnumber  (6 Dec 2026) once per number: registered students and people who wrote to us in the last 90 days are
 //              told about the new WhatsApp number (+1 443 702 5942), so they save it
 // Never: outside 07-19 UTC, to anyone who sent STOP, to a chat active in the last 24 h, before Meta approved the
@@ -24,7 +25,7 @@ const SID = (Deno.env.get("TWILIO_ACCOUNT_SID") ?? "").trim();
 const TOKEN = (Deno.env.get("TWILIO_AUTH_TOKEN") ?? "").trim();
 const MAX_PER_RUN = 40, DAILY_CAP = 150, PER_WEEK = 2;
 const MARKETING = new Set(["orbuni_checkin", "orbuni_checkin_btn", "orbuni_quiz_followup", "orbuni_quiz_followup_btn"]);
-const PRIORITY: Record<string, number> = { partner: 0, offer: 0, documents: 1, newnumber: 2, quiz: 3, checkin: 4 };
+const PRIORITY: Record<string, number> = { team: -1, partner: 0, offer: 0, documents: 1, newnumber: 2, quiz: 3, checkin: 4 };
 const H = 3600e3;
 const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
 
@@ -73,7 +74,7 @@ Deno.serve(async (req) => {
   for (const t of tpls || []) if (t.approval === "approved" && t.content_sid && !(guard.marketing_paused && MARKETING.has(t.key))) T[t.key] = t;
   if (!Object.keys(T).length) return json(200, { ...out, skipped: "no approved templates yet" });
 
-  type Job = { trigger: string; key: string; tpl: string; phone: string; name: string; profile_id?: string | null; lead_id?: string | null; vars?: Record<string, string> };
+  type Job = { trigger: string; key: string; tpl: string; phone: string; name: string; profile_id?: string | null; lead_id?: string | null; vars?: Record<string, string>; team?: boolean };
   const jobs: Job[] = [];
 
   // a partner the owner just approved: "approved" template once Meta accepts it, until then the application-update one
@@ -87,6 +88,17 @@ Deno.serve(async (req) => {
         phone: intl(pr.whatsapp) || intl(pr.phone) || intl(pa.phone), name: nm, profile_id: pa.owner_id };
       if (!T.orbuni_partner_approved) job.vars = { "1": nm, "2": "Partner application approved", "3": "Welcome to myORBUNI. We have emailed your sign-in details: open your partner portal and take the 1-minute tour." };
       jobs.push(job);
+    }
+  }
+  // counsellors hear about their partners on WhatsApp: a new partner, and the moment that partner first signs in
+  if (T.orbuni_team_alert_v2) {
+    const { data: ev } = await db.rpc("counsellor_partner_events");
+    for (const e of (ev || []) as any[]) {
+      const ph = intl(e.counsellor_wa); const who = (e.contact || e.agency || "the partner") + (e.agency && e.contact && e.agency !== e.contact ? ", " + e.agency : "");
+      if (e.approved_recent) jobs.push({ trigger: "team", team: true, key: `coun_new:${e.partner_id}:${e.counsellor_id}`, tpl: "orbuni_team_alert_v2", phone: ph, name: first(e.counsellor_first),
+        vars: { "1": "New partner approved: " + String(e.agency || "").slice(0, 60), "2": `You are the dedicated counsellor for ${who}${e.country ? " (" + e.country + ")" : ""}.` + (e.other_partners ? ` You also look after ${String(e.other_partners).slice(0, 80)}.` : ""), "3": who.slice(0, 80), "4": "Say hello in their Space chat. We will tell you when they first sign in." } });
+      if (e.first_signin_at) jobs.push({ trigger: "team", team: true, key: `coun_signin:${e.partner_id}:${e.counsellor_id}`, tpl: "orbuni_team_alert_v2", phone: ph, name: first(e.counsellor_first),
+        vars: { "1": "Your partner just signed in", "2": `${who} opened the partner portal for the first time.`, "3": who.slice(0, 80), "4": "Welcome them in Space and help with their first student." } });
     }
   }
   if (T.orbuni_quiz_followup || T.orbuni_quiz_followup_btn) {
@@ -146,8 +158,8 @@ Deno.serve(async (req) => {
 
     let { data: c } = await db.from("wa_contacts").select("*").eq("phone", j.phone).maybeSingle();
     if (c?.opted_out) { skip("sent STOP"); continue; }
-    if (c?.last_message_at && Date.parse(c.last_message_at) > Date.now() - 24 * H) { skip("messaged in the last 24 h"); continue; }
-    if (c) {
+    if (!j.team && c?.last_message_at && Date.parse(c.last_message_at) > Date.now() - 24 * H) { skip("messaged in the last 24 h"); continue; }
+    if (c && !j.team) {
       const { count: week } = await db.from("wa_messages").select("id", { count: "exact", head: true })
         .eq("contact_id", c.id).eq("direction", "out").not("template_key", "is", null).gte("created_at", ago(7 * 24 * H));
       if ((week || 0) >= PER_WEEK) { skip("already 2 this week"); continue; }
