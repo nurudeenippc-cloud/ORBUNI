@@ -573,20 +573,97 @@
         + (l.length ? l.map(function(n){ return '<button class="p3-li p3-nli' + (n.read ? "" : " un") + '" onclick="OX.go(\'alerts\')"><span class="p3-ic">' + I("bell") + "</span><span><b>" + E(n.title || "Update") + "</b><small>" + E(String(n.body || "").slice(0, 90)) + "</small></span><time>" + E(OX.ago(n.created_at)) + "</time></button>"; }).join("") : '<p class="p3-dim" style="margin:4px 0 2px">You\u2019re all caught up.</p>');
     }catch(e){ el.hidden = true; }
   }
+  /* 18 Dec 2026 (owner): You is the team's "More tools", for partners. A search box, plain groups, a thin line icon, one grey line and a
+     chevron on every row. No coloured tiles, no cards. The profile row at the top changes the photo. */
+  var PILL = function(t, tone){ return '<span class="oc-more-pill' + (tone ? " " + tone : "") + '">' + t + "</span>"; };
+  function hubGroups(lvl){
+    var lock = lvl < 2 ? PILL(I("lock") + "Growth") : "", beta = PILL("Beta", "beta"), soon = PILL("Soon");
+    var app = window.OXAPP && !OXAPP.standalone();
+    return [
+      ["Money", [
+        ["OX.go('wallet','wallet')", I("wallet"), "Wallet", "Your balance and every payment"],
+        ["OXP3.go2pay()", I("send"), "Pay", "Your team, a person, a bank, mobile money or crypto"],
+        ["OXP3.go2('request')", SV.link, "Request money", "Send a payment link to anyone"],
+        ["OXP3.go2('withdrawW')", SV.down, "Withdraw", "To your bank, mobile money or crypto"],
+        ["OXP3.go2('deposit')", I("plus"), "Deposit", "Add money to your wallet"],
+        ["OX.go('wallet');setTimeout(function(){var b=document.querySelector('[onclick*=\\'OXP3.csv\\']');b&&b.click()},900)", I("doc"), "Statements", "Download your history", lock],
+        ["OXP3.soon('Cards','Spend your balance with a myORBUNI card, online and in shops.','cards')", SV.card, "Cards", "Spend your balance online and in shops", beta]
+      ]],
+      ["Students", [
+        ["OX.go('students')", I("users"), "Students", "Everyone you brought, by stage"],
+        ["OXP3.add()", I("plus"), "Add a student", "Name, email and WhatsApp"],
+        ["OX.go('apps')", I("doc"), "Applications", "Every application and offer"],
+        ["OXP3.housing()", I("home"), "Student housing", "Residences to show your students"],
+        ["OX.go('progs')", I("cap"), "Programmes", "Courses, fees and scholarships"]
+      ]],
+      ["Grow", [
+        ["OXP3.share()", SV.link, "Share your link", "Everyone who signs up through it is yours"],
+        ["OX.go('ai')", SV.spark, "<i>my</i>ORBUNI AI", "Ask about your students and programmes", lock],
+        ["OX.go('home')", I("globe"), "Feed", "News from myORBUNI"],
+        ["OXP3.ads()", SV.ads, "Ads", "Find students with paid ads", beta],
+        ["OXP3.plans()", I("star"), "Your plan", E(planName()) + " \u00b7 the blue tick and more"]
+      ]],
+      ["Agency", [
+        ["OXP3.team()", I("users"), "Your team", "Up to 5 people, each with their own permissions"],
+        ["OX.go('spaces')", I("chat"), "Space", "Your chats with your counsellor and the team"],
+        ["OXP3.soon('Analytics','Sign-ups, offers and earnings by month, by source and by programme.','analytics')", I("chart"), "Analytics", "Sign-ups, offers and earnings", soon],
+        ["OXP3.soon('Customers','Everyone who paid one of your payment links, with their history.','customers')", I("users"), "Customers", "Everyone who paid your links", soon]
+      ]],
+      ["Support", [
+        ["OXP3.coun(this)", I("chat"), "Message your counsellor", '<span id="p3-hub-coun">Your dedicated person on the myORBUNI team</span>'],
+        ["orbHelp()", I("help"), "Help and support", "Answers, contact and report a problem"],
+        ["OXP3.tour(true)", I("play"), "Replay the welcome tour", "A quick look around the portal"]
+      ]],
+      ["Account", [
+        ["OX.go('alerts')", I("bell"), "Notifications", "Updates on your students and payments", '<span id="p3-hub-un"></span>'],
+        app ? ["OXAPP.open()", I("phone"), "Get the app", "Add myORBUNI to your home screen"] : null,
+        ["OXP3.settings()", I("gear"), "Settings", "Profile, password, appearance and language"],
+        ["OX.signOut()", I("out"), "Sign out", "", "", "bad"]
+      ].filter(Boolean)]
+    ];
+  }
+  function mrow(r){ return '<div class="ox-li oc-more-row' + (r[5] ? " " + r[5] : "") + '" role="button" tabindex="0" onclick="' + r[0] + '"><span class="ox-ib">' + r[1] + "</span><div><b>" + r[2] + "</b>" + (r[3] ? "<small>" + r[3] + "</small>" : "") + "</div>" + (r[4] || "") + (r[5] === "bad" ? "" : I("chev", "ox-chev")) + "</div>"; }
   function hubHtml(){
     var p = P(), nm = OX.name(p) || "Partner", ag = (C && C.ag) || {}, lvl = PLAN ? PLAN.lvl : 0;
-    function tile(t){ var badge = t[5] === "beta" ? '<em class="p3-beta">Beta</em>' : t[5] === "soon" ? '<em class="p3-soonb">Soon</em>' : (t[5] === "growth" || t[5] === "ai") && lvl < 2 ? '<em class="p3-lockb">' + I("lock") + "</em>" : "";
-      return '<button class="p3-tool" style="--c:' + t[4] + '" onclick="' + t[3] + '"><span class="p3-tool-ic">' + t[1] + badge + "</span><small>" + t[2] + "</small></button>"; }
-    function row(go, ic, t, sub, cls){ return '<button class="p3-li p3-mi' + (cls ? " " + cls : "") + '" onclick="' + go + '"><span class="p3-ic">' + ic + "</span><span><b>" + t + "</b>" + (sub ? "<small>" + sub + "</small>" : "") + "</span>" + (cls === "bad" ? "" : chev()) + "</button>"; }
-    return '<div class="p3-pg p3-hub">'
-      + '<section class="p3-card p3-me p3-r"><button class="p3-me-ph" onclick="OXP3.settings()" aria-label="Edit profile">' + OX.face(nm, p.photo_path, "lg", null, p.id) + '</button><div class="p3-me-tx"><b>' + E(nm) + X.tick() + "</b><small>" + E(ag.agency_name || p.email || "") + '</small><span class="p3-me-lv"><span class="p3-pill ' + (lvl >= 2 ? "gold" : lvl ? "blue" : "grey") + '">' + E(planName()) + " partner</span>" + (lvl < 1 ? '<button class="p3-lnk" onclick="OXP3.plans()">Get verified</button>' : "") + '</span></div><button class="p3-ib" aria-label="Settings" onclick="OXP3.settings()">' + I("gear") + "</button></section>"
-      + '<div id="p3-coun-h"></div>'
-      + '<section class="p3-card p3-r" id="p3-hub-n"><header><h2>Notifications</h2></header><div class="p3-wload"><span class="p3-spin"></span></div></section>'
-      + TOOLS.map(function(g){ return '<section class="p3-card p3-r"><h4 class="p3-mh">' + g[0] + '</h4><div class="p3-tools">' + g[1].map(tile).join("") + "</div></section>"; }).join("")
-      + '<section class="p3-card p3-r"><h4 class="p3-mh">Account</h4>' + (window.OXAPP && !OXAPP.standalone() ? row("OXAPP.open()", I("phone"), "Get the app", "Add myORBUNI to your home screen") : "") + row("OXP3.settings()", I("gear"), "Settings", "Profile, password, appearance and language") + row("OX.go('alerts')", I("bell"), "Notifications", "") + row("OX.search()", I("search"), "Search", "Students and programmes") + row("orbHelp()", I("help"), "Help and support", "") + row("OXP3.tour(true)", I("play"), "Replay the welcome tour", "") + row("OX.signOut()", I("out"), "Sign out", "", "bad") + "</section>"
+    return '<div class="p3-hub2">'
+      + '<div class="p3-hme"><button class="p3-hme-ph" onclick="OXP3.photo()" aria-label="Change your profile photo">' + OX.face(nm, p.photo_path, "lg", null, p.id) + '<i class="p3-hme-cam" aria-hidden="true">' + I("camera") + "</i></button>"
+      + '<div class="p3-hme-tx"><b>' + E(nm) + X.tick() + "</b><small>" + E(ag.agency_name || p.email || "") + " \u00b7 " + E(planName()) + " partner</small>" + (lvl < 1 ? '<button class="p3-lnk" onclick="OXP3.plans()">Get the blue tick</button>' : "") + "</div>"
+      + '<button class="p3-hme-ed" onclick="OXP3.settings()">Edit</button></div>'
+      + '<label class="oc-more-search">' + I("search") + '<input type="search" placeholder="Search tools" aria-label="Search tools"></label>'
+      + hubGroups(lvl).map(function(g){ return '<h2 class="oc-more-g">' + g[0] + "</h2>" + g[1].map(mrow).join(""); }).join("")
       + '<p class="p3-pw">' + I("shield") + "<span>Protected payments and private student files. myORBUNI never shares your details.</span></p></div>";
   }
-  async function hub(b){ await Promise.all([plan(), load().catch(function(){})]); b.innerHTML = hubHtml(); after(b); var n = b.querySelector("#p3-hub-n"); if(n) hubNotes(n); counsellorCard(b.querySelector("#p3-coun-h")); }
+  function hubSearch(b){ var c = b.querySelector(".p3-hub2"), inp = c && c.querySelector(".oc-more-search input"); if(!inp) return;
+    inp.addEventListener("input", function(){ var q = inp.value.trim().toLowerCase();
+      c.querySelectorAll(".oc-more-row").forEach(function(r){ r.style.display = !q || r.textContent.toLowerCase().indexOf(q) > -1 ? "" : "none"; });
+      c.querySelectorAll(".oc-more-g").forEach(function(h){ var n = h.nextElementSibling, any = false; while(n && !n.classList.contains("oc-more-g")){ if(n.classList.contains("oc-more-row") && n.style.display !== "none") any = true; n = n.nextElementSibling; } h.style.display = any ? "" : "none"; }); });
+    c.addEventListener("keydown", function(e){ var r = e.target.closest && e.target.closest(".oc-more-row"); if(r && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); r.click(); } }); }
+  async function hubFill(b){
+    try{ var r = await sb().from("notification_recipients").select("notification_id", { count:"exact", head:true }).eq("profile_id", me().id).is("read_at", null);
+      var el = b.querySelector("#p3-hub-un"); if(el && r.count) el.outerHTML = PILL(r.count > 99 ? "99+" : String(r.count), "red"); }catch(e){}
+    try{ var c = await counsellor(); var el2 = b.querySelector("#p3-hub-coun"); if(el2 && c && c.id) el2.textContent = counName(c) + " \u00b7 " + (c.title || "myORBUNI team"); }catch(e){}
+  }
+  async function hub(b){ await Promise.all([plan(), load().catch(function(){})]); b.innerHTML = hubHtml(); hubSearch(b); hubFill(b); }
+  /* profile photo (18 Dec): a square 640px JPEG in the avatars bucket, under the person's own folder */
+  function shrink(f, max){ return new Promise(function(res, rej){ var img = new Image(), url = URL.createObjectURL(f);
+    img.onload = function(){ var s = Math.min(img.width, img.height), sx = (img.width - s) / 2, sy = (img.height - s) / 2, d = Math.min(max, s); var c = document.createElement("canvas"); c.width = d; c.height = d;
+      c.getContext("2d").drawImage(img, sx, sy, s, s, 0, 0, d, d); URL.revokeObjectURL(url); c.toBlob(function(bl){ bl ? res(bl) : rej(new Error("That photo couldn\u2019t be read")); }, "image/jpeg", 0.88); };
+    img.onerror = function(){ URL.revokeObjectURL(url); rej(new Error("That file isn\u2019t a photo we can read")); }; img.src = url; }); }
+  X.photo = function(){ var inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.style.display = "none"; document.body.appendChild(inp);
+    inp.onchange = async function(){ var f = inp.files && inp.files[0]; inp.remove(); if(!f) return;
+      if(!/^image\//.test(f.type || "")) return OX.toast("Choose a photo (JPG or PNG)", true);
+      var ph = document.querySelector(".p3-hme-ph"); if(ph) ph.classList.add("p3-busy");
+      try{ OX.toast("Uploading your photo\u2026"); var bl = await shrink(f, 640), uid = me().id || P().id, path = uid + "/profile_photo-" + Date.now() + ".jpg";
+        var up = await sb().storage.from("avatars").upload(path, bl, { contentType:"image/jpeg", upsert:true }); if(up.error) throw up.error;
+        var u = await sb().from("profiles").update({ photo_path:path }).eq("id", uid); if(u.error) throw u.error;
+        try{ OX.prof().photo_path = path; }catch(e){}
+        OX.toast("Profile photo updated"); try{ if(OX.refresh) OX.refresh(); }catch(e){}
+      }catch(e){ OX.toast((e && e.message) || "Couldn\u2019t upload that photo. Try again.", true); }
+      finally{ var ph2 = document.querySelector(".p3-hme-ph.p3-busy"); if(ph2) ph2.classList.remove("p3-busy"); } };
+    inp.click(); };
+  X._shrink = shrink;
+  /* student housing (18 Dec): the same residences students see, so partners can show them */
+  X.housing = function(){ try{ if(window.OCS && OCS.housing) return OCS.housing(); }catch(e){} location.href = "/housing/"; };
 
   /* ---------- Settings, arranged for the phone ---------- */
   X.settings = function(){ OX.go("more", "settings"); };
@@ -596,14 +673,14 @@
     function fld(n, l, v, t){ return '<label class="p3-fld"><small>' + l + '</small><input class="p3-in" name="' + n + '" ' + (t ? 'type="' + t + '" ' : "") + 'value="' + E(v || "") + '" autocomplete="off"></label>'; }
     function seg(id, opts, on){ return '<div class="p3-seg" id="' + id + '">' + opts.map(function(o){ return '<button data-v="' + o[0] + '"' + (o[0] === on ? ' class="on"' : "") + ">" + o[1] + "</button>"; }).join("") + "</div>"; }
     b.innerHTML = '<div class="p3-pg p3-set"><div class="p3-set-h p3-r"><button class="p3-ib" aria-label="Back" onclick="OX.go(\'more\')">' + I("back") + '</button><h1 class="p3-title">Settings</h1></div>'
-      + '<section class="p3-card p3-r"><h4 class="p3-mh">Your profile</h4><div class="p3-set-me">' + OX.face(OX.name(p), p.photo_path, "lg", null, p.id) + "<div><b>" + E(OX.name(p) || "") + X.tick() + "</b><small>" + E(p.email || "") + "</small></div></div>"
+      + '<section class="p3-card p3-r"><h4 class="p3-mh">Your profile</h4><div class="p3-set-me"><button class="p3-hme-ph sm" onclick="OXP3.photo()" aria-label="Change your profile photo">' + OX.face(OX.name(p), p.photo_path, "lg", null, p.id) + '<i class="p3-hme-cam" aria-hidden="true">' + I("camera") + '</i></button><div><b>' + E(OX.name(p) || "") + X.tick() + "</b><small>" + E(p.email || "") + '</small><button class="p3-lnk" onclick="OXP3.photo()">Change photo</button></div></div>'
       + '<div class="p3-2">' + fld("first_name", "First name", p.first_name) + fld("last_name", "Last name", p.last_name) + "</div>" + '<div class="p3-2">' + fld("phone", "Phone", p.phone, "tel") + fld("whatsapp", "WhatsApp", p.whatsapp, "tel") + "</div>"
       + '<button class="p3-btn gold full" id="p3-set-save">' + I("check") + "<span>Save profile</span></button></section>"
       + '<section class="p3-card p3-r"><h4 class="p3-mh">Agency</h4>' + [["Agency", ag.agency_name], ["Country", ag.country], ["Email", ag.email], ["Commission rate", ag.commission_rate != null ? ag.commission_rate + "%" : ""], ["Plan", planName()]].filter(function(x){ return x[1]; }).map(function(x){ return '<div class="p3-kv"><small>' + x[0] + "</small><b>" + E(String(x[1])) + "</b></div>"; }).join("")
       + '<p class="p3-dim" style="margin:10px 0 0">To change agency details, message the myORBUNI partner team in <a href="#x/spaces">Space</a>.</p></section>'
       + '<section class="p3-card p3-r"><h4 class="p3-mh">Password</h4>' + fld("pw1", "New password", "", "password") + fld("pw2", "Type it again", "", "password") + '<button class="p3-btn soft full" id="p3-set-pw">' + I("lock") + "<span>Change password</span></button></section>"
       + '<section class="p3-card p3-r"><h4 class="p3-mh">Appearance</h4>' + seg("p3-th", [["dark", "Dark"], ["light", "Light"], ["system", "Automatic"]], th) + '<h4 class="p3-mh" style="margin-top:16px">Language</h4>' + seg("p3-lg", [["en", "English"], ["fr", "Fran\u00e7ais"], ["ar", "\u0627\u0644\u0639\u0631\u0628\u064a\u0629"]], lang) + "</section>"
-      + '<section class="p3-card p3-r">' + '<button class="p3-li p3-mi" onclick="OX.classic(\'settings\',\'Agency settings\')"><span class="p3-ic">' + I("gear") + "</span><span><b>More settings</b><small>Profile photo and everything else</small></span>" + chev() + '</button><button class="p3-li p3-mi bad" onclick="OX.signOut()"><span class="p3-ic">' + I("out") + "</span><span><b>Sign out</b></span></button></section></div>";
+      + '<section class="p3-card p3-r">' + '<button class="p3-li p3-mi" onclick="OX.classic(\'settings\',\'Agency settings\')"><span class="p3-ic">' + I("gear") + "</span><span><b>More settings</b><small>Agency details and everything else</small></span>" + chev() + '</button><button class="p3-li p3-mi bad" onclick="OX.signOut()"><span class="p3-ic">' + I("out") + "</span><span><b>Sign out</b></span></button></section></div>";
     after(b);
     var v = function(n){ var i = b.querySelector('[name="' + n + '"]'); return i ? i.value.trim() : ""; };
     b.querySelector("#p3-set-save").onclick = async function(){ var btn = this; busy(btn, true, "Saving\u2026");
