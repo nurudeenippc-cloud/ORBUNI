@@ -50,7 +50,7 @@ async function freshLink(db: ReturnType<typeof sb>, userId: string) {
   return { user: u.user, link: data.properties.action_link as string };
 }
 
-function emailHtml(first: string, link: string, until: string, partner = false, reset = false) {
+function emailHtml(first: string, link: string, until: string, partner = false, reset = false, note: string[] = []) {
   const SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
   const step = (n: number, t: string, d: string) => `<tr><td valign="top" style="padding:0 14px 16px 0;width:34px"><div style="width:30px;height:30px;border-radius:15px;background:#F2B544;color:#0E1626;font:800 14px/30px ${SANS};text-align:center">${n}</div></td><td valign="top" style="padding:0 0 16px;font:400 15px/1.55 ${SANS};color:#3B475A"><b style="color:#111826">${t}</b><br>${d}</td></tr>`;
   const partnerBody = `
@@ -76,7 +76,7 @@ ${step(6, "Talk to us anytime", "Open <b>Space</b> to message your counsellor an
   const teamBody = `
 <p style="margin:0 0 18px">Your myORBUNI team account is ready. Tap the button, choose your password, and you are in your portal.</p>
 <table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#F2B544" style="border-radius:12px"><a href="${link}" style="display:block;padding:16px 30px;font:800 16px/1 ${SANS};color:#0E1626;text-decoration:none">Set my password &rarr;</a></td></tr></table>
-<p style="margin:18px 0 0;font-size:14px;color:#6B778C">This link works until ${esc(until)}. After you have signed in once, sign in with your email and password.</p>`;
+<p style="margin:18px 0 0;font-size:14px;color:#6B778C">This link works until ${esc(until)}. After you have signed in once, sign in with your email and password.</p>${note.length ? `<h2 style="margin:24px 0 10px;font:800 18px/1.3 ${SANS};color:#111826">Waiting for you</h2><ul style="margin:0;padding-left:20px;font:400 15px/1.6 ${SANS};color:#3B475A">${note.map((n) => `<li style="margin-bottom:6px">${esc(n)}</li>`).join("")}</ul>` : ""}`;
   return `<!doctype html><html><body style="margin:0;background:#EEF1F6"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EEF1F6"><tr><td align="center" style="padding:24px 10px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:100%">
 <tr><td style="background:#0E1626;border-radius:16px 16px 0 0;padding:18px 28px;font:800 19px/1 ${SANS};color:#fff"><i style="font-family:Georgia,serif;font-weight:400;color:#F2B544">my</i>ORBUNI</td></tr>
@@ -159,7 +159,7 @@ Deno.serve(async (req) => {
         method: "POST",
         headers: { authorization: "Bearer " + env("RESEND_API_KEY"), "content-type": "application/json" },
         body: JSON.stringify({ from: env("RESEND_FROM") || "Orbuni <hello@myorbuni.com>", reply_to: env("RESEND_REPLY_TO") || undefined, to: [u.user.email],
-          subject: isPartner ? "You're approved: welcome to myORBUNI partners" : "Your myORBUNI team account: set your password", html: emailHtml(prof.first_name || "there", link, until, isPartner) }),
+          subject: isPartner ? "You're approved: welcome to myORBUNI partners" : (b.subject ? String(b.subject).slice(0, 120) : "Your myORBUNI team account: set your password"), html: emailHtml(prof.first_name || "there", link, until, isPartner, false, (Array.isArray(b.note) ? b.note : []).map((x: unknown) => String(x).slice(0, 240)).slice(0, 8)) }),
       });
       sent = r.ok ? (await r.json()).id || true : "resend " + r.status;
     }
