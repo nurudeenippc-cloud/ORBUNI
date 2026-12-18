@@ -352,7 +352,7 @@
       + '<div id="p3-w-act" class="p3-wslot p3-wslot-a p3-r"></div>'
       + '<section class="p3-card p3-wcardw p3-r"><div id="p3-w-bal" class="p3-wslot"></div><div class="p3-wrow" id="p3-w-row"></div></section>'
       + '<section class="p3-card p3-r" id="p3-w-links" hidden><header><h2>Payment links</h2><button class="p3-lnk" onclick="OXP3.request()">New</button></header><div id="p3-w-ll"></div></section>'
-      + '<section class="p3-card p3-r"><header><h2>Activity</h2></header><div id="p3-w-acts" class="p3-wslot tall"></div></section>'
+      + '<section class="p3-card p3-r"><header><h2>Activity</h2></header><div id="p3-w-acts" class="p3-wslot tall"></div></section>' + adsCard()
       + '<p class="p3-pw p3-r">' + I("shield") + '<span>Protected payments. Your bank details are encrypted and never shown to anyone at myORBUNI.</span></p></div>';
     after(box);
     try{
@@ -365,7 +365,7 @@
       var cp = tk.caps || {}; WL.caps = cp;
       /* Send opens in our own sheet so it only offers what this wallet is allowed to do */
       /* the money row, like the one people know: Send, Request, Deposit, Withdraw */
-      var row = [["send", I("send"), "Send", "OXP3.send()", cp.send], ["request", SV.down.replace('M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14', 'M12 20V9M7.5 13.5 12 9l4.5 4.5M5 4.5h14'), "Request", "OXP3.request()", true], ["deposit", I("plus"), "Deposit", "OXP3.deposit()", true], ["withdraw", SV.down, "Withdraw", "OXP3.withdrawW()", true]];
+      var row = [["send", I("send"), "Pay", "OXP3.pay()", cp.send], ["request", SV.down.replace('M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14', 'M12 20V9M7.5 13.5 12 9l4.5 4.5M5 4.5h14'), "Request", "OXP3.request()", true], ["deposit", I("plus"), "Deposit", "OXP3.deposit()", true], ["withdraw", SV.down, "Withdraw", "OXP3.withdrawW()", true]];
       document.getElementById("p3-w-row").innerHTML = row.filter(function(x){ return x[4]; }).map(function(x){ return '<button onclick="' + x[3] + '"><span class="p3-wact-ic' + (x[0] === "withdraw" ? " gold" : "") + '">' + x[1] + "</span><small>" + x[2] + "</small></button>"; }).join("");
       linksCard();
       WL.w.create("activity", { maxItems:25 }).mount("#p3-w-acts");
@@ -375,15 +375,153 @@
     }catch(e){ walletMsg(box, "alert", "Your wallet didn’t open", "It couldn’t open right now. Try again in a minute.", true); }
   }
   function walletMsg(box, ic, t, sub, retry){ box.innerHTML = '<div class="p3-pg p3-wall"><div class="p3-card p3-calm p3-r">' + I(ic === "alert" ? "help" : ic) + "<b>" + E(t) + "</b><small>" + E(sub) + "</small>" + (retry ? '<button class="p3-btn soft" onclick="OX.go(\'wallet\',\'wallet\')">' + I("refresh") + "<span>Try again</span></button>" : "") + "</div></div>"; after(box); }
-  /* send money: to a person or business on the platform by name or email, or as a payment link anyone can claim */
-  X.send = async function(kind){
+  /* ---------- Pay: choose who (your team, recent, anyone by email, a link, a bank account, mobile money, crypto),
+     then the wallet's own amount and confirm screens move the money, then a "Money sent" screen ---------- */
+  SV.bank = '<svg class="oxi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 9.5 12 4l8.5 5.5M5 10v8M9.7 10v8M14.3 10v8M19 10v8M3.5 20h17"/></svg>';
+  SV.coin = '<svg class="oxi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.5 8.5h3.8a2 2 0 0 1 0 4H9.5h4.3a2 2 0 0 1 0 4H9.5zM11 7v1.5M11 16.5V18M13 7v1.5M13 16.5V18"/></svg>';
+  SV.ads = '<svg class="oxi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4a1.5 1.5 0 0 0 1.5 1.5H8l6 4V4.5l-6 4H5.5A1.5 1.5 0 0 0 4 10zM18 8.5a5 5 0 0 1 0 7"/></svg>';
+  var TEAM = null;
+  async function team(force){ if(TEAM && !force) return TEAM; try{ var r = await sb().rpc("my_partner_team"); TEAM = r.data || {}; }catch(e){ TEAM = {}; } return TEAM; }
+  function recents(){ try{ return JSON.parse(localStorage.getItem("p3-pay-recent") || "[]").slice(0, 8); }catch(e){ return []; } }
+  function keepRecent(r){ if(!r || !r.id || r.kind === "bill_pay") return; try{ var l = recents().filter(function(x){ return x.id !== r.id; }); l.unshift({ id:r.id, name:r.name || null, username:r.username || null, profilePicUrl:r.profilePicUrl || null, kind:r.kind || "user" }); localStorage.setItem("p3-pay-recent", JSON.stringify(l.slice(0, 8))); }catch(e){} }
+  var PAYP = {};
+  function bub(key, nm, sub, photo){ return '<button class="p3-pbub" data-p="' + E(key) + '">' + OX.face(nm || "?", photo || null, null, null, key) + "<b>" + E(String(nm || "").split(" ")[0] || sub || "") + "</b>" + (sub ? "<small>" + E(sub) + "</small>" : "") + "</button>"; }
+  X.send = X.pay = async function(){
     if(!WL.w) return OX.go("wallet", "wallet");
     var cp = WL.caps || {};
-    OX.sheet('<div id="p3-send" class="p3-wslot tall"></div><p class="p3-dim" style="text-align:center">Sends are instant between myORBUNI wallets. Check the name before you confirm.</p>', { title:kind === "link" ? "Payment link" : "Send money" });
+    OX.sheet('<div class="p3-pay"><div class="p3-wload"><span class="p3-spin"></span><div><b>Getting your people</b></div></div></div>', { title:"Pay" });
+    var el = [].slice.call(document.querySelectorAll(".p3-pay")).pop(); if(!el) return;
+    var t = await team(), mine = me().id || P().id; PAYP = {};
+    var ppl = [];
+    if(t.owner && t.owner.id && t.owner.id !== mine && t.owner.email) ppl.push(t.owner);
+    (t.members || []).forEach(function(m){ if(m.id !== mine && m.email) ppl.push(m); });
+    ppl.forEach(function(m){ PAYP["t:" + m.id] = { id:m.email, name:m.name || m.email, username:null, profilePicUrl:null, kind:"email" }; });
+    var rc = recents(); rc.forEach(function(r){ PAYP["r:" + r.id] = r; });
+    var ways = [["link", SV.link, "Send with a link", "Anyone can claim it \u00b7 share on WhatsApp", cp.links],
+      ["person", I("user"), "Someone on myORBUNI", "Find them by name or username", cp.search !== false],
+      ["bank", SV.bank, "Bank transfer", "Pay a bank account in 170+ countries", true],
+      ["momo", I("phone"), "Mobile money", "M-Pesa, MTN, Airtel and more", true],
+      ["crypto", SV.coin, "Crypto", "Pay a wallet in USDC and other coins", true]];
+    el.innerHTML = '<label class="p3-pay-q">' + I("search") + '<input type="email" inputmode="email" autocomplete="off" placeholder="Pay by email address"><button type="button" class="p3-pay-go" aria-label="Continue">' + I("chev") + "</button></label>"
+      + '<div class="p3-pay-h"><b>Your team</b><button class="p3-lnk" data-w="team">' + (ppl.length ? "Manage" : "Add people") + "</button></div>"
+      + '<div class="p3-pstrip">' + (ppl.length ? ppl.map(function(m){ return bub("t:" + m.id, m.name || m.email, null, m.photo); }).join("") : "") + '<button class="p3-pbub add" data-w="team"><span class="p3-padd">' + I("plus") + "</span><b>Add</b></button></div>"
+      + (rc.length ? '<div class="p3-pay-h"><b>Recent</b></div><div class="p3-pstrip">' + rc.map(function(r){ return bub("r:" + r.id, r.name || r.username || "Recipient", r.username ? "@" + r.username : null, r.profilePicUrl); }).join("") + "</div>" : "")
+      + '<div class="p3-pay-h"><b>Ways to pay</b></div><div class="p3-ways">' + ways.filter(function(w){ return w[4]; }).map(function(w){ return '<button class="p3-li" data-w="' + w[0] + '"><span class="p3-ic">' + w[1] + "</span><span><b>" + w[2] + "</b><small>" + w[3] + "</small></span>" + chev() + "</button>"; }).join("") + "</div>"
+      + '<p class="p3-pw">' + I("shield") + "<span>You see the name and the amount before anything is sent.</span></p>";
+    var q = el.querySelector(".p3-pay-q input");
+    function byEmail(){ var v = q.value.trim().toLowerCase(); if(!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(v)){ q.parentNode.classList.remove("shake"); void q.offsetWidth; q.parentNode.classList.add("shake"); q.focus(); return; } paySend(el, { initialRecipient:{ id:v, name:v, username:null, profilePicUrl:null, kind:"email" } }); }
+    q.onkeydown = function(e){ if(e.key === "Enter"){ e.preventDefault(); byEmail(); } };
+    el.querySelector(".p3-pay-go").onclick = byEmail;
+    el.onclick = function(e){
+      var p = e.target.closest("[data-p]"), w = e.target.closest("[data-w]");
+      if(p && PAYP[p.getAttribute("data-p")]){ try{ navigator.vibrate && navigator.vibrate(6); }catch(_){} return paySend(el, { initialRecipient:PAYP[p.getAttribute("data-p")] }); }
+      if(!w) return; w = w.getAttribute("data-w");
+      if(w === "team"){ try{ OX.closeSheet(true); }catch(_){} return X.team(); }
+      var T = { link:"Create a payment link", person:"Who are you paying?", bank:"Choose or add a bank account", momo:"Choose or add a mobile money account", crypto:"Choose or add a crypto wallet" };
+      paySend(el, { title:T[w] }, w);
+    };
+  };
+  function paySend(el, opts, way){
+    var cp = WL.caps || {};
+    el.innerHTML = '<button class="p3-pay-back">' + I("back") + '<span>Back</span></button><div id="p3-send" class="p3-wslot tall"><div class="p3-wload"><span class="p3-spin"></span><div><b>Opening</b></div></div></div>'
+      + (way === "bank" || way === "momo" || way === "crypto" ? '<p class="p3-dim" style="text-align:center">Paying your own account? Use <a href="#" onclick="OX.closeSheet(true);OXP3.withdrawW();return false">Withdraw</a> instead.</p>' : "");
+    el.querySelector(".p3-pay-back").onclick = function(){ try{ WL.s && WL.s.destroy && WL.s.destroy(); }catch(_){} WL.s = null; X.pay(); };
     try{ if(WL.s && WL.s.destroy) WL.s.destroy(); }catch(e){}
-    try{ WL.s = WL.w.create("send", { title:kind === "link" ? "Create a payment link" : "Who are you paying?", canSearchRecipients:!!cp.search, canCreateLink:!!cp.links,
-      onDone:function(){ try{ OX.closeSheet(true); }catch(e){} OX.toast(kind === "link" ? "Link ready" : "Sent"); try{ navigator.vibrate && navigator.vibrate([10, 40, 10]); }catch(e){} } });
-      WL.s.mount("#p3-send"); }catch(e){ OX.toast("Sending couldn\u2019t open", true); }
+    try{
+      WL.s = WL.w.create("send", Object.assign({ canSearchRecipients:!!cp.search, canCreateLink:!!cp.links,
+        onSendCompleted:function(d){ keepRecent(d && d.recipient); paid(el, d || {}); },
+        onLinkCreated:function(d){ linkMade(el, d || {}); },
+        onDone:function(){ try{ OX.closeSheet(true); }catch(_){} },
+        onError:function(){ var s = el.querySelector("#p3-send"); if(s && !s.querySelector("iframe")) s.innerHTML = '<div class="p3-calm"><b>That didn\u2019t open</b><small>Try again in a minute.</small></div>'; } }, opts || {}));
+      WL.s.mount("#p3-send");
+    }catch(e){ OX.toast("Paying couldn\u2019t open", true); }
+  }
+  function refreshWallet(){ try{ WL.w && WL.w.refresh && WL.w.refresh(); }catch(e){} }
+  /* the moment money leaves: a blue screen, the amount counting up, coins dropping in */
+  function paid(el, d){
+    try{ WL.s && WL.s.destroy && WL.s.destroy(); }catch(e){} WL.s = null;
+    var r = d.recipient || {}, nm = r.name || (r.username ? "@" + r.username : "") || r.methodName || "your recipient", cur = String(d.currency || "usd").toUpperCase(), amt = Number(d.amount) || 0;
+    var sh = el.closest(".ox-sheet,.ox-sh,[role=dialog]") || el.parentNode; if(sh) sh.classList.add("p3-sent-on");
+    var coins = ""; for(var i = 0; i < 14; i++) coins += '<i style="--x:' + (Math.round((i * 37) % 100)) + '%;--d:' + (i * 0.07).toFixed(2) + 's;--r:' + ((i * 53) % 360) + 'deg;--s:' + (0.7 + (i % 4) * 0.12).toFixed(2) + '">$</i>';
+    el.innerHTML = '<div class="p3-sent"><div class="p3-coins" aria-hidden="true">' + coins + '</div><div class="p3-sent-ic">' + I("check") + '</div><small>Money sent</small><b class="p3-sent-amt">' + E(OX.money(0, cur)) + '</b><p>to <strong>' + E(nm) + "</strong>" + (r.kind === "bill_pay" && r.after ? "<br><span>" + E(r.after) + "</span>" : "") + '</p><button class="p3-btn full p3-sent-done">Done</button></div>';
+    try{ navigator.vibrate && navigator.vibrate([12, 60, 18, 40, 24]); }catch(e){}
+    var a = el.querySelector(".p3-sent-amt"), t0 = performance.now(), dur = reduced() ? 1 : 900;
+    (function tick(t){ var k = Math.min(1, (t - t0) / dur), e2 = 1 - Math.pow(1 - k, 3); a.textContent = fmtAmt(amt * e2, cur); if(k < 1) requestAnimationFrame(tick); })(t0);
+    el.querySelector(".p3-sent-done").onclick = function(){ if(sh) sh.classList.remove("p3-sent-on"); try{ OX.closeSheet(true); }catch(_){} };
+    refreshWallet();
+  }
+  function fmtAmt(n, cur){ try{ return new Intl.NumberFormat(undefined, { style:"currency", currency:cur, minimumFractionDigits:2, maximumFractionDigits:2 }).format(n); }catch(e){ return "$" + n.toFixed(2); } }
+  function linkMade(el, d){
+    try{ WL.s && WL.s.destroy && WL.s.destroy(); }catch(e){} WL.s = null;
+    rqDone(el, { url:d.claimUrl, amount:d.amount, title:"Money for you", billing:"one_time", claim:true, count:d.redeemableCount });
+    refreshWallet();
+  }
+  /* ---------- Team: seats by level (max 5), what each person can do, pay them in one tap ---------- */
+  var PERM = [["students","Students","Add and manage students, see their documents"],["messages","Messages","Chat in Space with students and myORBUNI"],["links","Payment links","Create and share payment links"],["money","Money","Wallet, paying people, withdrawals and earnings"],["ai","myORBUNI AI","Use AI and Do it for me"]];
+  function permChips(p){ return (p || []).map(function(k){ var x = PERM.filter(function(z){ return z[0] === k; })[0]; return x ? '<span class="p3-pill grey">' + E(x[1]) + "</span>" : ""; }).join(""); }
+  X.team = async function(into){
+    var c = into && into.nodeType ? into : OX.push("Your team", '<div class="p3-pg"><div class="p3-card p3-wload"><span class="p3-spin"></span><div><b>Loading your team</b></div></div></div>'); if(!c) return;
+    c.classList.add("p3-push");
+    var t = await team(true); if(!t || !t.tier){ c.innerHTML = '<div class="p3-pg"><div class="p3-card p3-calm">' + I("users") + "<b>Your team didn\u2019t load</b><small>Try again in a minute.</small></div></div>"; return; }
+    var used = (t.members || []).length + (t.invites || []).length, seats = Number(t.seats || 0), owner = !!t.is_owner, full = used >= seats;
+    var dots = ""; for(var i = 0; i < 5; i++) dots += '<i class="' + (i < used ? "on" : i < seats ? "" : "lock") + '"></i>';
+    var html = '<div class="p3-pg p3-team">'
+      + '<section class="p3-card p3-seats p3-r"><div><small>' + E(t.level || "Free") + ' plan</small><b>' + used + " of " + seats + " seat" + (seats === 1 ? "" : "s") + ' used</b><p>' + (seats >= 5 ? "You have the most seats." : "Higher plans unlock more seats, up to 5.") + '</p></div><div class="p3-dots" aria-hidden="true">' + dots + "</div>"
+      + (seats < 5 && owner ? '<button class="p3-btn soft sm" onclick="OXP3.plans()">' + I("star") + "<span>More seats</span></button>" : "") + "</section>"
+      + '<section class="p3-card p3-r"><header><h2>People</h2>' + (owner ? '<button class="p3-btn gold sm" ' + (full ? 'data-full="1" ' : "") + 'onclick="OXP3.teamAdd(this)">' + I("plus") + "<span>Add</span></button>" : "") + "</header>"
+      + (t.owner ? '<div class="p3-li">' + OX.face(t.owner.name || t.owner.email, t.owner.photo, null, null, t.owner.id) + "<span><b>" + E(t.owner.name || t.owner.email) + '</b><small>Owner \u00b7 can do everything</small></span></div>' : "")
+      + (t.members || []).map(function(m){ return '<button class="p3-li" ' + (owner ? 'onclick="OXP3.teamMember(\'' + J(m.id) + '\')"' : "") + ">" + OX.face(m.name || m.email, m.photo, null, null, m.id) + "<span><b>" + E(m.name || m.email) + '</b><small class="p3-chips">' + permChips(m.perms) + "</small></span>" + (owner ? chev() : "") + "</button>"; }).join("")
+      + (t.invites || []).map(function(v){ return '<div class="p3-li">' + OX.face(v.name || v.email, null, null, null, v.id) + "<span><b>" + E(v.name || v.email) + "</b><small>Invited \u00b7 " + E(v.email) + "</small></span>" + (owner ? '<button class="p3-lnk" onclick="OXP3.teamRevoke(\'' + J(v.id) + '\',this)">Cancel</button>' : "") + "</div>"; }).join("")
+      + (!(t.members || []).length && !(t.invites || []).length ? '<p class="p3-dim p3-team-empty">' + (seats ? "Add a counsellor or an assistant. You choose what they can see; money stays with you unless you allow it." : "Team members come with the Verified plan and up.") + "</p>" : "")
+      + "</section>"
+      + (!owner ? '<p class="p3-pw">' + I("lock") + "<span>Only the agency owner can change the team.</span></p>" : '<p class="p3-pw">' + I("shield") + "<span>Each person signs in with their own email. Remove someone and they lose access straight away.</span></p>")
+      + "</div>";
+    c.innerHTML = html; after(c);
+  };
+  function teamCall(body){ return sb().functions.invoke("partner-setup", { body:body }).then(async function(r){ var d = r.data || {}; if(r.error && !r.data){ try{ d = await r.error.context.json(); }catch(e){ d = {}; } } return d; }); }
+  function permPick(sel){ return '<div class="p3-perms">' + PERM.map(function(p){ var on = sel.indexOf(p[0]) >= 0; return '<label class="p3-perm"><span><b>' + E(p[1]) + "</b><small>" + E(p[2]) + '</small></span><input type="checkbox" value="' + p[0] + '"' + (on ? " checked" : "") + '><i class="p3-sw"></i></label>'; }).join("") + "</div>"; }
+  function permsOf(el){ return [].slice.call(el.querySelectorAll(".p3-perm input:checked")).map(function(i){ return i.value; }); }
+  X.teamAdd = function(btn){
+    if(btn && btn.getAttribute("data-full")) return X.upsell("More team seats");
+    OX.sheet('<div class="p3-tadd"><label class="p3-fld"><small>First name</small><input class="p3-in" name="fn" maxlength="60" autocomplete="off" placeholder="e.g. Amina"></label><label class="p3-fld"><small>Email</small><input class="p3-in" name="em" type="email" inputmode="email" autocomplete="off" placeholder="amina@youragency.com"></label><h4 class="p3-mh">What can they do?</h4>' + permPick(["students","messages"]) + '<button class="p3-btn gold full p3-tadd-go">' + I("send") + "<span>Send invite</span></button></div>", { title:"Add a team member" });
+    var el = [].slice.call(document.querySelectorAll(".p3-tadd")).pop(); if(!el) return;
+    el.querySelector(".p3-tadd-go").onclick = async function(){
+      var b = this, fn = el.querySelector("[name=fn]").value.trim(), em = el.querySelector("[name=em]").value.trim(), pm = permsOf(el);
+      if(!fn || !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(em)) return OX.toast(!fn ? "Add their first name" : "Enter a real email", true);
+      if(!pm.length) return OX.toast("Choose at least one thing they can do", true);
+      busy(b, true, "Inviting " + fn + "\u2026");
+      var d = await teamCall({ action:"team_invite", first_name:fn, email:em, perms:pm });
+      if(!d.ok){ busy(b, false); if(d.upgrade) return X.upsell("More team seats"); return OX.toast(d.error || "The invite didn\u2019t send", true); }
+      done(b, d.sent ? "Invite sent to " + em : "Added. Their email didn\u2019t send"); try{ navigator.vibrate && navigator.vibrate([10, 40, 10]); }catch(e){}
+      setTimeout(function(){ try{ OX.closeSheet(true); }catch(e){} TEAM = null; X.teamRefresh(); }, 1300);
+    };
+  };
+  X.teamRefresh = function(){ var top = document.querySelector(".p3-team"); if(top && top.parentNode) X.team(top.parentNode); };
+  X.teamMember = async function(id){
+    var t = await team(), m = (t.members || []).filter(function(x){ return x.id === id; })[0]; if(!m) return;
+    OX.sheet('<div class="p3-tmem"><div class="p3-tmem-h">' + OX.face(m.name || m.email, m.photo, "lg", null, m.id) + "<b>" + E(m.name || m.email) + "</b><small>" + E(m.email) + "</small></div>"
+      + '<div class="p3-tmem-acts"><button class="p3-btn gold" data-a="pay">' + I("send") + '<span>Pay</span></button><button class="p3-btn soft" data-a="chat">' + I("mail") + "<span>Email</span></button></div>"
+      + '<h4 class="p3-mh">What they can do</h4>' + permPick(m.perms || []) + '<button class="p3-btn soft full" data-a="save">' + I("check") + '<span>Save changes</span></button><button class="p3-btn full p3-danger" data-a="rm">' + I("x") + "<span>Remove from team</span></button></div>", { title:"Team member" });
+    var el = [].slice.call(document.querySelectorAll(".p3-tmem")).pop(); if(!el) return;
+    el.onclick = async function(e){
+      var b = e.target.closest("[data-a]"); if(!b) return; var a = b.getAttribute("data-a");
+      if(a === "chat"){ location.href = "mailto:" + m.email; return; }
+      if(a === "pay"){ try{ OX.closeSheet(true); }catch(_){} if(!WL.w){ OX.go("wallet", "wallet"); return OX.toast("Open your wallet, then tap Pay"); } setTimeout(function(){ OX.sheet('<div class="p3-pay"></div>', { title:"Pay " + String(m.name || "").split(" ")[0] }); var pe = [].slice.call(document.querySelectorAll(".p3-pay")).pop(); paySend(pe, { initialRecipient:{ id:m.email, name:m.name || m.email, username:null, profilePicUrl:null, kind:"email" } }); }, 320); return; }
+      if(a === "save"){ var pm = permsOf(el); if(!pm.length) return OX.toast("Leave at least one", true); busy(b, true, "Saving\u2026"); var d = await teamCall({ action:"team_perms", profile_id:id, perms:pm }); if(!d.ok){ busy(b, false); return OX.toast(d.error || "Didn\u2019t save", true); } done(b, "Saved"); TEAM = null; setTimeout(function(){ try{ OX.closeSheet(true); }catch(_){} X.teamRefresh(); }, 900); return; }
+      if(a === "rm"){ if(!b.dataset.sure){ b.dataset.sure = "1"; b.innerHTML = I("x") + "<span>Tap again to remove " + E(String(m.name || "them").split(" ")[0]) + "</span>"; return; } busy(b, true, "Removing\u2026"); var r = await teamCall({ action:"team_remove", profile_id:id }); if(!r.ok){ busy(b, false); return OX.toast(r.error || "Didn\u2019t remove", true); } done(b, "Removed"); TEAM = null; setTimeout(function(){ try{ OX.closeSheet(true); }catch(_){} X.teamRefresh(); }, 900); }
+    };
+  };
+  X.teamRevoke = async function(id, b){ busy(b, true, "\u2026"); var d = await teamCall({ action:"team_revoke", id:id }); if(!d.ok){ busy(b, false); return OX.toast(d.error || "Didn\u2019t cancel", true); } TEAM = null; X.teamRefresh(); };
+  /* ---------- Ads (beta): coming soon, people can join the list ---------- */
+  function adsCard(){ return '<button class="p3-card p3-ads p3-r" onclick="OXP3.ads()"><span class="p3-ads-l"><span class="p3-ic">' + SV.ads + '</span><span><b>Ads <em class="p3-beta">Beta</em></b><small>Turn your earnings into more students. Coming soon.</small></span></span>' + chev() + "</button>"; }
+  X.ads = async function(){
+    var steps = [["money","Get paid","Commission lands in your wallet"],["ads","Run ads","Pay for ads from your balance"],["globe","Reach more","Shown across Instagram, TikTok, Google and more"],["chart","Watch it work","See who signs up from each ad"]];
+    OX.sheet('<div class="p3-adsx"><div class="p3-loop" aria-hidden="true"><span class="p3-loop-ring"></span><span class="p3-loop-dot"></span><b>' + SV.ads + "</b></div><em class=\"p3-beta big\">Beta \u00b7 Coming soon</em><h2>Grow with ads</h2><p>Reinvest what you earn into ads that bring you more students, all from your wallet.</p>"
+      + '<ol>' + steps.map(function(s, i){ return '<li style="--i:' + i + '"><span class="p3-ic">' + (s[0] === "ads" ? SV.ads : I(s[0])) + "</span><span><b>" + s[1] + "</b><small>" + s[2] + "</small></span></li>"; }).join("") + "</ol>"
+      + '<button class="p3-btn gold full p3-ads-join">' + I("bell") + "<span>Tell me when it\u2019s ready</span></button></div>", { title:"Ads" });
+    var el = [].slice.call(document.querySelectorAll(".p3-adsx")).pop(), b = el && el.querySelector(".p3-ads-join"); if(!b) return;
+    try{ if(localStorage.getItem("p3-ads-wait")) done(b, "You\u2019re on the list"); }catch(e){}
+    b.onclick = async function(){ busy(b, true, "Saving\u2026"); try{ var r = await sb().rpc("join_waitlist", { p_feature:"ads" }); if(r.error) throw r.error; try{ localStorage.setItem("p3-ads-wait", "1"); }catch(_){} b.classList.remove("p3-busy"); b.innerHTML = I("check") + "<span>You\u2019re on the list</span>"; b.disabled = true; try{ navigator.vibrate && navigator.vibrate(10); }catch(_){} }catch(e){ busy(b, false); OX.toast("That didn\u2019t save. Try again.", true); } };
   };
   function wsheet(title, kind, opts){
     if(!WL.w) return OX.go("wallet", "wallet");
@@ -560,8 +698,8 @@
   function moreHtml(){
     function it(go, ic, t, sub){ return '<button class="p3-li p3-mi" onclick="' + go + '"><span class="p3-ic">' + ic + "</span><span><b>" + t + "</b>" + (sub ? "<small>" + sub + "</small>" : "") + "</span>" + chev() + "</button>"; }
     return '<div class="p3-pg p3-more"><h1 class="p3-title p3-r">More</h1>'
-      + '<section class="p3-card p3-r"><h4 class="p3-mh">Grow</h4>' + it("OXP3.share()", SV.link, "Share your link", "Everyone who signs up through it is yours") + it("OX.go('home')", I("home"), "Feed", "News and posts from myORBUNI and partners") + it("OX.go('progs')", I("cap"), "Find a programme", "Fees, scholarships and languages") + it("OXP3.plans()", I("star"), "Your plan \u00b7 " + planName(), PLAN && PLAN.lvl >= 2 ? "myORBUNI AI and Do it for me are on" : "Subscribe to unlock myORBUNI AI and Do it for me") + "</section>"
-      + '<section class="p3-card p3-r"><h4 class="p3-mh">Work</h4>' + it("OX.go('apps')", I("chart"), "Applications", "Every application and where it is") + it("OX.go('spaces')", I("chat"), "Space", "Your counsellor and the partner team") + it("OX.go('alerts')", I("bell"), "Notifications", "") + it("OX.search()", I("search"), "Search", "Students and programmes") + "</section>"
+      + '<section class="p3-card p3-r"><h4 class="p3-mh">Grow</h4>' + it("OXP3.share()", SV.link, "Share your link", "Everyone who signs up through it is yours") + it("OX.go('home')", I("home"), "Feed", "News and posts from myORBUNI and partners") + it("OX.go('progs')", I("cap"), "Find a programme", "Fees, scholarships and languages") + it("OXP3.ads()", SV.ads, "Ads <em class=\"p3-beta\">Beta</em>", "Coming soon: turn earnings into more students") + it("OXP3.plans()", I("star"), "Your plan \u00b7 " + planName(), PLAN && PLAN.lvl >= 2 ? "myORBUNI AI and Do it for me are on" : "Subscribe to unlock myORBUNI AI and Do it for me") + "</section>"
+      + '<section class="p3-card p3-r"><h4 class="p3-mh">Work</h4>' + it("OXP3.team()", I("users"), "Your team", "Add up to 5 people and choose what they can do") + it("OX.go('wallet','wallet');setTimeout(function(){OXP3.pay()},900)", I("send"), "Pay someone", "Your team, anyone by email, bank, mobile money or crypto") + it("OX.go('apps')", I("chart"), "Applications", "Every application and where it is") + it("OX.go('spaces')", I("chat"), "Space", "Your counsellor and the partner team") + it("OX.go('alerts')", I("bell"), "Notifications", "") + it("OX.search()", I("search"), "Search", "Students and programmes") + "</section>"
       + '<section class="p3-card p3-r"><h4 class="p3-mh">Account</h4>' + it("OX.classic('settings','Agency settings')", I("gear"), "Agency details and password", "") + it("OX.meMenu()", I("sun"), "Appearance and language", "") + it("orbHelp()", I("help"), "Help and support", "") + it("OX.signOut()", I("out"), "Sign out", "") + "</section></div>";
   }
 

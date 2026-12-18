@@ -1,4 +1,5 @@
-// Supabase edge function "partner-setup" (16 Dec 2026).
+// Supabase edge function "partner-setup" (16 Dec 2026; team actions 18 Dec 2026).
+// 3) Team: { action:"team_invite"|"team_revoke"|"team_remove"|"team_perms" } (agency owner only, seat limit from the level).
 // 1) One-tap Accept for a partner application, run one step at a time so the team screen can show each one finishing:
 //      { action:"accept", partner_id, step:"approve" | "whop" | "invite" }   (admins only)
 //      { action:"check",  partner_id }                                      (admins only, dry run, no Whop call)
@@ -88,6 +89,85 @@ Deno.serve(async (req) => {
   if (!me) return json(403, { error: "No profile." });
   let body: any = {}; try { body = await req.json(); } catch (_) { /* empty */ }
   const action = String(body.action || "");
+
+  /* ---------- Team: the agency owner adds up to their level's seats (max 5), sets what each person can do, removes them ---------- */
+  const PERMS = ["students", "messages", "links", "money", "ai"];
+  if (action.startsWith("team_")) {
+    if (me.role !== "partner" || !me.partner_id) return json(403, { error: "Partners only." });
+    const { data: t } = await asUser.rpc("my_partner_team");
+    if (!t) return json(403, { error: "No agency." });
+    if (!t.is_owner) return json(403, { error: "Only the agency owner can change the team." });
+    const pid = me.partner_id as string;
+    const perms = (Array.isArray(body.perms) ? body.perms : []).map(String).filter((x: string) => PERMS.includes(x));
+    if (action === "team_invite") {
+      const email = String(body.email || "").trim().toLowerCase(), likeE = email.replace(/[%_\\]/g, "\\$&"), first = String(body.first_name || "").trim().slice(0, 60);
+      if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(email)) return json(400, { error: "Enter a real email address." });
+      if (!first) return json(400, { error: "Add their first name." });
+      if (!perms.length) return json(400, { error: "Choose at least one thing they can do." });
+      const used = (t.members || []).length + (t.invites || []).length;
+      if (used >= Number(t.seats || 0)) return json(409, { error: Number(t.seats || 0) ? "All " + t.seats + " seats are used. Upgrade your plan for more." : "Team members come with the Verified plan and up.", upgrade: true });
+      const { data: ex } = await svc.from("profiles").select("id, role, partner_id").ilike("email", likeE).maybeSingle();
+      if (ex && !(ex.role === "partner" && !ex.partner_id)) return json(409, { error: ex.partner_id === pid ? "They're already on your team." : "That email already has a myORBUNI account. Use a different email." });
+      await svc.from("partner_invites").update({ revoked_at: new Date().toISOString() }).eq("partner_id", pid).ilike("email", likeE).is("accepted_at", null).is("revoked_at", null);
+      const { data: inv, error: ie } = await svc.from("partner_invites").insert({ partner_id: pid, email, first_name: first, perms, invited_by: me.id }).select("id").single();
+      if (ie) return json(500, { error: "The invite couldn't be saved. Try again." });
+      let uid = ex?.id as string | undefined;
+      if (uid) { // a past member coming back: re-attach and let them sign in again
+        await svc.from("profiles").update({ partner_id: pid, first_name: first }).eq("id", uid);
+        await svc.from("partner_members").upsert({ profile_id: uid, partner_id: pid, perms, added_by: me.id }, { onConflict: "profile_id" });
+        await svc.from("partner_invites").update({ accepted_at: new Date().toISOString() }).eq("id", inv.id);
+        await svc.auth.admin.updateUserById(uid, { ban_duration: "none" });
+      } else {
+        const { data: cu, error: ce } = await svc.auth.admin.createUser({ email, email_confirm: true, user_metadata: { first_name: first } });
+        if (ce || !cu?.user) { await svc.from("partner_invites").update({ revoked_at: new Date().toISOString() }).eq("id", inv.id); return json(400, { error: /already/i.test(ce?.message || "") ? "That email already has a myORBUNI account." : "Their account couldn't be made. Try again." }); }
+        uid = cu.user.id;
+      }
+      // the welcome email with a set-password link (kept for 14 days)
+      let sent = false;
+      const CR = env("ORB_CRON_SECRET");
+      if (CR) {
+        const exp = new Date(Date.now() + 14 * 864e5);
+        const r = await fetch(URL_ + "/functions/v1/team-welcome", { method: "POST", headers: { "content-type": "application/json", "x-orb-secret": CR },
+          body: JSON.stringify({ action: "create", user_id: uid, expires_at: exp.toISOString(), send: true, by: "partner:" + me.id, until_text: exp.toUTCString().slice(0, 16) }) }).catch(() => null);
+        const j: any = r ? await r.json().catch(() => ({})) : {};
+        sent = !!(j && j.ok && j.sent && j.sent !== false && !/^resend/.test(String(j.sent)));
+      }
+      return json(200, { ok: true, sent, email });
+    }
+    if (action === "team_revoke") {
+      if (!UUID.test(String(body.id || ""))) return json(400, { error: "Which invite?" });
+      const { data: iv } = await svc.from("partner_invites").select("id, email, accepted_at").eq("id", body.id).eq("partner_id", pid).maybeSingle();
+      if (!iv) return json(404, { error: "That invite is gone." });
+      await svc.from("partner_invites").update({ revoked_at: new Date().toISOString() }).eq("id", iv.id);
+      // their account was made at invite time; if they never signed in, it goes away with the invite
+      const { data: pr } = await svc.from("profiles").select("id").ilike("email", String(iv.email).replace(/[%_\\]/g, "\\$&")).eq("partner_id", pid).maybeSingle();
+      if (pr) { const { data: au } = await svc.auth.admin.getUserById(pr.id); if (au?.user && !au.user.last_sign_in_at) { await svc.from("partner_members").delete().eq("profile_id", pr.id); await svc.from("profiles").update({ partner_id: null }).eq("id", pr.id); await svc.auth.admin.updateUserById(pr.id, { ban_duration: "876000h" }); } }
+      return json(200, { ok: true });
+    }
+    const who = String(body.profile_id || "");
+    if (!UUID.test(who) || who === me.id) return json(400, { error: "Which person?" });
+    const { data: mem } = await svc.from("partner_members").select("profile_id").eq("profile_id", who).eq("partner_id", pid).maybeSingle();
+    if (!mem) return json(404, { error: "They're not on your team." });
+    if (action === "team_perms") {
+      if (!perms.length) return json(400, { error: "Choose at least one thing they can do." });
+      await svc.from("partner_members").update({ perms }).eq("profile_id", who);
+      return json(200, { ok: true, perms });
+    }
+    if (action === "team_remove") {
+      await svc.from("partner_members").delete().eq("profile_id", who);
+      await svc.from("profiles").update({ partner_id: null }).eq("id", who);
+      await svc.auth.admin.updateUserById(who, { ban_duration: "876000h" });   // signed out of the agency for good; re-adding them lifts it
+      return json(200, { ok: true });
+    }
+    return json(400, { error: "Unknown action." });
+  }
+  /* money screens: only the owner and members with "money" (links also allow "links") */
+  if (["token", "request", "links"].includes(action) && me.role === "partner") {
+    const need = action === "token" ? ["money"] : ["money", "links"];
+    let ok = false;
+    for (const n of need) { const { data } = await asUser.rpc("partner_can", { p_perm: n }); if (data) { ok = true; break; } }
+    if (!ok) return json(403, { error: "Ask your agency owner for money access." });
+  }
 
   /* ---------- Request payment: a payment link on the partner's own account (myorbuni.com/pay/<code>) ---------- */
   if (action === "request" || action === "links") {
