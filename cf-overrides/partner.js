@@ -156,7 +156,7 @@
       + '<button class="p3-tile p3-r" onclick="OX.go(\'students\',\'~offers\')"><small>Offers received</small><b data-count="' + offers.length + '">' + offers.length + "</b><span>" + waiting + " awaiting a decision</span></button>"
       + '<button class="p3-tile p3-r" onclick="OX.go(\'more\',\'apps\')"><small>Applications</small><b data-count="' + C.apps.length + '">' + C.apps.length + "</b><span>Across " + Object.keys(withApps).length + " students</span></button>"
       + '<button class="p3-tile p3-ai p3-r' + (PLAN.lvl < 2 ? " locked" : "") + '" onclick="OX.go(\'ai\')"><small><i>my</i>ORBUNI AI' + (PLAN.lvl < 2 ? lockChip() : "") + "</small><b>" + SV.spark + 'Ask</b><span class="p3-rot">' + (PLAN.lvl < 2 ? "Unlock with the Growth plan" : E(asks[new Date().getMinutes() % asks.length])) + "</span></button></div>"
-      + '<div id="p3-coun"></div>'
+      + '<div id="p3-gift"></div><div id="p3-coun"></div>'
       + '<section class="p3-card p3-where p3-r"><header><h2>Where your students are <button class="p3-info" aria-label="About the steps" onclick="OXP3.info(\'stages\')">i</button></h2><button class="p3-lnk" onclick="OX.go(\'students\')">' + C.students.length + " total</button></header><div class=\"p3-stages\">"
       + STAGES.map(function(s, i){ return '<button class="p3-stage" onclick="OX.go(\'students\',\'~s' + i + '\')"><b data-count="' + g[i] + '">' + g[i] + '</b><small><span class="p3-long">' + E(s[0]) + '</span><span class="p3-short">' + E(s[1]) + '</span></small><span class="p3-bar"><i data-w="' + (g[i] / mx).toFixed(3) + '"></i></span></button>'; }).join("") + "</div></section>"
       + '<section class="p3-card p3-need p3-r"><header><h2>Needs your attention</h2><button class="p3-lnk" onclick="OX.go(\'students\',\'~need\')">See all</button></header>'
@@ -166,8 +166,32 @@
       + linkCard()
       + "</div>";
     after(box);
+    giftCard(box.querySelector("#p3-gift"));
     counsellorCard(box.querySelector("#p3-coun"));
   }
+  /* ---------- welcome gift (18 Dec 2026): Growth free for 14 days, then 50% off any plan for 3 months with their own one-time code ---------- */
+  var GIFT = null, GROWTH_PLAN = "plan_m0amEOKZhd1H7";
+  async function gift(){ if(GIFT && Date.now() - GIFT.at < 60000) return GIFT.g; var g = null; try{ var r = await sb().rpc("my_welcome_gift"); if(!r.error) g = r.data || null; }catch(e){} GIFT = { at:Date.now(), g:g }; return g; }
+  function giftUrl(g){ var em = P().email || ""; return "https://whop.com/checkout/" + GROWTH_PLAN + "/?" + (g && g.code ? "promoCode=" + encodeURIComponent(g.code) + "&" : "") + (em ? "email=" + encodeURIComponent(em) + "&" : "") + "utm_source=portal&utm_campaign=welcome_gift"; }
+  var GIFT_PERKS = [["The blue tick", "Next to your agency name, everywhere students see you"], ["myORBUNI AI", "Knows your students: who needs what, and what to send them"], ["Statements", "Download every payment for your records"], ["Priority review", "Your students' applications are checked first"], ["Partner webinar and WhatsApp line", "Every month, with the myORBUNI team"]];
+  async function giftCard(el){ if(!el) return; var g = await gift(); if(!g || g.paid){ el.remove(); return; }
+    var on = g.trial_on, d = g.days_left;
+    el.outerHTML = '<section class="p3-card p3-gift p3-r' + (on ? "" : " end") + '" onclick="OXP3.gift()" role="button" tabindex="0"><span class="p3-gift-ic" aria-hidden="true">' + I("star") + "</span>"
+      + '<div class="p3-gift-tx"><small>' + (on ? "Your welcome gift" : "Your welcome offer") + "</small><b>" + (on ? "Growth is free \u00b7 " + d + " day" + (d === 1 ? "" : "s") + " left" : "Keep Growth at 50% off for 3 months") + "</b>"
+      + "<span>" + (on ? "Blue tick, myORBUNI AI and statements are on" : "Your one-time code is ready" + (g.code ? ": " + E(String(g.code).toUpperCase()) : "")) + "</span></div>" + chev() + "</section>";
+  }
+  X.planOrGift = async function(){ var g = await gift(); if(g && !g.paid) return X.gift(); X.plans(); };
+  X.gift = async function(){ var g = await gift(); if(!g) return X.plans(); var on = g.trial_on;
+    var until = (function(){ try{ return new Date(g.trial_until).toLocaleDateString(undefined, { day:"numeric", month:"long" }); }catch(e){ return ""; } })();
+    OX.sheet('<div class="p3-giftx"><span class="p3-giftx-ic" aria-hidden="true">' + I("star") + "</span>"
+      + "<h2>" + (on ? "Growth is yours, free, until " + E(until) : "Your free Growth has ended") + "</h2>"
+      + "<p>" + (g.paid ? "You\u2019re subscribed. Thank you." : "Then keep it at <b>50% off for your first 3 months</b>, about $24.50 a month instead of $49. Cancel any time.") + "</p>"
+      + '<ul class="p3-up-l">' + GIFT_PERKS.map(function(x){ return "<li>" + I("check") + "<span><b>" + E(x[0]) + "</b><small>" + E(x[1]) + "</small></span></li>"; }).join("") + "</ul>"
+      + (g.code && !g.paid ? '<button class="p3-giftx-code" onclick="OXP3.giftCopy(this)"><div><small>Your one-time code</small><b>' + E(String(g.code).toUpperCase()) + "</b></div><span>" + I("copy") + "Copy</span></button>" : "")
+      + (g.paid ? "" : '<a class="p3-btn gold full" href="' + E(giftUrl(g)) + '" target="_blank" rel="noopener">' + I("star") + "<span>" + (on ? "Lock in 50% off now" : "Subscribe at 50% off") + "</span></a>")
+      + '<p class="p3-dim" style="margin:12px 0 0;font-size:13px">Your students, your link and your full university commission stay free on every plan.</p></div>', { title:"Welcome gift" });
+  };
+  X.giftCopy = function(b){ var t = (b.querySelector("b") || {}).textContent || ""; try{ navigator.clipboard.writeText(t); }catch(e){} var s = b.querySelector("span"); if(s) s.innerHTML = I("check") + "Copied"; };
   /* ---------- your dedicated counsellor (18 Dec): one person from the team for each partner; the whole team is in Space too ---------- */
   var COUN = null;
   async function counsellor(){ if(COUN && Date.now() - COUN.at < 120000) return COUN.c; var c = null; try{ var r = await sb().rpc("my_partner_counsellor"); c = r.data || null; }catch(e){} COUN = { at:Date.now(), c:c }; return c; }
@@ -601,7 +625,7 @@
         ["OX.go('ai')", SV.spark, "<i>my</i>ORBUNI AI", "Ask about your students and programmes", lock],
         ["OX.go('home')", I("globe"), "Feed", "News from myORBUNI"],
         ["OXP3.ads()", SV.ads, "Ads", "Find students with paid ads", beta],
-        ["OXP3.plans()", I("star"), "Your plan", E(planName()) + " \u00b7 the blue tick and more"]
+        ["OXP3.planOrGift()", I("star"), "Your plan", '<span id="p3-hub-plan">' + E(planName()) + " \u00b7 the blue tick and more</span>"]
       ]],
       ["Agency", [
         ["OXP3.team()", I("users"), "Your team", "Up to 5 people, each with their own permissions"],
@@ -641,6 +665,7 @@
   async function hubFill(b){
     try{ var r = await sb().from("notification_recipients").select("notification_id", { count:"exact", head:true }).eq("profile_id", me().id).is("read_at", null);
       var el = b.querySelector("#p3-hub-un"); if(el && r.count) el.outerHTML = PILL(r.count > 99 ? "99+" : String(r.count), "red"); }catch(e){}
+    try{ var g = await gift(); var el3 = b.querySelector("#p3-hub-plan"); if(el3 && g && !g.paid) el3.textContent = g.trial_on ? "Welcome gift: Growth free, " + g.days_left + " day" + (g.days_left === 1 ? "" : "s") + " left" : "Keep Growth at 50% off for 3 months"; }catch(e){}
     try{ var c = await counsellor(); var el2 = b.querySelector("#p3-hub-coun"); if(el2 && c && c.id) el2.textContent = counName(c) + " \u00b7 " + (c.title || "myORBUNI team"); }catch(e){}
   }
   async function hub(b){ await Promise.all([plan(), load().catch(function(){})]); b.innerHTML = hubHtml(); hubSearch(b); hubFill(b); }

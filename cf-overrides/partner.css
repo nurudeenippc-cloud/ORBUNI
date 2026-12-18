@@ -815,3 +815,27 @@ html[data-theme="light"] .p3-tour-link{background:rgba(0,0,0,.05)}html[data-them
 .p3-hub2 .oc-more-pill.red{background:#ff3b30;color:#fff;min-width:22px;justify-content:center;padding:5px 8px}
 .p3-hub2 .p3-pw{margin:22px 16px 0}
 .p3-set-me .p3-lnk{display:block;margin-top:4px;padding:0}
+/* welcome gift (18 Dec 2026) */
+.p3-gift{display:flex;align-items:center;gap:14px;cursor:pointer;background:linear-gradient(135deg,rgba(29,155,240,.16),rgba(244,183,64,.12));border:1px solid rgba(29,155,240,.28)}
+.p3-gift.end{background:linear-gradient(135deg,rgba(244,183,64,.18),rgba(255,55,95,.08));border-color:rgba(244,183,64,.35)}
+.p3-gift-ic{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:#1d9bf0;color:#fff}
+.p3-gift.end .p3-gift-ic{background:#f4b740;color:#1b1305}
+.p3-gift-ic .oxi{width:22px;height:22px}
+.p3-gift-tx{flex:1;min-width:0}
+.p3-gift-tx small{display:block;font:700 11.5px/1 var(--ox-font,system-ui);letter-spacing:.06em;text-transform:uppercase;color:#1d9bf0}
+.p3-gift.end .p3-gift-tx small{color:#f4b740}
+.p3-gift-tx b{display:block;margin-top:5px;font:800 16.5px/1.25 var(--ox-font,system-ui);color:var(--p3-tx)}
+.p3-gift-tx span{display:block;margin-top:3px;font:400 13.5px/1.35 var(--ox-font,system-ui);color:var(--p3-dim)}
+.p3-giftx{text-align:center;padding:4px 2px 6px}
+.p3-giftx-ic{display:inline-grid;place-items:center;width:60px;height:60px;border-radius:20px;background:#1d9bf0;color:#fff;margin:4px 0 12px}
+.p3-giftx-ic .oxi{width:30px;height:30px}
+.p3-giftx h2{margin:0 0 8px;font:800 22px/1.2 var(--ox-font,system-ui);color:var(--p3-tx)}
+.p3-giftx>p{margin:0 0 14px;font:400 15px/1.5 var(--ox-font,system-ui);color:var(--p3-dim)}
+.p3-giftx .p3-up-l{text-align:left}
+.p3-giftx .p3-up-l small{display:block;color:var(--p3-dim);font-size:13px}
+.p3-giftx-code{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;width:100%;margin:14px 0;padding:12px 16px;border-radius:14px;border:1px dashed rgba(244,183,64,.6);text-align:left}
+.p3-giftx-code small{display:block;font:600 12px var(--ox-font,system-ui);color:var(--p3-dim)}
+.p3-giftx-code div{flex:1;min-width:0}
+.p3-giftx-code b{display:block;font:800 18px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em;color:var(--p3-tx)}
+.p3-giftx-code span{display:inline-flex;align-items:center;gap:6px;font:700 13px var(--ox-font,system-ui);color:#f4b740}
+.p3-giftx-code span .oxi{width:16px;height:16px}

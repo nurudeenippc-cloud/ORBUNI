@@ -73,7 +73,8 @@ ${step(7, "Talk to us anytime", "Open <b>Space</b> to message your counsellor an
 <li style="margin-bottom:8px"><b>Service fees:</b> students pay myORBUNI for services such as applications, visa support, housing and airport pickup. If you handle some of these yourself (for example meeting your student at the airport), you share in the service fee for that service. We agree it with you first.</li>
 <li style="margin-bottom:8px"><b>Prefer to rest?</b> Our team handles everything from A to Z, and you still get the full commission.</li>
 <li><b>Your own account and wallet</b>, with every payment and withdrawal in your portal.</li>
-</ul>`;
+</ul>
+<p style="margin:18px 0 0;padding:14px 16px;border-radius:12px;background:#EAF3FF;font-size:14.5px;color:#3B475A"><b style="color:#111826">Your welcome gift:</b> Growth is free for your first 14 days: the blue tick, myORBUNI AI and statements. After that, keep it at 50% off for 3 months with your own one-time code, waiting in your portal under You, then Your plan.</p>`;
   const teamBody = `
 <p style="margin:0 0 18px">Your myORBUNI team account is ready. Tap the button, choose your password, and you are in your portal.</p>
 <table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#F2B544" style="border-radius:12px"><a href="${link}" style="display:block;padding:16px 30px;font:800 16px/1 ${SANS};color:#0E1626;text-decoration:none">Set my password &rarr;</a></td></tr></table>

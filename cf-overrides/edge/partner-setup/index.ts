@@ -37,6 +37,21 @@ async function whop(path: string, body: unknown, idem?: string) {
   const j: any = await r.json().catch(() => ({}));
   return { ok: r.ok, status: r.status, j };
 }
+/* welcome gift (18 Dec 2026): the database gives every approved partner Growth free for 14 days (partner_gifts, on approval);
+   here we make their own one-time Whop code, 50% off any partner plan for 3 months, valid 60 days after the free period. */
+const PLATFORM_BIZ = "biz_340OHdZOPCa81N", PARTNER_PRODUCT = "prod_NAI3V7tvDGR7B";
+async function giftCode(svc: any, pid: string): Promise<string> {
+  const { data: g } = await svc.from("partner_gifts").select("partner_id, trial_until, promo_code").eq("partner_id", pid).maybeSingle();
+  if (!g) return "no gift";
+  if (g.promo_code) return "already " + g.promo_code;
+  if (!WHOP_KEY) return "no key";
+  const code = "welcome-" + pid.replace(/-/g, "").slice(0, 8);
+  const exp = new Date(new Date(g.trial_until).getTime() + 60 * 864e5).toISOString();
+  const w = await whop("/promo_codes", { account_id: PLATFORM_BIZ, code, promo_type: "percentage", amount_off: 50, base_currency: "usd", promo_duration_months: 3,
+    product_id: PARTNER_PRODUCT, stock: 1, one_per_customer: true, expires_at: exp }, "orbuni-gift-" + pid);
+  if (w.ok && /^promo_/.test(String(w.j?.id || ""))) { await svc.from("partner_gifts").update({ promo_code: code, promo_id: String(w.j.id), promo_error: null }).eq("partner_id", pid); return "made " + code; }
+  const e = whopErr(w); await svc.from("partner_gifts").update({ promo_error: e }).eq("partner_id", pid); return e;
+}
 function whopErr(w: { status: number; j: any }) { return "Whop said " + w.status + ": " + scrub(w.j?.error?.message || w.j?.message || JSON.stringify(w.j)).slice(0, 220); }
 
 
@@ -57,6 +72,7 @@ async function welcomeLogin(svc0: any, pw: any, CRON: string, send = true) {
       uid = cu.user.id; out.steps.login = "created";
     }
     await svc0.from("partners").update({ owner_id: uid, login_invited_at: new Date().toISOString() }).eq("id", pw.id);
+    try { out.steps.gift = await giftCode(svc0, pw.id); } catch (e) { out.steps.gift = "failed: " + scrub(String(e)).slice(0, 120); }
     if (send) {
       const exp = new Date(Date.now() + 14 * 864e5);
       const r = await fetch(URL_ + "/functions/v1/team-welcome", { method: "POST", headers: { "content-type": "application/json", "x-orb-secret": CRON },
@@ -88,6 +104,8 @@ Deno.serve(async (req) => {
   if (CRON && req.headers.get("x-orb-secret") === CRON) {
     let b: any = {}; try { b = await req.json(); } catch (_) { /* empty */ }
     const svc0 = createClient(URL_, SERVICE, { auth: { persistSession: false } });
+    /* "gift": make the welcome-gift code for an approved partner who already has their login (backfill) */
+    if (b.action === "gift" && UUID.test(String(b.partner_id || ""))) return json(200, { gift: await giftCode(svc0, b.partner_id) });
     /* "welcome": the owner approved a partner; set everything up and send the welcome email (server-to-server only) */
     if (b.action === "welcome" && UUID.test(String(b.partner_id || ""))) {
       const { data: pw } = await svc0.from("partners").select("*").eq("id", b.partner_id).maybeSingle();
