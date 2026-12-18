@@ -4,6 +4,7 @@
 //   documents  registered 2+ days ago, file incomplete (weekly, first month only)
 //   offer      an application moved to "offer received" in the last 2 days
 //   checkin    wrote to us 14 days ago and has been silent since
+//   partner    (18 Dec 2026) a partner agency approved in the last 3 days: a congratulations message with the portal button
 //   newnumber  (6 Dec 2026) once per number: registered students and people who wrote to us in the last 90 days are
 //              told about the new WhatsApp number (+1 443 702 5942), so they save it
 // Never: outside 07-19 UTC, to anyone who sent STOP, to a chat active in the last 24 h, before Meta approved the
@@ -23,7 +24,7 @@ const SID = (Deno.env.get("TWILIO_ACCOUNT_SID") ?? "").trim();
 const TOKEN = (Deno.env.get("TWILIO_AUTH_TOKEN") ?? "").trim();
 const MAX_PER_RUN = 40, DAILY_CAP = 150, PER_WEEK = 2;
 const MARKETING = new Set(["orbuni_checkin", "orbuni_checkin_btn", "orbuni_quiz_followup", "orbuni_quiz_followup_btn"]);
-const PRIORITY: Record<string, number> = { offer: 0, documents: 1, newnumber: 2, quiz: 3, checkin: 4 };
+const PRIORITY: Record<string, number> = { partner: 0, offer: 0, documents: 1, newnumber: 2, quiz: 3, checkin: 4 };
 const H = 3600e3;
 const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
 
@@ -72,9 +73,22 @@ Deno.serve(async (req) => {
   for (const t of tpls || []) if (t.approval === "approved" && t.content_sid && !(guard.marketing_paused && MARKETING.has(t.key))) T[t.key] = t;
   if (!Object.keys(T).length) return json(200, { ...out, skipped: "no approved templates yet" });
 
-  type Job = { trigger: string; key: string; tpl: string; phone: string; name: string; profile_id?: string | null; lead_id?: string | null };
+  type Job = { trigger: string; key: string; tpl: string; phone: string; name: string; profile_id?: string | null; lead_id?: string | null; vars?: Record<string, string> };
   const jobs: Job[] = [];
 
+  // a partner the owner just approved: "approved" template once Meta accepts it, until then the application-update one
+  if (T.orbuni_partner_approved || T.orbuni_application_update) {
+    const { data } = await db.from("partners").select("id,contact_name,phone,owner_id,login_invited_at,owner:profiles!partners_owner_id_fkey(first_name,phone,whatsapp)")
+      .eq("status", "approved").not("owner_id", "is", null).gte("login_invited_at", ago(72 * H)).limit(50);
+    for (const pa of data || []) {
+      const pr: any = (pa as any).owner || {};
+      const nm = first(pr.first_name || pa.contact_name);
+      const job: Job = { trigger: "partner", key: `partner_ok:${pa.id}`, tpl: T.orbuni_partner_approved ? "orbuni_partner_approved" : "orbuni_application_update",
+        phone: intl(pr.whatsapp) || intl(pr.phone) || intl(pa.phone), name: nm, profile_id: pa.owner_id };
+      if (!T.orbuni_partner_approved) job.vars = { "1": nm, "2": "Partner application approved", "3": "Welcome to myORBUNI. We have emailed your sign-in details: open your partner portal and take the 1-minute tour." };
+      jobs.push(job);
+    }
+  }
   if (T.orbuni_quiz_followup || T.orbuni_quiz_followup_btn) {
     const { data } = await db.from("leads").select("id,name,phone,student_id").not("quiz", "is", null)
       .gte("created_at", ago(48 * H)).lte("created_at", ago(20 * 60e3)).limit(200);
@@ -148,7 +162,8 @@ Deno.serve(async (req) => {
     // the version with tap buttons once Meta has approved it, the plain one otherwise
     const tk = T[j.tpl + "_btn"] ? j.tpl + "_btn" : j.tpl, t = T[tk];
     if (!t) { await db.from("wa_followups").update({ status: "skipped: template not approved" }).eq("dedupe_key", j.key); skip("template not approved"); continue; }
-    const res = await sendAndLog(db, c, { author: "template", contentSid: t.content_sid, vars: { "1": j.name }, templateKey: tk, preview: String(t.body).split("{{1}}").join(j.name) });
+    const vv = j.vars || { "1": j.name }; let pv = String(t.body); for (const [k, v] of Object.entries(vv)) pv = pv.split(`{{${k}}}`).join(v);
+    const res = await sendAndLog(db, c, { author: "template", contentSid: t.content_sid, vars: vv, templateKey: tk, preview: pv });
     await db.from("wa_followups").update({ status: res.ok ? "sent" : "failed: " + (res.error || "").slice(0, 200) }).eq("dedupe_key", j.key);
     if (res.ok) sent.push(j.key); else skip("Twilio refused");
   }
