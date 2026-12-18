@@ -155,13 +155,15 @@ Deno.serve(async (req) => {
     if (error) return Response.json({ ok: false, error: error.message }, { status: 500 });
     const link = LINK_BASE + t;
     let sent: unknown = false;
+    // already has a password (signed in before): the button simply opens the portal
+    const known = !!u.user.last_sign_in_at;
     if (b.send) {
       const until = String(b.until_text || exp.toUTCString());
       const r = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: { authorization: "Bearer " + env("RESEND_API_KEY"), "content-type": "application/json" },
         body: JSON.stringify({ from: env("RESEND_FROM") || "Orbuni <hello@myorbuni.com>", reply_to: env("RESEND_REPLY_TO") || undefined, to: [u.user.email],
-          subject: b.subject ? String(b.subject).slice(0, 120) : isPartner ? "You're approved: welcome to myORBUNI partners" : "Your myORBUNI team account: set your password", html: emailHtml(prof.first_name || "there", link, until, isPartner, false, (Array.isArray(b.note) ? b.note : []).map((x: unknown) => String(x).slice(0, 240)).slice(0, 8), (Array.isArray(b.intro) ? b.intro : []).map((x: unknown) => String(x).slice(0, 600)).slice(0, 6)) }),
+          subject: b.subject ? String(b.subject).slice(0, 120) : isPartner ? "You're approved: welcome to myORBUNI partners" : "Your myORBUNI team account: set your password", html: (known ? (h: string) => h.split(link).join("https://myorbuni.com/app/").split("Set my password &rarr;").join("Open my portal &rarr;").split("Tap the button, choose your password, and you are in your portal.").join("Tap the button and sign in with your email and password.").replace(/This (?:button|link) works until[^<]*\./, "Sign in with the email and password you already use. Forgot it? Tap Forgot password on the sign-in screen.") : (h: string) => h)(emailHtml(prof.first_name || "there", link, until, isPartner, false, (Array.isArray(b.note) ? b.note : []).map((x: unknown) => String(x).slice(0, 240)).slice(0, 8), (Array.isArray(b.intro) ? b.intro : []).map((x: unknown) => String(x).slice(0, 600)).slice(0, 6))) }),
       });
       sent = r.ok ? (await r.json()).id || true : "resend " + r.status;
     }
