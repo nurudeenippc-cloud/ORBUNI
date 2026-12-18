@@ -43,6 +43,41 @@ Deno.serve(async (req) => {
   const json = (s: number, b: unknown) => new Response(JSON.stringify(b), { status: s, headers: { ...h, "content-type": "application/json", "cache-control": "no-store" } });
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
   if (req.method !== "POST") return json(405, { error: "POST only" });
+  /* server-to-server self test (x-orb-secret), ONLY for demo agencies ("not real" / "demo" in the name): runs the real Whop
+     steps end to end - sub-account, wallet token tiers, product + $1 checkout link - and reports what worked. Never a token. */
+  const CRON = env("ORB_CRON_SECRET");
+  if (CRON && req.headers.get("x-orb-secret") === CRON) {
+    let b: any = {}; try { b = await req.json(); } catch (_) { /* empty */ }
+    if (b.action !== "selftest" || !UUID.test(String(b.partner_id || ""))) return json(400, { error: "selftest + partner_id only" });
+    const svc0 = createClient(URL_, SERVICE, { auth: { persistSession: false } });
+    const { data: p0 } = await svc0.from("partners").select("*").eq("id", b.partner_id).maybeSingle();
+    if (!p0 || !/not real|demo/i.test(String(p0.agency_name || ""))) return json(403, { error: "demo agencies only" });
+    const out: any = { agency: p0.agency_name, steps: {} };
+    let acc = p0.whop_account_id as string | null;
+    if (!acc) {
+      const w = await whop("/accounts", { email: p0.email, title: p0.agency_name, external_id: "partner_" + p0.id, metadata: { orbuni_partner_id: p0.id, demo: "true" } }, "orbuni-partner-" + p0.id);
+      if (w.ok && /^biz_/.test(String(w.j?.id || ""))) { acc = String(w.j.id); await svc0.from("partners").update({ whop_account_id: acc, whop_created_at: new Date().toISOString() }).eq("id", p0.id); out.steps.account = "created"; }
+      else { out.steps.account = whopErr(w); return json(200, out); }
+    } else out.steps.account = "already there";
+    const exp = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+    for (const [name, scopes] of TIERS) {
+      const t = await whop("/access_tokens", { account_id: acc, scoped_actions: scopes, expires_at: exp });
+      if (t.ok && t.j?.token) { out.steps.wallet_token = "ok (" + name + " tier)"; break; }
+      out.steps["token_" + name] = whopErr(t);
+      if (t.status < 400 || t.status >= 500) break;
+    }
+    if (b.link) {
+      let prod = p0.whop_product_id as string | null;
+      if (!prod) { const pr = await whop("/products", { account_id: acc, title: String(p0.agency_name).slice(0, 70) + " payments", visibility: "hidden" }, "orbuni-prod-" + p0.id);
+        if (pr.ok && /^prod_/.test(String(pr.j?.id || ""))) { prod = String(pr.j.id); await svc0.from("partners").update({ whop_product_id: prod }).eq("id", p0.id); out.steps.product = "created"; } else { out.steps.product = whopErr(pr); return json(200, out); } }
+      const code = crypto.randomUUID().replace(/-/g, "").slice(0, 10);
+      const ck = await whop("/checkout_configurations", { account_id: acc, variant: { account_id: acc, product_id: prod, currency: "usd", billing_type: "one_time", initial_price: 1, description: "Test payment (demo)", force_create_new_plan: true }, redirect_url: SITE + "/paid/", metadata: { orbuni_partner_id: p0.id, pay_code: code, demo: "true" } }, "orbuni-pay-" + code);
+      const url = String(ck.j?.purchase_url || "");
+      if (ck.ok && /^https:\/\/(www\.)?whop\.com\//.test(url)) { await svc0.from("pay_links").insert({ code, partner_id: p0.id, title: "Test payment (demo)", amount: 1, billing: "one_time", target_url: url, checkout_id: String(ck.j?.id || "") }); out.steps.payment_link = SITE + "/pay/" + code; }
+      else out.steps.payment_link = whopErr(ck);
+    }
+    return json(200, out);
+  }
   const auth = req.headers.get("authorization") || "";
   if (!/^Bearer [A-Za-z0-9._-]{20,}$/.test(auth)) return json(401, { error: "Sign in first." });
   const asUser = createClient(URL_, ANON, { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
