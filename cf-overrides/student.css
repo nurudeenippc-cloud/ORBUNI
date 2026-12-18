@@ -2340,3 +2340,4 @@ html.oc-in-on #orb-welcome{display:none!important}
 .oc-app-later{all:unset;cursor:pointer;display:block;width:100%;text-align:center;padding:12px 0 2px;font:600 15px system-ui;color:rgba(245,245,247,.6)}
 html[data-theme="light"] #oc-app{color:#111114}html[data-theme="light"] .oc-app-c{background:linear-gradient(180deg,#fff,#f6f6f8);border-color:rgba(0,0,0,.08)}
 html[data-theme="light"] .oc-app-h small,html[data-theme="light"] .oc-app-st small,html[data-theme="light"] .oc-app-later{color:rgba(17,17,20,.6)}html[data-theme="light"] .oc-app-st li{background:rgba(0,0,0,.045)}html[data-theme="light"] .oc-app-ic{background:rgba(0,0,0,.06);color:#0a6cff}
+.oc-app-st small b{display:inline!important;font:inherit;font-weight:700;color:rgba(245,245,247,.85)}html[data-theme="light"] .oc-app-st small b{color:#111114}
