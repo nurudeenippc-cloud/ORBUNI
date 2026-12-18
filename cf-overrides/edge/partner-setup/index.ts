@@ -39,6 +39,44 @@ async function whop(path: string, body: unknown, idem?: string) {
 }
 function whopErr(w: { status: number; j: any }) { return "Whop said " + w.status + ": " + scrub(w.j?.error?.message || w.j?.message || JSON.stringify(w.j)).slice(0, 220); }
 
+
+/* login + welcome email + in-portal welcome notice for an approved partner (used by the team's Approve button and the
+   server-to-server "welcome" action). The counsellor is assigned by the database the moment owner_id is set; the WhatsApp
+   welcome is sent by wa-followups within the hour (quiet hours and limits apply). */
+async function welcomeLogin(svc0: any, pw: any, CRON: string, send = true) {
+  const out: any = { steps: {} as any };
+    const email = String(pw.email).trim().toLowerCase();
+    const first = String(pw.contact_name || pw.agency_name || "").trim().split(/\s+/)[0] || null;
+    let uid: string | null = null;
+    const { data: ex } = await svc0.from("profiles").select("id, role, partner_id").ilike("email", email.replace(/[%_\\]/g, "\\$&")).maybeSingle();
+    if (ex) { uid = ex.id; if (ex.role !== "partner" || ex.partner_id !== pw.id) { out.steps.login = "email already used by a " + ex.role + " account"; return out; } out.steps.login = "already there"; }
+    else {
+      const last = String(pw.contact_name || "").trim().split(/\s+/).slice(1).join(" ") || null;
+      const { data: cu, error: ce } = await svc0.auth.admin.createUser({ email, email_confirm: true, user_metadata: { first_name: first, last_name: last } });
+      if (ce || !cu?.user) { out.steps.login = "could not create: " + scrub(ce?.message || ""); return out; }
+      uid = cu.user.id; out.steps.login = "created";
+    }
+    await svc0.from("partners").update({ owner_id: uid, login_invited_at: new Date().toISOString() }).eq("id", pw.id);
+    if (send) {
+      const exp = new Date(Date.now() + 14 * 864e5);
+      const r = await fetch(URL_ + "/functions/v1/team-welcome", { method: "POST", headers: { "content-type": "application/json", "x-orb-secret": CRON },
+        body: JSON.stringify({ action: "create", user_id: uid, expires_at: exp.toISOString(), send: true, by: "owner-approve", until_text: exp.toUTCString().slice(0, 16) }) }).catch(() => null);
+      const j: any = r ? await r.json().catch(() => ({})) : {};
+      out.steps.email = j && j.ok && j.sent && !/^resend/.test(String(j.sent)) ? "sent" : "not sent: " + JSON.stringify(j).slice(0, 160);
+    }
+  out.user_id = uid;
+  if (send && uid) {
+    try {
+      const { data: n } = await svc0.from("notifications").insert({ kind: "system_alert", title: "Welcome to myORBUNI partners",
+        body: "You're approved. Start with the 1-minute tour, share your link or add your first student. You get the full university commission for every student you bring.",
+        entity_type: "partner", entity_id: pw.id, payload: { go: "overview", welcome: true } }).select("id").single();
+      if (n?.id) await svc0.from("notification_recipients").insert({ notification_id: n.id, profile_id: uid });
+      out.steps.notice = "added";
+    } catch (_) { out.steps.notice = "failed"; }
+  }
+  return out;
+}
+
 Deno.serve(async (req) => {
   const h = cors(req.headers.get("origin"));
   const json = (s: number, b: unknown) => new Response(JSON.stringify(b), { status: s, headers: { ...h, "content-type": "application/json", "cache-control": "no-store" } });
@@ -62,26 +100,8 @@ Deno.serve(async (req) => {
         if (w.ok && /^biz_/.test(String(w.j?.id || ""))) { acc = String(w.j.id); await svc0.from("partners").update({ whop_account_id: acc, whop_created_at: new Date().toISOString() }).eq("id", pw.id); out.steps.wallet = "created"; }
         else out.steps.wallet = whopErr(w);
       } else out.steps.wallet = acc ? "already there" : "no key";
-      const email = String(pw.email).trim().toLowerCase();
-      const first = String(pw.contact_name || pw.agency_name || "").trim().split(/\s+/)[0] || null;
-      let uid: string | null = null;
-      const { data: ex } = await svc0.from("profiles").select("id, role, partner_id").ilike("email", email.replace(/[%_\\]/g, "\\$&")).maybeSingle();
-      if (ex) { uid = ex.id; if (ex.role !== "partner" || ex.partner_id !== pw.id) { out.steps.login = "email already used by a " + ex.role + " account"; return json(200, out); } out.steps.login = "already there"; }
-      else {
-        const last = String(pw.contact_name || "").trim().split(/\s+/).slice(1).join(" ") || null;
-        const { data: cu, error: ce } = await svc0.auth.admin.createUser({ email, email_confirm: true, user_metadata: { first_name: first, last_name: last } });
-        if (ce || !cu?.user) { out.steps.login = "could not create: " + scrub(ce?.message || ""); return json(200, out); }
-        uid = cu.user.id; out.steps.login = "created";
-      }
-      await svc0.from("partners").update({ owner_id: uid, login_invited_at: new Date().toISOString() }).eq("id", pw.id);
-      if (b.send !== false) {
-        const exp = new Date(Date.now() + 14 * 864e5);
-        const r = await fetch(URL_ + "/functions/v1/team-welcome", { method: "POST", headers: { "content-type": "application/json", "x-orb-secret": CRON },
-          body: JSON.stringify({ action: "create", user_id: uid, expires_at: exp.toISOString(), send: true, by: "owner-approve", until_text: exp.toUTCString().slice(0, 16) }) }).catch(() => null);
-        const j: any = r ? await r.json().catch(() => ({})) : {};
-        out.steps.email = j && j.ok && j.sent && !/^resend/.test(String(j.sent)) ? "sent" : "not sent: " + JSON.stringify(j).slice(0, 160);
-      }
-      out.user_id = uid;
+      const wl = await welcomeLogin(svc0, pw, CRON, b.send !== false);
+      Object.assign(out.steps, wl.steps); if (wl.user_id) out.user_id = wl.user_id;
       return json(200, out);
     }
     if (b.action !== "selftest" || !UUID.test(String(b.partner_id || ""))) return json(400, { error: "selftest + partner_id only" });
@@ -298,16 +318,14 @@ Deno.serve(async (req) => {
     return json(200, { ok: true, account_id: String(w.j.id) });
   }
   if (step === "invite") {
-    if (login) return json(200, { ok: true, already: true, note: "They already have a sign-in." });
     if (p.status !== "approved") return json(409, { error: "Approve them first." });
     if (!p.email) return json(409, { error: "No email on this application." });
-    const { error } = await svc.auth.admin.inviteUserByEmail(p.email, { redirectTo: SITE + "/app/" });
-    if (error) {
-      const msg = /already been registered|already exists/i.test(error.message) ? "That email already has an account on myORBUNI." : error.message;
-      await log("invite", false, msg); return json(400, { error: msg });
-    }
-    await svc.from("partners").update({ login_invited_at: new Date().toISOString() }).eq("id", pid);
-    await log("invite", true, "sent to " + p.email);
+    if (p.owner_id && p.login_invited_at) return json(200, { ok: true, already: true, note: "They already have their login and welcome email." });
+    const wl = await welcomeLogin(svc, p, env("ORB_CRON_SECRET"), true);
+    const st = wl.steps || {};
+    if (!wl.user_id) { await log("invite", false, String(st.login || "no login")); return json(400, { error: String(st.login || "Their login couldn't be made.") }); }
+    await log("invite", true, "login " + st.login + ", email " + st.email);
+    if (!/^sent/.test(String(st.email || ""))) return json(502, { error: "Their login is ready but the welcome email didn't send. Try again." });
     return json(200, { ok: true, sent_to: p.email });
   }
   return json(400, { error: "Unknown step." });

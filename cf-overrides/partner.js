@@ -917,7 +917,7 @@
 (function(){
   "use strict";
   if(window.__p3acc) return; window.__p3acc = 1;
-  var STEPS = [["approve", "Approve the agency", "Opens their chat with the partner team"], ["whop", "Create their Whop wallet", "Their own account under myORBUNI"], ["invite", "Send their portal sign-in", "An email with a link to set their password"], ["ready", "Identity check ready", "They verify their ID once, inside their portal"]];
+  var STEPS = [["approve", "Approve the agency", "Opens their chat and gives them a dedicated counsellor"], ["whop", "Create their Whop wallet", "Their own account under myORBUNI"], ["invite", "Send their welcome", "Login, step-by-step email and portal notice. WhatsApp follows within the hour"], ["ready", "Identity check ready", "They verify their ID once, inside their portal"]];
   function E(x){ return String(x == null ? "" : x).replace(/[&<>"']/g, function(c){ return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]; }); }
   function S(){ return (window.OX && OX.sb) ? OX.sb() : window.sb; }
   function toast(m, bad){ try{ (window.OX && OX.toast ? OX.toast : window.toast)(m, bad); }catch(e){} }
