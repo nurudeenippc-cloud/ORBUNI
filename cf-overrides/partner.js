@@ -162,11 +162,13 @@
       + '<section class="p3-card p3-need p3-r"><header><h2>Needs your attention</h2><button class="p3-lnk" onclick="OX.go(\'students\',\'~need\')">See all</button></header>'
       + (need.length ? need.slice(0, 6).map(function(x){ return rowHtml(x); }).join("") : '<div class="p3-calm">' + I("check") + "<b>You’re all caught up</b><small>Nothing needs you right now. New steps show up here.</small></div>")
       + "</section>"
+      + '<div id="p3-feedc"></div>'
       + startCard(offers.length)
       + linkCard()
       + "</div>";
     after(box);
     giftCard(box.querySelector("#p3-gift"));
+    feedCard(box.querySelector("#p3-feedc"));
     counsellorCard(box.querySelector("#p3-coun"));
   }
   /* ---------- phone top (18 Dec 2026, owner: like Whop): no bar, three floating pieces. "+" for quick actions, the myORBUNI pill to
@@ -188,6 +190,17 @@
       + '<button class="oc-more-search p3-swx-q" onclick="OX.closeSheet(true);setTimeout(function(){OX.search()},260)">' + I("search") + "<span>Search students and programmes</span></button>"
       + sheetRows(secs.map(function(x){ return ["OX.closeSheet(true);OX.go('" + x[0] + "')", x[1], x[2], x[3], x[0] === cur ? '<span class="oc-more-pill">Here</span>' : ""]; })) + "</div>", { title:"myORBUNI" });
   };
+  /* ---------- Feed on Overview (18 Dec 2026, owner): the latest from myORBUNI, three posts, "See all" opens the Feed ---------- */
+  function fsrc(x){ x = String(x || ""); if(/^(https?:|data:|blob:|\/)/.test(x)) return x; if(/^(photos|video)\//.test(x)) return "/" + x; try{ return sb().storage.from("article-images").getPublicUrl(x).data.publicUrl; }catch(e){ return ""; } }
+  async function feedCard(el){ if(!el) return; var rows = [];
+    try{ var r = await sb().rpc("feed_for_you", { p_mode:"latest", p_offset:0, p_limit:3 }); rows = (r && r.data) || []; }catch(e){}
+    if(!rows.length){ el.remove(); return; }
+    el.outerHTML = '<section class="p3-card p3-feedc p3-r"><header><h2>From <i>my</i>ORBUNI</h2><button class="p3-lnk" onclick="OX.go(\'home\')">See all</button></header>'
+      + rows.map(function(p){ var im = (p.images || []).filter(function(m){ return m && m.src; })[0], th = im ? fsrc(im.type === "video" ? (im.poster || "") : im.src) : "";
+        return '<button class="p3-fp" onclick="OX.go(\'home\')">' + (th ? '<span class="p3-fp-im" style="background-image:url(&quot;' + E(th) + '&quot;)"></span>' : '<span class="p3-fp-im none">' + I("globe") + "</span>")
+          + '<span class="p3-fp-tx"><b>' + E(p.title || String(p.body || "").slice(0, 80) || "Update") + "</b><small>" + E(p.author_name || "myORBUNI") + " \u00b7 " + E(OX.ago ? OX.ago(p.created_at) : "") + "</small></span>" + chev() + "</button>"; }).join("")
+      + "</section>";
+  }
   /* ---------- welcome gift (18 Dec 2026): Growth free for 14 days, then 50% off any plan for 3 months with their own one-time code ---------- */
   var GIFT = null, GROWTH_PLAN = "plan_m0amEOKZhd1H7";
   async function gift(){ if(GIFT && Date.now() - GIFT.at < 60000) return GIFT.g; var g = null; try{ var r = await sb().rpc("my_welcome_gift"); if(!r.error) g = r.data || null; }catch(e){} GIFT = { at:Date.now(), g:g }; return g; }
@@ -1020,7 +1033,7 @@
     var p = P(), nm = OX.name(p);
     var top = document.createElement("header"); top.className = "p3-top";
     top.innerHTML = '<button class="p3-ib p3-fl p3-plus" aria-label="Create" onclick="OXP3.create()">' + I("plus") + '</button>'
-      + '<button class="p3-sw" aria-label="myORBUNI: switch section or search" onclick="OXP3.switcher()">' + GLOBE + '<b class="p3-wm"><i>my</i>ORBUNI</b>' + I("chev", "p3-sw-ch") + '</button>'
+      + '<button class="p3-swt" aria-label="myORBUNI: switch section or search" onclick="OXP3.switcher()">' + GLOBE + '<b class="p3-wm"><i>my</i>ORBUNI</b>' + I("chev", "p3-swt-ch") + '</button>'
       + '<a class="p3-logo" href="#x/overview" aria-label="myORBUNI home">' + GLOBE + '<span><b class="p3-wm"><i>my</i>ORBUNI</b><small>Partner portal</small></span></a>'
       + '<nav class="p3-nav" aria-label="Sections">' + NAV.map(function(x){ return '<a href="#x/' + x[0] + '" data-id="' + x[0] + '">' + x[1] + (x[0] === "spaces" ? '<em class="ox-nb" data-b="spaces" hidden></em>' : "") + "</a>"; }).join("") + "</nav>"
       + '<div class="p3-tr"><button class="p3-ib" aria-label="Search" onclick="OX.search()">' + I("search") + '</button><button class="p3-ib p3-aib" aria-label="myORBUNI AI" onclick="OX.go(\'ai\')">' + SV.spark + '</button><button class="p3-ib" aria-label="Notifications" onclick="OX.go(\'updates\')">' + I("bell") + '<em class="ox-nb" data-b="alerts" hidden></em></button><button class="p3-me" aria-label="You: tools and settings" onclick="OX.go(\'more\')">' + OX.face(nm, p.photo_path, "sm", null, p.id) + "</button></div>";

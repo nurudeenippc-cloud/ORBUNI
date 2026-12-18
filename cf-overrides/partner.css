@@ -841,7 +841,7 @@ html[data-theme="light"] .p3-tour-link{background:rgba(0,0,0,.05)}html[data-them
 .p3-giftx-code span .oxi{width:16px;height:16px}
 /* ---------- phone top (18 Dec 2026, owner: like Whop) ---------- no bar: "+" on the left, the myORBUNI pill in the middle,
    the photo and the bell on the right, each its own floating glass piece */
-.p3-sw,.p3-plus{display:none}
+.p3-swt,.p3-plus{display:none}
 @media (max-width:899px){
   .p3-top{left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 8px);height:52px;padding:0 14px;gap:0;background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-radius:0;pointer-events:none}
   .p3-top>*{pointer-events:auto}
@@ -849,18 +849,22 @@ html[data-theme="light"] .p3-tour-link{background:rgba(0,0,0,.05)}html[data-them
   .p3-fl,.p3-top .p3-tr>.p3-ib,.p3-top .p3-me{width:46px;height:46px;border-radius:50%;background:var(--p3-glass);border:1px solid var(--p3-glassline);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);box-shadow:0 8px 24px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.08)}
   .p3-plus{display:grid}
   .p3-plus .oxi{width:24px;height:24px}
-  .p3-sw{display:flex;align-items:center;gap:8px;position:absolute;left:50%;top:0;transform:translateX(-50%);height:46px;padding:0 14px 0 8px;border-radius:999px;cursor:pointer;color:var(--p3-tx);
+  .p3-swt{display:flex;align-items:center;gap:8px;position:absolute;left:50%;top:0;transform:translateX(-50%);width:max-content;white-space:nowrap;height:46px;padding:0 14px 0 8px;border-radius:999px;cursor:pointer;color:var(--p3-tx);
     background:var(--p3-glass);border:1px solid var(--p3-glassline);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);box-shadow:0 8px 24px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.08);transition:transform .25s cubic-bezier(.22,1,.36,1)}
-  .p3-sw:active{transform:translateX(-50%) scale(.96)}
-  .p3-sw img{width:30px;height:30px;border-radius:9px;background:#000;padding:2px}
-  .p3-sw .p3-wm{font-size:16px;padding-top:8px}
-  .p3-sw .p3-sw-ch{width:16px;height:16px;transform:rotate(90deg);color:var(--p3-dim)}
+  .p3-swt:active{transform:translateX(-50%) scale(.96)}
+  .p3-swt img{width:30px;height:30px;border-radius:9px;background:#000;padding:2px}
+  .p3-swt .p3-wm{font-size:16px;padding-top:8px;flex:none}
+  @media (max-width:399px){.p3-top{padding:0 12px}.p3-top .p3-tr{gap:8px}.p3-fl,.p3-top .p3-tr>.p3-ib,.p3-top .p3-me{width:42px;height:42px}.p3-top .p3-me .ox-av{width:36px;height:36px}
+    .p3-swt{gap:6px;height:42px;padding:0 10px 0 6px}.p3-swt img{width:28px;height:28px}.p3-swt .p3-wm{font-size:15px}.p3-swt .p3-swt-ch{width:14px;height:14px}}
+  @media (max-width:350px){.p3-top{padding:0 10px}.p3-top .p3-tr{gap:6px}.p3-fl,.p3-top .p3-tr>.p3-ib,.p3-top .p3-me{width:40px;height:40px}.p3-top .p3-me .ox-av{width:34px;height:34px}
+    .p3-swt{padding:0 12px 0 5px;height:40px}.p3-swt img{width:26px;height:26px}.p3-swt .p3-wm{font-size:14px}.p3-swt .p3-swt-ch{display:none}}
+  .p3-swt .p3-swt-ch{width:16px;height:16px;transform:rotate(90deg);color:var(--p3-dim)}
   .p3-top .p3-tr{margin-left:auto;gap:10px}
   .p3-top .p3-tr>.p3-ib[aria-label="Search"],.p3-top .p3-tr>.p3-aib{display:none}
   .p3-top .p3-me{padding:0;display:grid;place-items:center;order:-1}
   .p3-top .p3-me .ox-av{width:40px;height:40px}
   .p3-top .p3-ib .ox-nb{top:-2px;right:-2px}
-  .p3-top.p3-sc .p3-fl,.p3-top.p3-sc .p3-sw,.p3-top.p3-sc .p3-tr>.p3-ib,.p3-top.p3-sc .p3-me{box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08)}
+  .p3-top.p3-sc .p3-fl,.p3-top.p3-sc .p3-swt,.p3-top.p3-sc .p3-tr>.p3-ib,.p3-top.p3-sc .p3-me{box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08)}
 }
 /* the switcher and create sheets */
 .p3-sheetrows{padding:0 0 6px;max-width:none}
@@ -874,3 +878,16 @@ html[data-theme="light"] .p3-tour-link{background:rgba(0,0,0,.05)}html[data-them
 
 /* a chat is open (team portal behaviour): the tab bar and the top pieces get out of the way at once */
 html.oxm-on #ox.p3 .ox-tabs,html.oxm-on #ox.p3 .p3-top{display:none!important}
+/* Feed on Overview (18 Dec 2026) */
+.p3-feedc h2 i{font-family:'Instrument Serif',Georgia,serif;font-style:italic;font-weight:400;color:var(--p3-goldtx)}
+.p3-fp{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;padding:10px 0;-webkit-tap-highlight-color:transparent}
+.p3-fp+.p3-fp{border-top:1px solid var(--p3-line)}
+.p3-fp-im{flex:none;width:56px;height:56px;border-radius:12px;background:var(--p3-line) center/cover no-repeat}
+.p3-fp-im.none{display:grid;place-items:center;color:var(--p3-dim)}
+.p3-fp-im .oxi{width:22px;height:22px}
+.p3-fp-tx{flex:1;min-width:0}
+.p3-fp-tx b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:600 15px/1.3 var(--ox-font,system-ui);color:var(--p3-tx)}
+.p3-fp-tx small{display:block;margin-top:3px;font:400 13px var(--ox-font,system-ui);color:var(--p3-dim)}
+.p3-fp:active{opacity:.7}
+/* the smallest phones (320–360px): the hero's two buttons share the row instead of one running off the card */
+@media (max-width:360px){.p3-hero-in .p3-acts{gap:8px}.p3-hero-in .p3-acts .p3-btn:not(.p3-wide){flex:1 1 0;min-width:0;padding:0 10px;font-size:13.5px;gap:6px}.p3-hero-in .p3-acts .p3-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
