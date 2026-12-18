@@ -101,6 +101,12 @@ Deno.serve(async (req) => {
         vars: { "1": "Your partner just signed in", "2": `${who} opened the partner portal for the first time.`, "3": who.slice(0, 80), "4": "Welcome them in Space and help with their first student." } });
     }
   }
+  // a student given to a counsellor (portal assignment, sign-up or partner referral): WhatsApp the counsellor once
+  if (T.orbuni_team_alert_v2) {
+    const { data: sa } = await db.rpc("counsellor_student_events");
+    for (const e of (sa || []) as any[]) jobs.push({ trigger: "team", team: true, key: `coun_stu:${e.notification_id}:${e.counsellor_id}`, tpl: "orbuni_team_alert_v2", phone: intl(e.counsellor_wa), name: first(e.counsellor_first),
+      vars: { "1": "New student for you: " + String(e.student || "").slice(0, 60), "2": (`${e.student} is now assigned to you` + (e.partner ? `, sent by our partner ${e.partner}` : "") + ". Their chat is open in the team portal.").slice(0, 300), "3": (String(e.student || "") + (e.detail ? " · " + e.detail : "")).slice(0, 110), "4": "Say hello in their chat today and check their documents." } });
+  }
   // teammates who have never signed in: a weekly nudge with what is waiting for them, until they do
   if (T.orbuni_team_alert_v2) {
     const { data: tp } = await db.rpc("team_signin_pending");
@@ -114,10 +120,20 @@ Deno.serve(async (req) => {
         vars: { "1": "Your myORBUNI team account is waiting", "2": ("We emailed you a sign-in link from myORBUNI. " + (bits.join(" ") || "Nothing is assigned to you yet.")).slice(0, 300), "3": first(m.first_name), "4": "Open the email, tap Set my password, then add myORBUNI to your home screen so every update reaches you." } });
     }
   }
-  // once Meta approves it: the home-screen tip, once each, to approved partners (from the day after approval) and the team
+  // once Meta approves it: the home-screen tip to everyone who has not installed the app yet (partners from the day
+  // after approval, the team, signed-in students). Repeats every two weeks, at most 4 times; the portal marks
+  // profiles.app_installed_at when it runs from the home screen, and app_tip_people leaves those people out.
   if (T.orbuni_app_tip) {
     const { data: who } = await db.rpc("app_tip_people");
-    for (const w of (who || []) as any[]) jobs.push({ trigger: "partner", team: w.kind === "team", key: `app_tip:${w.id}`, tpl: "orbuni_app_tip", phone: intl(w.whatsapp), name: first(w.first_name), profile_id: w.kind === "team" ? null : w.id });
+    const fn = Math.floor(Date.now() / (14 * 24 * H));
+    const ids = ((who || []) as any[]).map((w) => w.id);
+    const { data: prev } = ids.length ? await db.from("wa_followups").select("dedupe_key").like("dedupe_key", "app_tip:%").eq("status", "sent") : { data: [] };
+    const times: Record<string, number> = {};
+    for (const r of (prev || []) as any[]) { const id = String(r.dedupe_key).split(":")[1]; times[id] = (times[id] || 0) + 1; }
+    for (const w of (who || []) as any[]) {
+      if ((times[w.id] || 0) >= 4) continue;
+      jobs.push({ trigger: w.kind === "student" ? "app_tip" : "partner", team: w.kind === "team", key: `app_tip:${w.id}:${fn}`, tpl: "orbuni_app_tip", phone: intl(w.whatsapp), name: first(w.first_name), profile_id: w.kind === "team" ? null : w.id });
+    }
   }
   if (T.orbuni_quiz_followup || T.orbuni_quiz_followup_btn) {
     const { data } = await db.from("leads").select("id,name,phone,student_id").not("quiz", "is", null)

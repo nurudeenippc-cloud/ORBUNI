@@ -2371,7 +2371,7 @@ window.ocConfetti=ocConfetti;
   inp.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();go.click()}};
   go.onclick=async function(){var v=inp.value.trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)){a.classList.remove('oc-shake');void a.offsetWidth;a.classList.add('oc-shake');buzz('bad');inp.focus();return}
    go.disabled=true;go.classList.add('oc-going');go.textContent='Sending\u2026';
-   try{var r=await cli().auth.resetPasswordForEmail(v,{redirectTo:location.origin+'/?reset=1',captchaToken:await cap()});if(r&&r.error)throw r.error;buzz('ok');fpSent(v)}
+   try{var r=await cli().auth.resetPasswordForEmail(v,{redirectTo:location.origin+'/app/?reset=1',captchaToken:await cap()});if(r&&r.error)throw r.error;buzz('ok');fpSent(v)}
    catch(e){var m='';try{m=typeof authFriendly==='function'?authFriendly(e):(e&&e.message)}catch(_){m=(e&&e.message)||''}fpForm(v,m||'That didn\u2019t send. Try again in a minute.')}}}
  function fpSent(v){var a=card();if(!a)return;var gm=/@(gmail|googlemail)\./i.test(v),ol=/@(outlook|hotmail|live|msn)\./i.test(v),ya=/@yahoo\./i.test(v);
   a.innerHTML='<div class="oc-fp oc-fp-done"><span class="oc-fp-mail">'+IC.mail+'</span><h2>Check your inbox</h2><p>We sent a reset link to <b>'+esc(v)+'</b>. Open it on this phone and choose your new password.</p>'
@@ -2413,10 +2413,12 @@ window.ocConfetti=ocConfetti;
   D.body.appendChild(o);requestAnimationFrame(function(){o.classList.add('on')});
   function close(){o.classList.remove('on');setTimeout(function(){o.remove()},420)}
   o.querySelector('.oc-app-bg').onclick=close;o.querySelector('.oc-app-later').onclick=function(){try{localStorage.setItem('oc-app-later',String(Date.now()))}catch(e){}close()};
-  var g=o.querySelector('.oc-app-go');if(g)g.onclick=async function(){try{var pr=prompt();pr.prompt();var r=await pr.userChoice;PROMPT=null;if(window.OLP)OLP.prompt=null;if(r&&r.outcome==='accepted'){try{localStorage.setItem('oc-app-done','1')}catch(e){}g.innerHTML='<span>Installed</span>';setTimeout(close,900)}}catch(e){close()}}}
+  var g=o.querySelector('.oc-app-go');if(g)g.onclick=async function(){try{var pr=prompt();pr.prompt();var r=await pr.userChoice;PROMPT=null;if(window.OLP)OLP.prompt=null;if(r&&r.outcome==='accepted'){try{localStorage.setItem('oc-app-done','1')}catch(e){}mark();g.innerHTML='<span>Installed</span>';setTimeout(close,900)}}catch(e){close()}}}
  window.OXAPP={open:open,standalone:standalone};
  /* once signed in (and after any welcome tour), every 4 days until installed */
- var n=0,iv=setInterval(function(){n++;if(n>120)return clearInterval(iv);if(standalone()){clearInterval(iv);return}
+  /* installed: tell the server once, so the WhatsApp reminders stop */
+ function mark(){try{if(localStorage.getItem('oc-app-mk'))return}catch(e){}var c=window.orbSB||window.sb;if(c&&c.rpc)c.rpc('mark_app_installed').then(function(r){if(r&&!r.error)try{localStorage.setItem('oc-app-mk','1')}catch(e){}})}
+ var n=0,iv=setInterval(function(){n++;if(n>120)return clearInterval(iv);if(standalone()){if(H.classList.contains('ox-on')){clearInterval(iv);mark()}return}
   if(!H.classList.contains('ox-on')||D.getElementById('p3-tour')||D.getElementById('oc-in')||D.getElementById('orb-welcome')||D.querySelector('.ox-sheet.on,.ox-sheet-wrap.on'))return;
   clearInterval(iv);var last=0;try{if(localStorage.getItem('oc-app-done'))return;last=Number(localStorage.getItem('oc-app-later')||0)}catch(e){}
   if(Date.now()-last<4*864e5)return;setTimeout(open,2500)},1000);
