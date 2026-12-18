@@ -283,7 +283,7 @@ Deno.serve(async (req) => {
     if (!p.whop_account_id) return json(200, { ready: false });
     if (action === "status") return json(200, { ready: true, account_id: p.whop_account_id });
     if (!WHOP_KEY) return json(503, { error: "Payments are not connected right now." });
-    const exp = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+    const exp = new Date(Date.now() + 3 * 60 * 60 * 1000 - 60 * 1000).toISOString();   // Whop allows up to 3 hours
     let t: any = null, tier = "";
     for (const [name, scopes] of TIERS) {
       t = await whop("/access_tokens", { account_id: p.whop_account_id, scoped_actions: scopes, expires_at: exp });

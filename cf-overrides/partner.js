@@ -169,6 +169,25 @@
     giftCard(box.querySelector("#p3-gift"));
     counsellorCard(box.querySelector("#p3-coun"));
   }
+  /* ---------- phone top (18 Dec 2026, owner: like Whop): no bar, three floating pieces. "+" for quick actions, the myORBUNI pill to
+     switch section or search, the photo and the bell on the right. ---------- */
+  function sheetRows(rows){ return '<div class="p3-hub2 p3-sheetrows">' + rows.map(mrow).join("") + "</div>"; }
+  X.create = function(){
+    OX.sheet(sheetRows([
+      ["OX.closeSheet(true);OXP3.add()", I("plus"), "Add a student", "Name, email and WhatsApp. We take it from there"],
+      ["OX.closeSheet(true);OXP3.share()", SV.link, "Share your link", "Everyone who signs up through it is yours"],
+      ["OX.closeSheet(true);OXP3.go2('request')", SV.down.replace('M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14', 'M12 20V9M7.5 13.5 12 9l4.5 4.5M5 4.5h14'), "Request money", "A payment link with a QR code"],
+      ["OX.closeSheet(true);OXP3.go2pay()", I("send"), "Pay", "Your team, a person, a bank, mobile money or crypto"],
+      ["OX.closeSheet(true);OX.go('ai')", SV.spark, "Ask <i>my</i>ORBUNI AI", "About your students, programmes and fees"]
+    ]), { title:"Create" });
+  };
+  X.switcher = function(){
+    var cur = OX.el && OX.el.getAttribute("data-sec"), ag = (C && C.ag) || {};
+    var secs = [["overview", I("home"), "Overview", "Your earnings and what needs you"], ["students", I("users"), "Students", "Everyone you brought, by stage"], ["home", I("globe"), "Feed", "For you and Latest"], ["spaces", I("chat"), "Space", "Your counsellor and the team"], ["wallet", I("wallet"), "Earnings", "Your wallet, payments and payouts"], ["ai", SV.spark, "<i>my</i>ORBUNI AI", "Ask anything"], ["more", I("grid"), "You", "Every tool and your settings"]];
+    OX.sheet('<div class="p3-swx"><div class="p3-swx-ag">' + GLOBE + "<div><b>" + E(ag.agency_name || "Your agency") + "</b><small>" + E(planName()) + ' partner</small></div></div>'
+      + '<button class="oc-more-search p3-swx-q" onclick="OX.closeSheet(true);setTimeout(function(){OX.search()},260)">' + I("search") + "<span>Search students and programmes</span></button>"
+      + sheetRows(secs.map(function(x){ return ["OX.closeSheet(true);OX.go('" + x[0] + "')", x[1], x[2], x[3], x[0] === cur ? '<span class="oc-more-pill">Here</span>' : ""]; })) + "</div>", { title:"myORBUNI" });
+  };
   /* ---------- welcome gift (18 Dec 2026): Growth free for 14 days, then 50% off any plan for 3 months with their own one-time code ---------- */
   var GIFT = null, GROWTH_PLAN = "plan_m0amEOKZhd1H7";
   async function gift(){ if(GIFT && Date.now() - GIFT.at < 60000) return GIFT.g; var g = null; try{ var r = await sb().rpc("my_welcome_gift"); if(!r.error) g = r.data || null; }catch(e){} GIFT = { at:Date.now(), g:g }; return g; }
@@ -376,6 +395,16 @@
     var s = document.querySelector('script[data-whop-elements]'); if(!s){ s = document.createElement("script"); s.src = "https://cdn.whop.com/elements/amber/elements.js"; s.setAttribute("data-whop-elements", ""); s.async = true; document.head.appendChild(s); }
     var n = 0, t = setInterval(function(){ if(window.WhopElements){ clearInterval(t); ok(window.WhopElements); } else if(++n > 150){ clearInterval(t); no(new Error("The wallet didn’t load")); } }, 80); }); }
   async function walletToken(){ var r = await sb().functions.invoke("partner-setup", { body:{ action:"token" } }); if(r.error && !r.data){ var m = ""; try{ m = (await r.error.context.json()).error; }catch(e){} throw new Error(m || "Your wallet couldn’t open."); } return r.data || {}; }
+  /* 18 Dec 2026: the wallet pass lasts up to 3 hours. Phones pause timers while asleep, so a pass can go stale while the portal is open:
+     every money screen asks for a fresh one first, and the pass is renewed whenever the app comes back to the screen. */
+  async function freshToken(force){
+    if(!force && WL.tok && Date.now() - (WL.at || 0) < 40 * 60 * 1000) return WL.tok;
+    var n = await walletToken(); if(!n || !n.token) return WL.tok;
+    WL.tok = n.token; WL.at = Date.now(); if(n.caps) WL.caps = n.caps;
+    try{ WL.w && WL.w.update({ accessToken:n.token }); }catch(e){} try{ WL.d && WL.d.update({ accessToken:n.token }); }catch(e){}
+    return WL.tok;
+  }
+  document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "visible" && WL.w && Date.now() - (WL.at || 0) > 30 * 60 * 1000) freshToken(true).catch(function(){}); });
   function theme(){ var light = H.getAttribute("data-theme") === "light"; return { theme:{ appearance:light ? "light" : "dark", accentColor:"amber", grayColor:"sand", successColor:"grass" }, variables:{ "--radius":"14px" } }; }
   X.unwallet = function(){ clearTimeout(WL.t); ["s","x","w","d","v"].forEach(function(k){ try{ WL[k] && WL[k].destroy && WL[k].destroy(); }catch(e){} WL[k] = null; }); };
   async function walletPane(box){
@@ -395,7 +424,7 @@
     after(box);
     try{
       var wh = W({ appearance:theme() });
-      var acc = tk.account_id, at = tk.token;
+      var acc = tk.account_id, at = tk.token; WL.tok = at; WL.at = Date.now();
       WL.d = wh.dashboard.create({ accountId:acc, accessToken:at, appearance:theme() });
       WL.d.create("required-actions", { kind:"individual" }).mount("#p3-w-act");
       WL.w = wh.wallet.create({ accountId:acc, accessToken:at, appearance:theme(), onIdentityVerificationRequested:function(){ X.verify(); } });
@@ -409,7 +438,7 @@
       WL.w.create("activity", { maxItems:25 }).mount("#p3-w-acts");
       WL.acc = acc;
       /* tokens last an hour: refresh quietly before then */
-      var again = function(){ WL.t = setTimeout(async function(){ try{ var n = await walletToken(); if(n.token){ WL.w && WL.w.update({ accessToken:n.token }); WL.d && WL.d.update({ accessToken:n.token }); } }catch(e){} again(); }, 50 * 60 * 1000); }; again();
+      var again = function(){ WL.t = setTimeout(async function(){ try{ await freshToken(true); }catch(e){} again(); }, 40 * 60 * 1000); }; again();
     }catch(e){ walletMsg(box, "alert", "Your wallet didn’t open", "It couldn’t open right now. Try again in a minute.", true); }
   }
   function walletMsg(box, ic, t, sub, retry){ box.innerHTML = '<div class="p3-pg p3-wall"><div class="p3-card p3-calm p3-r">' + I(ic === "alert" ? "help" : ic) + "<b>" + E(t) + "</b><small>" + E(sub) + "</small>" + (retry ? '<button class="p3-btn soft" onclick="OX.go(\'wallet\',\'wallet\')">' + I("refresh") + "<span>Try again</span></button>" : "") + "</div></div>"; after(box); }
@@ -459,7 +488,8 @@
       paySend(el, { title:T[w] }, w);
     };
   };
-  function paySend(el, opts, way){
+  async function paySend(el, opts, way, retried){
+    try{ await freshToken(); }catch(e){}
     var cp = WL.caps || {};
     el.innerHTML = '<button class="p3-pay-back">' + I("back") + '<span>Back</span></button><div id="p3-send" class="p3-wslot tall"><div class="p3-wload"><span class="p3-spin"></span><div><b>Opening</b></div></div></div>'
       + (way === "bank" || way === "momo" || way === "crypto" ? '<p class="p3-dim" style="text-align:center">Paying your own account? Use <a href="#" onclick="OX.closeSheet(true);OXP3.withdrawW();return false">Withdraw</a> instead.</p>' : "");
@@ -470,7 +500,7 @@
         onSendCompleted:function(d){ keepRecent(d && d.recipient); paid(el, d || {}); },
         onLinkCreated:function(d){ linkMade(el, d || {}); },
         onDone:function(){ try{ OX.closeSheet(true); }catch(_){} },
-        onError:function(){ var s = el.querySelector("#p3-send"); if(s && !s.querySelector("iframe")) s.innerHTML = '<div class="p3-calm"><b>That didn\u2019t open</b><small>Try again in a minute.</small></div>'; } }, opts || {}));
+        onError:function(){ if(!retried){ freshToken(true).then(function(){ paySend(el, opts, way, true); }, function(){}); return; } var s = el.querySelector("#p3-send"); if(s && !s.querySelector("iframe")) s.innerHTML = '<div class="p3-calm"><b>That didn\u2019t open</b><small>Try again in a minute.</small></div>'; } }, opts || {}));
       WL.s.mount("#p3-send");
     }catch(e){ OX.toast("Paying couldn\u2019t open", true); }
   }
@@ -781,8 +811,9 @@
     try{ if(localStorage.getItem("p3-ads-wait")) done(b, "You\u2019re on the list"); }catch(e){}
     b.onclick = async function(){ busy(b, true, "Saving\u2026"); try{ var r = await sb().rpc("join_waitlist", { p_feature:"ads" }); if(r.error) throw r.error; try{ localStorage.setItem("p3-ads-wait", "1"); }catch(_){} b.classList.remove("p3-busy"); b.innerHTML = I("check") + "<span>You\u2019re on the list</span>"; b.disabled = true; try{ navigator.vibrate && navigator.vibrate(10); }catch(_){} }catch(e){ busy(b, false); OX.toast("That didn\u2019t save. Try again.", true); } };
   };
-  function wsheet(title, kind, opts){
+  async function wsheet(title, kind, opts){
     if(!WL.w) return OX.go("wallet", "wallet");
+    try{ await freshToken(); }catch(e){}
     OX.sheet('<div id="p3-ws" class="p3-wslot tall"></div>', { title:title });
     try{ if(WL.x && WL.x.destroy) WL.x.destroy(); }catch(e){}
     try{ WL.x = WL.w.create(kind, Object.assign({ onDone:function(){ try{ OX.closeSheet(true); }catch(e){} OX.toast("Done"); } }, opts || {})); WL.x.mount("#p3-ws"); }catch(e){ OX.toast("That couldn\u2019t open", true); }
@@ -970,7 +1001,8 @@
   sec({ id:"wallet", label:"Earnings", tab:"Earnings", icon:"wallet", nav:true, noHead:true, wide:true, render:earnings });
   sec({ id:"more", label:"You", tab:"More", icon:"grid", noHead:true, wide:true, render:async function(b, a){ if(a === "apps"){ OX.go("apps"); return; } if(a === "settings") return settingsPage(b); return hub(b); } });
   R.home = "overview";
-  R.tabs = ["overview", "students", "home", "spaces", "wallet"];
+  /* 18 Dec 2026 (owner, like Whop): the last tab is More, every tool in one place. Feed lives in More and in the myORBUNI switcher */
+  R.tabs = ["overview", "students", "spaces", "wallet", "more"];
   if(R.byId.home){ R.byId.home.tab = "Feed"; R.byId.home.icon = "globe"; }
   if(R.byId.spaces){ R.byId.spaces.tab = "Space"; R.byId.spaces.icon = "chat"; }
   R.side = function(el){ el.innerHTML = ""; };
@@ -987,12 +1019,15 @@
     try{ var vm = document.querySelector('meta[name="viewport"]'); if(vm && !/maximum-scale/.test(vm.content)) vm.setAttribute("content", "width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"); }catch(e){}
     var p = P(), nm = OX.name(p);
     var top = document.createElement("header"); top.className = "p3-top";
-    top.innerHTML = '<a class="p3-logo" href="#x/overview" aria-label="myORBUNI home">' + GLOBE + '<span><b class="p3-wm"><i>my</i>ORBUNI</b><small>Partner portal</small></span></a>'
+    top.innerHTML = '<button class="p3-ib p3-fl p3-plus" aria-label="Create" onclick="OXP3.create()">' + I("plus") + '</button>'
+      + '<button class="p3-sw" aria-label="myORBUNI: switch section or search" onclick="OXP3.switcher()">' + GLOBE + '<b class="p3-wm"><i>my</i>ORBUNI</b>' + I("chev", "p3-sw-ch") + '</button>'
+      + '<a class="p3-logo" href="#x/overview" aria-label="myORBUNI home">' + GLOBE + '<span><b class="p3-wm"><i>my</i>ORBUNI</b><small>Partner portal</small></span></a>'
       + '<nav class="p3-nav" aria-label="Sections">' + NAV.map(function(x){ return '<a href="#x/' + x[0] + '" data-id="' + x[0] + '">' + x[1] + (x[0] === "spaces" ? '<em class="ox-nb" data-b="spaces" hidden></em>' : "") + "</a>"; }).join("") + "</nav>"
       + '<div class="p3-tr"><button class="p3-ib" aria-label="Search" onclick="OX.search()">' + I("search") + '</button><button class="p3-ib p3-aib" aria-label="myORBUNI AI" onclick="OX.go(\'ai\')">' + SV.spark + '</button><button class="p3-ib" aria-label="Notifications" onclick="OX.go(\'updates\')">' + I("bell") + '<em class="ox-nb" data-b="alerts" hidden></em></button><button class="p3-me" aria-label="You: tools and settings" onclick="OX.go(\'more\')">' + OX.face(nm, p.photo_path, "sm", null, p.id) + "</button></div>";
     OX.el.insertBefore(top, OX.el.firstChild);
     /* tab labels under the icons, like the reference */
     OX.el.querySelectorAll(".ox-tabs a[data-id]").forEach(function(a){ var s = R.byId[a.getAttribute("data-id")]; if(s && !a.querySelector(".p3-tl")){ var l = document.createElement("span"); l.className = "p3-tl"; l.textContent = s.tab || s.label; a.appendChild(l); } });
+    var mt = OX.el.querySelector('.ox-tabs a[data-id="more"]'); if(mt && !mt.dataset.hb){ mt.dataset.hb = "1"; var ic = mt.querySelector("svg"); if(ic) ic.outerHTML = '<svg class="oxi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'; }
     function mark(){ var id = OX.el && OX.el.getAttribute("data-sec"); top.querySelectorAll(".p3-nav a").forEach(function(a){ a.classList.toggle("on", a.getAttribute("data-id") === id); }); var tb = OX.el && OX.el.querySelector(".ox-tabs a.on"); if(OX.bub) OX.bub(); }
     new MutationObserver(mark).observe(OX.el, { attributes:true, attributeFilter:["data-sec"] }); mark();
     /* pushed pages (a student, a form) bring their own back bar: our top pill and tab bar step aside */

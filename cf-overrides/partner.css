@@ -839,3 +839,38 @@ html[data-theme="light"] .p3-tour-link{background:rgba(0,0,0,.05)}html[data-them
 .p3-giftx-code b{display:block;font:800 18px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em;color:var(--p3-tx)}
 .p3-giftx-code span{display:inline-flex;align-items:center;gap:6px;font:700 13px var(--ox-font,system-ui);color:#f4b740}
 .p3-giftx-code span .oxi{width:16px;height:16px}
+/* ---------- phone top (18 Dec 2026, owner: like Whop) ---------- no bar: "+" on the left, the myORBUNI pill in the middle,
+   the photo and the bell on the right, each its own floating glass piece */
+.p3-sw,.p3-plus{display:none}
+@media (max-width:899px){
+  .p3-top{left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 8px);height:52px;padding:0 14px;gap:0;background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-radius:0;pointer-events:none}
+  .p3-top>*{pointer-events:auto}
+  .p3-top .p3-logo{display:none}
+  .p3-fl,.p3-top .p3-tr>.p3-ib,.p3-top .p3-me{width:46px;height:46px;border-radius:50%;background:var(--p3-glass);border:1px solid var(--p3-glassline);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);box-shadow:0 8px 24px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.08)}
+  .p3-plus{display:grid}
+  .p3-plus .oxi{width:24px;height:24px}
+  .p3-sw{display:flex;align-items:center;gap:8px;position:absolute;left:50%;top:0;transform:translateX(-50%);height:46px;padding:0 14px 0 8px;border-radius:999px;cursor:pointer;color:var(--p3-tx);
+    background:var(--p3-glass);border:1px solid var(--p3-glassline);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);box-shadow:0 8px 24px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.08);transition:transform .25s cubic-bezier(.22,1,.36,1)}
+  .p3-sw:active{transform:translateX(-50%) scale(.96)}
+  .p3-sw img{width:30px;height:30px;border-radius:9px;background:#000;padding:2px}
+  .p3-sw .p3-wm{font-size:16px;padding-top:8px}
+  .p3-sw .p3-sw-ch{width:16px;height:16px;transform:rotate(90deg);color:var(--p3-dim)}
+  .p3-top .p3-tr{margin-left:auto;gap:10px}
+  .p3-top .p3-tr>.p3-ib[aria-label="Search"],.p3-top .p3-tr>.p3-aib{display:none}
+  .p3-top .p3-me{padding:0;display:grid;place-items:center;order:-1}
+  .p3-top .p3-me .ox-av{width:40px;height:40px}
+  .p3-top .p3-ib .ox-nb{top:-2px;right:-2px}
+  .p3-top.p3-sc .p3-fl,.p3-top.p3-sc .p3-sw,.p3-top.p3-sc .p3-tr>.p3-ib,.p3-top.p3-sc .p3-me{box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08)}
+}
+/* the switcher and create sheets */
+.p3-sheetrows{padding:0 0 6px;max-width:none}
+.p3-sheetrows .oc-more-row{padding:12px 4px!important}
+.p3-swx-ag{display:flex;align-items:center;gap:12px;padding:2px 4px 12px}
+.p3-swx-ag img{width:44px;height:44px;border-radius:13px;background:#000;padding:3px}
+.p3-swx-ag b{display:block;font:700 17px var(--ox-font,system-ui);color:var(--p3-tx)}
+.p3-swx-ag small{font:400 13.5px var(--ox-font,system-ui);color:var(--p3-dim)}
+.p3-swx-q{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;height:44px;margin:0 0 6px;padding:0 14px;border-radius:999px;background:rgba(127,127,127,.16);color:var(--p3-dim);font:400 15px var(--ox-font,system-ui);cursor:pointer}
+.p3-swx-q .oxi{width:18px;height:18px}
+
+/* a chat is open (team portal behaviour): the tab bar and the top pieces get out of the way at once */
+html.oxm-on #ox.p3 .ox-tabs,html.oxm-on #ox.p3 .p3-top{display:none!important}
