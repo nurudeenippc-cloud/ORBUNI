@@ -114,6 +114,11 @@ Deno.serve(async (req) => {
         vars: { "1": "Your myORBUNI team account is waiting", "2": ("We emailed you a sign-in link from myORBUNI. " + (bits.join(" ") || "Nothing is assigned to you yet.")).slice(0, 300), "3": first(m.first_name), "4": "Open the email, tap Set my password, then add myORBUNI to your home screen so every update reaches you." } });
     }
   }
+  // once Meta approves it: the home-screen tip, once each, to approved partners (from the day after approval) and the team
+  if (T.orbuni_app_tip) {
+    const { data: who } = await db.rpc("app_tip_people");
+    for (const w of (who || []) as any[]) jobs.push({ trigger: "partner", team: w.kind === "team", key: `app_tip:${w.id}`, tpl: "orbuni_app_tip", phone: intl(w.whatsapp), name: first(w.first_name), profile_id: w.kind === "team" ? null : w.id });
+  }
   if (T.orbuni_quiz_followup || T.orbuni_quiz_followup_btn) {
     const { data } = await db.from("leads").select("id,name,phone,student_id").not("quiz", "is", null)
       .gte("created_at", ago(48 * H)).lte("created_at", ago(20 * 60e3)).limit(200);

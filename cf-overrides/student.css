@@ -2317,3 +2317,26 @@ html.oc-in-on #orb-welcome{display:none!important}
 .oc-fp-mail .m1,.oc-fp-mail .m2{stroke-dashoffset:0!important;animation:none!important}
 .oc-fp-mail{animation:ocPop .6s cubic-bezier(.22,1.4,.36,1) both,ocFly 2.4s .8s ease-in-out infinite}
 @keyframes ocPop{from{transform:scale(.4) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
+
+/* ---------- Get the app ---------- */
+#oc-app{position:fixed;inset:0;z-index:2147481000;display:flex;align-items:flex-end;justify-content:center;font-family:-apple-system,system-ui,sans-serif;color:#f5f5f7}
+.oc-app-bg{position:absolute;inset:0;background:rgba(0,0,0,0);transition:background .4s}
+#oc-app.on .oc-app-bg{background:rgba(0,0,0,.55)}
+.oc-app-c{position:relative;width:min(520px,100%);box-sizing:border-box;padding:10px 20px calc(18px + env(safe-area-inset-bottom,0px));border-radius:28px 28px 0 0;background:linear-gradient(180deg,#1c1c20,#131315);border:1px solid rgba(255,255,255,.08);border-bottom:0;transform:translateY(105%);transition:transform .55s cubic-bezier(.22,1.1,.36,1);box-shadow:0 -20px 50px rgba(0,0,0,.4)}
+#oc-app.on .oc-app-c{transform:none}
+@media (min-width:760px){#oc-app{align-items:center}.oc-app-c{border-radius:28px;border-bottom:1px solid rgba(255,255,255,.08)}}
+.oc-app-grab{display:block;width:40px;height:5px;border-radius:9px;background:rgba(255,255,255,.2);margin:0 auto 14px}
+.oc-app-h{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.oc-app-h img{width:64px;height:64px;border-radius:16px;flex:none;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+.oc-app-h b{display:block;font:800 21px/1.2 -apple-system,system-ui,sans-serif;letter-spacing:-.02em}.oc-app-h b i{font-family:'Instrument Serif',Georgia,serif;font-weight:400;color:#F2B544}
+.oc-app-h small{display:block;margin-top:3px;font:400 14px/1.45 system-ui;color:rgba(245,245,247,.68)}
+.oc-app-st{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-direction:column;gap:8px}
+.oc-app-st li{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.06);animation:ocUp .45s calc(.1s + var(--i)*.08s) cubic-bezier(.22,1,.36,1) both}
+.oc-app-n{width:26px;height:26px;border-radius:50%;flex:none;display:grid;place-items:center;background:#F2B544;color:#1b1305;font:800 13px system-ui}
+.oc-app-st li>span:nth-child(2){flex:1;min-width:0}.oc-app-st b{display:block;font:500 15px/1.35 system-ui}.oc-app-st b b{display:inline;font-weight:700}
+.oc-app-st small{display:block;font:400 13px/1.4 system-ui;color:rgba(245,245,247,.6);margin-top:2px}
+.oc-app-ic{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:rgba(255,255,255,.08);color:#4da3ff;font-style:normal}
+.oc-app-go{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:54px;border-radius:999px;background:linear-gradient(180deg,#f7c454,#eba63a);color:#1b1305;font:700 16px system-ui;margin:4px 0 8px;box-shadow:0 10px 26px rgba(240,170,50,.3)}
+.oc-app-later{all:unset;cursor:pointer;display:block;width:100%;text-align:center;padding:12px 0 2px;font:600 15px system-ui;color:rgba(245,245,247,.6)}
+html[data-theme="light"] #oc-app{color:#111114}html[data-theme="light"] .oc-app-c{background:linear-gradient(180deg,#fff,#f6f6f8);border-color:rgba(0,0,0,.08)}
+html[data-theme="light"] .oc-app-h small,html[data-theme="light"] .oc-app-st small,html[data-theme="light"] .oc-app-later{color:rgba(17,17,20,.6)}html[data-theme="light"] .oc-app-st li{background:rgba(0,0,0,.045)}html[data-theme="light"] .oc-app-ic{background:rgba(0,0,0,.06);color:#0a6cff}

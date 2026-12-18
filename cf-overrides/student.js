@@ -2384,3 +2384,40 @@ window.ocConfetti=ocConfetti;
  (function wrapForgot(){if(typeof window.orbForgot!=='function')return setTimeout(wrapForgot,80);if(window.orbForgot.__s2)return;
   var w=function(ev){try{ev&&ev.preventDefault&&ev.preventDefault()}catch(e){}var a=card(),em=a&&a.querySelector('input[type=email]');var s=scr();FP.prev=/-in$/.test(s)?s:'student-in';buzz();fpForm(em?em.value.trim():'')};w.__s2=1;window.orbForgot=w})();
 })();
+
+/* ---------- Get the app (18 Dec 2026, owner): everyone signed in is shown, once every few days until they do it, how to add
+   myORBUNI to their home screen: iPhone (Safari Share > Add to Home Screen), Android / laptop Chrome (one-tap Install when the
+   browser offers it, otherwise the menu). Never shown inside the installed app. Replay from the You page or OXAPP.open(). */
+(function(){if(window.__ocApp)return;window.__ocApp=1;var D=document,H=D.documentElement,PROMPT=null;
+ addEventListener('beforeinstallprompt',function(e){e.preventDefault();PROMPT=e});
+ function standalone(){try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}}
+ function ua(){return navigator.userAgent||''}
+ function ios(){return /iphone|ipad|ipod/i.test(ua())||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
+ function iosOther(){return ios()&&/CriOS|FxiOS|EdgiOS|OPiOS|GSA|Instagram|FBAN|FBAV/i.test(ua())}
+ function android(){return /android/i.test(ua())}
+ function prompt(){return PROMPT||(window.OLP&&window.OLP.prompt)||null}
+ var SH='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>',
+  PL='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',
+  DOTS='<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',
+  DL='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>';
+ function steps(){
+  if(iosOther())return [['Open this page in <b>Safari</b>','Copy <b>myorbuni.com/app</b> and paste it into Safari. Only Safari can add apps to an iPhone.',SH],['Tap <b>Share</b>','The square with the arrow, at the bottom of the screen.',SH],['Tap <b>Add to Home Screen</b>, then <b>Add</b>','myORBUNI appears on your home screen like any app.',PL]];
+  if(ios())return [['Tap <b>Share</b>','The square with the arrow at the bottom of Safari (top right on iPad).',SH],['Scroll and tap <b>Add to Home Screen</b>','You may need to tap <b>More</b> first on newer iPhones.',PL],['Tap <b>Add</b>','Open myORBUNI from your home screen from now on.',DL]];
+  if(android())return [['Tap the <b>menu</b> in Chrome','The three dots at the top right.',DOTS],['Tap <b>Install app</b>','Or <b>Add to Home screen</b> on some phones.',PL],['Tap <b>Install</b>','myORBUNI opens like any app from your home screen.',DL]];
+  return [['Click the <b>install icon</b>','At the right of the address bar in Chrome or Edge.',DL],['Or open the <b>menu</b>','Then <b>Cast, save and share</b> \u203a <b>Install page as app</b>.',DOTS],['Pin it','Pin myORBUNI to your taskbar or dock so it is one click away.',PL]];}
+ function open(){if(D.getElementById('oc-app'))return;var p=prompt(),st=steps();
+  var o=D.createElement('div');o.id='oc-app';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Get the myORBUNI app');
+  o.innerHTML='<div class="oc-app-bg"></div><div class="oc-app-c"><span class="oc-app-grab"></span><div class="oc-app-h"><img src="/apple-touch-icon.png?v=3" alt="" width="64" height="64"><div><b>Get the <i>my</i>ORBUNI app</b><small>Updates, messages and payments straight to your home screen. Free, no store needed.</small></div></div>'
+   +(p?'<button class="oc-app-go">'+DL+'<span>Install the app</span></button>':'<ol class="oc-app-st">'+st.map(function(s,i){return '<li style="--i:'+i+'"><span class="oc-app-n">'+(i+1)+'</span><span><b>'+s[0]+'</b><small>'+s[1]+'</small></span><i class="oc-app-ic">'+s[2]+'</i></li>'}).join('')+'</ol>')
+   +'<button class="oc-app-later">Maybe later</button></div>';
+  D.body.appendChild(o);requestAnimationFrame(function(){o.classList.add('on')});
+  function close(){o.classList.remove('on');setTimeout(function(){o.remove()},420)}
+  o.querySelector('.oc-app-bg').onclick=close;o.querySelector('.oc-app-later').onclick=function(){try{localStorage.setItem('oc-app-later',String(Date.now()))}catch(e){}close()};
+  var g=o.querySelector('.oc-app-go');if(g)g.onclick=async function(){try{var pr=prompt();pr.prompt();var r=await pr.userChoice;PROMPT=null;if(window.OLP)OLP.prompt=null;if(r&&r.outcome==='accepted'){try{localStorage.setItem('oc-app-done','1')}catch(e){}g.innerHTML='<span>Installed</span>';setTimeout(close,900)}}catch(e){close()}}}
+ window.OXAPP={open:open,standalone:standalone};
+ /* once signed in (and after any welcome tour), every 4 days until installed */
+ var n=0,iv=setInterval(function(){n++;if(n>120)return clearInterval(iv);if(standalone()){clearInterval(iv);return}
+  if(!H.classList.contains('ox-on')||D.getElementById('p3-tour')||D.getElementById('oc-in')||D.getElementById('orb-welcome')||D.querySelector('.ox-sheet.on,.ox-sheet-wrap.on'))return;
+  clearInterval(iv);var last=0;try{if(localStorage.getItem('oc-app-done'))return;last=Number(localStorage.getItem('oc-app-later')||0)}catch(e){}
+  if(Date.now()-last<4*864e5)return;setTimeout(open,2500)},1000);
+})();

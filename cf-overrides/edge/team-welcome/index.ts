@@ -61,10 +61,11 @@ function emailHtml(first: string, link: string, until: string, partner = false, 
 <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
 ${step(1, "Set your password", "Tap the gold button above and choose a password (at least 8 characters).")}
 ${step(2, "Sign in on your phone", "Open <a href=\"https://myorbuni.com/app/\" style=\"color:#B8791A\">myorbuni.com/app</a>, choose <b>Partner</b>, swipe up and sign in with this email.")}
-${step(3, "Take the 1-minute tour", "It opens by itself the first time and shows you where everything is: Overview, Students, Feed, Space and Earnings.")}
-${step(4, "Bring your first student", "Tap <b>Add a student</b> (name, email, WhatsApp), or share your link. Everyone who signs up through your link is your student.")}
-${step(5, "Open your wallet", "Go to <b>Earnings &rarr; Wallet</b> and verify your ID once. Then you can withdraw to your bank, mobile money or crypto.")}
-${step(6, "Talk to us anytime", "Open <b>Space</b> to message your counsellor and the partner team, or reply to this email.")}
+${step(3, "Add the app to your home screen", "<b>iPhone:</b> in Safari tap <b>Share</b>, then <b>Add to Home Screen</b>. <b>Android:</b> in Chrome tap the <b>&#8942;</b> menu, then <b>Install app</b>. Updates and messages then reach you straight away.")}
+${step(4, "Take the 1-minute tour", "It opens by itself the first time and shows you where everything is, including your dedicated counsellor.")}
+${step(5, "Bring your first student", "Tap <b>Add a student</b> (name, email, WhatsApp), or share your link. Everyone who signs up through your link is your student.")}
+${step(6, "Open your wallet", "Go to <b>Earnings &rarr; Wallet</b> and verify your ID once. Then you can withdraw to your bank, mobile money or crypto.")}
+${step(7, "Talk to us anytime", "Open <b>Space</b> to message your counsellor and the partner team, or reply to this email.")}
 </table>
 <h2 style="margin:10px 0 12px;font:800 19px/1.3 ${SANS};color:#111826">How we work together</h2>
 <ul style="margin:0 0 6px;padding-left:20px;font:400 15px/1.6 ${SANS};color:#3B475A">
@@ -76,7 +77,7 @@ ${step(6, "Talk to us anytime", "Open <b>Space</b> to message your counsellor an
   const teamBody = `
 <p style="margin:0 0 18px">Your myORBUNI team account is ready. Tap the button, choose your password, and you are in your portal.</p>
 <table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#F2B544" style="border-radius:12px"><a href="${link}" style="display:block;padding:16px 30px;font:800 16px/1 ${SANS};color:#0E1626;text-decoration:none">Set my password &rarr;</a></td></tr></table>
-<p style="margin:18px 0 0;font-size:14px;color:#6B778C">This link works until ${esc(until)}. After you have signed in once, sign in with your email and password.</p>${note.length ? `<h2 style="margin:24px 0 10px;font:800 18px/1.3 ${SANS};color:#111826">Waiting for you</h2><ul style="margin:0;padding-left:20px;font:400 15px/1.6 ${SANS};color:#3B475A">${note.map((n) => `<li style="margin-bottom:6px">${esc(n)}</li>`).join("")}</ul>` : ""}`;
+<p style="margin:18px 0 0;font-size:14px;color:#6B778C">This link works until ${esc(until)}. After you have signed in once, sign in with your email and password.</p><p style="margin:16px 0 0;padding:14px 16px;border-radius:12px;background:#FFF7E6;font-size:14.5px;color:#3B475A"><b style="color:#111826">Get the app:</b> on iPhone open myorbuni.com/app in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>. On Android open it in Chrome, tap the <b>&#8942;</b> menu, then <b>Install app</b>.</p>${note.length ? `<h2 style="margin:24px 0 10px;font:800 18px/1.3 ${SANS};color:#111826">Waiting for you</h2><ul style="margin:0;padding-left:20px;font:400 15px/1.6 ${SANS};color:#3B475A">${note.map((n) => `<li style="margin-bottom:6px">${esc(n)}</li>`).join("")}</ul>` : ""}`;
   return `<!doctype html><html><body style="margin:0;background:#EEF1F6"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EEF1F6"><tr><td align="center" style="padding:24px 10px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:100%">
 <tr><td style="background:#0E1626;border-radius:16px 16px 0 0;padding:18px 28px;font:800 19px/1 ${SANS};color:#fff"><i style="font-family:Georgia,serif;font-weight:400;color:#F2B544">my</i>ORBUNI</td></tr>

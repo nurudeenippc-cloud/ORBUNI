@@ -24,6 +24,10 @@ export const TEMPLATES = [
   { key: "orbuni_partner_approved", category: "UTILITY",
     body: "Hello {{1}},\n\nGood news: your myORBUNI partner application is approved. We have emailed your sign-in details to the address you applied with.\n\nOpen your partner portal, take the 1-minute tour, and reply here if you have any questions.",
     link: { title: "Open partner portal", url: PORTAL } },
+  // sent once to partners and the team (18 Dec 2026): add the portal to the home screen
+  { key: "orbuni_app_tip", category: "UTILITY",
+    body: "Hello {{1}}, a quick tip from myORBUNI: add your portal to your phone's home screen so updates and messages reach you straight away. Open the button below, then on iPhone tap Share and Add to Home Screen, or on Android tap the menu and Install app.",
+    link: { title: "Open my portal", url: PORTAL } },
   { key: "orbuni_documents_needed", category: "UTILITY",
     body: "Hello {{1}}, your Orbuni application is waiting for one or more documents. Please upload them in your Orbuni portal under Documents so we can send your file to the university. Reply here if you need help." },
   { key: "orbuni_documents_needed_btn", category: "UTILITY",
