@@ -568,7 +568,7 @@
       + '<section class="p3-card p3-me p3-r"><button class="p3-me-ph" onclick="OXP3.settings()" aria-label="Edit profile">' + OX.face(nm, p.photo_path, "lg", null, p.id) + '</button><div class="p3-me-tx"><b>' + E(nm) + X.tick() + "</b><small>" + E(ag.agency_name || p.email || "") + '</small><span class="p3-me-lv"><span class="p3-pill ' + (lvl >= 2 ? "gold" : lvl ? "blue" : "grey") + '">' + E(planName()) + " partner</span>" + (lvl < 1 ? '<button class="p3-lnk" onclick="OXP3.plans()">Get verified</button>' : "") + '</span></div><button class="p3-ib" aria-label="Settings" onclick="OXP3.settings()">' + I("gear") + "</button></section>"
       + '<section class="p3-card p3-r" id="p3-hub-n"><header><h2>Notifications</h2></header><div class="p3-wload"><span class="p3-spin"></span></div></section>'
       + TOOLS.map(function(g){ return '<section class="p3-card p3-r"><h4 class="p3-mh">' + g[0] + '</h4><div class="p3-tools">' + g[1].map(tile).join("") + "</div></section>"; }).join("")
-      + '<section class="p3-card p3-r"><h4 class="p3-mh">Account</h4>' + row("OXP3.settings()", I("gear"), "Settings", "Profile, password, appearance and language") + row("OX.go('alerts')", I("bell"), "Notifications", "") + row("OX.search()", I("search"), "Search", "Students and programmes") + row("orbHelp()", I("help"), "Help and support", "") + row("orbOnboarding()", I("play"), "Replay the welcome tour", "") + row("OX.signOut()", I("out"), "Sign out", "", "bad") + "</section>"
+      + '<section class="p3-card p3-r"><h4 class="p3-mh">Account</h4>' + row("OXP3.settings()", I("gear"), "Settings", "Profile, password, appearance and language") + row("OX.go('alerts')", I("bell"), "Notifications", "") + row("OX.search()", I("search"), "Search", "Students and programmes") + row("orbHelp()", I("help"), "Help and support", "") + row("OXP3.tour(true)", I("play"), "Replay the welcome tour", "") + row("OX.signOut()", I("out"), "Sign out", "", "bad") + "</section>"
       + '<p class="p3-pw">' + I("shield") + "<span>Protected payments and private student files. myORBUNI never shares your details.</span></p></div>";
   }
   async function hub(b){ await Promise.all([plan(), load().catch(function(){})]); b.innerHTML = hubHtml(); after(b); var n = b.querySelector("#p3-hub-n"); if(n) hubNotes(n); }
@@ -612,6 +612,47 @@
     ["https://images.unsplash.com/photo-1623439845420-6eb167001b2a?auto=format&fit=crop&w=1400&q=72", "Ibrahim Uzun"]
   ];
   X.hero = function(){ var i = Math.floor(Date.now() / (2 * 864e5)) % HERO.length; return HERO[i]; };
+  /* ---------- First open: a short guided tour, one card at a time (phone first). Once per person; replay from You. ---------- */
+  X.tour = function(force){
+    var p = P(), seen = false;
+    try{ seen = !!localStorage.getItem("p3-tour-v1") || !!((p.ui_seen || {}).p3tour); }catch(e){}
+    if(seen && !force) return;
+    if(document.getElementById("p3-tour")) return;
+    var ref = refUrl(), fn = first();
+    var S = [
+      { ic:GLOBE, k:"Welcome", t:"Welcome to <i>my</i>ORBUNI, " + E(fn), s:"You\u2019re an approved partner. This one-minute tour shows you where everything is.", x:'<span class="p3-tour-ok">' + I("check") + "<span>Approved partner</span></span>" },
+      { ic:I("home"), k:"Overview", t:"Your day at a glance", s:"Your students, your commission and anything that needs you, on one screen. It\u2019s the first tab at the bottom." },
+      { ic:I("users"), k:"Students", t:"Add a student in 30 seconds", s:"Name, email and WhatsApp. They get a sign-in link, and you follow every step: documents, application, offer, visa, enrolled. Our counsellors do the paperwork." },
+      { ic:SV.link, k:"Your link", t:"Share your link", s:"Everyone who signs up through your link is your student, automatically.", x:ref ? '<div class="p3-tour-link"><code>' + E(ref.replace("https://", "")) + '</code><button class="p3-btn soft sm" onclick="OXP3.copy(\'' + J(ref) + '\')">' + I("copy") + "<span>Copy</span></button></div>" : "" },
+      { ic:I("wallet"), k:"Earnings", t:"Your own wallet", s:"You keep the full university commission for your students. It lands in your myORBUNI wallet, and you withdraw to your bank, mobile money or crypto. Verify your ID once before your first withdrawal." },
+      { ic:I("chat"), k:"Space", t:"We\u2019re one message away", s:"Space is where you chat with your counsellor and the myORBUNI partner team. Tap your photo (top right) for every tool, notifications and settings." },
+      { ic:I("star"), k:"Ready", t:"You\u2019re all set", s:"Start with one student or share your link today. We\u2019ll handle everything from A to Z.", end:true }
+    ];
+    var o = document.createElement("div"); o.id = "p3-tour"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Welcome tour");
+    o.innerHTML = '<div class="p3-tour-bg"></div><div class="p3-tour-c"><div class="p3-tour-top"><div class="p3-tour-dots">' + S.map(function(_, i){ return "<i data-i=\"" + i + "\"></i>"; }).join("") + '</div><button class="p3-tour-skip">Skip</button></div><div class="p3-tour-track">'
+      + S.map(function(s, i){ return '<section class="p3-tour-s" data-i="' + i + '"><span class="p3-tour-ic' + (i === 0 ? " logo" : "") + '">' + s.ic + '</span><small>' + E(s.k) + "</small><h2>" + s.t + "</h2><p>" + s.s + "</p>" + (s.x || "")
+        + (s.end ? '<div class="p3-tour-end"><button class="p3-btn gold full" data-go="add">' + I("plus") + '<span>Add my first student</span></button><button class="p3-btn soft full" data-go="share">' + SV.link + '<span>Share my link</span></button><button class="p3-lnk" data-go="done">Explore on my own</button></div>' : "") + "</section>"; }).join("")
+      + '</div><div class="p3-tour-nav"><button class="p3-btn soft p3-tour-back" aria-label="Back">' + I("back") + '</button><button class="p3-btn gold p3-tour-next"><span>Next</span>' + I("chev") + "</button></div></div>";
+    document.body.appendChild(o); H.classList.add("p3-touring");
+    var i = 0, tr = o.querySelector(".p3-tour-track");
+    function show(n){ i = Math.max(0, Math.min(S.length - 1, n)); tr.style.transform = "translateX(" + (-i * 100) + "%)";
+      o.querySelectorAll(".p3-tour-s").forEach(function(x, k){ x.classList.toggle("on", k === i); x.setAttribute("aria-hidden", k === i ? "false" : "true"); });
+      o.querySelectorAll(".p3-tour-dots i").forEach(function(x, k){ x.classList.toggle("on", k === i); x.classList.toggle("past", k < i); });
+      o.querySelector(".p3-tour-back").style.display = i ? "" : "none"; o.querySelector(".p3-tour-nav").style.display = S[i].end ? "none" : "";
+      o.querySelector(".p3-tour-next span").textContent = i === 0 ? "Show me" : "Next"; try{ navigator.vibrate && navigator.vibrate(5); }catch(e){} }
+    function close(go){ try{ localStorage.setItem("p3-tour-v1", String(Date.now())); }catch(e){}
+      try{ var u = Object.assign({}, P().ui_seen || {}, { p3tour:new Date().toISOString() }); sb().from("profiles").update({ ui_seen:u }).eq("id", me().id || P().id).then(function(){}, function(){}); }catch(e){}
+      o.classList.add("out"); H.classList.remove("p3-touring"); setTimeout(function(){ o.remove(); }, 450);
+      if(go === "add") setTimeout(function(){ X.add(); }, 300);
+      if(go === "share") setTimeout(function(){ X.share(); }, 300); }
+    o.querySelector(".p3-tour-next").onclick = function(){ show(i + 1); };
+    o.querySelector(".p3-tour-back").onclick = function(){ show(i - 1); };
+    o.querySelector(".p3-tour-skip").onclick = function(){ close(); };
+    o.querySelectorAll("[data-go]").forEach(function(b){ b.onclick = function(){ close(b.getAttribute("data-go")); }; });
+    var x0 = null, y0 = 0; o.addEventListener("touchstart", function(e){ x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive:true });
+    o.addEventListener("touchend", function(e){ if(x0 === null) return; var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; if(Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) show(i + (dx < 0 ? 1 : -1)); x0 = null; }, { passive:true });
+    requestAnimationFrame(function(){ o.classList.add("on"); show(0); });
+  };
   /* ---------- Ads (beta): coming soon, people can join the list ---------- */
   function adsCard(){ return '<button class="p3-card p3-ads p3-r" onclick="OXP3.ads()"><span class="p3-ads-l"><span class="p3-ic">' + SV.ads + '</span><span><b>Ads <em class="p3-beta">Beta</em></b><small>Turn your earnings into more students. Coming soon.</small></span></span>' + chev() + "</button>"; }
   X.ads = async function(){
@@ -843,6 +884,8 @@
     var ly = scrollY; addEventListener("scroll", function(){ var y = scrollY, dn = y > ly + 2, up = y < ly - 2, ph = innerWidth < 900, tb = OX.el && OX.el.querySelector(".ox-tabs");
       if(dn && y > 90 && ph){ top.classList.add("p3-hide"); tb && tb.classList.add("p3-tbh"); } else if(up || y < 60 || !ph){ top.classList.remove("p3-hide"); tb && tb.classList.remove("p3-tbh"); }
       top.classList.toggle("p3-sc", y > 8); ly = y; }, { passive:true });
+    /* first open: the welcome tour, once the sign-in moment has finished */
+    (function tourWhenReady(n){ if(document.getElementById("oc-in") || document.getElementById("orb-welcome") || !C){ if(n < 60) setTimeout(function(){ tourWhenReady(n + 1); }, 300); if(!C) load().catch(function(){}); return; } setTimeout(function(){ X.tour(); }, 500); })(0);
     /* the profile photo anywhere opens You: every tool, notifications and settings */
     if(!OX.__p3acc){ OX.__p3acc = OX.account; OX.account = function(ev){ if(OX.role === "partner"){ try{ ev && ev.stopPropagation && ev.stopPropagation(); }catch(e){} return OX.go("more"); } return OX.__p3acc.apply(this, arguments); }; }
     /* a small lock on "AI" until they subscribe */

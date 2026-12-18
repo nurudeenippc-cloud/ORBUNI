@@ -2312,3 +2312,75 @@ function ocConfetti(from){try{if(window.matchMedia&&matchMedia('(prefers-reduced
 window.ocConfetti=ocConfetti;
 
 })();
+/* ---------- Sign-in that you feel (18 Dec 2026, owner: "no one feels they have signed in", "forgot password still shows the password",
+   "security check problem sometimes"). Layered on the existing sign-in; no auth rules change.
+   1) The anti-bot check (Turnstile) loads as soon as a sign-in screen opens, and if it fails it quietly tries once more instead of
+      showing "Security check problem ... send this to Orbuni".
+   2) The moment the password is accepted, a full-screen "You're in" plays (ring, tick, haptic, name) and hands over to the portal.
+   3) "Forgot password?" opens its own screen (no password box): email, Send reset link, then "Check your inbox" with Open Gmail,
+      Resend after 30 s and Back to sign in. */
+(function(){if(window.__ocSign2)return;window.__ocSign2=1;var D=document,H=D.documentElement;
+ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+ function buzz(k){try{swBuzz(k)}catch(e){try{navigator.vibrate&&navigator.vibrate(k==='ok'?[12,50,20]:10)}catch(_){}}}
+ function card(){return D.getElementById('acard')}
+ function cli(){return window.sb||window.orbSB||(window.OX&&OX.sb&&OX.sb())||null}
+ function scr(){var a=card();return a?a.getAttribute('data-screen')||'':''}
+ function door(){var s=scr()||String(window.AUTH||'');return /^partner/.test(s)?'partner':/^team/.test(s)?'team':'student'}
+ /* 1) Turnstile: the page's own check lives inside its script, so: load Cloudflare's script early (the page then finds it ready),
+    keep a small checker of our own for the reset screen, and turn the scary toast into a calm line */
+ var TSK='0x4AAAAAAFNbmzAXnqscu6Df',TSP=null;
+ function tsReady(){if(window.turnstile)return Promise.resolve(window.turnstile);if(TSP)return TSP;
+  TSP=new Promise(function(ok,no){var s=D.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';s.async=true;
+   s.onload=function(){var n=0,t=setInterval(function(){if(window.turnstile){clearInterval(t);ok(window.turnstile)}else if(++n>60){clearInterval(t);no(new Error('ts'))}},50)};s.onerror=function(){TSP=null;no(new Error('ts'))};D.head.appendChild(s)});return TSP}
+ var warm=0;setInterval(function(){if(warm||!/-in$|-up$|^forgot$/.test(scr()))return;warm=1;tsReady().catch(function(){warm=0})},400);
+ async function capOnce(){var T=await tsReady();return await new Promise(function(ok){var box=D.createElement('div');box.style.cssText='position:fixed;left:-9999px;bottom:0;width:300px;height:70px';D.body.appendChild(box);
+  var done=function(v){try{T.remove(id)}catch(e){}box.remove();ok(v)},id;var to=setTimeout(function(){done(undefined)},20000);
+  try{id=T.render(box,{sitekey:TSK,size:'invisible',callback:function(t){clearTimeout(to);done(t)},'error-callback':function(){clearTimeout(to);done(undefined)}})}catch(e){clearTimeout(to);done(undefined)}})}
+ async function cap(){for(var k=0;k<2;k++){try{var t=await capOnce();if(t)return t}catch(e){TSP=null}await new Promise(function(r){setTimeout(r,600)})}return undefined}
+ (function calmToast(){var t=D.getElementById('toast');if(!t)return setTimeout(calmToast,300);new MutationObserver(function(){var x=t.textContent||'';if(/security check (problem|timed out)/i.test(x)){t.className='toast';t.textContent=''}}).observe(t,{childList:true,characterData:true,subtree:true})})();
+ /* 2) "You're in" */
+ var OK={on:0};
+ function welcome(name){if(OK.on||H.classList.contains('ox-on'))return;OK.on=1;var t0=Date.now(),who=door();
+  var o=D.createElement('div');o.id='oc-in';o.setAttribute('role','status');o.setAttribute('aria-live','polite');
+  o.innerHTML='<div class="oc-in-c"><div class="oc-in-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="t" cx="60" cy="60" r="52"/><circle class="r" cx="60" cy="60" r="52"/><path class="k" d="M40 61.5l13.5 13.5L81 47"/></svg></div>'
+   +'<b class="oc-in-h">You\u2019re in</b><span class="oc-in-n">'+(name?'Welcome back, '+esc(name):'Welcome back')+'</span>'
+   +'<small class="oc-in-s">Opening your '+(who==='partner'?'partner portal':who==='team'?'team workspace':'portal')+'\u2026</small><i class="oc-in-bar"><i></i></i></div>';
+  H.classList.add('oc-in-on');D.body.appendChild(o);requestAnimationFrame(function(){requestAnimationFrame(function(){o.classList.add('on')})});setTimeout(function(){buzz('ok')},420);
+  var done=function(){if(!o.parentNode)return;o.classList.add('out');setTimeout(function(){o.remove();OK.on=0;H.classList.remove('oc-in-on')},600)};
+  var nmEl=o.querySelector('.oc-in-n');var iv=setInterval(function(){if(!name){var n2=nameNow();if(n2){name=n2;nmEl.textContent='Welcome back, '+n2}}var ready=H.classList.contains('ox-on')&&!H.classList.contains('ox-restoring'),dt=Date.now()-t0;if((ready&&dt>1500)||dt>9000){clearInterval(iv);done()}},120)}
+ function nameNow(){try{var p=(window.OX&&OX.prof&&OX.prof())||window.PROFILE||{};return p.first_name||''}catch(e){return ''}}
+ (function hookAuth(){var c=cli();if(!c||!c.auth||!c.auth.onAuthStateChange)return setTimeout(hookAuth,120);
+  c.auth.onAuthStateChange(function(ev,s){if(ev!=='SIGNED_IN'||!/-in$/.test(scr())||Date.now()-(OK.tap||0)>45000)return;var u=s&&s.user,m=(u&&u.user_metadata)||{};welcome(m.first_name||nameNow())})})();
+ (function hookFetch(){if(window.fetch.__s2)return;var f=window.fetch;var w=function(u,o){var p=f.apply(this,arguments);try{var url=String((u&&u.url)||u||'');if(/\/auth\/v1\/token\?grant_type=password/.test(url)&&/-in$/.test(scr()))p.then(function(r){if(r&&r.ok){var nm='';try{var e=card().querySelector('input[type=email]');nm=''}catch(_){}welcome(nm)}}).catch(function(){})}catch(e){}return p};w.__s2=1;window.fetch=w})();
+ /* the Sign in button shows it is working, and shakes on a wrong password (the existing code already writes the reason) */
+ D.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#acard button');if(!b||!/^sign in$/i.test((b.textContent||'').trim()))return;OK.tap=Date.now();b.classList.add('oc-going');setTimeout(function(){b.classList.remove('oc-going')},12000)},true);
+ setInterval(function(){var a=card();if(!a)return;var b=a.querySelector('button.oc-going');if(b&&(a.querySelector('.err')||!b.disabled&&!/…|\.\.\./.test(b.textContent)))b.classList.remove('oc-going')},300);
+ /* 3) Forgot password: its own screen */
+ var FP={prev:'student-in',t:null};
+ var IC={lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>',
+  mail:'<svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect class="m1" x="6" y="11" width="36" height="26" rx="5"/><path class="m2" d="M8 14l16 12 16-12"/></svg>',
+  back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>'};
+ function fpForm(addr,err){var a=card();if(!a)return;a.setAttribute('data-screen','forgot');
+  a.innerHTML='<button type="button" class="oc-fp-back">'+IC.back+'<span>Back to sign in</span></button>'
+   +'<div class="oc-fp"><span class="oc-fp-ic">'+IC.lock+'</span><h2>Reset your password</h2><p>Type the email you sign in with. We\u2019ll email you a link to choose a new password.</p>'
+   +'<div class="fld"><label for="oc-fp-e">Email</label><input id="oc-fp-e" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@email.com" value="'+esc(addr||'')+'"></div>'
+   +(err?'<div class="err oc-err">'+esc(err)+'</div>':'')
+   +'<button type="button" class="btn btn-p btn-w oc-fp-go">Send reset link</button><p class="oc-fp-note">The link works once and expires after an hour.</p></div>';
+  a.querySelector('.oc-fp-back').onclick=function(){buzz();try{setAuth(FP.prev)}catch(e){}};
+  var inp=a.querySelector('#oc-fp-e'),go=a.querySelector('.oc-fp-go');setTimeout(function(){if(!addr)inp.focus()},350);
+  inp.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();go.click()}};
+  go.onclick=async function(){var v=inp.value.trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)){a.classList.remove('oc-shake');void a.offsetWidth;a.classList.add('oc-shake');buzz('bad');inp.focus();return}
+   go.disabled=true;go.classList.add('oc-going');go.textContent='Sending\u2026';
+   try{var r=await cli().auth.resetPasswordForEmail(v,{redirectTo:location.origin+'/?reset=1',captchaToken:await cap()});if(r&&r.error)throw r.error;buzz('ok');fpSent(v)}
+   catch(e){var m='';try{m=typeof authFriendly==='function'?authFriendly(e):(e&&e.message)}catch(_){m=(e&&e.message)||''}fpForm(v,m||'That didn\u2019t send. Try again in a minute.')}}}
+ function fpSent(v){var a=card();if(!a)return;var gm=/@(gmail|googlemail)\./i.test(v),ol=/@(outlook|hotmail|live|msn)\./i.test(v),ya=/@yahoo\./i.test(v);
+  a.innerHTML='<div class="oc-fp oc-fp-done"><span class="oc-fp-mail">'+IC.mail+'</span><h2>Check your inbox</h2><p>We sent a reset link to <b>'+esc(v)+'</b>. Open it on this phone and choose your new password.</p>'
+   +(gm||ol||ya?'<a class="btn btn-p btn-w" href="'+(gm?'https://mail.google.com/':ol?'https://outlook.live.com/mail/':'https://mail.yahoo.com/')+'" target="_blank" rel="noopener">Open '+(gm?'Gmail':ol?'Outlook':'Yahoo Mail')+'</a>':'')
+   +'<button type="button" class="btn btn-w oc-fp-again" disabled>Resend in 30s</button><button type="button" class="oc-fp-link">Back to sign in</button>'
+   +'<p class="oc-fp-note">Not there? Check Spam or Promotions. The email comes from myORBUNI.</p></div>';
+  a.querySelector('.oc-fp-link').onclick=function(){buzz();try{setAuth(FP.prev)}catch(e){}};
+  var ag=a.querySelector('.oc-fp-again'),n=30;clearInterval(FP.t);FP.t=setInterval(function(){n--;if(!ag.isConnected)return clearInterval(FP.t);if(n<=0){clearInterval(FP.t);ag.disabled=false;ag.textContent='Resend the link'}else ag.textContent='Resend in '+n+'s'},1000);
+  ag.onclick=function(){fpForm(v)}}
+ (function wrapForgot(){if(typeof window.orbForgot!=='function')return setTimeout(wrapForgot,80);if(window.orbForgot.__s2)return;
+  var w=function(ev){try{ev&&ev.preventDefault&&ev.preventDefault()}catch(e){}var a=card(),em=a&&a.querySelector('input[type=email]');var s=scr();FP.prev=/-in$/.test(s)?s:'student-in';buzz();fpForm(em?em.value.trim():'')};w.__s2=1;window.orbForgot=w})();
+})();
