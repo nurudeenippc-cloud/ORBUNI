@@ -101,6 +101,19 @@ Deno.serve(async (req) => {
         vars: { "1": "Your partner just signed in", "2": `${who} opened the partner portal for the first time.`, "3": who.slice(0, 80), "4": "Welcome them in Space and help with their first student." } });
     }
   }
+  // teammates who have never signed in: a weekly nudge with what is waiting for them, until they do
+  if (T.orbuni_team_alert_v2) {
+    const { data: tp } = await db.rpc("team_signin_pending");
+    const wk = Math.floor(Date.now() / (7 * 24 * H));
+    for (const m of (tp || []) as any[]) {
+      const bits: string[] = [];
+      if (m.partners) bits.push(`You are the counsellor for ${String(m.partners).slice(0, 60)}.`);
+      if (m.students) bits.push(`${m.students} student${m.students === 1 ? "" : "s"} assigned to you.`);
+      if (m.leads) bits.push(`${m.leads} lead${m.leads === 1 ? "" : "s"} assigned to you.`);
+      jobs.push({ trigger: "team", team: true, key: `team_join:${m.id}:${wk}`, tpl: "orbuni_team_alert_v2", phone: intl(m.whatsapp), name: first(m.first_name),
+        vars: { "1": "Your myORBUNI team account is waiting", "2": ("We emailed you a sign-in link from myORBUNI. " + (bits.join(" ") || "Nothing is assigned to you yet.")).slice(0, 300), "3": first(m.first_name), "4": "Open the email, tap Set my password, then add myORBUNI to your home screen so every update reaches you." } });
+    }
+  }
   if (T.orbuni_quiz_followup || T.orbuni_quiz_followup_btn) {
     const { data } = await db.from("leads").select("id,name,phone,student_id").not("quiz", "is", null)
       .gte("created_at", ago(48 * H)).lte("created_at", ago(20 * 60e3)).limit(200);
