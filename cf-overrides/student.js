@@ -1783,20 +1783,21 @@ function swipeBack(){if(swipeBack.on||!('ontouchstart' in window))return;swipeBa
    Student + team, Apple-style: the orbit mark draws itself, then the app zooms up from the centre like an iPhone app opening.
    Partner, Threads-style: the mark sits centred, gives a small press and pops away as the feed rises in.
    Once per visit, never with reduced motion, and never blocks: it lets go after 4s whatever happens. */
-(function openFx(){try{var H=document.documentElement;var pre=H.classList.contains('ofx-pre');
+/* 18 Dec (owner): also right after Sign in, the logo opening plays (window.__ofxPlay(true)), never a check mark */
+window.__ofxPlay=function openFx(force){try{var H=document.documentElement;var pre=H.classList.contains('ofx-pre');if(document.getElementById('ofx'))return;
  /* 9 Dec: every app open (consent.js decides it in the head, so it covers the first frame), not once per session */
- if(!pre&&(H.classList.contains('ox-on')||!H.classList.contains('ox-restoring')))return;
- if(!pre){try{if(Date.now()-(+localStorage.getItem('orb-ofx-t')||0)<90000)return}catch(e){}}
+ if(!force&&!pre&&(H.classList.contains('ox-on')||!H.classList.contains('ox-restoring')))return;
+ if(!force&&!pre){try{if(Date.now()-(+localStorage.getItem('orb-ofx-t')||0)<90000)return}catch(e){}}
  if(/[?&]classic=1/.test(location.search)){H.classList.remove('ofx-pre');return}try{if(matchMedia('(prefers-reduced-motion: reduce)').matches){H.classList.remove('ofx-pre');return}localStorage.setItem('orb-ofx-t',String(Date.now()))}catch(e){}
  var dark=H.getAttribute('data-theme')!=='light';var w=document.createElement('div');w.id='ofx';w.setAttribute('aria-hidden','true');if(!dark)w.className='lt';
  w.innerHTML='<img class="ofx-logo" src="/assets/brand/orbuni-mark-256.png" alt="" width="84" height="84" decoding="async">';
- if(pre)w.classList.add('draw');(document.body||H).appendChild(w);H.classList.remove('ofx-pre','ofx-r-st','ofx-r-pt','ofx-r-tm');var t0=Date.now(),done=false;requestAnimationFrame(function(){w.classList.add('draw')});
+ if(pre&&!force)w.classList.add('draw');(document.body||H).appendChild(w);H.classList.remove('ofx-pre','ofx-r-st','ofx-r-pt','ofx-r-tm');var t0=Date.now(),done=false;requestAnimationFrame(function(){w.classList.add('draw')});
  function bye(){if(done)return;done=true;mo.disconnect();clearInterval(iv);if(w.parentNode)w.remove();['ofx-st','ofx-pt','ofx-tm'].forEach(function(c){H.classList.remove(c)})}
  function go(){if(done||w.classList.contains('go'))return;var role=(window.OX&&OX.role)||'student',k=role==='partner'?'pt':(role==='team'||role==='admin'||role==='staff')?'tm':'st';try{localStorage.setItem('orb-ofx-role',k)}catch(e){}
   var wait=Math.max(0,(k==='pt'?420:520)-(Date.now()-t0));setTimeout(function(){if(done)return;w.classList.add('go',k);H.classList.add('ofx-'+k);setTimeout(bye,900)},wait)}
- var mo=new MutationObserver(function(){if(H.classList.contains('ox-on'))go();else if(!H.classList.contains('ox-restoring')){var a=document.getElementById('acard');if(a&&a.hasAttribute('data-screen'))bye()}});
- mo.observe(H,{attributes:true,attributeFilter:['class']});var iv=setInterval(function(){if(H.classList.contains('ox-on'))go()},200);setTimeout(bye,4000);
- if(H.classList.contains('ox-on'))go()}catch(e){}})();
+ var mo=new MutationObserver(function(){if(H.classList.contains('ox-on'))go();else if(!force&&!H.classList.contains('ox-restoring')){var a=document.getElementById('acard');if(a&&a.hasAttribute('data-screen'))bye()}});
+ mo.observe(H,{attributes:true,attributeFilter:['class']});var iv=setInterval(function(){if(H.classList.contains('ox-on'))go()},200);setTimeout(bye,force?10000:4000);
+ if(H.classList.contains('ox-on'))go()}catch(e){}};window.__ofxPlay(false);
 /* ===== Withdrawals. Partners and the team ask for what ORBUNI owes them (the whole available balance); finance approves;
    ORBUNI pays through Whop (edge function payout-whop) or by bank / mobile money and marks it paid. Every rule lives in the
    database functions (payout_balance, request_payout, cancel_payout, decide_payout, mark_payout_paid); this is only the screen. */
@@ -2351,7 +2352,7 @@ window.ocConfetti=ocConfetti;
   var nmEl=o.querySelector('.oc-in-n');var iv=setInterval(function(){if(!name){var n2=nameNow();if(n2){name=n2;nmEl.textContent='Welcome back, '+n2}}var ready=H.classList.contains('ox-on')&&!H.classList.contains('ox-restoring'),dt=Date.now()-t0;if((ready&&dt>1500)||dt>9000){clearInterval(iv);done()}},120)}
  function nameNow(){try{var p=(window.OX&&OX.prof&&OX.prof())||window.PROFILE||{};return p.first_name||''}catch(e){return ''}}
  (function hookAuth(){var c=cli();if(!c||!c.auth||!c.auth.onAuthStateChange)return setTimeout(hookAuth,120);
-  c.auth.onAuthStateChange(function(ev,s){if(ev!=='SIGNED_IN'||!/-in$/.test(scr())||Date.now()-(OK.tap||0)>45000)return;var u=s&&s.user,m=(u&&u.user_metadata)||{};welcome(m.first_name||nameNow())})})();
+  c.auth.onAuthStateChange(function(ev,s){if(ev!=='SIGNED_IN'||!/-in$/.test(scr())||Date.now()-(OK.tap||0)>45000)return;try{window.__ofxPlay&&window.__ofxPlay(true)}catch(e){}buzz('ok')})})();
  /* 18 Dec: the 'You're in' overlay is switched off (owner prefers the original openings: X for the team, Threads for partners, the student one) */
  /* the Sign in button shows it is working, and shakes on a wrong password (the existing code already writes the reason) */
  D.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#acard button');if(!b||!/^sign in$/i.test((b.textContent||'').trim()))return;OK.tap=Date.now();b.classList.add('oc-going');setTimeout(function(){b.classList.remove('oc-going')},12000)},true);

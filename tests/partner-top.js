@@ -13,7 +13,10 @@ async function run(vp,tag,opts){opts=opts||{};const phone=vp.width<900;
  await context.addInitScript(t=>{localStorage.setItem('p3-tour-v1','1');localStorage.setItem('oc-app-later',String(Date.now()));if(t)localStorage.setItem('orb-theme',t)},opts.theme||'');
  await context.addInitScript(WHOP_MOCK);
  const st={tokens:0,trace:[]};
+ if(process.env.DBG){page.on('framenavigated',f=>{if(f===page.mainFrame())console.log('NAV',f.url())});page.on('console',m=>{const t=m.text();if(!/Download the React|preload/i.test(t))console.log('CON',t.slice(0,200))});page.on('pageerror',e=>console.log('ERR',e.message.slice(0,200)))}
+ if(process.env.DBG)await context.addInitScript(()=>{const t0=performance.now();new MutationObserver(()=>{const c=document.documentElement.className;if(!/ox-on/.test(c))console.log('HTMLCLS '+Math.round(performance.now()-t0)+' '+c.slice(0,200)+' hash='+location.hash)}).observe(document.documentElement,{attributes:true,attributeFilter:['class']})});
  await context.route(/supabase\.co\/(rest|functions)\/v1\//,async r=>{const u=r.request().url();const J=o=>r.fulfill({status:200,headers:H,body:JSON.stringify(o)});
+  if(/rpc\/(feed_for_you|my_welcome_gift)/.test(u)&&(st.slow=(st.slow||0)+1)<=2)await new Promise(x=>setTimeout(x,1500));
   if(/rpc\/feed_for_you/.test(u))return J([{id:'p1',title:'Scholarship deadlines for September 2027',body:'x',author_name:'Nurudeen Abdulkareem',images:[],created_at:new Date(Date.now()-3600e3).toISOString()},{id:'p2',title:'Welcome our new partners',body:'y',author_name:'Godfrey Emmanuel',images:[],created_at:new Date(Date.now()-86400e3).toISOString()}]);
   if(/functions\/v1\/partner-setup/.test(u)){const b=JSON.parse(r.request().postData()||'{}');if(b.action==='token'){st.tokens++;st.trace.push(await page.evaluate(()=>location.hash+' '+(new Error().stack||'').length).catch(()=>'?'));return J({ready:true,account_id:'biz_X',token:'tok'+st.tokens,caps:{send:true,search:true,links:true,convert:true,addMethod:true}})}if(b.action==='links')return J({links:[]});return J({ok:true})}
   return r.fallback()});
@@ -31,7 +34,7 @@ async function run(vp,tag,opts){opts=opts||{};const phone=vp.width<900;
   ok(g.me&&g.bell&&g.me.l>g.iw/2&&g.bell.r<=g.iw-8,tag+': photo and bell on the right');
   ok(g.sw&&g.plus&&g.me&&g.sw.l>=g.plus.r+6&&g.sw.r<=g.me.l-6,tag+': the pieces do not touch ('+Math.round(g.sw.l-g.plus.r)+'px / '+Math.round(g.me.l-g.sw.r)+'px apart)');
   ok(!g.search&&!g.logo,tag+': no old logo bar or extra search');ok(g.sw&&!g.sw.over,tag+': the myORBUNI pill fits its word mark');
-  const fc=await page.evaluate(()=>{const c=document.querySelector('.p3-feedc');return c?c.querySelectorAll('.p3-fp').length:0});ok(fc===2,tag+': Overview shows the latest from myORBUNI ('+fc+' posts)');
+  await page.waitForTimeout(2600);const fc=await page.evaluate(()=>{const c=document.querySelector('.p3-feedc');return c&&+getComputedStyle(c).opacity>0.9?c.querySelectorAll('.p3-fp').length:-1});const gv=await page.evaluate(()=>{const c=document.querySelector('.p3-gift');return !c||+getComputedStyle(c).opacity>0.9});ok(gv,tag+': the welcome-gift card is visible, not a blank space');ok(fc===2,tag+': Overview shows the latest from myORBUNI, visible, no blank gap ('+fc+' posts)');
   ok(g.tabs.join(',')==='overview,students,spaces,wallet,more',tag+': tabs Overview, Students, Space, Earnings, More ('+g.tabs.join(',')+')');
   if(opts.full){
    await page.click('.p3-swt');await page.waitForTimeout(900);await page.screenshot({path:path.join(OUT,tag+'-2switcher.png')});
@@ -51,7 +54,7 @@ async function run(vp,tag,opts){opts=opts||{};const phone=vp.width<900;
    // money: fresh pass reused, old pass renewed before Pay
    await page.evaluate(()=>OX.go('wallet','wallet'));await page.waitForTimeout(2600);const t0=st.tokens;
    const pickPay=async()=>{await page.waitForFunction(()=>{const w=[...document.querySelectorAll('.p3-ways')].pop();return w&&w.isConnected&&w.querySelector('button')},null,{timeout:8000}).catch(()=>{});return page.evaluate(()=>{const w=[...document.querySelectorAll('.p3-ways')].pop();const b=w&&w.querySelector('button[data-w="bank"]')||w&&w.querySelector('button');if(b)b.click();return !!b})};
-   await page.evaluate(()=>{const real=Date.now.bind(Date),shift=2*3600e3;window.__realNow=real;Date.now=()=>real()+shift});
+   await page.evaluate(()=>{const real=Date.now.bind(Date),shift=45*60e3;window.__realNow=real;Date.now=()=>real()+shift;localStorage.setItem('orb-last-active',String(real()+shift))});
    await page.evaluate(()=>OXP3.pay());await page.waitForTimeout(800);const had=await pickPay();await page.waitForTimeout(1800);
    ok(had&&st.tokens===t0+1,tag+': after the phone slept, the pass is renewed before Pay opens ('+(st.tokens-t0)+' new)');
    await page.evaluate(()=>{Date.now=window.__realNow;OX.closeSheet(true)});await page.waitForTimeout(500);const t1=st.tokens;
