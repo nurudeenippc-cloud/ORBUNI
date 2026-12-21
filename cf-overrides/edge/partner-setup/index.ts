@@ -155,6 +155,25 @@ Deno.serve(async (req) => {
         const tk = String(t.j.token);
         out.tiers[name] = { granted: t.j.scoped_actions || null, perms: await perms(tk, acc), recipients: await rec(tk, ""), search: await rec(tk, "&query=an"), saved_methods: await (async () => { const r = await get("/payout_methods?account_id=" + acc, tk); return r.status === 200 ? "ok" : r.status + " " + scrub(r.j?.error?.message || "").slice(0, 200); })() };
       }
+      if (b.bisect) {
+        /* Whop's recipients call refuses a pass that holds the scopes it names. Find the smallest extra set that satisfies it. */
+        const mint = async (sc: string[] | null, extra: Record<string, unknown> = {}) => { const t = await whop("/access_tokens", { ...(extra.user_id ? {} : { account_id: acc }), ...(sc ? { scoped_actions: sc } : {}), expires_at: exp, ...extra }); return t.ok ? String(t.j.token) : ""; };
+        const works = async (sc: string[] | null) => { const t = await mint(sc); return t ? (await rec(t, "")).startsWith("ok") : null; };
+        const all = await get("/permissions?resource_id=" + acc, WHOP_KEY);
+        const have = (all.j.data || []).filter((x: any) => x.granted).map((x: any) => String(x.action));
+        out.bisect = { key_has: have.length, inherit_all: await works(null) };
+        const mintable = await mint(have); out.bisect.mint_all = !!mintable; out.bisect.all_named = mintable ? await rec(mintable, "") : "not mintable";
+        if (mintable && out.bisect.all_named.startsWith("ok")) {
+          let extra = have.filter((x: string) => !WALLET_FULL.includes(x)), n = 0;
+          let size = Math.ceil(extra.length / 2);
+          while (size >= 1 && n < 60) {
+            let cut = false;
+            for (let i = 0; i < extra.length && n < 60; i += size) { n++; const tryE = extra.slice(0, i).concat(extra.slice(i + size)); if (await works([...WALLET_FULL, ...tryE])) { extra = tryE; cut = true; i -= size; } }
+            if (size === 1 && !cut) break; size = size === 1 ? 1 : Math.ceil(size / 2);
+          }
+          out.bisect.needs = extra; out.bisect.tries = n;
+        }
+      }
       return json(200, out);
     }
     if (b.link) {
