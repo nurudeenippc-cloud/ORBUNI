@@ -1,6 +1,6 @@
 /* myORBUNI partner portal v3 — the owner's reference screens (15 Dec) + Whop patterns. Scoped to #ox.p3. */
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&display=swap');
-#ox.p3{--p3-bg:#0b0b0d;--p3-card:#17171a;--p3-card2:#1e1e22;--p3-line:rgba(255,255,255,.08);--p3-tx:#f5f5f7;--p3-dim:rgba(245,245,247,.62);--p3-gold:#f4b740;--p3-gold2:#e9a23b;--p3-goldtx:#f4b740;--p3-glass:rgba(28,28,32,.62);--p3-glassline:rgba(255,255,255,.12);--p3-h:'Poppins',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
+@import url('https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap');
+#ox.p3{--p3-bg:#0b0b0d;--p3-card:#17171a;--p3-card2:#1e1e22;--p3-line:rgba(255,255,255,.08);--p3-tx:#f5f5f7;--p3-dim:rgba(245,245,247,.62);--p3-gold:#f4b740;--p3-gold2:#e9a23b;--p3-goldtx:#f4b740;--p3-glass:rgba(28,28,32,.62);--p3-glassline:rgba(255,255,255,.12);--p3-h:-apple-system,BlinkMacSystemFont,'SF Pro Display','Inter',system-ui,'Segoe UI',sans-serif;--p3-in:#30d158;
   --p3-sp:cubic-bezier(.22,1.2,.36,1);--p3-out:cubic-bezier(.2,.8,.2,1)}
 html[data-theme="light"] #ox.p3{--p3-bg:#f2f2f5;--p3-card:#fff;--p3-card2:#f6f6f8;--p3-line:rgba(0,0,0,.07);--p3-tx:#111114;--p3-dim:rgba(17,17,20,.58);--p3-goldtx:#b8791a;--p3-glass:rgba(255,255,255,.72);--p3-glassline:rgba(0,0,0,.08)}
 html.p3-on body{background:var(--p3-bg,#0b0b0d)}
@@ -532,7 +532,7 @@ html[data-theme="light"] .p3-acc{--a-tx:#111114;--a-dim:rgba(17,17,20,.58);--a-l
 .p3-rq-acts .oxi{width:24px;height:24px;padding:13px;border-radius:50%;background:var(--p3-card2,#1e1e22)}
 .p3-rq-acts small{font-size:12.5px}
 /* sheets live outside #ox: give them the same colours */
-html.p3-on{--p3-bg:#0b0b0d;--p3-card:#17171a;--p3-card2:#1e1e22;--p3-line:rgba(255,255,255,.08);--p3-tx:#f5f5f7;--p3-dim:rgba(245,245,247,.62);--p3-gold:#f4b740;--p3-goldtx:#f4b740;--p3-h:'Poppins',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;--p3-sp:cubic-bezier(.22,1.2,.36,1);--p3-out:cubic-bezier(.2,.8,.2,1)}
+html.p3-on{--p3-bg:#0b0b0d;--p3-card:#17171a;--p3-card2:#1e1e22;--p3-line:rgba(255,255,255,.08);--p3-tx:#f5f5f7;--p3-dim:rgba(245,245,247,.62);--p3-gold:#f4b740;--p3-goldtx:#f4b740;--p3-h:-apple-system,BlinkMacSystemFont,'SF Pro Display','Inter',system-ui,'Segoe UI',sans-serif;--p3-in:#30d158;--p3-sp:cubic-bezier(.22,1.2,.36,1);--p3-out:cubic-bezier(.2,.8,.2,1)}
 html.p3-on[data-theme="light"]{--p3-bg:#f2f2f5;--p3-card:#fff;--p3-card2:#f6f6f8;--p3-line:rgba(0,0,0,.07);--p3-tx:#111114;--p3-dim:rgba(17,17,20,.58);--p3-goldtx:#b8791a}
 .p3-rq .p3-btn,.p3-up .p3-btn{height:52px!important;min-height:52px!important;flex:none!important}
 .p3-rq-acts .oxi{width:50px!important;height:50px!important;padding:13px;box-sizing:border-box;stroke:currentColor}
@@ -891,3 +891,84 @@ html.oxm-on #ox.p3 .ox-tabs,html.oxm-on #ox.p3 .p3-top{display:none!important}
 .p3-fp:active{opacity:.7}
 /* the smallest phones (320–360px): the hero's two buttons share the row instead of one running off the card */
 @media (max-width:360px){.p3-hero-in .p3-acts{gap:8px}.p3-hero-in .p3-acts .p3-btn:not(.p3-wide){flex:1 1 0;min-width:0;padding:0 10px;font-size:13.5px;gap:6px}.p3-hero-in .p3-acts .p3-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+
+/* ---------- 21 Dec 2026: swipe-in menu in today's design, tab bar that shrinks, the amount in the pill ---------- */
+html.p3-on #pth-feeds{background:#101012;color:#f5f5f7;font-family:ui-sans-serif,system-ui,-apple-system,"SF Pro Text",Inter,sans-serif;padding:calc(18px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom))}
+html.p3-on[data-theme="light"] #pth-feeds{background:#f2f2f5;color:#111114}
+.p3-dr{display:flex;flex-direction:column}
+.p3-dr button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.p3-dr button:focus-visible{outline:2px solid #f4b740;outline-offset:-2px;border-radius:14px}
+.p3-dr .p3-dr-me{display:flex!important;align-items:center;gap:12px;padding:4px 8px 14px}
+.p3-dr .p3-dr-me .ox-av{width:48px;height:48px;flex:none}
+.p3-dr .p3-dr-me span:last-child{min-width:0}
+.p3-dr .p3-dr-me b{display:block;font-size:17px;font-weight:650;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p3-dr .p3-dr-me small{display:block;font-size:13.5px;opacity:.6;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p3-dr .p3-dr-q{display:flex!important;align-items:center;gap:10px;height:42px;padding:0 14px;margin:0 2px 8px;border-radius:14px;background:rgba(127,127,127,.16);font-size:16px}
+.p3-dr .p3-dr-q span{opacity:.6}.p3-dr .p3-dr-q .oxi{width:18px;height:18px;opacity:.6}
+.p3-dr h4{margin:14px 10px 4px;font-size:13px;font-weight:500;opacity:.55}
+.p3-dr .p3-dr-r{display:flex!important;align-items:center;gap:14px;min-height:46px;padding:0 10px;border-radius:14px;font-size:16.5px;font-weight:500;letter-spacing:-.005em;transition:background .15s,transform .2s}
+.p3-dr .p3-dr-r>.oxi:first-child,.p3-dr .p3-dr-r>svg:first-child{width:21px;height:21px;flex:none;opacity:.85}
+.p3-dr .p3-dr-r span{flex:1;min-width:0}.p3-dr .p3-dr-r span i{font-family:"Instrument Serif",Georgia,serif;font-weight:400;font-size:1.1em}
+.p3-dr .p3-dr-r>:last-child:not(span){width:15px;height:15px;opacity:.32;flex:none}
+.p3-dr .p3-dr-r.on{background:rgba(244,183,64,.14);color:#f4b740}html[data-theme="light"] .p3-dr .p3-dr-r.on{color:#8f5b0c}
+.p3-dr .p3-dr-r:active{background:rgba(127,127,127,.16);transform:scale(.985)}
+@media (max-width:899px){
+  #ox.p3 .ox-tabs{transition:left .42s cubic-bezier(.22,1,.36,1),right .42s cubic-bezier(.22,1,.36,1),height .42s cubic-bezier(.22,1,.36,1),transform .5s var(--p3-sp),opacity .3s}
+  #ox.p3 .ox-tabs .p3-tl{transition:opacity .2s,max-height .3s;max-height:14px}
+  html.pth #ox.p3.role-partner .ox-tabs{transition:width .42s cubic-bezier(.22,1,.36,1),height .42s cubic-bezier(.22,1,.36,1),transform .5s var(--p3-sp),opacity .3s}
+  html.pth #ox.p3.role-partner .ox-tabs.p3-min{width:276px!important;height:50px!important}
+  #ox.p3 .ox-tabs.p3-min a{gap:0!important}
+  #ox.p3 .ox-tabs.p3-min .p3-tl{opacity:0;max-height:0;overflow:hidden}
+  #ox.p3 .ox-tabs.p3-min .ox-bub{height:42px!important;top:3px!important}
+  .p3-swt .p3-swt-a{display:none;font:650 16px/1 ui-sans-serif,system-ui,-apple-system,"SF Pro Text",Inter,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .p3-swt.amt .p3-wm{display:none}
+  .p3-swt.amt .p3-swt-a{display:block;animation:p3amt .34s cubic-bezier(.22,1,.36,1)}
+  @keyframes p3amt{from{opacity:0;transform:translateY(9px);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
+}
+/* Earnings: Commission | Wallet always fits beside the title (a later settings style had stretched it to three columns) */
+#ox.p3 .p3-earn-top{gap:10px}
+#ox.p3 .p3-earn-top .p3-title{min-width:0}
+#ox.p3 .p3-earn-top .p3-seg{display:inline-flex;gap:0;padding:3px;border-radius:999px;flex:none}
+#ox.p3 .p3-earn-top .p3-seg button{height:32px;padding:0 13px;box-sizing:border-box;line-height:32px;border-radius:999px;font-size:13.5px;white-space:nowrap}
+#ox.p3 .p3-earn-top .p3-seg button.on{background:none;box-shadow:none}
+#ox.p3 .p3-earn-top .p3-seg-t{height:32px}
+@media (max-width:360px){#ox.p3 .p3-earn-top .p3-title{font-size:25px}#ox.p3 .p3-earn-top .p3-seg button{padding:0 10px;font-size:12.5px}}
+/* Pay: one line on top of each money screen, and the claim-link keypad */
+.p3-pay-t{margin:2px 4px 12px;font:400 15px/1.45 system-ui;color:var(--p3-dim,#9a9aa2);text-align:center}
+.p3-cl .p3-cl-n{text-align:center;font-size:14px;line-height:1.45;margin:0 12px 14px}
+@media (prefers-reduced-motion:reduce){#ox.p3 .ox-tabs,#ox.p3 .ox-tabs .p3-tl,.p3-swt.amt .p3-swt-a,.p3-dr .p3-dr-r{transition:none!important;animation:none!important}}
+/* short phones: the keypad gets smaller so the button under it is always on screen */
+@media (max-height:740px){.p3-cl .p3-rq-amt{font-size:44px!important;margin:0!important;line-height:1.1}.p3-cl .p3-cl-n{font-size:13px;margin:0 6px 8px}.p3-cl .p3-rq-quick{margin:0 0 6px!important}.p3-cl .p3-rq-pad button{height:44px!important;min-height:0!important;padding:0!important}.p3-cl .p3-rq-pad{gap:4px!important;margin:0 0 8px!important}.p3-pay-back{padding-top:0!important;padding-bottom:4px!important}}
+/* the highlight sits behind the words, never over them */
+#ox.p3 .p3-seg button{position:relative;z-index:1}
+/* pop-up sheets: the handle sits at the top edge, no empty strip above it; a tall sheet stops below the status bar */
+#ox-sheet.role-partner .ox-sheet{padding-top:8px!important;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 14px)}
+#ox-sheet.role-partner .om-grab{margin-top:0!important}
+/* tablets up to 899px use the phone layout, so they need the tab bar (an older style hid it from 700px) */
+@media (min-width:700px) and (max-width:899px){
+  html.pth #ox.p3.role-partner .ox-tabs{display:flex!important;position:fixed!important;top:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 16px)!important;width:480px!important;left:50%!important;right:auto!important;margin:0!important;transform:translateX(-50%);z-index:60}
+  html.pth #ox.p3.role-partner .ox-tabs a{flex:1 1 0!important;min-width:0!important;padding:0!important;height:100%!important}
+  html.pth #ox.p3.role-partner .ox-tabs .ox-tab-l{display:none!important}
+  html.pth #ox.p3.role-partner .ox-tabs .p3-tl{font-size:11px!important;line-height:14px!important}
+  #ox.p3 #ox-col{padding-bottom:110px!important}
+}
+/* the six steps never end in "…" on a phone */
+@media (max-width:480px){.p3-stages{gap:7px}.p3-stage small{font-size:11.5px;letter-spacing:-.01em;text-overflow:clip}}
+@media (max-width:380px){.p3-stages{grid-template-columns:repeat(3,1fr);gap:16px 12px}.p3-stage small{font-size:13px}.p3-stage .p3-long{display:inline}.p3-stage .p3-short{display:none}}
+.p3-card .p3-h a,.p3-card .p3-h button,.p3-card .p3-h small{white-space:nowrap;flex:none}
+.p3-card header .p3-lnk{white-space:nowrap;flex:none}
+@media (max-width:480px){.p3-tile span{white-space:normal;overflow:visible}}
+/* content fades out under the floating pieces at the top instead of running behind them */
+@media (max-width:899px){.p3-top::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:calc(-8px - env(safe-area-inset-top,0px));height:calc(84px + env(safe-area-inset-top,0px));pointer-events:none;opacity:0;transition:opacity .25s;background:linear-gradient(var(--p3-bg) 34%,transparent)}
+ .p3-top.p3-sc::before{opacity:.94}}
+/* ---------- one voice for all words (21 Dec 2026, owner's Whop recordings): one font, Apple's own on Apple devices and Inter elsewhere;
+   near-black (or white) for what matters, one grey for details, green only for money coming in. Titles and numbers are tight. ---------- */
+#ox.p3,#ox.p3 button,#ox.p3 input,#ox-sheet.role-partner,#ox-sheet.role-partner button,#ox-sheet.role-partner input,#ox.p3 .p3-tl{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Inter',system-ui,'Segoe UI',sans-serif}
+html[data-theme="light"] #ox.p3{--p3-bg:#f7f7f8;--p3-tx:#121214;--p3-dim:#6b6b73;--p3-line:rgba(0,0,0,.075);--p3-in:#157f3c}
+html:not([data-theme="light"]) #ox.p3{--p3-dim:#9b9ba3}
+#ox.p3 .p3-title{font-weight:700;letter-spacing:-.03em}
+#ox.p3 .p3-greet{font-weight:650;letter-spacing:-.028em}
+#ox.p3 .p3-total b{font-weight:700;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+#ox.p3 .p3-sub b,#ox.p3 .p3-tile b{letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+#ox.p3 .p3-card h2{font-weight:650;letter-spacing:-.02em}
+.p3-rq-amt{font-weight:700!important;letter-spacing:-.05em!important}

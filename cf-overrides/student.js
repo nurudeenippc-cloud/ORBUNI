@@ -2220,10 +2220,10 @@ function siGest(au){if(au.__ocg)return;au.__ocg=1;var y0=null,x0=0,dy=0,t0=0,mod
  au.addEventListener('touchend',function(){if(y0===null||!mode||!lock){y0=null;mode='';return}var D=window.innerHeight*.42,v=dy/Math.max(1,Date.now()-t0);clear();
   if(mode==='up'&&(-dy/D>.3||(v<-.45&&dy<-30)))biForm();else if(mode==='down'&&(dy/D>.3||(v>.45&&dy>30)))biBack();y0=null;mode='';lock=0},{passive:true});
  au.addEventListener('touchcancel',function(){if(mode&&lock)clear();y0=null;mode='';lock=0},{passive:true})}
-function siGuide(inp){var g=document.createElement('div');g.className='oc-sg';g.setAttribute('aria-live','polite');g.innerHTML='<span class="oc-sg-b"><i></i><i></i><i></i><i></i></span><small>Use at least 8 characters</small>';
+function siGuide(inp){var M=/^(fp1|rp1|np1)$/.test(inp.id)||/10 char/i.test(inp.placeholder||'')?10:8;var g=document.createElement('div');g.className='oc-sg';g.setAttribute('aria-live','polite');g.innerHTML='<span class="oc-sg-b"><i></i><i></i><i></i><i></i></span><small>Use at least '+M+' characters</small>';
  var host=inp.closest('.pw')||inp;host.insertAdjacentElement('afterend',g);
- var up=function(){var v=inp.value||'',n=0;if(v.length>=8)n++;if(/\d/.test(v))n++;if(/[a-z]/.test(v)&&/[A-Z]/.test(v))n++;if(/[^A-Za-z0-9]/.test(v)||v.length>=12)n++;if(v.length<8)n=Math.min(n,1);
-  g.dataset.s=v?n:'';g.querySelector('small').textContent=!v?'Use at least 8 characters':v.length<8?(8-v.length)+' more character'+(8-v.length===1?'':'s'):n<=1?'Weak: add a number and a capital letter':n===2?'Okay: add a capital letter or a symbol':n===3?'Good':'Strong password'};
+ var up=function(){var v=inp.value||'',n=0;if(v.length>=M)n++;if(/\d/.test(v))n++;if(/[a-z]/.test(v)&&/[A-Z]/.test(v))n++;if(/[^A-Za-z0-9]/.test(v)||v.length>=12)n++;if(v.length<M)n=Math.min(n,1);
+  g.dataset.s=v?n:'';g.querySelector('small').textContent=!v?'Use at least '+M+' characters':v.length<M?(M-v.length)+' more character'+(M-v.length===1?'':'s'):n<=1?'Weak: add a number and a capital letter':n===2?'Okay: add a capital letter or a symbol':n===3?'Good':'Strong password'};
  inp.addEventListener('input',up);up()}
 function signTick(){var H=document.documentElement;if(H.classList.contains('ox-on')){if(H.classList.contains('oc-bub-on'))H.classList.remove('oc-bub-on','oc-bi','oc-bi-go','oc-bub-f');return}
  var a=document.getElementById('acard'),au=document.getElementById('auth');if(!a||!au||!a.hasAttribute('data-screen')){H.classList.remove('oc-bub-on');return}
@@ -2357,6 +2357,51 @@ window.ocConfetti=ocConfetti;
  /* the Sign in button shows it is working, and shakes on a wrong password (the existing code already writes the reason) */
  D.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#acard button');if(!b||!/^sign in$/i.test((b.textContent||'').trim()))return;OK.tap=Date.now();b.classList.add('oc-going');setTimeout(function(){b.classList.remove('oc-going')},12000)},true);
  setInterval(function(){var a=card();if(!a)return;var b=a.querySelector('button.oc-going');if(b&&(a.querySelector('.err')||!b.disabled&&!/…|\.\.\./.test(b.textContent)))b.classList.remove('oc-going')},300);
+ /* 4) Changing a password (21 Dec 2026). The server only accepts a new password together with the current one, and no screen asked
+    for it, so every save failed with "try again in a moment" and people with a temporary password were stuck. Now, on every
+    screen: when the server wants the current password we ask for it in one small window and finish the save. After a new password
+    is saved the "temporary password" mark is cleared too, also when it was set from an emailed link. */
+ function needCur(e){return !!e&&(/current_password/.test(e.code||e.error_code||'')||/current password/i.test(e.message||''))}
+ function askCur(err){return new Promise(function(done){var o=D.getElementById('oc-cur');if(o)o.remove();
+  o=D.createElement('div');o.id='oc-cur';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-labelledby','oc-cur-t');
+  o.innerHTML='<div class="oc-cur-bg"></div><form class="oc-cur-c" novalidate><h2 id="oc-cur-t">Your current password</h2><p>To keep your account safe, type the password you signed in with. If we gave you a temporary one, use that.</p>'
+   +'<div class="oc-cur-f"><input type="password" autocomplete="current-password" aria-label="Current password" placeholder="Current password"><button type="button" class="oc-cur-eye">Show</button></div>'
+   +'<div class="oc-cur-e" role="alert">'+esc(err||'')+'</div><button type="submit" class="oc-cur-go">Save new password</button>'
+   +'<div class="oc-cur-l"><button type="button" class="oc-cur-mail">I don\u2019t remember it</button><button type="button" class="oc-cur-x">Cancel</button></div></form>';
+  D.body.appendChild(o);var i=o.querySelector('input'),f=o.querySelector('form');requestAnimationFrame(function(){requestAnimationFrame(function(){o.classList.add('on')})});setTimeout(function(){i.focus()},120);
+  if(err){f.classList.add('oc-shake');buzz('bad')}
+  function end(v){D.removeEventListener('keydown',key,true);if(v&&v.pw){o.querySelector('.oc-cur-go').textContent='Saving\u2026';o.querySelector('.oc-cur-go').disabled=true}else{o.classList.remove('on');setTimeout(function(){o.remove()},240)}done(v)}
+  function key(e){if(e.key==='Escape'){e.preventDefault();end(null)}}D.addEventListener('keydown',key,true);
+  o.querySelector('.oc-cur-eye').onclick=function(){var h=i.type==='password';i.type=h?'text':'password';this.textContent=h?'Hide':'Show';i.focus()};
+  o.querySelector('.oc-cur-x').onclick=o.querySelector('.oc-cur-bg').onclick=function(){end(null)};
+  o.querySelector('.oc-cur-mail').onclick=function(){end({mail:1})};
+  f.onsubmit=function(e){e.preventDefault();if(!i.value){f.classList.remove('oc-shake');void f.offsetWidth;f.classList.add('oc-shake');i.focus();return}end({pw:i.value})}})}
+ function curGone(){var o=D.getElementById('oc-cur');if(o){o.classList.remove('on');setTimeout(function(){o.remove()},240)}}
+ function plain(m){say(m);return {message:m,__plain:1}}
+ (function hookPw(){var c=cli();if(!c||!c.auth||!c.auth.updateUser)return setTimeout(hookPw,150);if(c.auth.__ocPw)return;c.auth.__ocPw=1;
+  var orig=c.auth.updateUser.bind(c.auth);
+  c.auth.updateUser=async function(a,opt){var r=await orig(a,opt);if(!a||!a.password)return r;var tries=0,err='';
+   while(r&&needCur(r.error)&&tries++<5){var v=await askCur(err);
+    if(!v)return {data:{user:null},error:plain('Your password has not been changed.')};
+    if(v.mail){var em='';try{em=(await c.auth.getUser()).data.user.email}catch(e){}
+     try{var m=await c.auth.resetPasswordForEmail(em,{redirectTo:location.origin+'/app/?reset=1',captchaToken:await cap()});if(m&&m.error)throw m.error;return {data:{user:null},error:plain('We sent a link to '+em+'. Open it to choose your new password.')}}
+     catch(e){return {data:{user:null},error:plain('We couldn\u2019t send the link just now. Please try again in a minute.')}}}
+    r=await orig(Object.assign({},a,{current_password:v.pw}),opt);err='That isn\u2019t your current password. Try again.';
+    if(r&&r.error&&!needCur(r.error)&&/invalid|incorrect|mismatch|does not match/i.test((r.error.code||'')+' '+(r.error.message||'')))r={data:r.data,error:{code:'current_password_required',message:'current password'}}}
+   curGone();
+   if(r&&r.error){if(needCur(r.error))r.error=plain('That was not your current password. Please try again.');
+    else if(/same_password|different from the old/i.test((r.error.code||'')+' '+(r.error.message||'')))r.error=plain('That is the password you already have. Choose a new one.')}
+   else{try{await c.rpc('clear_password_flag')}catch(e){}}
+   return r}})();
+ /* the page's own code turns any sentence it does not know into "try again in a moment": put ours back when that happens */
+ function say(m){var t0=Date.now(),iv=setInterval(function(){var a=card(),e=a&&a.querySelector('.err');if(e&&/could not finish that/i.test(e.textContent)){e.textContent=m;clearInterval(iv)}else if(Date.now()-t0>4000)clearInterval(iv)},30)}
+ /* the first-password screen: plain words, nothing over the title, and a way out */
+ setInterval(function(){var a=card(),on=!!(a&&D.getElementById('fp1'));if(!on){if(H.classList.contains('oc-fpw'))H.classList.remove('oc-fpw');return}
+  H.classList.add('oc-fpw');if(a.querySelector('.oc-fpw-out'))return;a.setAttribute('data-screen','first-pw');
+  var sub=a.querySelector('.sub');if(sub)sub.textContent='You signed in with a temporary password. Choose one only you know, then you\u2019re in.';
+  [].forEach.call(a.querySelectorAll('p'),function(p){if(/two-factor/i.test(p.textContent))p.textContent='Use a password you don\u2019t use anywhere else.'});
+  var b=D.createElement('button');b.type='button';b.className='oc-fpw-out';b.textContent='Sign out';b.onclick=async function(){try{await cli().auth.signOut()}catch(e){}location.href='/'};a.appendChild(b);
+  try{D.getElementById('auth').scrollTop=0;scrollTo(0,0)}catch(e){}},120);
  /* 3) Forgot password: its own screen */
  var FP={prev:'student-in',t:null};
  var IC={lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>',

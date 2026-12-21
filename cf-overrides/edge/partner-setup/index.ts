@@ -25,7 +25,12 @@ const WALLET_CORE = ["company:balance:read", "payout:account:read", "payout:with
 const WALLET_PAYOUT = [...WALLET_CORE, "payout:destination:read", "payout:create_destination"];
 const WALLET_SEND = [...WALLET_PAYOUT, "payout:transfer_funds"];
 const WALLET_FULL = [...WALLET_SEND, "company:authorized_user:read", "member:basic:read", "airdrop_link:manage", "crypto_wallet:swap"];
-const TIERS: [string, string[]][] = [["full", WALLET_FULL], ["send", WALLET_SEND], ["payout", WALLET_PAYOUT], ["core", WALLET_CORE]];
+const WALLET_PLUS = [...WALLET_FULL, "payout:withdrawal:read", "payout:transfer:read", "stats:read"];
+// Whop splits "Pay" between two kinds of pass (proved with the selftest probe, 21 Dec 2026): a pass for the sub-account alone is
+// refused by the recipients list whatever scopes it holds, and a pass tied to the account's owner is refused by the list of
+// supported banks. So the screen gets both: `token` for the wallet, banks and withdrawals, `people_token` for paying people.
+const PEOPLE = ["company:balance:read", "payout:account:read", "payout:withdraw_funds", "payout:transfer_funds", "payout:transfer:read", "payout:destination:read", "company:authorized_user:read", "member:basic:read"];
+const TIERS: [string, string[]][] = [["plus", WALLET_PLUS], ["full", WALLET_FULL], ["send", WALLET_SEND], ["payout", WALLET_PAYOUT], ["core", WALLET_CORE]];
 const COUNTRY: Record<string, string> = { nigeria: "NG", ghana: "GH", kenya: "KE", "south africa": "ZA", cameroon: "CM", turkey: "TR", "türkiye": "TR", turkiye: "TR", pakistan: "PK", india: "IN", bangladesh: "BD", egypt: "EG", morocco: "MA", "united kingdom": "GB", uk: "GB", "united states": "US", usa: "US", uae: "AE", "united arab emirates": "AE", "saudi arabia": "SA", ethiopia: "ET", uganda: "UG", tanzania: "TZ", rwanda: "RW", senegal: "SN", "ivory coast": "CI", "côte d'ivoire": "CI", zambia: "ZM", zimbabwe: "ZW", sudan: "SD", somalia: "SO", niger: "NE", mali: "ML", chad: "TD", iran: "IR", iraq: "IQ", jordan: "JO", azerbaijan: "AZ", kazakhstan: "KZ", uzbekistan: "UZ", indonesia: "ID", malaysia: "MY" };
 
 function cors(o: string | null) {
@@ -51,6 +56,16 @@ async function giftCode(svc: any, pid: string): Promise<string> {
     product_id: PARTNER_PRODUCT, stock: 1, one_per_customer: true, expires_at: exp }, "orbuni-gift-" + pid);
   if (w.ok && /^promo_/.test(String(w.j?.id || ""))) { await svc.from("partner_gifts").update({ promo_code: code, promo_id: String(w.j.id), promo_error: null }).eq("partner_id", pid); return "made " + code; }
   const e = whopErr(w); await svc.from("partner_gifts").update({ promo_error: e }).eq("partner_id", pid); return e;
+}
+/* the pass that can look up and pay people: tied to the sub-account's own owner, this one account only. "" when Whop says no. */
+async function peoplePass(acc: string, exp: string): Promise<string> {
+  try {
+    const r = await fetch(API + "/accounts/" + acc, { headers: { Authorization: "Bearer " + WHOP_KEY, Accept: "application/json" } });
+    const a: any = await r.json().catch(() => ({})), uid = String(a?.owner_user?.id || a?.owner?.id || a?.user?.id || "");
+    if (!r.ok || !/^user_/.test(uid)) return "";
+    const t = await whop("/access_tokens", { account_id: acc, user_id: uid, scoped_actions: PEOPLE, expires_at: exp });
+    return t.ok && t.j?.token ? String(t.j.token) : "";
+  } catch (_) { return ""; }
 }
 function whopErr(w: { status: number; j: any }) { return "Whop said " + w.status + ": " + scrub(w.j?.error?.message || w.j?.message || JSON.stringify(w.j)).slice(0, 220); }
 
@@ -154,6 +169,16 @@ Deno.serve(async (req) => {
         if (!t.ok) { out.tiers[name] = whopErr(t); continue; }
         const tk = String(t.j.token);
         out.tiers[name] = { granted: t.j.scoped_actions || null, perms: await perms(tk, acc), recipients: await rec(tk, ""), search: await rec(tk, "&query=an"), saved_methods: await (async () => { const r = await get("/payout_methods?account_id=" + acc, tk); return r.status === 200 ? "ok" : r.status + " " + scrub(r.j?.error?.message || "").slice(0, 200); })() };
+      }
+      if (b.final) {
+        const pp = await peoplePass(acc as string, exp); const at = await whop("/access_tokens", { account_id: acc, scoped_actions: WALLET_PLUS, expires_at: exp });
+        const st = async (path: string, tk: string) => { const r = await get(path, tk); return r.status === 200 ? "ok" : r.status + " " + scrub(r.j?.error?.message || "").slice(0, 160); };
+        out.final = { people_pass: !!pp, recipients: pp ? await rec(pp, "") : "-", search: pp ? await rec(pp, "&query=an") : "-", account_pass: at.ok };
+        if (at.ok) { out.final.banks = await st("/payouts/supported_methods?account_id=" + acc, at.j.token); out.final.saved = await st("/payouts/methods?account_id=" + acc, at.j.token); }
+        const lt = await whop("/access_tokens", { account_id: acc, scoped_actions: ["airdrop_link:manage", "company:balance:read", "payout:transfer_funds"], expires_at: exp });
+        if (lt.ok) { const r = await fetch(API + "/transfers", { method: "POST", headers: { Authorization: "Bearer " + lt.j.token, "Content-Type": "application/json" }, body: JSON.stringify({ type: "claim_link", origin_id: acc, amount: 4999, currency: "usd", redeemable_count: 1 }) }); const j: any = await r.json().catch(() => ({})); out.final.claim_link = r.status + " " + scrub(j?.error?.message || j?.object || "").slice(0, 200); }
+        else out.final.claim_link = whopErr(lt);
+        return json(200, { agency: out.agency, final: out.final });
       }
       if (b.user) {
         /* a pass tied to the account's owner (account_id + user_id), and the other calls the Pay screens make */
@@ -269,8 +294,8 @@ Deno.serve(async (req) => {
     return json(400, { error: "Unknown action." });
   }
   /* money screens: only the owner and members with "money" (links also allow "links") */
-  if (["token", "request", "links"].includes(action) && me.role === "partner") {
-    const need = action === "token" ? ["money"] : ["money", "links"];
+  if (["token", "request", "links", "claim_link"].includes(action) && me.role === "partner") {
+    const need = action === "token" || action === "claim_link" ? ["money"] : ["money", "links"];
     let ok = false;
     for (const n of need) { const { data } = await asUser.rpc("partner_can", { p_perm: n }); if (data) { ok = true; break; } }
     if (!ok) return json(403, { error: "Ask your agency owner for money access." });
@@ -310,6 +335,29 @@ Deno.serve(async (req) => {
     return json(200, { ok: true, code, url: SITE + "/pay/" + code, title, amount, billing });
   }
 
+  /* ---------- claim link: money for anyone who opens the link, out of the partner's own wallet ----------
+     Made with a ten-minute pass for this one account that can do nothing else. `key` comes from the screen so a second tap or
+     a retry never makes a second link. */
+  if (action === "claim_link") {
+    if (me.role !== "partner" || !me.partner_id) return json(403, { error: "Partners only." });
+    const amount = Math.round(Number(body.amount) * 100) / 100, key = String(body.key || "");
+    if (!(amount >= 1 && amount <= 5000)) return json(400, { error: "Enter an amount between $1 and $5,000." });
+    if (!UUID.test(key)) return json(400, { error: "Close this and open Pay again." });
+    const { data: p } = await svc.from("partners").select("id, status, whop_account_id").eq("id", me.partner_id).maybeSingle();
+    if (!p || p.status !== "approved" || !p.whop_account_id) return json(409, { error: "Your wallet is still being set up." });
+    if (!WHOP_KEY) return json(503, { error: "Payments are not connected right now." });
+    const t = await whop("/access_tokens", { account_id: p.whop_account_id, scoped_actions: ["airdrop_link:manage", "company:balance:read", "payout:transfer_funds"], expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString() });
+    if (!t.ok || !t.j?.token) return json(502, { error: "The link couldn't be made. Try again in a minute." });
+    const r = await fetch(API + "/transfers", { method: "POST", headers: { Authorization: "Bearer " + t.j.token, "Content-Type": "application/json", Accept: "application/json", "Idempotency-Key": "orbuni-claim-" + p.id + "-" + key },
+      body: JSON.stringify({ type: "claim_link", origin_id: p.whop_account_id, amount, currency: "usd", redeemable_count: 1, expires_at: new Date(Date.now() + 7 * 864e5).toISOString() }) });
+    const j: any = await r.json().catch(() => ({}));
+    if (r.ok && /^https:\/\//.test(String(j.claim_url || ""))) return json(200, { ok: true, url: j.claim_url, amount, expires_at: j.expires_at || null });
+    const m = scrub(j?.error?.message || "").slice(0, 200); console.warn("claim_link", r.status, m);
+    if (/insufficient|balance|enough|funds/i.test(m)) return json(402, { error: "There isn't enough in your wallet for that. Add money first." });
+    if (/verif|identity|kyc/i.test(m)) return json(409, { error: "Verify your identity first, then you can send money.", verify: true });
+    return json(502, { error: "The link couldn't be made. Nothing left your wallet." });
+  }
+
   /* ---------- the partner's own wallet token ---------- */
   if (action === "token" || action === "status") {
     if (me.role !== "partner" || !me.partner_id) return json(403, { error: "Partners only." });
@@ -326,8 +374,10 @@ Deno.serve(async (req) => {
       if (t.status < 400 || t.status >= 500) break;
     }
     if (!tier) return json(502, { error: "Your wallet couldn't open. Try again in a minute." });
-    const caps = { send: tier === "full" || tier === "send", search: tier === "full", links: tier === "full", convert: tier === "full", addMethod: tier !== "core" };
-    return json(200, { ready: true, account_id: p.whop_account_id, token: t.j.token, expires_at: t.j.expires_at || exp, caps });
+    const top = tier === "plus" || tier === "full";
+    const people = top ? await peoplePass(p.whop_account_id, exp) : "";
+    const caps = { send: top || tier === "send", search: !!people, people: !!people, links: top, convert: top, addMethod: tier !== "core" };
+    return json(200, { ready: true, account_id: p.whop_account_id, token: t.j.token, people_token: people || undefined, expires_at: t.j.expires_at || exp, caps });
   }
 
   /* ---------- one-tap Accept (admins) ---------- */

@@ -91,7 +91,7 @@
       var to = Number(el.getAttribute("data-count")) || 0, cur = el.getAttribute("data-cur") || "", fmt = function(v){ return cur ? money(v, cur) : String(Math.round(v)); };
       if(reduced() || to === 0){ el.textContent = fmt(to); return; }
       var t0 = performance.now(), d = Math.min(1400, 700 + String(Math.round(to)).length * 90);
-      (function step(now){ var p = Math.min(1, (now - t0) / d), e = 1 - Math.pow(2, -10 * p); el.textContent = fmt(to * (p >= 1 ? 1 : e)); if(p < 1) requestAnimationFrame(step); })(t0);
+      (function step(now){ var p = Math.max(0, Math.min(1, (now - t0) / d)), e = 1 - Math.pow(2, -10 * p); el.textContent = fmt(to * (p >= 1 ? 1 : e)); if(p < 1) requestAnimationFrame(step); })(t0);
     });
   }
   function words(t){ return String(t).split(" ").map(function(w, i){ return '<span class="p3-w" style="--i:' + i + '">' + E(w) + "</span>"; }).join(" "); }
@@ -182,6 +182,22 @@
       ["OX.closeSheet(true);OXP3.go2pay()", I("send"), "Pay", "Your team, a person, a bank, mobile money or crypto"],
       ["OX.closeSheet(true);OX.go('ai')", SV.spark, "Ask <i>my</i>ORBUNI AI", "About your students, programmes and fees"]
     ]), { title:"Create" });
+  };
+  /* swipe in from the left edge: the page slides aside and this shows (21 Dec 2026: it used to show the old "Feeds" design).
+     One line per place, small grey headings, like the calm lists people know. */
+  /* closing the menu steps back in the history; going to the next page before that has finished would be undone by it */
+  X.dr = function(f){ var ran = 0; function run(){ if(ran++) return; removeEventListener("popstate", run); setTimeout(f, 0); } addEventListener("popstate", run); OXTH.closeFeeds(); setTimeout(run, 320); };
+  X.drawerHtml = function(){
+    var cur = OX.el && OX.el.getAttribute("data-sec"), ag = (C && C.ag) || {}, p = P();
+    function row(id, go, ic, t){ return '<button type="button" class="p3-dr-r' + (id && id === cur ? " on" : "") + '" onclick="OXP3.dr(function(){' + go + '})">' + ic + "<span>" + t + "</span>" + chev() + "</button>"; }
+    function sec(id, ic, t){ return row(id, "OX.go(\'" + id + "\')", ic, t); }
+    var REQ = SV.down.replace("M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14", "M12 20V9M7.5 13.5 12 9l4.5 4.5M5 4.5h14");
+    return '<div class="p3-dr"><button type="button" class="p3-dr-me" onclick="OXP3.dr(function(){OX.go(\'more\')})">' + OX.face(OX.name(p) || "You", p.photo_path, "lg", null, p.id) + "<span><b>" + E(OX.name(p) || "You") + X.tick() + "</b><small>" + E(ag.agency_name || "Your agency") + " \u00b7 " + E(planName()) + "</small></span></button>"
+      + '<button type="button" class="p3-dr-q" onclick="OXP3.dr(function(){OX.search()})">' + I("search") + "<span>Search</span></button>"
+      + sec("overview", I("home"), "Overview") + sec("students", I("users"), "Students") + sec("spaces", I("chat"), "Space") + sec("home", I("globe"), "Feed") + sec("ai", SV.spark, "<i>my</i>ORBUNI AI")
+      + "<h4>Money</h4>" + sec("wallet", I("wallet"), "Earnings") + row("", "OXP3.go2pay()", I("send"), "Pay") + row("", "OXP3.go2(\'request\')", REQ, "Request")
+      + "<h4>For students</h4>" + sec("progs", I("cap"), "Programmes") + sec("apps", I("chart"), "Applications") + row("", "OXP3.housing()", I("home"), "Housing") + row("", "OXP3.share()", SV.link, "Share your link")
+      + "<h4>Account</h4>" + row("", "OXP3.team()", I("users"), "Your team") + row("", "OX.go(\'more\',\'settings\')", I("gear"), "Settings") + "</div>";
   };
   X.switcher = function(){
     var cur = OX.el && OX.el.getAttribute("data-sec"), ag = (C && C.ag) || {};
@@ -418,12 +434,12 @@
     if(!force && WL.tok && Date.now() - (WL.at || 0) < 40 * 60 * 1000) return WL.tok;
     var n = await walletToken(); if(!n || !n.token) return WL.tok;
     WL.tok = n.token; WL.at = Date.now(); if(n.caps) WL.caps = n.caps;
-    try{ WL.w && WL.w.update({ accessToken:n.token }); }catch(e){} try{ WL.d && WL.d.update({ accessToken:n.token }); }catch(e){}
+    try{ WL.w && WL.w.update({ accessToken:n.token }); }catch(e){} try{ WL.d && WL.d.update({ accessToken:n.token }); }catch(e){} try{ WL.wp && n.people_token && WL.wp.update({ accessToken:n.people_token }); }catch(e){}
     return WL.tok;
   }
   document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "visible" && WL.w && Date.now() - (WL.at || 0) > 30 * 60 * 1000) freshToken(true).catch(function(){}); });
   function theme(){ var light = H.getAttribute("data-theme") === "light"; return { theme:{ appearance:light ? "light" : "dark", accentColor:"amber", grayColor:"sand", successColor:"grass" }, variables:{ "--radius":"14px" } }; }
-  X.unwallet = function(){ clearTimeout(WL.t); ["s","x","w","d","v"].forEach(function(k){ try{ WL[k] && WL[k].destroy && WL[k].destroy(); }catch(e){} WL[k] = null; }); };
+  X.unwallet = function(){ clearTimeout(WL.t); ["s","x","w","wp","d","v"].forEach(function(k){ try{ WL[k] && WL[k].destroy && WL[k].destroy(); }catch(e){} WL[k] = null; }); };
   async function walletPane(box){
     box.innerHTML = '<div class="p3-pg p3-wall"><div class="p3-card p3-wload p3-r"><span class="p3-spin"></span><div><b>Opening your wallet</b><small>Connecting securely…</small></div></div></div>';
     after(box);
@@ -447,6 +463,8 @@
       WL.w = wh.wallet.create({ accountId:acc, accessToken:at, appearance:theme(), onIdentityVerificationRequested:function(){ X.verify(); } });
       WL.w.create("balances").create("balance").mount("#p3-w-bal");
       var cp = tk.caps || {}; WL.caps = cp;
+      /* paying people needs its own pass (Whop refuses its people list to a sub-account's pass, and the bank list to this one) */
+      if(tk.people_token) WL.wp = wh.wallet.create({ accountId:acc, accessToken:tk.people_token, appearance:theme(), onIdentityVerificationRequested:function(){ X.verify(); } });
       /* Send opens in our own sheet so it only offers what this wallet is allowed to do */
       /* the money row, like the one people know: Send, Request, Deposit, Withdraw */
       var row = [["send", I("send"), "Pay", "OXP3.pay()", cp.send], ["request", SV.down.replace('M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14', 'M12 20V9M7.5 13.5 12 9l4.5 4.5M5 4.5h14'), "Request", "OXP3.request()", true], ["deposit", I("plus"), "Deposit", "OXP3.deposit()", true], ["withdraw", SV.down, "Withdraw", "OXP3.withdrawW()", true]];
@@ -482,8 +500,8 @@
     ppl.forEach(function(m){ PAYP["t:" + m.id] = { id:m.email, name:m.name || m.email, username:null, profilePicUrl:null, kind:"email" }; });
     var rc = recents(); rc.forEach(function(r){ PAYP["r:" + r.id] = r; });
     var ways = [["link", SV.link, "Send with a link", "Anyone can claim it \u00b7 share on WhatsApp", cp.links],
-      ["person", I("user"), "Someone on myORBUNI", "Find them by name or username", cp.search !== false],
-      ["bank", SV.bank, "Bank transfer", "Pay a bank account in 170+ countries", true],
+      ["person", I("user"), "Someone on myORBUNI", "Find them by name or username", !!WL.wp],
+      ["bank", SV.bank, "Bank transfer", "Add the account once, then send in its currency", true],
       ["momo", I("phone"), "Mobile money", "M-Pesa, MTN, Airtel and more", true],
       ["crypto", SV.coin, "Crypto", "Pay a wallet in USDC and other coins", true]];
     el.innerHTML = '<label class="p3-pay-q">' + I("search") + '<input type="email" inputmode="email" autocomplete="off" placeholder="Pay by email address"><button type="button" class="p3-pay-go" aria-label="Continue">' + I("chev") + "</button></label>"
@@ -501,25 +519,61 @@
       if(p && PAYP[p.getAttribute("data-p")]){ try{ navigator.vibrate && navigator.vibrate(6); }catch(_){} return paySend(el, { initialRecipient:PAYP[p.getAttribute("data-p")] }); }
       if(!w) return; w = w.getAttribute("data-w");
       if(w === "team"){ try{ OX.closeSheet(true); }catch(_){} return X.team(); }
-      var T = { link:"Create a payment link", person:"Who are you paying?", bank:"Choose or add a bank account", momo:"Choose or add a mobile money account", crypto:"Choose or add a crypto wallet" };
-      paySend(el, { title:T[w] }, w);
+      paySend(el, w === "person" ? { title:"Who are you paying?" } : {}, w);
     };
   };
-  async function paySend(el, opts, way, retried){
-    try{ await freshToken(); }catch(e){}
-    var cp = WL.caps || {};
-    el.innerHTML = '<button class="p3-pay-back">' + I("back") + '<span>Back</span></button><div id="p3-send" class="p3-wslot tall"><div class="p3-wload"><span class="p3-spin"></span><div><b>Opening</b></div></div></div>'
-      + (way === "bank" || way === "momo" || way === "crypto" ? '<p class="p3-dim" style="text-align:center">Paying your own account? Use <a href="#" onclick="OX.closeSheet(true);OXP3.withdrawW();return false">Withdraw</a> instead.</p>' : "");
+  /* one money screen inside the sheet: our own "Opening" shows until the screen has really painted, then goes */
+  function payMount(el, w, kind, opts, title){
+    el.innerHTML = '<button class="p3-pay-back">' + I("back") + '<span>Back</span></button>' + (title ? '<p class="p3-pay-t">' + title + "</p>" : "")
+      + '<div class="p3-wload" id="p3-send-l"><span class="p3-spin"></span><div><b>Opening</b></div></div><div id="p3-send" class="p3-wslot"></div>';
     el.querySelector(".p3-pay-back").onclick = function(){ try{ WL.s && WL.s.destroy && WL.s.destroy(); }catch(_){} WL.s = null; X.pay(); };
     try{ if(WL.s && WL.s.destroy) WL.s.destroy(); }catch(e){}
-    try{
-      WL.s = WL.w.create("send", Object.assign({ canSearchRecipients:!!cp.search, canCreateLink:!!cp.links,
-        onSendCompleted:function(d){ keepRecent(d && d.recipient); paid(el, d || {}); },
-        onLinkCreated:function(d){ linkMade(el, d || {}); },
-        onDone:function(){ try{ OX.closeSheet(true); }catch(_){} },
-        onError:function(){ if(!retried){ freshToken(true).then(function(){ paySend(el, opts, way, true); }, function(){}); return; } var s = el.querySelector("#p3-send"); if(s && !s.querySelector("iframe")) s.innerHTML = '<div class="p3-calm"><b>That didn\u2019t open</b><small>Try again in a minute.</small></div>'; } }, opts || {}));
+    var ld = el.querySelector("#p3-send-l"), tries = 0;
+    function shown(){ if(ld && ld.parentNode) ld.remove(); }
+    function make(){
+      WL.s = w.create(kind, Object.assign({
+        onDone:function(){ try{ OX.closeSheet(true); }catch(_){} refreshWallet(); },
+        onReady:shown,
+        onError:function(){ if(!tries++){ freshToken(true).then(function(){ try{ WL.s && WL.s.destroy && WL.s.destroy(); }catch(_){} make(); }, fail); return; } fail(); } }, opts || {}));
       WL.s.mount("#p3-send");
-    }catch(e){ OX.toast("Paying couldn\u2019t open", true); }
+    }
+    function fail(){ shown(); var x = el.querySelector("#p3-send"); if(x) x.innerHTML = '<div class="p3-calm"><b>That didn\u2019t open</b><small>Nothing was sent. Go back and try again.</small></div>'; }
+    try{ make(); }catch(e){ fail(); }
+    var n = 0, t = setInterval(function(){ var f = el.querySelector("#p3-send iframe"); if(++n > 40 || !el.isConnected) return clearInterval(t), shown(); if(f && f.offsetHeight > 80){ clearInterval(t); setTimeout(shown, 500); } }, 200);
+  }
+  async function paySend(el, opts, way){
+    if(way === "link") return payLink(el);
+    try{ await freshToken(); }catch(e){}
+    if(way === "bank" || way === "momo" || way === "crypto"){
+      var W = { bank:"Add the bank account you\u2019re paying, or pick one you saved.", momo:"Choose Mobile money, then the number you\u2019re paying.", crypto:"Choose Crypto, then the wallet address you\u2019re paying." };
+      return payMount(el, WL.w, "withdraw", {}, W[way]);
+    }
+    payMount(el, WL.wp || WL.w, "send", Object.assign({ canSearchRecipients:!!WL.wp, canCreateLink:false,
+      onSendCompleted:function(d){ keepRecent(d && d.recipient); paid(el, d || {}); } }, opts || {}));
+  }
+  /* a link anyone can claim: amount, check, then our server makes it from this wallet. One key per attempt, so a second tap never pays twice */
+  function payLink(el){
+    var v = "", key = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, function(c){ return (+c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> +c / 4).toString(16); });
+    var keys = ["1","2","3","4","5","6","7","8","9",".","0","del"];
+    el.innerHTML = '<button class="p3-pay-back">' + I("back") + '<span>Back</span></button><div class="p3-rq p3-cl"><div class="p3-rq-amt z">$0</div><p class="p3-dim p3-cl-n">Anyone with the link can claim it once. If nobody does in 7 days, it comes back to your wallet.</p>'
+      + '<div class="p3-rq-quick">' + [10, 25, 50].map(function(n){ return '<button data-q="' + n + '">$' + n + "</button>"; }).join("") + "</div>"
+      + '<div class="p3-rq-pad">' + keys.map(function(k){ return '<button data-k="' + k + '"' + (k === "del" ? ' aria-label="Delete"' : "") + ">" + (k === "del" ? I("back") : k) + "</button>"; }).join("") + "</div>"
+      + '<button class="p3-btn gold full p3-cl-go">' + SV.link + "<span>Continue</span></button></div>";
+    el.querySelector(".p3-pay-back").onclick = function(){ X.pay(); };
+    var box = el.querySelector(".p3-cl"), amt = box.querySelector(".p3-rq-amt"), go = box.querySelector(".p3-cl-go"), sure = false;
+    function draw(){ amt.textContent = "$" + (v || "0"); amt.classList.toggle("z", !v); sure = false; go.innerHTML = SV.link + "<span>Continue</span>"; }
+    box.onclick = function(e){ var k = e.target.closest("[data-k]"), q = e.target.closest("[data-q]"); if(!k && !q) return;
+      if(q) v = q.getAttribute("data-q"); else { k = k.getAttribute("data-k"); if(k === "del") v = v.slice(0, -1); else if(k === "."){ if(v.indexOf(".") < 0) v = (v || "0") + "."; } else { if(/\.\d\d$/.test(v) || v.replace(".", "").length >= 6) return; v = (v === "0" ? "" : v) + k; } }
+      try{ navigator.vibrate && navigator.vibrate(4); }catch(_){} draw(); };
+    go.onclick = async function(){
+      var n = Number(v || 0); if(!(n >= 1)){ amt.classList.remove("shake"); void amt.offsetWidth; amt.classList.add("shake"); return; }
+      if(!sure){ sure = true; go.innerHTML = I("check") + "<span>Send " + E(money(n)) + " from my wallet</span>"; return; }
+      busy(go, true, "Making your link\u2026");
+      try{ var r = await sb().functions.invoke("partner-setup", { body:{ action:"claim_link", amount:n, key:key } }), d = r.data || {};
+        if(!d.ok){ if(!d.error && r.error){ try{ d = await r.error.context.json(); }catch(_){ d = {}; } } throw d; }
+        linkMade(el, { claimUrl:d.url, amount:d.amount, redeemableCount:1 });
+      }catch(d){ busy(go, false); draw(); if(d && d.verify){ OX.toast(d.error, true); return X.verify(); } OX.toast((d && d.error) || "The link couldn\u2019t be made. Check your internet and try again.", true); }
+    };
   }
   function refreshWallet(){ try{ WL.w && WL.w.refresh && WL.w.refresh(); }catch(e){} }
   /* the moment money leaves: a blue screen, the amount counting up, coins dropping in */
@@ -1049,10 +1103,17 @@
     new MutationObserver(mark).observe(OX.el, { attributes:true, attributeFilter:["data-sec"] }); mark();
     /* pushed pages (a student, a form) bring their own back bar: our top pill and tab bar step aside */
     var stk = OX.el.querySelector("#ox-stack"); if(stk){ var deep = function(){ H.classList.toggle("p3-deep", stk.children.length > 1); }; new MutationObserver(deep).observe(stk, { childList:true }); deep(); }
-    /* the glass top pill hides while scrolling down, comes back on the way up (phone) */
-    var ly = scrollY; addEventListener("scroll", function(){ var y = scrollY, dn = y > ly + 2, up = y < ly - 2, ph = innerWidth < 900, tb = OX.el && OX.el.querySelector(".ox-tabs");
-      if(dn && y > 90 && ph){ top.classList.add("p3-hide"); tb && tb.classList.add("p3-tbh"); } else if(up || y < 60 || !ph){ top.classList.remove("p3-hide"); tb && tb.classList.remove("p3-tbh"); }
-      top.classList.toggle("p3-sc", y > 8); ly = y; }, { passive:true });
+    /* phone, scrolling down: the tab bar shrinks to its icons and, once the big amount has scrolled away, the amount moves into
+       the pill at the top. Scrolling up (or the top of the page) brings the labels and the name back. Nothing disappears. */
+    var ly = scrollY, tbar = OX.el.querySelector(".ox-tabs"), pill = top.querySelector(".p3-swt"), mt = 0;
+    function slim(on){ if(!tbar || tbar.classList.contains("p3-min") === on) return; tbar.classList.toggle("p3-min", on); clearInterval(mt); var t0 = Date.now(); mt = setInterval(function(){ if(OX.bub) OX.bub(true); if(Date.now() - t0 > 460) clearInterval(mt); }, 16); }
+    function pillAmt(){ var b = innerWidth < 900 && OX.el && OX.el.getAttribute("data-sec") === "overview" ? OX.el.querySelector(".p3-total b[data-count]") : null, on = !!b && b.getBoundingClientRect().bottom < 62;
+      if(on){ var a = pill.querySelector(".p3-swt-a"); if(!a){ a = document.createElement("b"); a.className = "p3-swt-a"; pill.insertBefore(a, pill.querySelector(".p3-swt-ch")); } a.textContent = money(Number(b.getAttribute("data-count")) || 0, b.getAttribute("data-cur")); }
+      pill.classList.toggle("amt", on); }
+    addEventListener("scroll", function(){ if(!OX.el || !OX.el.contains(top)) return; var y = scrollY, dn = y > ly + 2, up = y < ly - 2, ph = innerWidth < 900;
+      if(dn && y > 90 && ph) slim(true); else if(up || y < 60 || !ph) slim(false);
+      top.classList.toggle("p3-sc", y > 8); pillAmt(); ly = y; }, { passive:true });
+    addEventListener("hashchange", function(){ slim(false); setTimeout(pillAmt, 60); });
     /* first open: the welcome tour, once the sign-in moment has finished */
     (function tourWhenReady(n){ if(document.getElementById("oc-in") || document.getElementById("orb-welcome") || !C){ if(n < 60) setTimeout(function(){ tourWhenReady(n + 1); }, 300); if(!C) load().catch(function(){}); return; } setTimeout(function(){ X.tour(); }, 500); })(0);
     /* the profile photo anywhere opens You: every tool, notifications and settings */

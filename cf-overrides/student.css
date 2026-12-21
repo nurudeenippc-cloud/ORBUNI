@@ -2338,3 +2338,31 @@ html.oc-in-on #orb-welcome{display:none!important}
 html[data-theme="light"] #oc-app{color:#111114}html[data-theme="light"] .oc-app-c{background:linear-gradient(180deg,#fff,#f6f6f8);border-color:rgba(0,0,0,.08)}
 html[data-theme="light"] .oc-app-h small,html[data-theme="light"] .oc-app-st small,html[data-theme="light"] .oc-app-later{color:rgba(17,17,20,.6)}html[data-theme="light"] .oc-app-st li{background:rgba(0,0,0,.045)}html[data-theme="light"] .oc-app-ic{background:rgba(0,0,0,.06);color:#0a6cff}
 .oc-app-st small b{display:inline!important;font:inherit;font-weight:700;color:rgba(245,245,247,.85)}html[data-theme="light"] .oc-app-st small b{color:#111114}
+
+/* ---------- 21 Dec 2026: "Your current password" window + the first-password screen ---------- */
+#oc-cur{position:fixed;inset:0;z-index:2147483200;display:flex;align-items:flex-end;justify-content:center;font-family:ui-sans-serif,system-ui,-apple-system,"SF Pro Text",Inter,sans-serif}
+#oc-cur .oc-cur-bg{position:absolute;inset:0;background:rgba(0,0,0,.55);opacity:0;transition:opacity .24s}
+#oc-cur .oc-cur-c{position:relative;box-sizing:border-box;width:100%;max-width:440px;margin:0;padding:26px 22px calc(18px + env(safe-area-inset-bottom));background:#1c1c1f;color:#f5f5f7;border-radius:28px 28px 0 0;transform:translateY(100%);transition:transform .38s cubic-bezier(.22,1,.36,1)}
+#oc-cur.on .oc-cur-bg{opacity:1}#oc-cur.on .oc-cur-c{transform:none}
+#oc-cur h2{margin:0 0 6px;font:650 22px/1.2 inherit;font-size:22px;letter-spacing:-.02em;color:inherit;text-align:left}
+#oc-cur p{margin:0 0 16px;font-size:15px;line-height:1.45;color:rgba(245,245,247,.66);text-align:left}
+#oc-cur .oc-cur-f{display:flex;align-items:center;height:54px;border-radius:16px;background:rgba(255,255,255,.08);border:1.5px solid transparent;transition:border-color .15s}
+#oc-cur .oc-cur-f:focus-within{border-color:#f4b740}
+#oc-cur .oc-cur-f input{all:unset;flex:1;min-width:0;height:100%;padding:0 16px;font-size:17px;color:inherit}
+#oc-cur button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#oc-cur button:focus-visible{outline:2px solid #f4b740;outline-offset:2px;border-radius:12px}
+#oc-cur .oc-cur-eye{padding:0 16px;height:44px;line-height:44px;font-size:14.5px;font-weight:600;color:rgba(245,245,247,.7)}
+#oc-cur .oc-cur-e{min-height:20px;margin:8px 2px 6px;font-size:14px;color:#ff7a70}
+#oc-cur .oc-cur-go{display:block;width:100%;height:52px;line-height:52px;border-radius:999px;background:#f4b740;color:#1a1300;font-size:16.5px;font-weight:650;text-align:center;transition:transform .2s,opacity .2s}
+#oc-cur .oc-cur-go:active{transform:scale(.98)}#oc-cur .oc-cur-go:disabled{opacity:.6}
+#oc-cur .oc-cur-l{display:flex;justify-content:space-between;margin-top:6px}
+#oc-cur .oc-cur-l button{padding:12px 6px;font-size:15px;color:rgba(245,245,247,.7)}
+html[data-theme="light"] #oc-cur .oc-cur-c{background:#fff;color:#111114}
+html[data-theme="light"] #oc-cur p,html[data-theme="light"] #oc-cur .oc-cur-l button,html[data-theme="light"] #oc-cur .oc-cur-eye{color:rgba(17,17,20,.62)}
+html[data-theme="light"] #oc-cur .oc-cur-f{background:#f0f0f3}html[data-theme="light"] #oc-cur .oc-cur-e{color:#c62f25}
+@media (min-width:600px){#oc-cur{align-items:center}#oc-cur .oc-cur-c{border-radius:28px;transform:translateY(16px) scale(.97);opacity:0;transition:transform .3s cubic-bezier(.22,1,.36,1),opacity .2s}#oc-cur.on .oc-cur-c{opacity:1}}
+html.oc-fpw .exit{display:none!important}
+.oc-fpw-out{all:unset;display:block;margin:10px auto 0;padding:10px 16px;font-size:15px;color:var(--faint,#8e8e93);cursor:pointer}
+@media (prefers-reduced-motion:reduce){#oc-cur .oc-cur-c,#oc-cur .oc-cur-bg{transition:none}}
+#oc-cur.on .oc-cur-c.oc-shake{animation:ocCurShake .42s cubic-bezier(.36,.07,.19,.97)}
+@keyframes ocCurShake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
