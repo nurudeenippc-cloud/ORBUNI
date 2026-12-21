@@ -109,33 +109,37 @@
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', start); else start();
 })();
 
-/* Tap feel everywhere (22 Dec 2026, owner: "haptic feel almost everywhere, like Whop and X"): one light tick when something that can be
-   tapped is tapped, on the public site and in every portal. Android: a short vibration. iPhone (iOS 18 and later): the system tick that
-   a switch gives, which is the only one Apple lets a website use. Nothing on a computer, on plain text, or while scrolling. */
+/* Tap feel everywhere (22 Dec 2026, owner's checklist item 1). Four feels: tick = choosing or switching (tabs, switches, options), tap =
+   ordinary buttons and links, success = sent, saved, paid, error = something failed (two buzzes). Android can play all four. iPhone gives a
+   website one kind of tick, only from a real tap, through the system switch; if Apple turns that off it stays silent, nothing breaks.
+   Never on page load, never while scrolling, never with reduced motion, and off when "Tap feel" is off in the menu.
+   window.orbTap('tick'|'tap'|'success'|'error') plays one; student.js plays success and error with each message at the bottom. */
 (function () {
   if (window.__orbTap) return; window.__orbTap = 1;
-  var D = document, last = 0, lab = null, touch = false;
-  try { touch = matchMedia('(pointer: coarse)').matches; } catch (e) {}
-  var HIT = 'a[href],button,summary,label,select,input[type=checkbox],input[type=radio],input[type=submit],[role=button],[role=tab],[role=radio],[role=switch],[role=option],[role=menuitem],[onclick],.ox-li,.oc-more-row';
-  function tick() {
-    try { if (navigator.vibrate) { navigator.vibrate(8); return; } } catch (e) {}
-    try {
-      if (!lab) {
-        lab = D.createElement('label'); lab.setAttribute('aria-hidden', 'true'); lab.setAttribute('data-tap', '');
-        lab.style.cssText = 'position:fixed;left:-99px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';
-        var i = D.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1; lab.appendChild(i);
-        lab.addEventListener('click', function (e) { e.stopPropagation(); });
-        D.body.appendChild(lab);
-      }
-      lab.click();
-    } catch (e) {}
+  var D = document, last = 0, lab = null, touch = false, calm = false, V = { tick: 8, tap: 14, success: [14, 60, 26], error: [38, 70, 38] };
+  try { touch = matchMedia('(pointer: coarse)').matches; calm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  function on() { if (calm) return false; try { return localStorage.getItem('orb-haptics') !== 'off'; } catch (e) { return true; } }
+  var PICK = '[role=tab],[role=radio],[role=switch],[role=option],input[type=checkbox],input[type=radio],select,summary,.ox-tabs a,.ox-seg button,.fx-tabs button,.p3-seg button,.v6chips button';
+  var HIT = PICK + ',a[href],button,label,input[type=submit],[role=button],[role=menuitem],[onclick],.ox-li,.oc-more-row';
+  function phone() {
+    if (!lab) {
+      lab = D.createElement('label'); lab.setAttribute('aria-hidden', 'true'); lab.setAttribute('data-tap', '');
+      lab.style.cssText = 'position:fixed;left:-99px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';
+      var i = D.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1; lab.appendChild(i);
+      lab.addEventListener('click', function (e) { e.stopPropagation(); });
+      D.body.appendChild(lab);
+    }
+    lab.click();
   }
-  window.orbTap = tick;
+  function play(kind) {
+    if (!touch || !on()) return; var n = Date.now(); if (n - last < 50 && kind !== 'success' && kind !== 'error') return; last = n;
+    try { if ('vibrate' in navigator) { navigator.vibrate(V[kind] || V.tap); return; } } catch (e) {}
+    try { phone(); } catch (e) {}
+  }
+  window.orbTap = play;
   D.addEventListener('click', function (e) {
-    if (!touch || !e.isTrusted || !e.target || !e.target.closest) return;
-    var n = Date.now(); if (n - last < 60) return;
+    if (!e.isTrusted || !e.target || !e.target.closest) return;
     var h = e.target.closest(HIT); if (!h || h.disabled || h.getAttribute('aria-disabled') === 'true' || h.closest('[data-tap],[data-no-tap]')) return;
-    try { if (localStorage.getItem('orb-haptics') === 'off') return; } catch (_) {}
-    last = n; tick();
+    play(e.target.closest(PICK) ? 'tick' : 'tap');
   }, true);
 })();

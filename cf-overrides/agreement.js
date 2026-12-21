@@ -23,7 +23,7 @@ var A={
   {h:"2. When you pay, and changing your package",b:"<ul>"
    +"<li><b>2.1 Applying is free.</b> Creating an account, choosing programmes and submitting applications cost nothing.</li>"
    +"<li><b>2.2 The service fee is due only after a university sends you an offer letter</b>, when you choose a package.</li>"
-   +"<li><b>2.3</b> You pay once, or in <b>equal monthly parts, 30 days apart</b>, as shown at checkout. The total stays the same. You pay each part yourself, with any payment method offered, and you can pay early. We remind you before each part is due. Nothing is taken automatically. Your package is complete, and your offer letter opens, when the last part is paid.</li>"
+   +"<li><b>2.3</b> You pay once, or in <b>equal monthly parts, 30 days apart</b>, as shown at checkout. The total stays the same. You pay each part yourself, with any payment method offered, and you can pay early. We remind you before each part is due. Nothing is taken automatically. Your offer letter opens, and we start, as soon as the first part is paid. Your package is complete when the last part is paid.</li>"
    +"<li><b>2.4 Before you pay</b> you can switch between packages as often as you like. Only the package you pay for counts.</li>"
    +"<li><b>2.5 After you pay you can upgrade</b> — from Standard to Plus or Premier, or from Plus to Premier. Everything you have already paid counts towards the new package, so you pay only the difference. The upgrade starts when the difference is paid.</li>"
    +"<li><b>2.6</b> A package you have paid for cannot be changed for the same or a smaller one, and the difference is not paid back. Cashback you earned in Challenges is taken off your first package only.</li>"

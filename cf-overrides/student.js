@@ -643,7 +643,7 @@ function svcCard(p){var paid=SVC.paid,pend=SVC.pend;var f=Array.isArray(p.featur
 function exWhen(t){try{return new Date(t).toLocaleString(undefined,{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Istanbul'})+' (Türkiye)'}catch(e){return ''}}
 function svcPaint(){var c=SVC.box;if(!c)return;var paid=SVC.paid,pend=SVC.pend;
  var head=paid?'<div class="oc-svc-now"><span class="ok">'+IC.check+'</span><div><small>Your package</small><b>'+E(paid.name)+'</b><p>Paid. Want more help? Upgrade below and pay only the difference.</p></div></div>'
-  :SVC.run?'<div class="oc-svc-now"><span class="ok">'+IC.check+'</span><div><small>Paying in parts</small><b>'+E(splMoney(SVC.run.got))+' of '+E(splMoney(SVC.run.total))+' paid</b><i class="oc-spl-bar"><u style="width:'+Math.round(SVC.run.got/SVC.run.total*100)+'%"></u></i><p>'+E(splDueSay(SVC.pend,SVC.run))+' Your offer letter opens when the last part is paid.</p><button type="button" class="oc-btn gold" data-next>Pay part '+splNext(SVC.pend,SVC.run).part+' of '+splNext(SVC.pend,SVC.run).of+' · '+E(splMoney(splNext(SVC.pend,SVC.run).now))+'</button>'+(splNext(SVC.pend,SVC.run).left>splNext(SVC.pend,SVC.run).now?'<button type="button" class="oc-btn ghost" data-rest>Pay the rest now · '+E(splMoney(Math.min(SPL.max,splNext(SVC.pend,SVC.run).left)))+'</button>':'')+'</div></div>'
+  :SVC.run?'<div class="oc-svc-now"><span class="ok">'+IC.check+'</span><div><small>Paying in parts</small><b>'+E(splMoney(SVC.run.got))+' of '+E(splMoney(SVC.run.total))+' paid</b><i class="oc-spl-bar"><u style="width:'+Math.round(SVC.run.got/SVC.run.total*100)+'%"></u></i><p>'+E(splDueSay(SVC.pend,SVC.run))+'</p><button type="button" class="oc-btn gold" data-next>Pay part '+splNext(SVC.pend,SVC.run).part+' of '+splNext(SVC.pend,SVC.run).of+' · '+E(splMoney(splNext(SVC.pend,SVC.run).now))+'</button>'+(splNext(SVC.pend,SVC.run).left>splNext(SVC.pend,SVC.run).now?'<button type="button" class="oc-btn ghost" data-rest>Pay the rest now · '+E(splMoney(Math.min(SPL.max,splNext(SVC.pend,SVC.run).left)))+'</button>':'')+'</div></div>'
   :pend?'<div class="oc-svc-now"><span>'+IC.flag+'</span><div><small>Waiting for payment</small><b>'+E((SVC.pk.filter(function(x){return x.id===pend.package_id})[0]||{}).name||'Your package')+' · '+E(fmoney(Number(pend.total),pend.currency))+'</b><p>Nothing is charged until you pay. You can still switch package below.</p></div></div>'
   :'<div class="oc-svc-intro"><h2>Choose your package</h2><p>Applying is free. You pay Orbuni’s service fee only for the help you choose. Tuition always goes to the university.</p></div>';
  var inc=function(a){return !!(paid&&(a.included_in||[]).indexOf(paid.id)>=0)};
@@ -1051,8 +1051,8 @@ function axAudience(D){var a=D.audience||{},mem=D.members||{},tot=Object.keys(a)
  var merged={};Object.keys(a).forEach(function(k){var l=lab[k]||k;merged[l]=(merged[l]||0)+a[k]});var rows=Object.keys(merged).sort(function(x,y){return merged[y]-merged[x]});
  var ms={};Object.keys(mem).forEach(function(k){var l=lab[k]||k;ms[l]=(ms[l]||0)+mem[k]});var d=D.daily||[];
  return '<h3 class="ax-h">Who saw your posts</h3>'+(rows.length?'<div class="ax-aud">'+rows.map(function(k){var p=tot?Math.round(merged[k]/tot*100):0;return '<div class="ax-ar"><div class="ax-at"><span>'+E(k)+'</span><b>'+p+'%</b></div><div class="ax-ab"><i style="width:'+p+'%"></i></div></div>'}).join('')+'</div>':'<p class="ax-none">Nobody has seen a post in this period yet.</p>')
-  +'<h3 class="ax-h">People on Orbuni</h3><div class="ax-cards three">'+['Students','Team','Partners'].map(function(k){return '<div class="ax-card"><span class="ax-cl">'+k+'</span><b>'+axNum(ms[k]||0)+'</b></div>'}).join('')+'</div>'
-  +'<h3 class="ax-h">New students</h3><div class="ax-big sm"><b>'+axNum(axSum(d,'signups'))+'</b>'+axChg(axSum(d,'signups'),axPrev(D.prev,'signups'))+'</div>'+axChart(axBuckets(d,Number(AX.days)),'signups')}
+  +(D.own?'<p class="ax-foot">These are the numbers of your own posts.</p>':'<h3 class="ax-h">People on Orbuni</h3><div class="ax-cards three">'+['Students','Team','Partners'].map(function(k){return '<div class="ax-card"><span class="ax-cl">'+k+'</span><b>'+axNum(ms[k]||0)+'</b></div>'}).join('')+'</div>'
+  +'<h3 class="ax-h">New students</h3><div class="ax-big sm"><b>'+axNum(axSum(d,'signups'))+'</b>'+axChg(axSum(d,'signups'),axPrev(D.prev,'signups'))+'</div>'+axChart(axBuckets(d,Number(AX.days)),'signups'))}
 async function analyticsX(c){c.innerHTML='<div class="ax"><div class="fx-tabs ax-tabs" role="tablist">'+[['overview','Overview'],['content','Content'],['audience','Audience']].map(function(t){return '<button type="button" role="tab" data-t="'+t[0]+'" class="'+(AX.tab===t[0]?'on':'')+'"><span>'+t[1]+'</span></button>'}).join('')+'</div><div class="ax-range" role="radiogroup" aria-label="Period">'+AXR.map(function(r){return '<button type="button" data-r="'+r[0]+'" class="'+(AX.days===r[0]?'on':'')+'">'+r[1]+'</button>'}).join('')+'</div><div class="ax-body"><div class="fx-spin"></div></div></div>';
  var B=c.querySelector('.ax-body');
  async function load(){var key=AX.days;if(!AX.data[key]){B.innerHTML='<div class="fx-spin"></div>';try{var r=await sb().rpc('feed_analytics',{p_days:Number(key)});if(r.error)throw r.error;AX.data[key]=r.data||{}}catch(e){B.innerHTML='<p class="ax-none">Couldn’t load analytics. '+E(e&&e.message||'')+'</p>';return}}if(key===AX.days)draw()}
@@ -1525,7 +1525,7 @@ async function studioX(){try{OX.closeSheet(true)}catch(e){}var c=OX.push('Orbuni
  c.innerHTML='<div class="st"><div class="st-hero"><small>This week</small><div class="st-kpis"><div><b class="st-v" data-k="views">–</b><span>Impressions</span><em data-c="views"></em></div><div><b class="st-v" data-k="eng">–</b><span>Engagements</span><em data-c="eng"></em></div><div><b class="st-v" data-k="signups">–</b><span>New students</span><em data-c="signups"></em></div></div><div class="st-bars"></div><button type="button" class="st-open" data-k="analytics">Open analytics</button></div>'
   +'<h3 class="st-h">Grow</h3>'+STUDIO.map(function(s){return '<button type="button" class="st-row" data-k="'+s[0]+'"><span class="st-ic">'+s[3]+'</span><span class="st-t"><b>'+E(s[1])+'</b><small>'+E(s[2])+'</small></span>'+(FXI.chev||'')+'</button>'}).join('')+'</div>';
  c.querySelector('.st').onclick=function(e){var b=e.target.closest('[data-k]');if(b)studioOpen(b.dataset.k)};
- try{var r=await sb().rpc('feed_analytics',{p_days:7});var D=r.data||{};var d=D.daily||[];
+ try{var r=await sb().rpc('feed_analytics',{p_days:7});var D=r.data||{};var d=D.daily||[];if(D.own){var sv=c.querySelector('.st-v[data-k="signups"]');if(sv)sv.closest('.st-kpis>div').remove();var sm=c.querySelector('.st-hero>small');if(sm)sm.textContent='Your posts this week'}
   [['views'],['eng'],['signups']].forEach(function(x){var k=x[0],cur=axSum(d,k),pv=axPrev(D.prev,k);var v=c.querySelector('[data-k="'+k+'"].st-v');if(v)v.textContent=axNum(cur,k);var ch=c.querySelector('[data-c="'+k+'"]');if(ch)ch.innerHTML=axChg(cur,pv)});
   var mx=Math.max.apply(null,d.map(function(x){return x.views||0}).concat([1]));c.querySelector('.st-bars').innerHTML=d.map(function(x){return '<i style="--h:'+Math.max(4,(x.views||0)/mx*100)+'%" title="'+E(x.d)+'"></i>'}).join('')}catch(e){}}
 window.orbStudio=function(){return studioX()};
@@ -1658,7 +1658,79 @@ function dxMore(sec,id){var S=DX[sec.dataset.dx],d=dxFind(sec.dataset.dx,id);if(
    var row=sec.querySelector('[data-id="'+d.id+'"]');if(row)row.classList.add('dx-gone');
    var r=await sb().from('documents').delete().eq('id',d.id);if(r.error){if(row)row.classList.remove('dx-gone');return OX.toast(OX.err?OX.err(r.error):'Couldn’t delete it.',true)}
    try{await sb().storage.from('documents').remove([d.storage_path])}catch(e){}S.docs=S.docs.filter(function(x){return x.id!==d.id});setTimeout(function(){dxPaint(sec)},260);OX.toast('Deleted.')}}}
-function hookDocsX(){try{if(!window.OX||OX.role!=='team'||!window.OXT||!OXT.student||OXT.student.__dx)return;var o=OXT.student;
+/* ===== Team: one student, on one page (22 Dec 2026, owner: "how we see the students' information is too generic … dangling").
+   Top to bottom it answers: who is this, what do I do next, how far are they, and then the details in tabs. Only filled-in facts are shown.
+   Documents keep their own block (dxMount), the counsellor and the application status save through the same calls as before. ===== */
+var SU_ST=['Signed up','File ready','Applied','Offer','Visa','Enrolled'];
+var SU_AP={draft:'Draft',submitted:'Submitted',in_review:'Being reviewed',docs_needed:'Documents needed',sent_to_university:'With the university',offer_received:'Offer received',offer_accepted:'Offer accepted',deposit_paid:'Deposit paid',visa_stage:'Visa',enrolled:'Enrolled',rejected:'Not successful',withdrawn:'Withdrawn'};
+var SU_AO=['draft','submitted','in_review','docs_needed','sent_to_university','offer_received','offer_accepted','deposit_paid','visa_stage','enrolled','rejected','withdrawn'];
+var SU_I={chat:'<path d="M21 11.5a8.4 8.4 0 0 1-12.2 7.5L3 21l2-5.6A8.4 8.4 0 1 1 21 11.5z"/>',wa:'<path d="M3.5 20.5l1.3-4.4A8.3 8.3 0 1 1 8 19.3z"/><path d="M9 9.2c0 3.2 2.6 5.8 5.8 5.8l1-1.6-2-1-1 .8a5 5 0 0 1-2-2l.8-1-1-2z"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7.5 8 5.5 8-5.5"/>',ai:'<path d="M12 4l1.7 4.8L18.500 10.500l-4.800 1.700L12 17l-1.700-4.800L5.500 10.500l4.800-1.700z"/><path d="M19 15v4M17 17h4"/>',chev:'<path d="m9 6 6 6-6 6"/>',ok:'<path d="m5 12.500 4.200 4.200L19 7"/>'};
+function suI(k){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+SU_I[k]+'</svg>'}
+function suDate(d){try{return d?new Date(d).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):''}catch(e){return ''}}
+function suBest(apps){var o={rejected:-1,withdrawn:-1},b=null;apps.forEach(function(a){var v=a.status in o?-1:SU_AO.indexOf(a.status);if(!b||v>b.v)b={a:a,v:v}});return b&&b.v>=0?b.a:null}
+function suStage(miss,best){var s=best&&best.status;if(s==='enrolled')return 5;if(s==='visa_stage'||s==='deposit_paid')return 4;if(s==='offer_received'||s==='offer_accepted')return 3;if(best&&s!=='draft')return 2;return miss.length?0:1}
+function suNext(X){var n=X.docs.filter(function(d){return d.status==='uploaded'}).length,s=X.best&&X.best.status,uni=X.best&&((X.best.programmes||{}).universities||{}).name||'the university';
+ if(!X.p.counsellor_id)return ['Nobody is looking after this student','Give them a counsellor so their messages get answered.','Choose a counsellor','cou'];
+ if(n)return [n===1?'1 document to check':n+' documents to check','Nothing moves until you verify '+(n===1?'it':'them')+' or ask again.','Check now','tab:docs'];
+ if(X.miss.length)return ['Waiting for: '+X.miss.join(', '),'The file is not complete yet. A short message usually helps.','Message them','chat'];
+ if(!X.best)return ['The file is ready. No application yet','Help them pick up to three programmes.','Message them','chat'];
+ if(s==='offer_received'&&!X.paid)return ['Offer from '+uni,'The service fee is not paid yet. Offer the monthly parts if the full price is hard.','See payments','tab:pay'];
+ if(s==='offer_received')return ['Offer from '+uni,'Ask them to accept it before the deadline.','Message them','chat'];
+ if(s==='submitted'||s==='in_review'||s==='draft')return ['Ready to send to '+uni,'The file is complete. Send it and change the status.','See applications','tab:apps'];
+ if(s==='docs_needed')return [uni+' wants another document','Tell the student what is missing.','Message them','chat'];
+ if(s==='sent_to_university')return ['Waiting for '+uni,'Nothing to do now. You will be told when they answer.','See applications','tab:apps'];
+ if(s==='offer_accepted'||s==='deposit_paid')return ['Next: the visa file','Passport, acceptance letter and proof of funds.','See documents','tab:docs'];
+ if(s==='visa_stage')return ['Visa in progress','Check the appointment date with them.','Message them','chat'];
+ if(s==='enrolled')return ['Enrolled at '+uni,'Well done. Ask them for a short review.','Message them','chat'];
+ return ['All up to date','','','']}
+function suRows(list){var r=list.filter(function(x){return x&&x[1]!=null&&x[1]!==''&&x[1]!==false});return r.length?'<div class="su-rows">'+r.map(function(x){var a=x[2]?' data-su="'+E(x[2])+'"':'';return '<'+(x[2]?'button type="button"':'div')+' class="su-row"'+a+'><span>'+E(x[0])+'</span><b>'+E(String(x[1]))+'</b>'+(x[2]?suI('chev'):'')+'</'+(x[2]?'button':'div')+'>'}).join('')+'</div>':''}
+async function suPage(id){var c=OX.push('Student',OX.skel?OX.skel(5):'');if(!c)return;var g=function(q){return Promise.resolve(q).then(function(r){return r||{}},function(){return {}})};
+ var q=await Promise.all([g(sb().from('profiles').select('id,first_name,last_name,email,phone,whatsapp,photo_path,counsellor_id,partner_id,created_at').eq('id',id).maybeSingle()),
+  g(sb().from('applications').select('id,status,choice_rank,updated_at,programmes(course,universities(name))').eq('profile_id',id).order('choice_rank')),
+  g(sb().from('documents').select('id,kind,status,original_name,storage_path,uploaded_at,reject_reason').eq('profile_id',id).order('uploaded_at',{ascending:false})),
+  g(sb().from('staff_directory').select('id,first_name,last_name,job_title,photo_path')),
+  g(sb().from('student_readiness').select('*').eq('profile_id',id).maybeSingle()),
+  g(sb().from('student_details').select('*').eq('profile_id',id).maybeSingle()),
+  g(sb().from('student_orders').select('id,status,total,currency,package_id,paid_at,created_at,notes,split_parts,next_due_at').eq('profile_id',id).neq('status','cancelled').order('created_at',{ascending:false})),
+  g(sb().from('call_bookings').select('starts_at,status').eq('profile_id',id).gte('starts_at',new Date().toISOString()).order('starts_at').limit(1))]);
+ var p=q[0].data;if(!p){c.innerHTML=OX.empty('Student not found',q[0].error?OX.err(q[0].error):'They may have moved to another counsellor.');return}
+ var X={p:p,apps:q[1].data||[],docs:q[2].data||[],staff:q[3].data||[],R:q[4].data||{},D:q[5].data||{},orders:q[6].data||[],call:(q[7].data||[])[0]};
+ X.miss=[['personal_done','Personal details'],['has_photo','Photo'],['has_passport','Passport'],['has_academics','School records'],['background_done','Background']].filter(function(k){return !X.R[k[0]]}).map(function(k){return k[1]});
+ X.best=suBest(X.apps);X.paid=X.orders.some(function(o){return o.status==='paid'||o.paid_at||o.next_due_at});
+ var nm=OX.name(p),ph=String(p.whatsapp||p.phone||'').replace(/\D/g,''),D=X.D,R=X.R,st=suStage(X.miss,X.best),nx=suNext(X),cou=X.staff.filter(function(s){return s.id===p.counsellor_id})[0];
+ var toCheck=X.docs.filter(function(d){return d.status==='uploaded'}).length;
+ var sub=[D.nationality||R.nationality||D.country,D.level_of_study||R.level_of_study,'Joined '+suDate(p.created_at)].filter(Boolean).join(' · ');
+ var act=function(k,l,a){return a?'<button type="button" class="su-act" data-su="'+a+'">'+suI(k)+'<span>'+l+'</span></button>':''};
+ var TN={essential:'Standard',complete:'Plus',arrival:'Premier'};
+ c.innerHTML='<div class="su">'
+  +'<header class="su-h">'+OX.face(nm,p.photo_path,'lg',null,p.id)+'<div><h2>'+(OX.vn?OX.vn(nm,p.id):E(nm))+'</h2><p>'+E(sub)+(p.partner_id?' · from a partner':'')+'</p></div></header>'
+  +'<div class="su-acts">'+act('chat','Message','chat')+(ph?act('wa','WhatsApp','wa'):'')+(p.email?act('mail','Email','mail'):'')+act('ai','Ask AI','ai')+'</div>'
+  +(nx[0]?'<section class="su-next"><small>Next step</small><b>'+E(nx[0])+'</b>'+(nx[1]?'<p>'+E(nx[1])+'</p>':'')+(nx[2]?'<button type="button" class="su-go" data-su="'+nx[3]+'">'+E(nx[2])+'</button>':'')+'</section>':'')
+  +'<div class="su-way" role="img" aria-label="Step '+(st+1)+' of 6: '+SU_ST[st]+'"><div>'+SU_ST.map(function(s,i){return '<i class="'+(i<=st?'on':'')+'"></i>'}).join('')+'</div><p><b>'+SU_ST[st]+'</b><span>'+(st<5?'then '+SU_ST[st+1].toLowerCase():'All done')+'</span></p></div>'
+  +'<div class="fx-tabs su-tabs" role="tablist">'+[['about','Overview',0],['docs','Documents',toCheck],['apps','Applications',0],['pay','Payments',0]].map(function(t,i){return '<button type="button" role="tab" data-t="'+t[0]+'" class="'+(i?'':'on')+'" aria-selected="'+(i?'false':'true')+'"><span>'+t[1]+(t[2]?'<em>'+t[2]+'</em>':'')+'</span></button>'}).join('')+'</div>'
+  +'<div class="su-pane" data-p="about">'
+   +'<div class="su-file">'+[['personal_done','Personal details'],['has_photo','Photo'],['has_passport','Passport'],['has_academics','School records'],['background_done','Background']].map(function(k){var ok=!!R[k[0]];return '<span class="'+(ok?'ok':'')+'">'+(ok?suI('ok'):'<i></i>')+k[1]+'</span>'}).join('')+'</div>'
+   +suRows([['Counsellor',cou?OX.name(cou):'Not assigned','cou'],['Next call',X.call?new Date(X.call.starts_at).toLocaleString(undefined,{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''],['Phone',p.phone||p.whatsapp],['Email',p.email]])
+   +(function(){var a=suRows([['Wants to study',D.field_of_interest],['Level',D.level_of_study||R.level_of_study],['Start',D.intake_preference],['Budget a year',D.budget_usd?'$'+Number(D.budget_usd).toLocaleString('en-US'):''],['Paid by',D.sponsor],['English',[D.english_proficiency,D.english_score].filter(Boolean).join(' · ')]]),b=suRows([['Last school',D.institution_attended],['Finished',D.year_completed],['Result',D.grade_or_cgpa]]),d=suRows([['Born',suDate(D.date_of_birth)],['Passport until',suDate(D.passport_expiry)],['Lives in',[D.city,D.country].filter(Boolean).join(', ')],['Emergency contact',[D.emergency_name,D.emergency_relation].filter(Boolean).join(' · ')],['Their phone',D.emergency_phone]]);
+     return (a?'<h3>Plans</h3>'+a:'')+(b?'<h3>School</h3>'+b:'')+(d?'<h3>Personal</h3>'+d:'')+(a||b||d?'':'<p class="su-none">They have not filled in their details yet.</p>')})()+'</div>'
+  +'<div class="su-pane" data-p="docs" hidden><div class="ox-sec"><h3>Documents</h3><p class="ox-p dim">Loading…</p></div></div>'
+  +'<div class="su-pane" data-p="apps" hidden>'+(X.apps.length?X.apps.map(function(a){var g=a.programmes||{};return '<article class="su-app"><small>Choice '+E(a.choice_rank||1)+'</small><b>'+E(g.course||'Programme')+'</b><p>'+E((g.universities||{}).name||'')+'</p><label><span>Status</span><select onchange="OXT.appStatus(\''+E(a.id)+'\',this)">'+SU_AO.map(function(k){return '<option value="'+k+'"'+(k===a.status?' selected':'')+'>'+SU_AP[k]+'</option>'}).join('')+'</select></label></article>'}).join(''):'<p class="su-none">No applications yet.</p>')+'</div>'
+  +'<div class="su-pane" data-p="pay" hidden>'+(X.orders.length?X.orders.map(function(o){var r=splRun(o);return '<article class="su-app"><small>'+suDate(o.created_at)+'</small><b>'+E((TN[o.package_id]||'Service')+' · '+splMoney(o.total))+'</b><p>'+(o.status==='paid'?'Paid '+suDate(o.paid_at):o.status==='refunded'?'Refunded':r?splMoney(r.got)+' of '+splMoney(r.total)+' paid'+(o.next_due_at?' · next part '+suDate(o.next_due_at):''):'Chosen, not paid yet')+'</p>'+(r?'<i class="oc-spl-bar"><u style="width:'+Math.round(r.got/r.total*100)+'%"></u></i>':'')+'</article>'}).join(''):'<p class="su-none">'+(q[6].error?'Payments are for the admissions leads.':'They have not chosen a package yet.')+'</p>')+'</div></div>';
+ var root=c.querySelector('.su');function tab(t){root.querySelectorAll('.su-tabs button').forEach(function(b){var on=b.dataset.t===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});root.querySelectorAll('.su-pane').forEach(function(x){x.hidden=x.dataset.p!==t;if(!x.hidden){x.classList.remove('in');void x.offsetWidth;x.classList.add('in')}});var tb=root.querySelector('.su-tabs');if(tb.getBoundingClientRect().top<40)tb.scrollIntoView({block:'start'})}
+ if(root.getBoundingClientRect().top<0)root.scrollIntoView({block:'start'});
+ root.querySelector('.su-tabs').onclick=function(e){var b=e.target.closest('[data-t]');if(b)tab(b.dataset.t)};
+ root.addEventListener('click',function(e){var b=e.target.closest('[data-su]');if(!b)return;var a=b.dataset.su;
+  if(a==='chat')return OXT.studentSpace(id);if(a==='wa')return window.open('https://wa.me/'+ph,'_blank','noopener');if(a==='mail'){location.href='mailto:'+p.email;return}
+  if(a==='ai'){OX.go('ai');setTimeout(function(){var i=document.getElementById('ox-ai-in');if(i){i.value='Give me a quick summary of '+nm+'’s file and what is missing.';i.focus()}},450);return}
+  if(a.indexOf('tab:')===0){tab(a.slice(4));root.querySelector('.su-tabs').scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(a==='cou')suCou(id,p,X.staff)})}
+function suCou(id,p,staff){OX.sheet('<div class="su-cou">'+staff.map(function(s){var on=s.id===p.counsellor_id;return '<button type="button" data-c="'+E(s.id)+'" class="'+(on?'on':'')+'">'+OX.face(OX.name(s),s.photo_path,'sm',null,s.id)+'<span><b>'+E(OX.name(s))+'</b><small>'+E(s.job_title||'Team')+'</small></span>'+(on?suI('ok'):'')+'</button>'}).join('')+'</div>',{title:'Counsellor'});
+ var L=document.querySelector('#ox-sheet .su-cou');if(L)L.onclick=async function(e){var b=e.target.closest('[data-c]');if(!b)return;await OXT.setCou(id,{value:b.dataset.c});p.counsellor_id=b.dataset.c;var s=staff.filter(function(x){return x.id===b.dataset.c})[0];document.querySelectorAll('.su-row[data-su="cou"] b').forEach(function(x){x.textContent=OX.name(s)});try{OX.closeSheet()}catch(_){}}}
+function suHook(){if(!window.OXT||!OXT.student||OXT.__su)return;OXT.__su=1;OXT.student=suPage}
+/* lead and document cards: three plain actions on one line */
+function taTidy(){document.querySelectorAll('#ox.role-team .ta-acts .ox-btn').forEach(function(b){if(b.dataset.tt||b.textContent.trim()!=='Schedule meeting')return;b.dataset.tt='1';b.setAttribute('aria-label','Schedule a meeting');b.innerHTML='<svg class="oxi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4"/></svg>Meeting'})}
+
+function hookDocsX(){try{suHook();taTidy()}catch(e){}try{if(!window.OX||OX.role!=='team'||!window.OXT||!OXT.student||OXT.student.__dx)return;var o=OXT.student;
  OXT.student=async function(id){var r=await o.apply(this,arguments);try{await dxMount(id)}catch(e){}return r};OXT.student.__dx=1}catch(e){}}
 /* ===== Faces: never an empty or dark circle. A photo shows only once it has really loaded (until then, and if it fails, the
    initials stay). Chats about one person (lead, enquiry, a partner's student, direct) show that person's face or initials, never "#". ===== */
@@ -1915,7 +1987,7 @@ function splPaint(){var S=window.OXS||{},o=S._od,box=document.querySelector('.cx
  var d=document.createElement('div');d.className='oc-spl';d.setAttribute('role','radiogroup');d.setAttribute('aria-label','How would you like to pay?');
  d.innerHTML='<b class="oc-spl-h">How would you like to pay?</b>'+by.map(function(n){return '<button type="button" role="radio" class="oc-spl-o" data-n="'+n+'"><i aria-hidden="true"></i><span><b>'+(n===1?'Pay in full':n+' monthly parts')+'</b><small>'+E(splSay(amt,n))+'</small></span></button>'}).join('')+'<p class="oc-spl-f"></p>';
  var set=function(n){SPL.n[o.id]=n;[].forEach.call(d.querySelectorAll('.oc-spl-o'),function(b){var on=Number(b.dataset.n)===n;b.setAttribute('aria-checked',on?'true':'false');b.classList.toggle('on',on)});
-  d.querySelector('.oc-spl-f').textContent=n>1?'Same total, no extra charge. Pay each part with any method: card, bank transfer, OPay, M-Pesa or crypto. Your offer letter opens when the last part is paid.':'One payment. Your offer letter opens straight away.';
+  d.querySelector('.oc-spl-f').textContent=n>1?'Same total, no extra charge. Pay each part with any method: card, bank transfer, OPay, M-Pesa or crypto. Your offer letter opens as soon as the first part is paid.':'One payment. Your offer letter opens straight away.';
   var a=box.querySelector('.cx-pre-amt');if(a)a.innerHTML=n>1?E(splMoney(splParts(amt,n).first))+'<small> today</small>':E(splMoney(amt))};
  [].forEach.call(d.querySelectorAll('.oc-spl-o'),function(b){b.onclick=function(){try{swBuzz('tick')}catch(e){}set(Number(b.dataset.n))}});
  var ul=box.querySelector('.cx-pre-list'),go=box.querySelector('.ox-btn');box.insertBefore(d,ul&&ul.parentNode===box?ul:go);box.classList.add('oc-spl-on');set(cur)}
@@ -1951,7 +2023,7 @@ function agrTick(){var b=document.getElementById('wsx-body');if(!b||!SG.o||SG.o.
    (three points confirmed, name typed, agreement version, amount) still runs exactly as before. */
 var SW={ctx:null,hap:null};
 function swHapticIOS(){try{if(!SW.hap){var l=document.createElement('label');l.setAttribute('aria-hidden','true');l.style.cssText='position:fixed;left:-99px;top:0;width:1px;height:1px;overflow:hidden;opacity:0';var i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;l.appendChild(i);document.body.appendChild(l);SW.hap=l}SW.hap.click()}catch(e){}}
-function swBuzz(kind){try{if(navigator.vibrate){navigator.vibrate(kind==='lock'?[14,36,26]:kind==='bad'?[30,50,30]:7);return}}catch(e){}if(kind==='lock'){swHapticIOS();setTimeout(swHapticIOS,70)}else swHapticIOS()}
+function swBuzz(kind){try{if(localStorage.getItem('orb-haptics')==='off')return}catch(e){}try{if(navigator.vibrate){navigator.vibrate(kind==='lock'?[14,36,26]:kind==='bad'?[30,50,30]:7);return}}catch(e){}if(kind==='lock'){swHapticIOS();setTimeout(swHapticIOS,70)}else swHapticIOS()}
 function swBling(){try{var C=window.AudioContext||window.webkitAudioContext;if(!C)return;var c=SW.ctx||(SW.ctx=new C());if(c.state==='suspended')c.resume();var t=c.currentTime;
  [[1318.5,0],[1975.5,.075]].forEach(function(n){var o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(n[0],t+n[1]);g.gain.setValueAtTime(0,t+n[1]);g.gain.linearRampToValueAtTime(.16,t+n[1]+.012);g.gain.exponentialRampToValueAtTime(.0008,t+n[1]+.42);o.connect(g);g.connect(c.destination);o.start(t+n[1]);o.stop(t+n[1]+.45)})}catch(e){}}
 function swLabel(btn){if(btn.dataset&&btn.dataset.swl)return btn.dataset.swl;var t=(btn.textContent||'').replace(/[→›»]/g,'').replace(/\s+/g,' ').trim();var amt=(t.match(/[$€£₦]\s?[\d,.]+(\s*\/\s*\w+)?/)||[''])[0];
@@ -2514,3 +2586,24 @@ window.ocConfetti=ocConfetti;
 (function(){if(window.__ocTen)return;window.__ocTen=1;
  function fix(){var p=document.getElementById('pg-start');if(!p)return;var w=document.createTreeWalker(p,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){if(/\beight(\s+)honest/i.test(n.nodeValue))n.nodeValue=n.nodeValue.replace(/\beight(\s+)honest/i,'ten$1honest')}}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fix);else fix();setTimeout(fix,1500);window.addEventListener('hashchange',function(){setTimeout(fix,100)});})();
+
+/* ===== Team portal, bars like X's app (22 Dec 2026, owner's recording). Going down, the bottom bar slides off with the finger and the round
+   button drops into its place (the top bar already leaves). The first move up brings them back. If the finger stops half way it settles
+   to the nearer state. At the very top and the very end of a page they are there. ===== */
+(function(){var p=0,last=0,t=null,D=document;
+ function team(){return window.OX&&OX.role==='team'&&window.innerWidth<700}
+ function put(v,ease){p=Math.max(0,Math.min(1,v));var o=D.getElementById('ox');if(!o)return;o.style.setProperty('--xb',p.toFixed(3));o.classList.toggle('xb-ease',!!ease)}
+ function on(){if(!team())return;var y=window.scrollY||0,d=y-last;last=y;if(y<24)return put(0,true);var end=D.documentElement.scrollHeight-innerHeight;if(y>=end-1)return put(0,true);
+  if(Math.abs(d)>260)return; /* a jump, not a finger */
+  put(p+d/64,false);clearTimeout(t);t=setTimeout(function(){put(p>.45?1:0,true)},130)}
+ window.addEventListener('scroll',on,{passive:true});
+ window.addEventListener('hashchange',function(){last=window.scrollY||0;put(0,true)});
+ D.addEventListener('focusin',function(){if(team())put(0,true)});
+})();
+
+/* Tap feel, the part only the portals have: every message at the bottom plays success or error; "Tap feel" is a real switch in the menu. */
+(function(){function hook(){try{if(window.OX&&OX.toast&&!OX.toast.__tap){var f=OX.toast,w=function(m,bad){try{window.orbTap&&orbTap(bad?'error':'success')}catch(e){}return f.apply(this,arguments)};w.__tap=1;OX.toast=w}
+  var seg=document.querySelector('#ox-theme:not([data-tapf]),.p3-pg .p3-seg.p3-th:not([data-tapf]),#p3-th:not([data-tapf])');if(seg&&'ontouchstart' in window){seg.dataset.tapf='1';var on=true;try{on=localStorage.getItem('orb-haptics')!=='off'}catch(e){}
+   var l=document.createElement('label');l.className='oc-tapf';l.innerHTML='<span><b>Tap feel</b><small>A small tap in your hand when you press something</small></span><input type="checkbox" switch role="switch"'+(on?' checked':'')+'>';seg.parentNode.insertBefore(l,seg.nextSibling);
+   l.querySelector('input').onchange=function(){try{localStorage.setItem('orb-haptics',this.checked?'on':'off')}catch(e){}if(this.checked&&window.orbTap)orbTap('success')}}}catch(e){}}
+ setInterval(hook,600);hook()})();

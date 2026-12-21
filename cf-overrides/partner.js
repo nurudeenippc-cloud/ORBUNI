@@ -516,7 +516,7 @@
     el.querySelector(".p3-pay-go").onclick = byEmail;
     el.onclick = function(e){
       var p = e.target.closest("[data-p]"), w = e.target.closest("[data-w]");
-      if(p && PAYP[p.getAttribute("data-p")]){ try{ navigator.vibrate && navigator.vibrate(6); }catch(_){} return paySend(el, { initialRecipient:PAYP[p.getAttribute("data-p")] }); }
+      if(p && PAYP[p.getAttribute("data-p")]){ try{ orbTap("tick"); }catch(_){} return paySend(el, { initialRecipient:PAYP[p.getAttribute("data-p")] }); }
       if(!w) return; w = w.getAttribute("data-w");
       if(w === "team"){ try{ OX.closeSheet(true); }catch(_){} return X.team(); }
       paySend(el, w === "person" ? { title:"Who are you paying?" } : {}, w);
@@ -564,7 +564,7 @@
     function draw(){ amt.textContent = "$" + (v || "0"); amt.classList.toggle("z", !v); sure = false; go.innerHTML = SV.link + "<span>Continue</span>"; }
     box.onclick = function(e){ var k = e.target.closest("[data-k]"), q = e.target.closest("[data-q]"); if(!k && !q) return;
       if(q) v = q.getAttribute("data-q"); else { k = k.getAttribute("data-k"); if(k === "del") v = v.slice(0, -1); else if(k === "."){ if(v.indexOf(".") < 0) v = (v || "0") + "."; } else { if(/\.\d\d$/.test(v) || v.replace(".", "").length >= 6) return; v = (v === "0" ? "" : v) + k; } }
-      try{ navigator.vibrate && navigator.vibrate(4); }catch(_){} draw(); };
+      try{ orbTap("tick"); }catch(_){} draw(); };
     go.onclick = async function(){
       var n = Number(v || 0); if(!(n >= 1)){ amt.classList.remove("shake"); void amt.offsetWidth; amt.classList.add("shake"); return; }
       if(!sure){ sure = true; go.innerHTML = I("check") + "<span>Send " + E(money(n)) + " from my wallet</span>"; return; }
@@ -583,7 +583,7 @@
     var sh = el.closest(".ox-sheet,.ox-sh,[role=dialog]") || el.parentNode; if(sh) sh.classList.add("p3-sent-on");
     var coins = ""; for(var i = 0; i < 14; i++) coins += '<i style="--x:' + (Math.round((i * 37) % 100)) + '%;--d:' + (i * 0.07).toFixed(2) + 's;--r:' + ((i * 53) % 360) + 'deg;--s:' + (0.7 + (i % 4) * 0.12).toFixed(2) + '">$</i>';
     el.innerHTML = '<div class="p3-sent"><div class="p3-coins" aria-hidden="true">' + coins + '</div><div class="p3-sent-ic">' + I("check") + '</div><small>Money sent</small><b class="p3-sent-amt">' + E(OX.money(0, cur)) + '</b><p>to <strong>' + E(nm) + "</strong>" + (r.kind === "bill_pay" && r.after ? "<br><span>" + E(r.after) + "</span>" : "") + '</p><button class="p3-btn full p3-sent-done">Done</button></div>';
-    try{ navigator.vibrate && navigator.vibrate([12, 60, 18, 40, 24]); }catch(e){}
+    try{ orbTap("success"); }catch(e){}
     var a = el.querySelector(".p3-sent-amt"), t0 = performance.now(), dur = reduced() ? 1 : 900;
     (function tick(t){ var k = Math.min(1, (t - t0) / dur), e2 = 1 - Math.pow(1 - k, 3); a.textContent = fmtAmt(amt * e2, cur); if(k < 1) requestAnimationFrame(tick); })(t0);
     el.querySelector(".p3-sent-done").onclick = function(){ if(sh) sh.classList.remove("p3-sent-on"); try{ OX.closeSheet(true); }catch(_){} };
@@ -631,7 +631,7 @@
       busy(b, true, "Inviting " + fn + "\u2026");
       var d = await teamCall({ action:"team_invite", first_name:fn, email:em, perms:pm });
       if(!d.ok){ busy(b, false); if(d.upgrade) return X.upsell("More team seats"); return OX.toast(d.error || "The invite didn\u2019t send", true); }
-      done(b, d.sent ? "Invite sent to " + em : "Added. Their email didn\u2019t send"); try{ navigator.vibrate && navigator.vibrate([10, 40, 10]); }catch(e){}
+      done(b, d.sent ? "Invite sent to " + em : "Added. Their email didn\u2019t send"); try{ orbTap("success"); }catch(e){}
       setTimeout(function(){ try{ OX.closeSheet(true); }catch(e){} TEAM = null; X.teamRefresh(); }, 1300);
     };
   };
@@ -857,7 +857,7 @@
       o.querySelectorAll(".p3-tour-s").forEach(function(x, k){ x.classList.toggle("on", k === i); x.setAttribute("aria-hidden", k === i ? "false" : "true"); });
       o.querySelectorAll(".p3-tour-dots i").forEach(function(x, k){ x.classList.toggle("on", k === i); x.classList.toggle("past", k < i); });
       o.querySelector(".p3-tour-back").style.display = i ? "" : "none"; o.querySelector(".p3-tour-nav").style.display = S[i].end ? "none" : "";
-      o.querySelector(".p3-tour-next span").textContent = i === 0 ? "Show me" : "Next"; try{ navigator.vibrate && navigator.vibrate(5); }catch(e){} }
+      o.querySelector(".p3-tour-next span").textContent = i === 0 ? "Show me" : "Next"; try{ orbTap("tick"); }catch(e){} }
     function close(go){ try{ localStorage.setItem("p3-tour-v1", String(Date.now())); }catch(e){}
       try{ var u = Object.assign({}, P().ui_seen || {}, { p3tour:new Date().toISOString() }); sb().from("profiles").update({ ui_seen:u }).eq("id", me().id || P().id).then(function(){}, function(){}); }catch(e){}
       o.classList.add("out"); H.classList.remove("p3-touring"); setTimeout(function(){ o.remove(); }, 450);
@@ -880,7 +880,7 @@
       + '<button class="p3-btn gold full p3-ads-join">' + I("bell") + "<span>Tell me when it\u2019s ready</span></button></div>", { title:"Ads" });
     var el = [].slice.call(document.querySelectorAll(".p3-adsx")).pop(), b = el && el.querySelector(".p3-ads-join"); if(!b) return;
     try{ if(localStorage.getItem("p3-ads-wait")) done(b, "You\u2019re on the list"); }catch(e){}
-    b.onclick = async function(){ busy(b, true, "Saving\u2026"); try{ var r = await sb().rpc("join_waitlist", { p_feature:"ads" }); if(r.error) throw r.error; try{ localStorage.setItem("p3-ads-wait", "1"); }catch(_){} b.classList.remove("p3-busy"); b.innerHTML = I("check") + "<span>You\u2019re on the list</span>"; b.disabled = true; try{ navigator.vibrate && navigator.vibrate(10); }catch(_){} }catch(e){ busy(b, false); OX.toast("That didn\u2019t save. Try again.", true); } };
+    b.onclick = async function(){ busy(b, true, "Saving\u2026"); try{ var r = await sb().rpc("join_waitlist", { p_feature:"ads" }); if(r.error) throw r.error; try{ localStorage.setItem("p3-ads-wait", "1"); }catch(_){} b.classList.remove("p3-busy"); b.innerHTML = I("check") + "<span>You\u2019re on the list</span>"; b.disabled = true; try{ orbTap("tick"); }catch(_){} }catch(e){ busy(b, false); OX.toast("That didn\u2019t save. Try again.", true); } };
   };
   async function wsheet(title, kind, opts){
     if(!WL.w) return OX.go("wallet", "wallet");
@@ -907,7 +907,7 @@
     var el = [].slice.call(document.querySelectorAll(".p3-rq")).pop(); if(!el) return;
     el.onclick = function(e){
       var k = e.target.closest("[data-k]"), q = e.target.closest("[data-q]"), b = e.target.closest("[data-b]");
-      if(k){ k = k.getAttribute("data-k"); if(k === "del") RQ.v = RQ.v.slice(0, -1); else if(k === "." ){ if(RQ.v.indexOf(".") < 0) RQ.v = (RQ.v || "0") + "."; } else { if(/\.\d\d$/.test(RQ.v) || RQ.v.replace(".", "").length >= 7) return; RQ.v = (RQ.v === "0" ? "" : RQ.v) + k; } try{ navigator.vibrate && navigator.vibrate(4); }catch(_){} }
+      if(k){ k = k.getAttribute("data-k"); if(k === "del") RQ.v = RQ.v.slice(0, -1); else if(k === "." ){ if(RQ.v.indexOf(".") < 0) RQ.v = (RQ.v || "0") + "."; } else { if(/\.\d\d$/.test(RQ.v) || RQ.v.replace(".", "").length >= 7) return; RQ.v = (RQ.v === "0" ? "" : RQ.v) + k; } try{ orbTap("tick"); }catch(_){} }
       if(q) RQ.v = q.getAttribute("data-q");
       if(b) RQ.billing = b.getAttribute("data-b");
       if(k || q || b) rqPaint(el);
@@ -927,7 +927,7 @@
   async function rqDone(el, d){
     el.innerHTML = '<div class="p3-rq-done"><small>' + E(d.title) + '</small><b>' + E(money(d.amount)) + (d.billing === "monthly" ? " a month" : " one-time") + '</b><div class="p3-qr" id="p3-qr"><span class="p3-spin"></span></div>'
       + '<code>' + E(String(d.url).replace("https://", "")) + '</code><div class="p3-rq-acts"><button onclick="OXP3.copy(\'' + J(d.url) + '\')">' + I("copy") + '<small>Copy link</small></button><button onclick="OXP3.shareUrl(\'' + J(d.url) + "','" + J(d.title) + '\')">' + I("send") + '<small>Share link</small></button><a target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(d.title + " \u2014 " + money(d.amount) + ": " + d.url) + '">' + I("wa") + "<small>WhatsApp</small></a></div></div>";
-    try{ navigator.vibrate && navigator.vibrate([10, 40, 10]); }catch(e){}
+    try{ orbTap("success"); }catch(e){}
     try{ var Q = await qrLib(), qr = Q(0, "M"); qr.addData(d.url); qr.make(); el.querySelector("#p3-qr").innerHTML = qr.createSvgTag({ cellSize:5, margin:2, scalable:true }); }catch(e){ el.querySelector("#p3-qr").innerHTML = '<small class="p3-dim">QR code didn\u2019t load</small>'; }
   }
   X.shareUrl = function(u, t){ if(navigator.share) navigator.share({ title:t || "Payment", url:u }).catch(function(){}); else X.copy(u); };
@@ -1049,7 +1049,7 @@
       var inv = await sb().functions.invoke("invite-student-login", { body:{ pending_id:ins.data.id } });
       if((inv.data && inv.data.error) || inv.error){ p.bad(1, "The record is saved, but the email didn’t send. Try again from Students."); busy(btn, false); return; }
       p.ok(1); p.step(2); C = null; await wait(350); p.ok(2);
-      done(btn, v.fn + " is added"); try{ navigator.vibrate && navigator.vibrate(12); }catch(e){}
+      done(btn, v.fn + " is added"); try{ orbTap("tick"); }catch(e){}
       setTimeout(X.taskClose, 2200);
     }catch(e){ p.bad(0, OX.err ? OX.err(e) : "Couldn’t add them"); busy(btn, false); }
   };
@@ -1176,7 +1176,7 @@
           mark(st, "ok", st === "whop" ? "Wallet created" + (out.already ? " (already there)" : "") : st === "invite" ? (out.already ? (out.note || "Already signed in") : "Sent to " + (out.sent_to || p.email)) : out.already ? "Already approved" : "Approved");
         }
         go.textContent = "Done — " + (p.agency_name || "partner") + " is set up"; go.classList.add("ok");
-        try{ navigator.vibrate && navigator.vibrate([10, 40, 10]); }catch(e){}
+        try{ orbTap("success"); }catch(e){}
         toast((p.agency_name || "Partner") + " is accepted and set up.");
         try{ if(typeof window.aGo === "function") setTimeout(function(){ window.aGo("partners"); }, 900); }catch(e){}
       }catch(e){
