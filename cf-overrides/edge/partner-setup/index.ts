@@ -139,6 +139,24 @@ Deno.serve(async (req) => {
       out.steps["token_" + name] = whopErr(t);
       if (t.status < 400 || t.status >= 500) break;
     }
+    /* probe: what the platform key and each wallet pass may really do on this account, and the exact calls the Pay screen makes.
+       Reports yes/no and error text only, never a token or a recipient. */
+    if (b.probe) {
+      const get = async (path: string, tok: string) => { const r = await fetch(API + path, { headers: { Authorization: "Bearer " + tok, Accept: "application/json" } }); return { status: r.status, j: await r.json().catch(() => ({})) as any }; };
+      const acts = [...new Set([...WALLET_FULL, "payout:withdrawal:read", "payout:transfer:read", "stats:read", "member:email:read"])];
+      const perms = async (tok: string, rid: string) => { const r = await get("/permissions?resource_id=" + rid + "&actions=" + encodeURIComponent(acts.join(",")), tok);
+        return r.status === 200 ? { missing: (r.j.data || []).filter((x: any) => !(x.granted ?? x.allowed ?? x.has_permission)).map((x: any) => x.action), sample: (r.j.data || [])[0] } : r.status + " " + scrub(JSON.stringify(r.j)).slice(0, 200); };
+      const rec = async (tok: string, q: string) => { const r = await get("/transfers/recipients?origin_id=" + acc + q, tok); return r.status === 200 ? "ok " + (r.j.data || []).length : r.status + " " + scrub(r.j?.error?.message || JSON.stringify(r.j)).slice(0, 220); };
+      out.key = { on_partner: await perms(WHOP_KEY, acc), on_platform: await perms(WHOP_KEY, PLATFORM_BIZ), recipients: await rec(WHOP_KEY, "") };
+      out.tiers = {};
+      for (const [name, scopes] of [...TIERS, ["plus", [...WALLET_FULL, "payout:withdrawal:read", "payout:transfer:read", "stats:read"]]] as [string, string[]][]) {
+        const t = await whop("/access_tokens", { account_id: acc, scoped_actions: scopes, expires_at: exp });
+        if (!t.ok) { out.tiers[name] = whopErr(t); continue; }
+        const tk = String(t.j.token);
+        out.tiers[name] = { granted: t.j.scoped_actions || null, perms: await perms(tk, acc), recipients: await rec(tk, ""), search: await rec(tk, "&query=an"), saved_methods: await (async () => { const r = await get("/payout_methods?account_id=" + acc, tk); return r.status === 200 ? "ok" : r.status + " " + scrub(r.j?.error?.message || "").slice(0, 200); })() };
+      }
+      return json(200, out);
+    }
     if (b.link) {
       let prod = p0.whop_product_id as string | null;
       if (!prod) { const pr = await whop("/products", { account_id: acc, title: String(p0.agency_name).slice(0, 70) + " payments", visibility: "hidden" }, "orbuni-prod-" + p0.id);
