@@ -1226,6 +1226,10 @@
     OX.sb().rpc("claim_referral", { p_code:c }).then(function(r){ if(r && !r.error) clear(); }, function(){});
   }
   setTimeout(claim, 1500);
+  /* 22 Dec 2026: the form at the end of the quiz carries the partner's code too, so the name, email and phone belong to that partner
+     for good, also when the person leaves and comes back on another phone (the database keeps it: partner_holds). */
+  (function tag(n){ var s = window.orbSB; if(!s){ if(n < 200) setTimeout(function(){ tag(n + 1); }, 150); return; } if(s.__refTag) return; s.__refTag = 1; var from = s.from;
+    s.from = function(t){ var q = from.apply(s, arguments); if(t === "leads"){ var ins = q.insert; q.insert = function(v, o){ var c = ck(); if(c && v) v = Array.isArray(v) ? v.map(function(x){ return Object.assign({ ref_code:c }, x); }) : Object.assign({ ref_code:c }, v); return ins.call(q, v, o); }; } return q; }; })(0);
   function E(x){ return String(x == null ? "" : x).replace(/[&<>"']/g, function(c){ return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]; }); }
   var D = null;
   async function data(){ var c = await OX.sb().rpc("my_ref_code"); var r = await OX.sb().rpc("my_referrals"); D = r.data || {}; D.code = c.data || D.code; return D; }
