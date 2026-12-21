@@ -438,7 +438,7 @@
     return WL.tok;
   }
   document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "visible" && WL.w && Date.now() - (WL.at || 0) > 30 * 60 * 1000) freshToken(true).catch(function(){}); });
-  function theme(){ var light = H.getAttribute("data-theme") === "light"; return { theme:{ appearance:light ? "light" : "dark", accentColor:"amber", grayColor:"sand", successColor:"grass" }, variables:{ "--radius":"14px" } }; }
+  function theme(){ var light = H.getAttribute("data-theme") === "light"; return { theme:{ appearance:light ? "light" : "dark", accentColor:"blue", grayColor:"gray", successColor:"grass" }, variables:{ "--radius":"14px" } }; }
   X.unwallet = function(){ clearTimeout(WL.t); ["s","x","w","wp","d","v"].forEach(function(k){ try{ WL[k] && WL[k].destroy && WL[k].destroy(); }catch(e){} WL[k] = null; }); };
   async function walletPane(box){
     box.innerHTML = '<div class="p3-pg p3-wall"><div class="p3-card p3-wload p3-r"><span class="p3-spin"></span><div><b>Opening your wallet</b><small>Connecting securely…</small></div></div></div>';

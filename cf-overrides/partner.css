@@ -972,3 +972,21 @@ html:not([data-theme="light"]) #ox.p3{--p3-dim:#9b9ba3}
 #ox.p3 .p3-sub b,#ox.p3 .p3-tile b{letter-spacing:-.025em;font-variant-numeric:tabular-nums}
 #ox.p3 .p3-card h2{font-weight:650;letter-spacing:-.02em}
 .p3-rq-amt{font-weight:700!important;letter-spacing:-.05em!important}
+
+/* ===== One ink, no yellow (21 Dec 2026): gold lives only in the "my" of the logo. Buttons, tabs, links and bars use the text colour. ===== */
+#ox.p3,html.p3-on,html.p3-on[data-theme="light"],html[data-theme="light"] #ox.p3{--p3-gold:var(--p3-tx);--p3-gold2:var(--p3-tx);--p3-goldtx:var(--p3-tx)}
+#ox.p3 .p3-wm i,.p3-swt .p3-wm i{color:#f4b740}html[data-theme="light"] #ox.p3 .p3-wm i,html[data-theme="light"] .p3-swt .p3-wm i{color:#b8791a}
+.p3-btn.gold,.rf-b.gold{background:var(--p3-tx);color:var(--p3-bg);box-shadow:none}
+.p3-btn.gold:hover{filter:none;opacity:.88}
+.p3-wact-ic.gold{background:var(--p3-tx);color:var(--p3-bg);box-shadow:none}
+.p3-track li.done i,.p3-range button.on,.p3-pay-go{color:var(--p3-bg)}
+.p3-track li.now i,.p3-tb input:focus,.p3-tb textarea:focus{box-shadow:0 0 0 4px rgba(127,127,127,.18)}
+.p3-dots i.on{box-shadow:none}
+.p3-dr .p3-dr-r.on,html[data-theme="light"] .p3-dr .p3-dr-r.on{background:rgba(127,127,127,.14);color:var(--p3-tx)}
+.p3-dr button:focus-visible{outline-color:#0a84ff}
+.p3-lnk{color:var(--p3-dim)!important;font-weight:550}
+.p3-tour-dots i.on,.p3-tour-dots i.past{background:currentColor}.p3-tour-s small,.rf-card small,.rf-more{color:var(--p3-dim)}
+.p3-gift.end .p3-gift-ic{background:var(--p3-tx);color:var(--p3-bg)}.p3-gift.end .p3-gift-tx small,.p3-giftx-code span{color:var(--p3-dim)}
+.p3-gift,.p3-gift.end{background:var(--p3-card);border-color:var(--p3-line)}
+/* on the photo card the main button is always white, in light mode too */
+.p3-hero .p3-btn.gold{background:#fff;color:#111113}

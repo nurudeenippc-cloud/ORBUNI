@@ -3,13 +3,14 @@
    tests/build-agreement-pdf.js, which makes /docs/Orbuni-Student-Service-Agreement.pdf from it.
    Changing a word means changing `version` too, and whop_config.agreement_version to the same value:
    every signature is stored with the version that was signed, and checkout only accepts the current one.
+   Changes from 2026-12-05: every package can be paid in monthly parts where the checkout offers it (2.3).
    Changes from 2026-09-24: changing or upgrading a package (2.4–2.6), prices in local currency (2.7),
    refunds after an upgrade (6), how you sign and get your signed copy (10). */
 (function(){
 var A={
- version:"2026-12-05",
- versionLabel:"5 December 2026",
- previous:"2026-09-24",
+ version:"2026-12-21",
+ versionLabel:"21 December 2026",
+ previous:"2026-12-05",
  title:"Student Service Agreement",
  plain:"You apply for free. When a university sends you an offer letter, you choose Standard, Plus or Premier and pay Orbuni's service fee for it. You can move up to a bigger package later and pay only the difference. Tuition always goes straight to the university. We cannot promise admission or a visa, because those decisions are not ours. Our team starts working for you the day you pay, so if the service cannot be completed, or you stop, part of the fee comes back: 10% on Standard, 20% on Plus and 30–40% on Premier. If your visa is refused you choose: take that refund, or carry your file over to the next intake for free.",
  keys:[
@@ -22,7 +23,7 @@ var A={
   {h:"2. When you pay, and changing your package",b:"<ul>"
    +"<li><b>2.1 Applying is free.</b> Creating an account, choosing programmes and submitting applications cost nothing.</li>"
    +"<li><b>2.2 The service fee is due only after a university sends you an offer letter</b>, when you choose a package.</li>"
-   +"<li><b>2.3</b> You pay once. Premier can also be paid in <b>two equal parts, 30 days apart</b>; the second part is taken automatically from the same payment method, and then payments stop.</li>"
+   +"<li><b>2.3</b> You pay once, or in <b>equal monthly parts, 30 days apart</b>, as shown at checkout. The total stays the same. You pay each part yourself, with any payment method offered, and you can pay early. We remind you before each part is due. Nothing is taken automatically. Your package is complete, and your offer letter opens, when the last part is paid.</li>"
    +"<li><b>2.4 Before you pay</b> you can switch between packages as often as you like. Only the package you pay for counts.</li>"
    +"<li><b>2.5 After you pay you can upgrade</b> — from Standard to Plus or Premier, or from Plus to Premier. Everything you have already paid counts towards the new package, so you pay only the difference. The upgrade starts when the difference is paid.</li>"
    +"<li><b>2.6</b> A package you have paid for cannot be changed for the same or a smaller one, and the difference is not paid back. Cashback you earned in Challenges is taken off your first package only.</li>"

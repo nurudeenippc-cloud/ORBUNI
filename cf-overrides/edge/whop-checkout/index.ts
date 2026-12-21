@@ -13,8 +13,12 @@
 // plus optional { return_url } (must be on myorbuni.com or localhost).
 //
 // -> { configured, session, plan_id, url, amount, parts }
-// Whop caps one payment at whop_config.max_one_payment (2500 today): above
-// it, a hidden 2-part plan is made (half now, half in 30 days, then it stops).
+// Whop caps one payment at whop_config.max_one_payment (2500 today): above it, at least 2 parts.
+// v23 (21 Dec 2026): { parts: 2|3|4 } splits a service fee into equal monthly parts (whop_config.split_parts says how many
+// each package allows). Every part is its OWN one-time Whop payment, so any method works each time (card, bank transfer, OPay,
+// M-Pesa, crypto, in the buyer's currency); Whop's automatic renewals only take some of them. Same total, no extra charge.
+// Calling again with the same order_id charges the NEXT part only ({ rest: true } = everything that is left). The order turns
+// paid when all parts are in (trigger whop_payment_to_order); reminders come from split_reminders().
 // Every checkout offers the payment methods in PMC (card, M-Pesa, Nigerian bank
 // transfer / USSD / cards, OPay, bank wire, PayPal, crypto) plus Whop's defaults.
 // Secrets: WHOP_API_KEY.
@@ -31,6 +35,16 @@ const WHOP_KEY = env("WHOP_API_KEY").replace(/\s+/g, "");
 const scrub = (x: unknown) => String(x).replace(/apik_[A-Za-z0-9_]+/g, "[key]").replace(/Bearer\s+[^\s"']+/g, "Bearer [key]");
 const ACC = env("WHOP_ACCOUNT_ID") || "biz_340OHdZOPCa81N";
 const API = "https://api.whop.com/api/v1";
+const SPLIT_DEFAULT = "essential:2,3;complete:2,3;arrival:2,3,4";
+// a running plan keeps the version it was signed with
+async function signedVersions(sb: any, pid: string, orderId: string): Promise<string[]> {
+  const { data } = await sb.from("agreement_acceptances").select("version").eq("profile_id", pid).eq("doc", "service").contains("context", { order_id: orderId });
+  return (data ?? []).map((r: any) => String(r.version || "")).filter(Boolean);
+}
+function splitAllowed(cfg: string, pkg: string): number[] {
+  const row = (cfg || SPLIT_DEFAULT).split(";").map((x) => x.split(":")).find((x) => x[0].trim() === pkg);
+  return row ? String(row[1] || "").split(",").map(Number).filter((n) => Number.isInteger(n) && n >= 2 && n <= 6) : [];
+}
 const TIER: Record<string, string> = { essential: "standard", complete: "plus", arrival: "premier" };
 
 const cors = {
@@ -252,56 +266,71 @@ __orbServe(async (req: Request) => {
   if (o.status !== "pending") return json(409, { error: "That order is already " + o.status + "." });
   const tier = TIER[o.package_id];
   if (!tier) return json(400, { error: "Unknown package." });
+  // has a part already arrived? then only what is left can be charged
+  const { data: gotRaw, error: gotErr } = await sb.rpc("order_paid_so_far", { p_order: orderId });
+  if (gotErr) return json(500, { error: "Could not check what is already paid. Try again in a minute." });
+  const running = /^Part payment on Whop/.test(String(o.notes || "")) && Number(gotRaw) > 0;
+  const got = running ? Math.round(Number(gotRaw) * 100) / 100 : 0;
 
   // the agreement must be accepted, for this order, in this version
   const { data: agr } = await sb.from("agreement_acceptances").select("id").eq("profile_id", u.user.id)
-    .eq("doc", "service").eq("version", cfg["agreement_version"] || "").contains("context", { order_id: orderId }).limit(1);
+    .eq("doc", "service").in("version", running ? [cfg["agreement_version"] || "", ...(await signedVersions(sb, u.user.id, orderId))] : [cfg["agreement_version"] || ""])
+    .contains("context", { order_id: orderId }).limit(1);
   if (!agr || !agr.length) return json(412, { error: "Please read and accept the Student Service Agreement first.", need_agreement: true });
 
-  const { data: due, error: dueErr } = await sb.rpc("order_due", { p_order: orderId });
-  if (dueErr || due == null) return json(500, { error: "Could not work out the amount due." });
-  const amount = Math.round(Number(due) * 100) / 100;
+  // the total is fixed once a plan has started; before that it is worked out fresh (package + extras - cashback)
+  let amount = Math.round(Number(o.total) * 100) / 100;
+  if (!running) {
+    const { data: due, error: dueErr } = await sb.rpc("order_due", { p_order: orderId });
+    if (dueErr || due == null) return json(500, { error: "Could not work out the amount due." });
+    amount = Math.round(Number(due) * 100) / 100;
+  }
   if (amount < 1) return json(400, { error: "Nothing to pay on this order." });
   if (Number(o.total) !== amount) await sb.from("student_orders").update({ total: amount }).eq("id", orderId);
 
   const productId = cfg["product_" + tier] || "";
   const maxOne = Number(cfg["max_one_payment"]) || 2500;
-  const split = amount > maxOne;
-  const half = Math.round(amount * 50) / 100;
-  const fixedPlan = planFromLink(split ? cfg["checkout_premier_2pay"] : cfg["checkout_" + tier]);
+  let parts = running ? Number(o.split_parts) || 2 : body.parts == null ? 1 : Number(body.parts);
+  if (!Number.isInteger(parts) || parts < 1) return json(400, { error: "How many parts?" });
+  if (!running && parts > 1 && (!splitAllowed(cfg["split_parts"], o.package_id).includes(parts) || amount < 400)) return json(400, { error: "This package cannot be paid in " + parts + " parts." });
+  if (amount > maxOne && parts < 2) parts = 2;
+  // equal parts in cents; what does not divide goes on the first part, so the total is exact
+  const each = Math.floor(Math.round(amount * 100) / parts) / 100;
+  const first = Math.round((amount - each * (parts - 1)) * 100) / 100;
+  const left = Math.round((amount - got) * 100) / 100;
+  if (running && left < 0.5) return json(409, { error: "Everything is paid. It can take a minute to show." });
+  let now = parts === 1 ? amount : running ? Math.min(each, left) : first;
+  if (running && body.rest === true) now = Math.min(left, maxOne);
+  if (running && left - now > 0 && left - now < 1) now = left; // never leave a few cents behind
+  const part = running ? Math.min(parts, Math.floor((got + 0.02) / each) + 1) : 1;
+  if (!running && Number(o.split_parts || 1) !== parts) await sb.from("student_orders").update({ split_parts: parts }).eq("id", orderId);
+  // the ready-made link only fits the plain price in one go
+  const plain = parts === 1 && !running;
+  const fixedPlan = plain ? planFromLink(cfg["checkout_" + tier]) : "";
+  const say = { amount: running ? now : amount, now, parts: running ? 1 : parts, first, each, part, of: parts, left };
   if (!WHOP_KEY || !productId) {
     // Not connected yet: the fixed plan still works when the total is the plain price.
-    return json(200, { configured: false, plan_id: fixedPlan, amount, parts: split ? 2 : 1,
+    return json(200, { configured: false, plan_id: fixedPlan, ...say,
                        error: WHOP_KEY ? "The Whop product for this package is not set yet." : "Whop is not connected yet." });
   }
-  const meta = { orbuni_order_id: orderId, orbuni_profile_id: o.profile_id, orbuni_tier: tier, orbuni_parts: split ? "2" : "1" };
+  const meta = { orbuni_order_id: orderId, orbuni_profile_id: o.profile_id, orbuni_tier: tier, orbuni_parts: String(parts), orbuni_part: String(part) };
+  const title = parts > 1 ? "Orbuni service fee, part " + part + " of " + parts : "Orbuni service fee";
   const ret = safeReturn(body.return_url, "https://myorbuni.com/?whop=paid&pkg=" + tier + "#portal=student:pay");
   try {
     let c;
-    if (split) {
-      const pr = await fetch(API + "/plans", { signal: AbortSignal.timeout(20000), method: "POST", headers: H(), body: JSON.stringify({
-        account_id: ACC, product_id: productId, currency: "usd", plan_type: "renewal",
-        billing_period: 30, initial_price: 0, renewal_price: half, split_pay_required_payments: 2,
-        visibility: "hidden", title: "Orbuni service fee — 2 parts", metadata: meta, payment_method_configuration: PMC }) });
-      if (!pr.ok) throw new Error("plan " + pr.status + ": " + scrub(await pr.text()).slice(0, 300));
-      const plan = await pr.json();
-      c = await makeCheckout({ mode: "payment", plan_id: plan.id, metadata: meta, redirect_url: ret });
-      if (!c.plan_id) c.plan_id = plan.id;
-    } else {
       if (local) {
         try {
-          const lp = await localPlan({ productId, usd: amount, title: "Orbuni service fee", meta: { ...meta, orbuni_local: country } });
+          const lp = await localPlan({ productId, usd: now, title, meta: { ...meta, orbuni_local: country } });
           c = await makeCheckout({ mode: "payment", plan_id: lp, metadata: { ...meta, orbuni_local: country }, redirect_url: ret });
           if (!c.plan_id) c.plan_id = lp;
         } catch (e) { console.error("local service checkout: " + scrub(e).slice(0, 200)); c = undefined; }
       }
       if (!c) c = await makeCheckout({ mode: "payment", metadata: meta, redirect_url: ret,
         plan: { account_id: ACC, product_id: productId, currency: "usd", plan_type: "one_time",
-                initial_price: amount, visibility: "hidden", title: "Orbuni service fee" } });
-    }
+                initial_price: now, visibility: "hidden", title } });
     if (c.url) await sb.from("student_orders").update({ checkout_url: c.url }).eq("id", orderId);
-    return json(200, { configured: true, ...c, amount, parts: split ? 2 : 1 });
+    return json(200, { configured: true, ...c, ...say });
   } catch (e) {
-    return json(200, { configured: false, plan_id: fixedPlan, amount, parts: split ? 2 : 1, error: scrub(e).slice(0, 240) });
+    return json(200, { configured: false, plan_id: fixedPlan, ...say, error: scrub(e).slice(0, 240) });
   }
 });

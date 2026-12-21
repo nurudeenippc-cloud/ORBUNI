@@ -108,3 +108,34 @@
   }
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', start); else start();
 })();
+
+/* Tap feel everywhere (22 Dec 2026, owner: "haptic feel almost everywhere, like Whop and X"): one light tick when something that can be
+   tapped is tapped, on the public site and in every portal. Android: a short vibration. iPhone (iOS 18 and later): the system tick that
+   a switch gives, which is the only one Apple lets a website use. Nothing on a computer, on plain text, or while scrolling. */
+(function () {
+  if (window.__orbTap) return; window.__orbTap = 1;
+  var D = document, last = 0, lab = null, touch = false;
+  try { touch = matchMedia('(pointer: coarse)').matches; } catch (e) {}
+  var HIT = 'a[href],button,summary,label,select,input[type=checkbox],input[type=radio],input[type=submit],[role=button],[role=tab],[role=radio],[role=switch],[role=option],[role=menuitem],[onclick],.ox-li,.oc-more-row';
+  function tick() {
+    try { if (navigator.vibrate) { navigator.vibrate(8); return; } } catch (e) {}
+    try {
+      if (!lab) {
+        lab = D.createElement('label'); lab.setAttribute('aria-hidden', 'true'); lab.setAttribute('data-tap', '');
+        lab.style.cssText = 'position:fixed;left:-99px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';
+        var i = D.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1; lab.appendChild(i);
+        lab.addEventListener('click', function (e) { e.stopPropagation(); });
+        D.body.appendChild(lab);
+      }
+      lab.click();
+    } catch (e) {}
+  }
+  window.orbTap = tick;
+  D.addEventListener('click', function (e) {
+    if (!touch || !e.isTrusted || !e.target || !e.target.closest) return;
+    var n = Date.now(); if (n - last < 60) return;
+    var h = e.target.closest(HIT); if (!h || h.disabled || h.getAttribute('aria-disabled') === 'true' || h.closest('[data-tap],[data-no-tap]')) return;
+    try { if (localStorage.getItem('orb-haptics') === 'off') return; } catch (_) {}
+    last = n; tick();
+  }, true);
+})();
