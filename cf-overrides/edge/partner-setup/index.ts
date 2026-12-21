@@ -163,7 +163,12 @@ Deno.serve(async (req) => {
         const tryT = async (body: Record<string, unknown>) => { const t = await whop("/access_tokens", { expires_at: exp, ...body }); if (!t.ok) return whopErr(t); const tk = String(t.j.token);
           const st = async (path: string) => { const r = await get(path, tk); return r.status === 200 ? "ok" : r.status + " " + scrub(r.j?.error?.message || "").slice(0, 160); };
           return { recipients: await rec(tk, ""), search: await rec(tk, "&query=an"), supported_methods: await st("/payouts/supported_methods?account_id=" + acc), saved: await st("/payout_methods?account_id=" + acc), transfers: await st("/transfers?origin_id=" + acc) }; };
-        if (/^user_/.test(uid)) { out.user.account_and_user = await tryT({ account_id: acc, user_id: uid, scoped_actions: WALLET_FULL }); out.user.user_only = await tryT({ user_id: uid, scoped_actions: WALLET_FULL }); }
+        if (/^user_/.test(uid)) { out.user.account_and_user = await tryT({ account_id: acc, user_id: uid, scoped_actions: WALLET_FULL }); 
+          /* leave out whatever the owner's own role may not grant, one refusal at a time */
+          let sc = [...WALLET_FULL, "payout:withdrawal:read", "payout:transfer:read", "stats:read"], res: any = null; const dropped: string[] = [];
+          for (let i = 0; i < 12; i++) { res = await tryT({ account_id: acc, user_id: uid, scoped_actions: sc }); const m = typeof res === "string" ? res.match(/following actions?: ([a-z_:, ]+)/) : null; if (!m) break;
+            const bad = m[1].split(",").map((x) => x.trim()); dropped.push(...bad); sc = sc.filter((x) => !bad.includes(x)); }
+          out.user.trimmed = { dropped, res }; }
         out.user.account_only = await tryT({ account_id: acc, scoped_actions: WALLET_FULL });
         const ks = await get("/transfers/recipients?origin_id=" + acc + "&query=an", WHOP_KEY); out.user.key_search = ks.status === 200 ? "ok " + (ks.j.data || []).length : ks.status;
       }
