@@ -2023,7 +2023,7 @@ function agrTick(){var b=document.getElementById('wsx-body');if(!b||!SG.o||SG.o.
    (three points confirmed, name typed, agreement version, amount) still runs exactly as before. */
 var SW={ctx:null,hap:null};
 function swHapticIOS(){try{if(!SW.hap){var l=document.createElement('label');l.setAttribute('aria-hidden','true');l.style.cssText='position:fixed;left:-99px;top:0;width:1px;height:1px;overflow:hidden;opacity:0';var i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;l.appendChild(i);document.body.appendChild(l);SW.hap=l}SW.hap.click()}catch(e){}}
-function swBuzz(kind){try{if(localStorage.getItem('orb-haptics')==='off')return}catch(e){}try{if(navigator.vibrate){navigator.vibrate(kind==='lock'?[14,36,26]:kind==='bad'?[30,50,30]:7);return}}catch(e){}if(kind==='lock'){swHapticIOS();setTimeout(swHapticIOS,70)}else swHapticIOS()}
+function swBuzz(kind){try{if(window.orbTap)return orbTap(kind==='lock'?'success':kind==='bad'?'error':'tick')}catch(e){}}
 function swBling(){try{var C=window.AudioContext||window.webkitAudioContext;if(!C)return;var c=SW.ctx||(SW.ctx=new C());if(c.state==='suspended')c.resume();var t=c.currentTime;
  [[1318.5,0],[1975.5,.075]].forEach(function(n){var o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(n[0],t+n[1]);g.gain.setValueAtTime(0,t+n[1]);g.gain.linearRampToValueAtTime(.16,t+n[1]+.012);g.gain.exponentialRampToValueAtTime(.0008,t+n[1]+.42);o.connect(g);g.connect(c.destination);o.start(t+n[1]);o.stop(t+n[1]+.45)})}catch(e){}}
 function swLabel(btn){if(btn.dataset&&btn.dataset.swl)return btn.dataset.swl;var t=(btn.textContent||'').replace(/[→›»]/g,'').replace(/\s+/g,' ').trim();var amt=(t.match(/[$€£₦]\s?[\d,.]+(\s*\/\s*\w+)?/)||[''])[0];

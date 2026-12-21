@@ -116,7 +116,7 @@
    window.orbTap('tick'|'tap'|'success'|'error') plays one; student.js plays success and error with each message at the bottom. */
 (function () {
   if (window.__orbTap) return; window.__orbTap = 1;
-  var D = document, last = 0, lab = null, touch = false, calm = false, V = { tick: 8, tap: 14, success: [14, 60, 26], error: [38, 70, 38] };
+  var D = document, last = 0, lk = '', lab = null, touch = false, calm = false, V = { tick: 8, tap: 14, success: [14, 60, 26], error: [38, 70, 38] };
   try { touch = matchMedia('(pointer: coarse)').matches; calm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
   function on() { if (calm) return false; try { return localStorage.getItem('orb-haptics') !== 'off'; } catch (e) { return true; } }
   var PICK = '[role=tab],[role=radio],[role=switch],[role=option],input[type=checkbox],input[type=radio],select,summary,.ox-tabs a,.ox-seg button,.fx-tabs button,.p3-seg button,.v6chips button';
@@ -132,7 +132,7 @@
     lab.click();
   }
   function play(kind) {
-    if (!touch || !on()) return; var n = Date.now(); if (n - last < 50 && kind !== 'success' && kind !== 'error') return; last = n;
+    if (!touch || !on()) return; var n = Date.now(); if (kind === lk ? n - last < 320 && kind !== 'tick' && kind !== 'tap' || n - last < 50 : n - last < 50 && kind !== 'success' && kind !== 'error') return; last = n; lk = kind;
     try { if ('vibrate' in navigator) { navigator.vibrate(V[kind] || V.tap); return; } } catch (e) {}
     try { phone(); } catch (e) {}
   }
