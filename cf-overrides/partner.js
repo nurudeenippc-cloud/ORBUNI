@@ -834,6 +834,15 @@
     try{ seen = !!localStorage.getItem("p3-tour-v1") || !!((p.ui_seen || {}).p3tour); }catch(e){}
     if(seen && !force) return;
     if(document.getElementById("p3-tour")) return;
+    /* ask the account itself, not this browser: someone who saw it on another phone, or months ago, is not welcomed again */
+    if(!force){
+      try{ var uid = me().id || p.id, q = await sb().from("profiles").select("ui_seen").eq("id", uid).maybeSingle();
+        if(!q || q.error || !q.data) return; var was = q.data.ui_seen || {};
+        if(was.p3tour || (was.ls || {})["p3-tour-v1"]){ try{ localStorage.setItem("p3-tour-v1", "1"); }catch(e){} return; }
+        sb().from("profiles").update({ ui_seen:{ p3tour:new Date().toISOString() } }).eq("id", uid).then(function(){}, function(){});
+        if(document.getElementById("p3-tour")) return;
+      }catch(e){ return; }
+    }
     var ref = refUrl(), fn = first(), cc = await counsellor(), CN = cc && cc.id ? counName(cc) : "";
     var S = [
       { ic:GLOBE, k:"Welcome", t:"Welcome to <i>my</i>ORBUNI, " + E(fn), s:"You\u2019re an approved partner. This one-minute tour shows you where everything is.", x:'<span class="p3-tour-ok">' + I("check") + "<span>Approved partner</span></span>" },
@@ -857,7 +866,7 @@
       o.querySelector(".p3-tour-back").style.display = i ? "" : "none"; o.querySelector(".p3-tour-nav").style.display = S[i].end ? "none" : "";
       o.querySelector(".p3-tour-next span").textContent = i === 0 ? "Show me" : "Next"; try{ orbTap("tick"); }catch(e){} }
     function close(go){ try{ localStorage.setItem("p3-tour-v1", String(Date.now())); }catch(e){}
-      try{ var u = Object.assign({}, P().ui_seen || {}, { p3tour:new Date().toISOString() }); sb().from("profiles").update({ ui_seen:u }).eq("id", me().id || P().id).then(function(){}, function(){}); }catch(e){}
+      try{ var u = { p3tour:new Date().toISOString() }; sb().from("profiles").update({ ui_seen:u }).eq("id", me().id || P().id).then(function(){}, function(){}); }catch(e){}
       o.classList.add("out"); H.classList.remove("p3-touring"); setTimeout(function(){ o.remove(); }, 450);
       if(go === "add") setTimeout(function(){ X.add(); }, 300);
       if(go === "share") setTimeout(function(){ X.share(); }, 300); }

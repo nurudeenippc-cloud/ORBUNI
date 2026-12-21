@@ -2611,3 +2611,15 @@ window.ocConfetti=ocConfetti;
 
 /* the old cream assistant never opens inside a portal: every "Ask" goes to the one AI screen (22 Dec walk-through) */
 (function(){var iv=setInterval(function(){var f=window.askOpen;if(typeof f!=='function')return;if(f.__one)return;var w=function(sec){if(window.OX&&OX.go&&document.documentElement.classList.contains('ox-on')){try{OX.closeSheet(true)}catch(e){}OX.go('ai');return}return f.apply(this,arguments)};w.__one=1;window.askOpen=w},700);})();
+
+/* Seen once means seen (22 Dec 2026): the welcome tour is noted the moment it opens, not only when someone presses Skip; and the small
+   "seen" marks kept in the browser are kept on the account too, because iPhones empty browser storage after a week and people change phones. */
+(function(){var KEEP=/^(oc-tip|oc-app-later|oc-app-done|p3-tour|orb-push-asked|oc-push)/,done=0,sent='',got=false;
+ function who(){try{return OX.me&&OX.me()}catch(e){return null}}
+ function ls(){var o={};try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(KEEP.test(k)){var v=String(localStorage.getItem(k));if(v.length<=600)o[k]=v}}}catch(e){}return o}
+ async function tick(){var m=who();if(!m||!m.id||!window.orbSB||!document.documentElement.classList.contains('ox-on'))return;
+  if(!got){got=true;var r=await orbSB.from('profiles').select('ui_seen').eq('id',m.id).maybeSingle();var u=(r.data&&r.data.ui_seen)||{},l=u.ls||{};try{Object.keys(l).forEach(function(k){if(KEEP.test(k)&&localStorage.getItem(k)===null)localStorage.setItem(k,l[k])});if(u.p3tour&&!localStorage.getItem('p3-tour-v1'))localStorage.setItem('p3-tour-v1','1')}catch(e){}sent=JSON.stringify(ls());if(sent!==JSON.stringify(l)&&sent!=='{}')orbSB.from('profiles').update({ui_seen:{ls:ls()}}).eq('id',m.id).then(function(){},function(){});return}
+  if(document.getElementById('p3-tour')){try{if(!localStorage.getItem('p3-tour-v1'))localStorage.setItem('p3-tour-v1',String(Date.now()))}catch(e){}}
+  var now=JSON.stringify(ls());if(now!==sent){sent=now;orbSB.from('profiles').update({ui_seen:{ls:ls()}}).eq('id',m.id).then(function(){},function(){})}
+  if(!done&&document.getElementById('pp-onb')){done=1;var role=OX.role==='team'?'team':OX.role==='partner'?'partner':'student',on={};on[role]=(window.ORB_GUIDES||{}).version||'1';orbSB.from('profiles').update({ui_seen:{onboard:on},onboarded_at:new Date().toISOString()}).eq('id',m.id).then(function(){},function(){})}}
+ setInterval(function(){tick().catch(function(){})},1500)})();
