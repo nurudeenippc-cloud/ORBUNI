@@ -449,7 +449,8 @@ html:not([data-theme=light]) #ox.role-team{--ox-bg:#000}
 #ox.role-team .ox-btn.gold,#ox.role-team .tm-page .ox-btn.gold{background:var(--ox-tx)!important;color:var(--ox-bg)!important;border-color:transparent!important;font-weight:700}
 #ox.role-team .ox-fab{background:var(--x-blue)!important;color:#fff!important;box-shadow:0 4px 14px rgba(29,155,240,.35),0 1px 3px rgba(0,0,0,.2)!important;width:56px!important;height:56px!important}
 #ox.role-team .ox-fab .oxi{color:#fff}
-#ox.role-team a:not(.ox-btn):not(.ta-wa):not([class*=ox-]){color:var(--x-blue)}
+/* blue only for links inside sentences, like X; names, rows and menus stay in the text colour */
+#ox.role-team a{color:inherit}#ox.role-team :is(p,dd,.fx-body,.oxm-msg,.ox-msg,.tm-clip,.ta-say) a:not(.ox-btn):not(.ta-wa){color:var(--x-blue)}
 /* empty states: icon, bold line, grey line */
 #ox.role-team .ox-empty b,#ox.role-team .ox-empty h3{font:800 20px/1.2 var(--ox-font)!important}
 #ox.role-team .ox-empty p{color:var(--x-dim)!important;font-size:15px!important}
@@ -2508,3 +2509,14 @@ html #ox.role-team nav.ox-tabs.ox-glass.om-frost{background:var(--ox-bg)!importa
 .oc-tapf input:checked{background:#34c759}.oc-tapf input:checked::before{transform:translateX(20px)}
 /* where the phone draws real switches (iPhone), use them: that is the one that taps */
 @supports (-webkit-touch-callout:none){.oc-tapf input{appearance:auto;-webkit-appearance:auto;width:auto;height:auto;background:none}.oc-tapf input::before{display:none}}
+
+/* small team-portal repairs from the 22 Dec walk-through */
+@media (max-width:699px){#ox.role-team .ta-acts:has(>:nth-child(4)){flex-wrap:wrap}#ox.role-team .tm-stats{flex-wrap:wrap;overflow:visible;row-gap:8px}}
+#ox.role-team:is([data-xs=settings],[data-xs=finance],[data-xs=manage],[data-xs=m],[data-xs=ai]) .ox-fab{display:none!important}
+.th-stat.act b,.th-stat.wait b,.th-stat.ok b{color:inherit!important}
+/* older pop-ups (videos, forms) wear the same clothes: ink buttons, no gold, theme colours */
+html.ox-on :is(#dlg,.r6-modal,dialog,.ox-host) .btn-p,html.ox-on .btn-g{background:var(--ox-tx,#111113)!important;color:var(--ox-bg,#fff)!important;box-shadow:none!important;border-radius:999px!important}
+html.ox-on:not([data-theme=light]) :is(#dlg,.r6-modal,dialog):not(#x) .btn-p{background:#f5f5f7!important;color:#111113!important}
+html.ox-on[data-theme=light] :is(#dlg,.r6-modal,dialog):not(#x) .btn-p{background:#111113!important;color:#fff!important}
+html.ox-on .r6-mfoot{background:transparent!important}
+.pp-help a{color:inherit;text-decoration:underline}

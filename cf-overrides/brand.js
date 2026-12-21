@@ -45,23 +45,24 @@
     var p = tn.parentElement; if (!p || p.closest(SKIP) || hiddenOldPage(p)) return;
     // already branded by the server: "<em>my</em>ORBUNI" (the "my" sits in the element just before this text)
     var prev = tn.previousSibling;
-    if (prev && /my\s*$/i.test(prev.textContent || '') && /^\s*(ORBUNI|Orbuni)/.test(s)) return;
+    if (prev && /my\s*$/i.test(prev.textContent || '') && /^\s*(ORBUNI|Orbuni)/.test(s)) { if (/^\s*Orbuni/.test(s)) tn.nodeValue = s.replace('Orbuni', 'ORBUNI'); return; }
     var t = s.trim(), f = D.createDocumentFragment();
     if ((t === 'ORBUNI' || t === 'Orbuni') && isLogo(p)) {   // a real logo (next to the mark): "my" on top
       var lead = s.slice(0, s.indexOf(t)), tail = s.slice(s.indexOf(t) + t.length);
       if (lead) f.appendChild(D.createTextNode(lead));
       var w = D.createElement('span'); w.className = 'wm-top';
-      w.innerHTML = '<em class="wm-my" aria-hidden="true">my</em>' + t; f.appendChild(w);
+      w.innerHTML = '<em class="wm-my" aria-hidden="true">my</em>ORBUNI'; f.appendChild(w);
       if (tail) f.appendChild(D.createTextNode(tail));
       tn.parentNode.replaceChild(f, tn); return;
     }
     var last = 0, m, changed = false; RXG.lastIndex = 0;
     while ((m = RXG.exec(s))) {
       var before = s.slice(0, m.index), after = s.slice(m.index + m[0].length);
+      if (/my$/i.test(before) && m[0] === 'Orbuni') { f.appendChild(D.createTextNode(s.slice(last, m.index) + 'ORBUNI')); last = m.index + 6; changed = true; continue; }
       if (/my$/i.test(before) || /^\.(com|org|net)/i.test(after) || /[@\/]$/.test(before)) continue;   // myORBUNI already, urls, emails
       if (m.index > last) f.appendChild(D.createTextNode(s.slice(last, m.index)));
       var w2 = D.createElement('span'); w2.className = 'wm-in';
-      w2.innerHTML = '<em class="wm-i">my</em>' + m[0]; f.appendChild(w2);
+      w2.innerHTML = '<em class="wm-i">my</em>ORBUNI'; f.appendChild(w2);
       last = m.index + m[0].length; changed = true;
     }
     if (!changed) return;
@@ -73,7 +74,7 @@
     var els = root.querySelectorAll ? root.querySelectorAll('[placeholder*="ORBUNI"],[placeholder*="Orbuni"]') : [];
     for (var i = 0; i < els.length; i++) {
       var v = els[i].getAttribute('placeholder');
-      els[i].setAttribute('placeholder', v.replace(/(^|[^a-z])(ORBUNI|Orbuni)\b/g, function (x, a, b) { return a + 'my' + b; }));
+      els[i].setAttribute('placeholder', v.replace(/(^|[^a-z])(ORBUNI|Orbuni)\b/g, function (x, a) { return a + 'myORBUNI'; }));
     }
   }
 

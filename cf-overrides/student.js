@@ -1191,7 +1191,7 @@ function xDrawer(w){try{var nav=w.querySelector('.ox-dr');if(!nav||nav.dataset.x
  var role=OX.role,secs=(OX.R&&OX.R.sections||[]).filter(function(s){return !s.hidden});var has=function(id){return secs.some(function(s){return s.id===id})};
  var big=[['act','profile',XDI.user,'Profile']];
  if(role==='team'){[['leads',XDI.inbox,'Leads'],['apps',XDI.apps,'Applications'],['students',XDI.grad,'Students'],['docs',XDI.doc,'Documents'],['finance',XDI.money,'Finance']].forEach(function(x){if(has(x[0]))big.push(['href',x[0],x[1],x[2]])});
-  big.push(['act','comm',XDI.comm,'Communities']);big.push(['act','studio',XDI.rocket,'Orbuni Studio']);if(has('manage'))big.push(['href','manage',XDI.grid,'More tools']);}
+  big.push(['act','comm',XDI.comm,'Communities']);big.push(['act','studio',XDI.rocket,'myORBUNI Studio']);if(has('manage'))big.push(['href','manage',XDI.grid,'More tools']);}
  else{secs.forEach(function(s){big.push(['href',s.id,OX.i?OX.i(s.icon):'',s.label])});if(role==='partner')big.push(['act','comm',XDI.comm,'Communities']);}
  var small=[];if(role==='team'&&has('ai'))small.push(['href','ai',XDI.star,'ORBUNI AI']);small.push(['act','settings',XDI.gear,'Settings and privacy']);small.push(['act','help',XDI.help,'Help and Support']);
  var row=function(x,cls){return x[0]==='href'?'<a class="'+cls+'" href="#x/'+E(x[1])+'">'+x[2]+'<span>'+E(x[3])+'</span></a>':'<button type="button" class="'+cls+'" data-xd="'+E(x[1])+'">'+x[2]+'<span>'+E(x[3])+'</span></button>'};
@@ -1521,7 +1521,7 @@ var STUDIO=[['analytics','Analytics','Impressions, engagement and top posts','<s
  ['arts','Guides','Guides and films on the website','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>']];
 var STUDIO_T={marketing:'Marketing engine',reach:'Reach',content:'Content & ads',chall:'Challenges',arts:'Guides'};
 function studioOpen(k){if(k==='analytics')return orbAnalytics();try{if(window.OXTM&&OXTM.has(k))return OX.go('m',k)}catch(e){}try{OX.classic(k,STUDIO_T[k]||k)}catch(e){}}
-async function studioX(){try{OX.closeSheet(true)}catch(e){}var c=OX.push('Orbuni Studio','');if(!c)return;
+async function studioX(){try{OX.closeSheet(true)}catch(e){}var c=OX.push('myORBUNI Studio','');if(!c)return;
  c.innerHTML='<div class="st"><div class="st-hero"><small>This week</small><div class="st-kpis"><div><b class="st-v" data-k="views">–</b><span>Impressions</span><em data-c="views"></em></div><div><b class="st-v" data-k="eng">–</b><span>Engagements</span><em data-c="eng"></em></div><div><b class="st-v" data-k="signups">–</b><span>New students</span><em data-c="signups"></em></div></div><div class="st-bars"></div><button type="button" class="st-open" data-k="analytics">Open analytics</button></div>'
   +'<h3 class="st-h">Grow</h3>'+STUDIO.map(function(s){return '<button type="button" class="st-row" data-k="'+s[0]+'"><span class="st-ic">'+s[3]+'</span><span class="st-t"><b>'+E(s[1])+'</b><small>'+E(s[2])+'</small></span>'+(FXI.chev||'')+'</button>'}).join('')+'</div>';
  c.querySelector('.st').onclick=function(e){var b=e.target.closest('[data-k]');if(b)studioOpen(b.dataset.k)};
@@ -2599,6 +2599,7 @@ window.ocConfetti=ocConfetti;
  window.addEventListener('scroll',on,{passive:true});
  window.addEventListener('hashchange',function(){last=window.scrollY||0;put(0,true)});
  D.addEventListener('focusin',function(){if(team())put(0,true)});
+ setInterval(function(){try{var o=D.getElementById('ox');if(o&&window.OX&&OX.role==='team'&&o.dataset.xs!==OX.cur)o.dataset.xs=OX.cur||''}catch(e){}},200);
 })();
 
 /* Tap feel, the part only the portals have: every message at the bottom plays success or error; "Tap feel" is a real switch in the menu. */
@@ -2607,3 +2608,6 @@ window.ocConfetti=ocConfetti;
    var l=document.createElement('label');l.className='oc-tapf';l.innerHTML='<span><b>Tap feel</b><small>A small tap in your hand when you press something</small></span><input type="checkbox" switch role="switch"'+(on?' checked':'')+'>';seg.parentNode.insertBefore(l,seg.nextSibling);
    l.querySelector('input').onchange=function(){try{localStorage.setItem('orb-haptics',this.checked?'on':'off')}catch(e){}if(this.checked&&window.orbTap)orbTap('success')}}}catch(e){}}
  setInterval(hook,600);hook()})();
+
+/* the old cream assistant never opens inside a portal: every "Ask" goes to the one AI screen (22 Dec walk-through) */
+(function(){var iv=setInterval(function(){var f=window.askOpen;if(typeof f!=='function')return;if(f.__one)return;var w=function(sec){if(window.OX&&OX.go&&document.documentElement.classList.contains('ox-on')){try{OX.closeSheet(true)}catch(e){}OX.go('ai');return}return f.apply(this,arguments)};w.__one=1;window.askOpen=w},700);})();

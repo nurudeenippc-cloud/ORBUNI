@@ -662,8 +662,7 @@
       ["withdraw", SV.down, "Withdraw", "OXP3.go2('withdrawW')", "#ff9f0a"],
       ["links", SV.link, "Payment links", "OX.go('wallet','wallet')", "#5e5ce6"],
       ["statements", I("doc"), "Statements", "OX.go('wallet');setTimeout(function(){var b=document.querySelector('[onclick*=\\'OXP3.csv\\']');b&&b.click()},900)", "#64d2ff", "growth"],
-      ["deposit", I("plus"), "Deposit", "OXP3.go2('deposit')", "#30d158"],
-      ["cards", SV.card, "Cards", "OXP3.soon('Cards','Spend your balance with a myORBUNI card, online and in shops.','cards')", "#bf5af2", "beta"]
+      ["deposit", I("plus"), "Deposit", "OXP3.go2('deposit')", "#30d158"]
     ]],
     ["Grow", [
       ["ai", SV.spark, "<i>my</i>ORBUNI AI", "OX.go('ai')", "#f4b740", "ai"],
@@ -711,8 +710,7 @@
         ["OXP3.go2('request')", SV.link, "Request money", "Send a payment link to anyone"],
         ["OXP3.go2('withdrawW')", SV.down, "Withdraw", "To your bank, mobile money or crypto"],
         ["OXP3.go2('deposit')", I("plus"), "Deposit", "Add money to your wallet"],
-        ["OX.go('wallet');setTimeout(function(){var b=document.querySelector('[onclick*=\\'OXP3.csv\\']');b&&b.click()},900)", I("doc"), "Statements", "Download your history", lock],
-        ["OXP3.soon('Cards','Spend your balance with a myORBUNI card, online and in shops.','cards')", SV.card, "Cards", "Spend your balance online and in shops", beta]
+        ["OX.go('wallet');setTimeout(function(){var b=document.querySelector('[onclick*=\\'OXP3.csv\\']');b&&b.click()},900)", I("doc"), "Statements", "Download your history", lock]
       ]],
       ["Students", [
         ["OX.go('students')", I("users"), "Students", "Everyone you brought, by stage"],
