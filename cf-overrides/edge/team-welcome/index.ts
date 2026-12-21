@@ -141,6 +141,24 @@ Deno.serve(async (req) => {
     return Response.json({ ok: rs.ok, sent: rs.ok ? (await rs.json()).id || true : "resend " + rs.status });
   }
 
+  // "set_email": the owner changes a team member's or partner's login email (login + profile together). `from` must match the
+  // current address, nobody else may hold the new one, and every link sent to the old address stops working.
+  if (b.action === "set_email") {
+    const userId = String(b.user_id || ""), from = String(b.from || "").trim().toLowerCase(), to = String(b.to || "").trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) return Response.json({ ok: false, error: "that is not an email address" }, { status: 400 });
+    const { data: u } = await db2.auth.admin.getUserById(userId);
+    const { data: prof } = await db2.from("profiles").select("role").eq("id", userId).maybeSingle();
+    if (!u?.user || !prof || !["staff", "admin", "partner"].includes(prof.role)) return Response.json({ ok: false, error: "not a team or partner account" }, { status: 400 });
+    if (String(u.user.email || "").toLowerCase() !== from) return Response.json({ ok: false, error: "the current email is different" }, { status: 409 });
+    const { data: taken } = await db2.from("profiles").select("id").ilike("email", to.replace(/[%_\\]/g, "\\$&")).neq("id", userId).limit(1);
+    if (taken?.length) return Response.json({ ok: false, error: "someone else already uses that email" }, { status: 409 });
+    const { data: up, error } = await db2.auth.admin.updateUserById(userId, { email: to });
+    if (error) return Response.json({ ok: false, error: error.message }, { status: 500 });
+    const { error: pe } = await db2.from("profiles").update({ email: to }).eq("id", userId);
+    await db2.from("team_welcome_links").update({ revoked_at: new Date().toISOString() }).eq("user_id", userId).is("revoked_at", null);
+    return Response.json({ ok: !pe, login_email: up?.user?.email, profile: pe ? pe.message : "updated" });
+  }
+
   if (b.action === "create") {
     const userId = String(b.user_id || "");
     const exp = new Date(String(b.expires_at || ""));
