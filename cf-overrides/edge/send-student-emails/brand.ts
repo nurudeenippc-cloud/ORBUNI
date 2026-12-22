@@ -103,9 +103,10 @@ const SOCIAL: [string, string, string][] = [
   ["whatsapp", "WhatsApp", WA],
   ["community", "Orbuni community", "https://whop.com/orbuni-community/"],
 ];
-const socialRow = () => `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px"><tr>
+// partners never see the community link: it sits on the payment back end's own address
+const socialRow = (audience: Audience) => `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px"><tr>
   <td style="font:700 12px/1 ${SANS};color:#9FB0C8;padding-right:12px;letter-spacing:.06em;text-transform:uppercase">Follow Orbuni</td>
-  ${SOCIAL.map(([k, label, href]) => `<td style="padding-right:10px"><a href="${href}" title="${label}" style="text-decoration:none"><img src="${IMG}soc_${k}.png" width="30" height="30" alt="${label}" style="display:block;width:30px;height:30px;border:0"></a></td>`).join("")}
+  ${SOCIAL.filter(([k]) => audience !== "partner" || k !== "community").map(([k, label, href]) => `<td style="padding-right:10px"><a href="${href}" title="${label}" style="text-decoration:none"><img src="${IMG}soc_${k}.png" width="30" height="30" alt="${label}" style="display:block;width:30px;height:30px;border:0"></a></td>`).join("")}
 </tr></table>`;
 
 const footLink = (label: string, href: string) => `<a href="${href}" style="color:${BRIGHT};text-decoration:none;font-weight:700">${label}</a>`;
@@ -166,7 +167,7 @@ export function shell(preheader: string, blocks: string, audience: Audience = "s
   <p style="margin:0 0 18px;font:400 13px/1.8 ${SANS};color:#5D6E86">
     ${f.links.map(([l, h]) => footLink(l, h)).join("&nbsp;&nbsp;&middot;&nbsp;&nbsp;")}
   </p>
-  ${socialRow()}
+  ${socialRow(audience)}
   <div style="height:1px;background:#22304A;line-height:1px;font-size:0">&nbsp;</div>
   <p style="margin:14px 0 0;font:400 11.5px/1.6 ${SANS};color:#7183A0">
     &copy; 2026 <i style="font-family:Georgia,serif;color:#F2B544">my</i>ORBUNI. Universities in T&uuml;rkiye, N.&nbsp;Cyprus, the UAE, Germany, Egypt and Russia. Published fees, a named counsellor, no invented numbers. Tuition is always paid to the university, never to a person.
