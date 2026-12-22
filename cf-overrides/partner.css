@@ -809,10 +809,10 @@ html[data-theme="light"] .p3-tour-link{background:rgba(0,0,0,.05)}html[data-them
 .p3-hub2 .oc-more-row small{display:block;font:400 14px/1.35 var(--ox-font,system-ui);color:var(--p3-dim);margin-top:2px}
 .p3-hub2 .oc-more-row .ox-chev{flex:none;color:var(--p3-dim);width:18px;height:18px}
 .p3-hub2 .oc-more-row.bad b,.p3-hub2 .oc-more-row.bad .ox-ib{color:#ff453a}
-.p3-hub2 .oc-more-pill{flex:none;display:inline-flex;align-items:center;gap:4px;font:600 13px/1 var(--ox-font,system-ui);padding:6px 10px;border-radius:999px;background:var(--ox-p2,rgba(127,127,127,.14));color:var(--p3-dim)}
-.p3-hub2 .oc-more-pill .oxi{width:12px;height:12px}
-.p3-hub2 .oc-more-pill.beta{background:rgba(255,55,95,.14);color:#ff375f}
-.p3-hub2 .oc-more-pill.red{background:#ff3b30;color:#fff;min-width:22px;justify-content:center;padding:5px 8px}
+.p3-hub2 .oc-more-pill,.p3-dr .oc-more-pill{flex:none;display:inline-flex;align-items:center;gap:4px;font:600 13px/1 var(--ox-font,system-ui);padding:6px 10px;border-radius:999px;background:var(--ox-p2,rgba(127,127,127,.14));color:var(--p3-dim)}
+.p3-hub2 .oc-more-pill .oxi,.p3-dr .oc-more-pill .oxi{width:12px;height:12px}
+.p3-hub2 .oc-more-pill.beta,.p3-dr .oc-more-pill.beta{background:rgba(255,55,95,.14);color:#ff375f}
+.p3-hub2 .oc-more-pill.red,.p3-dr .oc-more-pill.red{background:#ff3b30;color:#fff;min-width:22px;justify-content:center;padding:5px 8px}
 .p3-hub2 .p3-pw{margin:22px 16px 0}
 .p3-set-me .p3-lnk{display:block;margin-top:4px;padding:0}
 /* welcome gift (18 Dec 2026) */
@@ -990,3 +990,21 @@ html:not([data-theme="light"]) #ox.p3{--p3-dim:#9b9ba3}
 .p3-gift,.p3-gift.end{background:var(--p3-card);border-color:var(--p3-line)}
 /* on the photo card the main button is always white, in light mode too */
 .p3-hero .p3-btn.gold{background:#fff;color:#111113}
+
+/* ---------- 22 Dec 2026: the side menu is the one menu on a phone (it took over from the full-screen "More" page) ---------- */
+.p3-dr .p3-dr-me>span{flex:1;min-width:0}
+.p3-dr .p3-dr-me>span b{display:flex;align-items:center;gap:4px}
+.p3-dr .p3-dr-ph{position:relative;flex:none;border-radius:50%}
+.p3-dr .p3-dr-ph>i{position:absolute;right:-3px;bottom:-3px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#f5f5f7;color:#101012;box-shadow:0 0 0 2px #101012}
+html[data-theme="light"] .p3-dr .p3-dr-ph>i{background:#111114;color:#fff;box-shadow:0 0 0 2px #f2f2f5}
+.p3-dr .p3-dr-ph>i .oxi{width:13px;height:13px}
+.p3-dr .p3-dr-ed{flex:none;height:34px;padding:0 14px;border-radius:999px;border:1px solid rgba(127,127,127,.35);font-size:14px;font-weight:650;line-height:32px}
+.p3-dr .p3-dr-ph:after,.p3-dr .p3-dr-ed:after{content:"";position:absolute;inset:-6px}.p3-dr .p3-dr-ed{position:relative}
+.p3-dr .p3-dr-q input{all:unset;flex:1;min-width:0;height:42px;font-size:16px;color:inherit;-webkit-user-select:text;user-select:text}
+.p3-dr .p3-dr-q input::placeholder{color:inherit;opacity:.6}.p3-dr .p3-dr-q input::-webkit-search-cancel-button{display:none}
+.p3-dr .p3-dr-q:focus-within{box-shadow:0 0 0 1.5px rgba(127,127,127,.6)}
+.p3-dr .p3-dr-r[hidden],.p3-dr h4[hidden]{display:none!important}
+.p3-dr .p3-dr-r span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p3-dr .p3-dr-r span small{display:block;margin-top:1px;font-size:13px;font-weight:400;line-height:1.3;opacity:.6;overflow:hidden;text-overflow:ellipsis}
+.p3-dr .p3-dr-r em{flex:none;font-style:normal;opacity:1!important}.p3-dr .p3-dr-r em:empty{display:none}
+.p3-dr .p3-dr-r.bad{color:#f4212e;margin-top:4px}

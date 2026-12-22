@@ -45,8 +45,8 @@ async function run(vp,tag,opts){opts=opts||{};const phone=vp.width<900;
    ok((await page.$$('.p3-sheetrows .oc-more-row')).length===5,tag+': "+" offers 5 quick actions');
    await page.evaluate(()=>OX.closeSheet(true));await page.waitForTimeout(500);
    await page.evaluate(()=>document.querySelector('.ox-tabs a[data-id="more"]').click());await page.waitForTimeout(1600);
-   ok(await page.evaluate(()=>OX.cur==='more'&&!!document.querySelector('.p3-hub2')),tag+': More tab opens every tool');
-   await page.screenshot({path:path.join(OUT,tag+'-4more.png')});
+   ok(await page.evaluate(()=>innerWidth>=700?OX.cur==='more'&&!!document.querySelector('.p3-hub2'):!document.querySelector('.p3-hub2')&&document.querySelectorAll('.p3-dr-r').length>25&&document.documentElement.classList.contains('pth-feeds-on')),tag+': More tab opens every tool');
+   await page.screenshot({path:path.join(OUT,tag+'-4more.png')});await page.evaluate(()=>{if(innerWidth<700)OXTH.closeFeeds()});await page.waitForTimeout(600);
    // a chat open: the bar goes
    await page.evaluate(()=>document.documentElement.classList.add('oxm-on'));await page.waitForTimeout(100);
    ok(await page.evaluate(()=>getComputedStyle(document.querySelector('.ox-tabs')).display==='none'&&getComputedStyle(document.querySelector('.p3-top')).display==='none'),tag+': an open chat hides the tab bar at once');

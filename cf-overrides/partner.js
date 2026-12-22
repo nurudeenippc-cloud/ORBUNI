@@ -187,18 +187,44 @@
      One line per place, small grey headings, like the calm lists people know. */
   /* closing the menu steps back in the history; going to the next page before that has finished would be undone by it */
   X.dr = function(f){ var ran = 0; function run(){ if(ran++) return; removeEventListener("popstate", run); setTimeout(f, 0); } addEventListener("popstate", run); OXTH.closeFeeds(); setTimeout(run, 320); };
+  /* 22 Dec 2026 (owner): this is the one menu on a phone. "More" and the profile photo slide it in from the side; the old full-screen
+     tools page is gone there (tablets and laptops keep it, they have the room). Same groups as that page, one calm line each. */
   X.drawerHtml = function(){
-    var cur = OX.el && OX.el.getAttribute("data-sec"), ag = (C && C.ag) || {}, p = P();
-    function row(id, go, ic, t){ return '<button type="button" class="p3-dr-r' + (id && id === cur ? " on" : "") + '" onclick="OXP3.dr(function(){' + go + '})">' + ic + "<span>" + t + "</span>" + chev() + "</button>"; }
-    function sec(id, ic, t){ return row(id, "OX.go(\'" + id + "\')", ic, t); }
-    var REQ = SV.down.replace("M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14", "M12 20V9M7.5 13.5 12 9l4.5 4.5M5 4.5h14");
-    return '<div class="p3-dr"><button type="button" class="p3-dr-me" onclick="OXP3.dr(function(){OX.go(\'more\')})">' + OX.face(OX.name(p) || "You", p.photo_path, "lg", null, p.id) + "<span><b>" + E(OX.name(p) || "You") + X.tick() + "</b><small>" + E(ag.agency_name || "Your agency") + " \u00b7 " + E(planName()) + "</small></span></button>"
-      + '<button type="button" class="p3-dr-q" onclick="OXP3.dr(function(){OX.search()})">' + I("search") + "<span>Search</span></button>"
-      + sec("overview", I("home"), "Overview") + sec("students", I("users"), "Students") + sec("spaces", I("chat"), "Space") + sec("home", I("globe"), "Feed") + sec("ai", SV.spark, "<i>my</i>ORBUNI AI")
-      + "<h4>Money</h4>" + sec("wallet", I("wallet"), "Earnings") + row("", "OXP3.go2pay()", I("send"), "Pay") + row("", "OXP3.go2(\'request\')", REQ, "Request")
-      + "<h4>For students</h4>" + sec("progs", I("cap"), "Programmes") + sec("apps", I("chart"), "Applications") + row("", "OXP3.housing()", I("home"), "Housing") + row("", "OXP3.share()", SV.link, "Share your link")
-      + "<h4>Account</h4>" + row("", "OXP3.team()", I("users"), "Your team") + row("", "OX.go(\'more\',\'settings\')", I("gear"), "Settings") + "</div>";
+    var cur = OX.el && OX.el.getAttribute("data-sec"), ag = (C && C.ag) || {}, p = P(), nm = OX.name(p) || "You", lvl = PLAN ? PLAN.lvl : 0;
+    var pill = function(t, k){ return '<em class="oc-more-pill' + (k ? " " + k : "") + '">' + t + "</em>"; }, lock = lvl < 2 ? pill(I("lock") + "Growth") : "";
+    function row(id, go, ic, t, more){ more = more || {}; return '<button type="button" class="p3-dr-r' + (id && id === cur ? " on" : "") + (more.bad ? " bad" : "") + '" data-k="' + E((t + " " + (more.k || "")).replace(/<[^>]+>/g, "").toLowerCase()) + '" onclick="OXP3.dr(function(){' + go + '})">' + ic + "<span>" + t + (more.sub ? "<small" + (more.id ? ' id="' + more.id + '"' : "") + ">" + more.sub + "</small>" : "") + "</span>" + (more.pill || "") + (more.bad ? "" : chev()) + "</button>"; }
+    function sec(id, ic, t, more){ return row(id, "OX.go(\'" + id + "\')", ic, t, more); }
+    var app = window.OXAPP && !OXAPP.standalone();
+    setTimeout(function(){ var d = document.getElementById("pth-feeds"); if(d && d.querySelector(".p3-dr")){ d.setAttribute("aria-label", "Menu"); drawerLive(d); } }, 0);
+    return '<div class="p3-dr"><div class="p3-dr-me"><button type="button" class="p3-dr-ph" onclick="OXP3.photo()" aria-label="Change your profile photo">' + OX.face(nm, p.photo_path, "lg", null, p.id) + '<i aria-hidden="true">' + I("camera") + '</i></button><span><b>' + E(nm) + X.tick() + "</b><small>" + E(ag.agency_name || "Your agency") + " \u00b7 " + E(planName()) + '</small></span><button type="button" class="p3-dr-ed" onclick="OXP3.dr(function(){OXP3.settings()})">Edit</button></div>'
+      + '<label class="p3-dr-q">' + I("search") + '<input type="search" placeholder="Search" aria-label="Search the menu, students and programmes" autocomplete="off" enterkeyhint="search"></label>'
+      + '<button type="button" class="p3-dr-r p3-dr-all" hidden>' + I("search") + "<span></span>" + chev() + "</button>"
+      + sec("overview", I("home"), "Overview") + sec("students", I("users"), "Students", { k:"everyone you brought" }) + sec("spaces", I("chat"), "Space", { k:"chats messages" }) + sec("home", I("globe"), "Feed", { k:"news posts" }) + sec("ai", SV.spark, "<i>my</i>ORBUNI AI", { pill:lock, k:"ask assistant" })
+      + "<h4>Money</h4>" + sec("wallet", I("chart"), "Earnings", { k:"commission" }) + row("", "OX.go(\'wallet\',\'wallet\')", I("wallet"), "Wallet", { k:"balance payments" }) + row("", "OXP3.go2pay()", I("send"), "Pay", { k:"send money bank mobile crypto" }) + row("", "OXP3.go2(\'request\')", SV.link, "Request money", { k:"payment link invoice" }) + row("", "OXP3.go2(\'withdrawW\')", SV.down, "Withdraw", { k:"bank payout cash out" }) + row("", "OXP3.go2(\'deposit\')", I("plus"), "Deposit", { k:"add money" }) + row("", "OXP3.statements()", I("doc"), "Statements", { pill:lock, k:"download history" })
+      + "<h4>For students</h4>" + row("", "OXP3.add()", I("plus"), "Add a student") + sec("apps", I("doc"), "Applications", { k:"offers" }) + sec("progs", I("cap"), "Programmes", { k:"courses fees scholarships" }) + row("", "OXP3.housing()", I("home"), "Student housing", { k:"residence room" })
+      + "<h4>Grow</h4>" + sec("market", I("grid"), "Marketplace", { pill:pill("New"), k:"sell services" }) + row("", "OXP3.share()", SV.link, "Share your link", { k:"refer invite" }) + row("", "OXP3.ads()", SV.ads, "Ads", { pill:pill("Beta", "beta") }) + row("", "OXP3.planOrGift()", I("star"), "Your plan", { sub:E(planName()), id:"p3-dr-plan", k:"blue tick upgrade" })
+      + "<h4>Agency</h4>" + row("", "OXP3.team()", I("users"), "Your team", { k:"people permissions" }) + row("", "OXP3.soon(\'Analytics\',\'Sign-ups, offers and earnings by month, by source and by programme.\',\'analytics\')", I("chart"), "Analytics", { pill:pill("Soon") }) + row("", "OXP3.soon(\'Customers\',\'Everyone who paid one of your payment links, with their history.\',\'customers\')", I("users"), "Customers", { pill:pill("Soon") })
+      + "<h4>Support</h4>" + row("", "OXP3.coun()", I("chat"), "Message your counsellor", { sub:"myORBUNI team", id:"p3-dr-coun" }) + row("", "orbHelp()", I("help"), "Help and support", { k:"report problem contact" }) + row("", "OXP3.tour(true)", I("play"), "Replay the welcome tour")
+      + "<h4>Account</h4>" + sec("alerts", I("bell"), "Notifications", { pill:'<em id="p3-dr-un"></em>' }) + (app ? row("", "OXAPP.open()", I("phone"), "Get the app", { k:"home screen install" }) : "") + row("", "OXP3.settings()", I("gear"), "Settings", { k:"profile password appearance language" }) + row("", "OX.signOut()", I("out"), "Sign out", { bad:1 }) + "</div>";
   };
+  /* the search box filters the rows; the last line looks for the same words in students and programmes. Live bits arrive after. */
+  function drawerLive(d){
+    var q = d.querySelector(".p3-dr-q input"), all = d.querySelector(".p3-dr-all"); if(!q || q.dataset.on) return; q.dataset.on = "1";
+    function deep(){ var v = q.value.trim(); X.dr(function(){ OX.search(v); }); }
+    all.onclick = deep; q.onkeydown = function(e){ if(e.key === "Enter" && q.value.trim()){ e.preventDefault(); q.blur(); deep(); } };
+    q.oninput = function(){ var v = q.value.trim().toLowerCase(); all.hidden = v.length < 2; all.querySelector("span").textContent = "Students and programmes: " + q.value.trim();
+      d.querySelectorAll(".p3-dr-r[data-k]").forEach(function(r){ r.hidden = !!v && r.dataset.k.indexOf(v) < 0; });
+      d.querySelectorAll(".p3-dr h4").forEach(function(h){ var n = h.nextElementSibling, any = false; while(n && n.tagName !== "H4"){ if(!n.hidden) any = true; n = n.nextElementSibling; } h.hidden = !any; }); };
+    (async function(){
+      try{ var r = await sb().from("notification_recipients").select("notification_id", { count:"exact", head:true }).eq("profile_id", me().id).is("read_at", null), u = d.querySelector("#p3-dr-un"); if(u && r.count){ u.className = "oc-more-pill red"; u.textContent = r.count > 99 ? "99+" : r.count; } }catch(e){}
+      try{ var g = await gift(), e3 = d.querySelector("#p3-dr-plan"); if(e3 && g && !g.paid) e3.textContent = g.trial_on ? "Growth free, " + g.days_left + " day" + (g.days_left === 1 ? "" : "s") + " left" : "Growth at 50% off for 3 months"; }catch(e){}
+      try{ var c = await counsellor(), e2 = d.querySelector("#p3-dr-coun"); if(e2 && c && c.id) e2.textContent = counName(c); }catch(e){}
+    })();
+  }
+  X.statements = function(){ OX.go("wallet"); var n = 0, t = setInterval(function(){ var b = document.querySelector("#ox [onclick*='OXP3.csv']"); if(b || ++n > 40){ clearInterval(t); if(b) b.click(); } }, 150); };
+  /* open the menu from anywhere: wait for a sheet to finish closing first (its own step back would close the menu again) */
+  X.phone = function(){ return innerWidth < 700 && !!(window.OXTH && OXTH.openFeeds); };
+  X.menu = function(){ var n = 0; (function go(){ if((document.getElementById("ox-sheet") || OX._skipPop) && n++ < 20) return setTimeout(go, 50); if(H.classList.contains("pth-feeds-on")) return; if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); OXTH.openFeeds(); if(OX.bub) OX.bub(); })(); };
   X.switcher = function(){
     var cur = OX.el && OX.el.getAttribute("data-sec"), ag = (C && C.ag) || {};
     var secs = [["overview", I("home"), "Overview", "Your earnings and what needs you"], ["students", I("users"), "Students", "Everyone you brought, by stage"], ["home", I("globe"), "Feed", "For you and Latest"], ["spaces", I("chat"), "Space", "Your counsellor and the team"], ["wallet", I("wallet"), "Earnings", "Your wallet, payments and payouts"], ["ai", SV.spark, "<i>my</i>ORBUNI AI", "Ask anything"], ["more", I("grid"), "You", "Every tool and your settings"]];
@@ -720,6 +746,7 @@
         ["OX.go('progs')", I("cap"), "Programmes", "Courses, fees and scholarships"]
       ]],
       ["Grow", [
+        ["OX.go('market')", I("grid"), "Marketplace", "Sell your services: bank account, translation, airport and more", PILL("New")],
         ["OXP3.share()", SV.link, "Share your link", "Everyone who signs up through it is yours"],
         ["OX.go('ai')", SV.spark, "<i>my</i>ORBUNI AI", "Ask about your students and programmes", lock],
         ["OX.go('home')", I("globe"), "Feed", "News from myORBUNI"],
@@ -1077,7 +1104,10 @@
   sec({ id:"updates", label:"Updates", tab:"Updates", icon:"inbox", wide:true, render:function(b, a, c){ var al = R.byId.alerts; return al && al.render ? al.render(b, a, c) : null; } });
   sec({ id:"ai", label:"myORBUNI AI", tab:"AI", icon:"star", nav:true, noHead:true, wide:true, render:aiPage });
   sec({ id:"wallet", label:"Earnings", tab:"Earnings", icon:"wallet", nav:true, noHead:true, wide:true, render:earnings });
-  sec({ id:"more", label:"You", tab:"More", icon:"grid", noHead:true, wide:true, render:async function(b, a){ if(a === "apps"){ OX.go("apps"); return; } if(a === "settings") return settingsPage(b); return hub(b); } });
+  sec({ id:"more", label:"You", tab:"More", icon:"grid", noHead:true, wide:true, render:async function(b, a){ if(a === "apps"){ OX.go("apps"); return; } if(a === "settings") return settingsPage(b);
+    if(X.phone()){ history.replaceState(null, "", location.pathname + location.search + "#x/overview"); dispatchEvent(new HashChangeEvent("hashchange")); setTimeout(X.menu, 450); return; } return hub(b); } });
+  if(!OX.go.__p3m){ var go0 = OX.go; OX.go = function(id, arg){ if(id === "more" && !arg && OX.role === "partner" && OX.el && X.phone()) return X.menu(); return go0.apply(this, arguments); }; Object.keys(go0).forEach(function(k){ try{ OX.go[k] = go0[k]; }catch(e){} }); OX.go.__p3m = 1;
+    document.addEventListener("click", function(e){ var t = e.target.closest && e.target.closest('#ox.role-partner a[href="#x/more"]'); if(!t || !X.phone() || e.metaKey || e.ctrlKey) return; e.preventDefault(); e.stopPropagation(); X.menu(); }, true); }
   R.home = "overview";
   /* 18 Dec 2026 (owner, like Whop): the last tab is More, every tool in one place. Feed lives in More and in the myORBUNI switcher */
   R.tabs = ["overview", "students", "spaces", "wallet", "more"];

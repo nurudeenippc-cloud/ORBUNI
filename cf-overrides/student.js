@@ -1816,6 +1816,7 @@ function appsBarLegend(){try{var t=document.getElementById('ox-apps-t');if(!t)re
    nothing): WhatsApp hand-over, enquiries, payments, system alerts, "leads waiting"; students' payment receipts go to
    Payments & receipts. Students also get a bell with an unread count (top bar on phones, sidebar on laptops). ===== */
 function nxRoute(n){var r=OX.role,et=n.entity_type||'',k=n.kind||'',t=String(n.title||''),p=n.payload||{};
+ if(et==='market'){OX.go('market',p.order?'o:'+p.order:r==='partner'?'mine':'');return true}
  if(et==='payout_request'&&(r==='team'||r==='partner')){payoutsX();return true}
  if((r==='team'||r==='partner')&&(p.handoff||p.handoff_out)&&p.channel_id&&OX.R&&OX.R.byId&&OX.R.byId.spaces){OX.go('spaces',p.channel_id);return true}
  if(r==='team'){
@@ -2001,7 +2002,7 @@ function agrTick(){var b=document.getElementById('wsx-body');if(!b||!SG.o||SG.o.
  var pkg=TIERN[o.tier]||o.title||'Your package';var amt=o.amount?splSay(o.amount,o.parts||1):'';
  var w=document.createElement('div');w.className='oc-sg';
  w.innerHTML='<div class="oc-sg-top"><h2>Sign your service agreement</h2><p>'+E(pkg)+(amt?' · '+E(amt):'')+' · version '+E(A.versionLabel)+'</p></div>'
-  +'<div class="oc-sg-lbl">Tap each one to confirm</div><div class="oc-sg-keys">'+A.keys.map(function(k,i){return '<button type="button" class="oc-sg-k" data-k="'+i+'" aria-pressed="false"><span class="oc-sg-kt"><b>'+E(k[0])+'</b><small>'+E(k[1])+'</small></span><i class="oc-sg-c" aria-hidden="true">'+IC.check+'</i></button>'}).join('')+'</div>'
+  +'<div class="oc-sg-lbl">Three things to know</div><div class="oc-sg-keys">'+A.keys.map(function(k,i){return '<div class="oc-sg-p"><i aria-hidden="true">'+(i+1)+'</i><span><b>'+E(k[0])+'</b><small>'+E(k[1])+'</small></span></div>'}).join('')+'</div><button type="button" class="oc-sg-k oc-sg-all" aria-pressed="false"><span class="oc-sg-kt"><b>I have read this and I agree</b><small>One tap confirms all three</small></span><i class="oc-sg-c" aria-hidden="true">'+IC.check+'</i></button>'
   +'<details class="oc-sg-doc"><summary><span><b>Read the full agreement</b><small>'+A.sections.length+' short sections · '+E(A.versionLabel)+'</small></span><i aria-hidden="true">›</i></summary><div class="oc-sg-txt">'+A.sections.map(function(x){return '<h4>'+E(x.h)+'</h4>'+x.b}).join('')+'<a class="oc-sg-pdf" href="/docs/Orbuni-Student-Service-Agreement.pdf?v='+E(A.version)+'" target="_blank" rel="noopener">Download the PDF</a></div></details>'
   +'<div class="oc-sg-lbl">Your signature</div><div class="oc-sg-card"><div class="oc-sg-in"></div><div class="oc-sg-hand" aria-hidden="true"></div><div class="oc-sg-line"><span>Signed electronically</span><span>'+E(sgWhen(new Date()))+'</span></div></div>'
   +'<div class="oc-sg-go"></div><p class="oc-sg-fine">Your signed copy is kept in Services → Your signed agreement. Secure checkout by Whop.</p>';
@@ -2014,9 +2015,9 @@ function agrTick(){var b=document.getElementById('wsx-body');if(!b||!SG.o||SG.o.
  var hand=w.querySelector('.oc-sg-hand');var paint=function(){var v=(name.value||'').trim();hand.textContent=v;hand.classList.toggle('on',!!v);ready()};
  var keys=[].slice.call(w.querySelectorAll('.oc-sg-k'));
  function ready(){var all=keys.every(function(k){return k.getAttribute('aria-pressed')==='true'});var nm=(name.value||'').trim().length>=2;ok.checked=all;go.classList.toggle('oc-sg-dim',!(all&&nm));return all&&nm}
- keys.forEach(function(k){k.onclick=function(){k.setAttribute('aria-pressed',k.getAttribute('aria-pressed')==='true'?'false':'true');if(err)err.textContent='';ready()}});
+ keys.forEach(function(k){k.onclick=function(){var on=k.getAttribute('aria-pressed')!=='true';k.setAttribute('aria-pressed',on?'true':'false');try{swBuzz(on?'lock':'tick')}catch(e){}if(err)err.textContent='';ready()}});
  name.addEventListener('input',paint);paint();
- go.addEventListener('click',function(e){var all=keys.every(function(k){return k.getAttribute('aria-pressed')==='true'});if(!all){e.stopImmediatePropagation();e.preventDefault();if(err)err.textContent='Tap the three points above to confirm you have read them.';var f=keys.filter(function(k){return k.getAttribute('aria-pressed')!=='true'})[0];if(f){f.classList.remove('oc-sg-shake');void f.offsetWidth;f.classList.add('oc-sg-shake')}}},true);}
+ go.addEventListener('click',function(e){var all=keys.every(function(k){return k.getAttribute('aria-pressed')==='true'});if(!all){e.stopImmediatePropagation();e.preventDefault();if(err)err.textContent='Tap “I have read this and I agree” first.';var f=keys.filter(function(k){return k.getAttribute('aria-pressed')!=='true'})[0];if(f){f.classList.remove('oc-sg-shake');void f.offsetWidth;f.classList.add('oc-sg-shake')}}},true);}
 /* ===== Swipe to pay / swipe to sign (9 Dec 2026, owner: "I should not tap to confirm payment ... it's supposed to swipe").
    Every checkout's confirm button (#wsx-go, including the agreement signing step) becomes a slider: drag the gold knob
    to the end to confirm. A tap only nudges the knob to show which way to go. Light haptic ticks while dragging, a firm
@@ -2167,6 +2168,9 @@ window.orbContact=orbContact;
 function ctHook(){try{if(typeof window.ask==='function'&&!window.ask.__ct){var a0=window.ask;window.ask=function(ctx,opts){/* signed-in portals keep Space for counsellor chat; the public ask becomes the steps */return orbContact(ctx,opts)};window.ask.__ct=1;window.ask.__orig=a0}}catch(e){}}
 function ctRoute(){try{if(/^#contact$/.test(location.hash)&&!document.getElementById('oc-ct'))setTimeout(function(){orbContact()},120)}catch(e){}}
 document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href$="#contact"],[data-contact]');if(!a)return;e.preventDefault();orbContact()},true);
+/* a job's own page (/app/#apply-0, /app/#role-…): careers.js is fetched only then */
+function jbRoute(){if(!/^#(apply|job|role)-/.test(location.hash))return;if(window.ORBJOB)return ORBJOB.route();if(jbRoute.on)return;jbRoute.on=1;var me=[].filter.call(document.scripts,function(x){return /claude\/(x\/)?student\.js/.test(x.src)})[0],s=document.createElement('script');s.src=(me?me.src:'/assets/claude/x/student.js').replace('student.js','careers.js');s.onload=function(){ORBJOB.route()};s.onerror=function(){jbRoute.on=0;location.replace('/careers/')};document.head.appendChild(s)}
+window.addEventListener('hashchange',jbRoute);jbRoute();
 window.addEventListener('hashchange',ctRoute);ctHook();ctRoute();setTimeout(function(){ctHook();ctRoute()},1500);setInterval(ctHook,2000);
 /* ===== Refunds (9 Dec 2026, owner: "make contact for refunds… so they can contact us easily").
    Student: Payments & receipts / Journey → Refunds. Ask: which payment → swipe through the cases (what comes back is
@@ -2306,27 +2310,44 @@ function siIntro(au,scr){var H=document.documentElement;var w=au.querySelector('
  H.classList.add('oc-bi');
  w.querySelector('.oc-bw-up').onclick=biForm;
  siGest(au)}
-/* swipe up: the finger drives it. The glass frosts over the bubbles and the form rises with the finger; let go past a third (or flick) and it
-   finishes, otherwise it settles back. Swipe down on the handle / top of the form does the same in reverse. Any number of times. */
-function biForm(){var H=document.documentElement;if(!H.classList.contains('oc-bi'))return;try{swBuzz()}catch(e){}H.classList.remove('oc-bi')}
-function biBack(){var H=document.documentElement;if(H.classList.contains('oc-bi')||!document.getElementById('oc-bw'))return;try{document.activeElement&&document.activeElement.blur&&document.activeElement.blur()}catch(e){}try{swBuzz()}catch(e){}H.classList.add('oc-bi')}
-function siGest(au){if(au.__ocg)return;au.__ocg=1;var y0=null,x0=0,dy=0,t0=0,mode='',lock=0,H=document.documentElement;
- function els(){return {w:document.getElementById('oc-bw'),a:document.getElementById('acard'),b:document.getElementById('oc-bub'),g:document.getElementById('oc-lg')}}
- function paint(p){var E2=els(),vh=window.innerHeight;
-  if(E2.g){E2.g.style.transition='none';E2.g.style.opacity=Math.min(1,p*1.8).toFixed(3)}
-  if(E2.w){E2.w.style.transition='none';E2.w.style.opacity=Math.max(0,1-p*2.6).toFixed(3);E2.w.style.transform='translateY('+(-p*56).toFixed(1)+'px)'}
-  if(E2.a){E2.a.style.transition='none';E2.a.style.opacity='1';E2.a.style.pointerEvents='none';E2.a.style.transform='translateY('+((1-p)*vh).toFixed(1)+'px)'}
-  if(E2.b){E2.b.style.transition='none';E2.b.style.transform='translateY('+(-p*6).toFixed(2)+'%) scale('+(1+p*.08).toFixed(3)+')'}}
- function clear(){var E2=els();[E2.w,E2.a,E2.b,E2.g].forEach(function(x){if(x){x.style.transition='';x.style.transform='';x.style.opacity='';x.style.pointerEvents=''}})}
- au.addEventListener('touchstart',function(e){if(!siPhone()||!document.getElementById('oc-bw'))return;var t=e.touches[0];y0=t.clientY;x0=t.clientX;dy=0;t0=Date.now();lock=0;
-  if(H.classList.contains('oc-bi'))mode='up';else{var a=document.getElementById('acard');var fromHandle=e.target.closest&&e.target.closest('.oc-bh');
-   mode=(fromHandle||((au.scrollTop||0)<=0&&a&&t.clientY<a.getBoundingClientRect().top+120&&!(e.target.closest&&e.target.closest('input,button,a,select,textarea'))))?'down':''}},{passive:true});
- au.addEventListener('touchmove',function(e){if(y0===null||!mode)return;var t=e.touches[0];dy=t.clientY-y0;var dx=t.clientX-x0;
-  if(!lock){if(Math.abs(dy)<8&&Math.abs(dx)<8)return;if(Math.abs(dx)>Math.abs(dy)||(mode==='up'&&dy>0)||(mode==='down'&&dy<0)){mode='';y0=null;return}lock=1}
-  var D=window.innerHeight*.42,p=mode==='up'?Math.max(0,Math.min(1,-dy/D)):1-Math.max(0,Math.min(1,dy/D));paint(p);if(e.cancelable)e.preventDefault()},{passive:false});
- au.addEventListener('touchend',function(){if(y0===null||!mode||!lock){y0=null;mode='';return}var D=window.innerHeight*.42,v=dy/Math.max(1,Date.now()-t0);clear();
-  if(mode==='up'&&(-dy/D>.3||(v<-.45&&dy<-30)))biForm();else if(mode==='down'&&(dy/D>.3||(v>.45&&dy>30)))biBack();y0=null;mode='';lock=0},{passive:true});
- au.addEventListener('touchcancel',function(){if(mode&&lock)clear();y0=null;mode='';lock=0},{passive:true})}
+/* swipe up (rewritten 22 Dec 2026, owner: "the motion behind swiping it up is bad"). The card's top edge sticks to the finger one to one
+   (it used to run 2.4 times faster), letting go hands the finger's own speed to a spring, and the card can be caught again at any moment.
+   y = how far the card is below its resting place. Only transform and opacity change, once per frame. */
+var BI={y:null,v:0,raf:0,to:0,R:0,T:0,want:0};
+function biEls(){return {w:document.getElementById('oc-bw'),a:document.getElementById('acard'),b:document.getElementById('oc-bub'),g:document.getElementById('oc-lg')}}
+function biMeasure(){var a=document.getElementById('acard');if(!a)return false;var m=getComputedStyle(a).transform,ty=0;try{ty=new DOMMatrixReadOnly(m).m42}catch(e){}BI.T=a.getBoundingClientRect().top-ty;BI.R=Math.max(200,window.innerHeight-BI.T+10);
+ if(BI.y===null)BI.y=document.documentElement.classList.contains('oc-bi')?BI.R:0;return true}
+function biPaint(){var e=biEls(),y=BI.y,p=Math.max(0,Math.min(1,1-y/BI.R));
+ [e.a,e.w,e.b,e.g].forEach(function(x){if(x&&!x.__bi){x.__bi=1;x.style.transition='none'}});
+ if(e.a){e.a.style.opacity='1';e.a.style.transform='translate3d(0,'+y.toFixed(1)+'px,0)'}
+ if(e.w){e.w.style.opacity=Math.max(0,1-p*3).toFixed(3);e.w.style.transform='translate3d(0,'+(-Math.max(0,BI.R-y)*.2).toFixed(1)+'px,0)'}
+ if(e.b)e.b.style.transform='translate3d(0,'+(-p*6).toFixed(2)+'%,0) scale('+(1+p*.08).toFixed(4)+')';
+ if(e.g)e.g.style.opacity=Math.min(1,p*1.15).toFixed(3)}
+function biDone(){cancelAnimationFrame(BI.raf);BI.raf=0;BI.y=null;BI.v=0;var e=biEls();[e.a,e.w,e.b,e.g].forEach(function(x){if(!x||!x.__bi)return;x.style.transform='';x.style.opacity='';void x.offsetWidth;x.style.transition='';x.__bi=0})}
+/* a spring with the feel of an iPhone sheet: about 0.4 s, a breath of overshoot only when it was thrown */
+function biSpring(open,v){var H=document.documentElement;if(!biMeasure())return;BI.want=open?1:0;H.classList.toggle('oc-bi',!open);BI.v=v||0;var to=open?0:BI.R,z=Math.abs(BI.v)>900?.84:.98,k=270,d=2*z*Math.sqrt(k),last=0;cancelAnimationFrame(BI.raf);
+ try{if(matchMedia('(prefers-reduced-motion:reduce)').matches){biDone();return}}catch(e){}
+ biPaint();BI.raf=requestAnimationFrame(function step(n){var dt=last?Math.min(.034,(n-last)/1000):.016;last=n;for(var s=0;s<4;s++){var h=dt/4;BI.v+=(-k*(BI.y-to)-d*BI.v)*h;BI.y+=BI.v*h}
+  if(Math.abs(BI.y-to)<.4&&Math.abs(BI.v)<12){BI.y=to;biPaint();biDone();return}biPaint();BI.raf=requestAnimationFrame(step)})}
+function biForm(){if(!document.documentElement.classList.contains('oc-bi'))return;try{swBuzz()}catch(e){}biSpring(true,BI.v||-700)}
+function biBack(){var H=document.documentElement;if(H.classList.contains('oc-bi')||!document.getElementById('oc-bw'))return;try{document.activeElement&&document.activeElement.blur&&document.activeElement.blur()}catch(e){}try{swBuzz()}catch(e){}biSpring(false,BI.v||500)}
+function siGest(au){if(au.__ocg)return;au.__ocg=1;var H=document.documentElement,g=null,fr=0;
+ /* nothing here is meant to slide sideways; dragging a text selection on an iPhone could push the whole card off to the left */
+ au.addEventListener('scroll',function(){if(au.scrollLeft)au.scrollLeft=0},{passive:true});
+ function ask(){if(!fr)fr=requestAnimationFrame(function(){fr=0;if(g&&g.lock)biPaint()})}
+ au.addEventListener('touchstart',function(e){if(!siPhone()||!document.getElementById('oc-bw')||e.touches.length>1){g=null;return}var t=e.touches[0],closed=H.classList.contains('oc-bi'),fly=!!BI.raf,a=document.getElementById('acard'),el=e.target.closest?e.target:null;if(!a)return;
+  var ctl=el&&el.closest('input,select,textarea');
+  if(!fly&&!closed){if((au.scrollTop||0)>0||ctl){g=null;return}}
+  g={x:t.clientX,y:t.clientY,t:e.timeStamp,closed:closed,fly:fly,lock:0,s:[[e.timeStamp,t.clientY]],to:BI.want};if(fly){cancelAnimationFrame(BI.raf);BI.raf=0;g.base=BI.y}},{passive:true});
+ au.addEventListener('touchmove',function(e){if(!g)return;var t=e.touches[0],dy=t.clientY-g.y,dx=t.clientX-g.x;
+  if(!g.lock){if((g.closed?dy<0:dy>0)&&Math.abs(dy)>=Math.abs(dx)&&e.cancelable)e.preventDefault();if(Math.abs(dy)<6&&Math.abs(dx)<6)return;if(!g.fly&&(Math.abs(dx)>Math.abs(dy)||(g.closed&&dy>0)||(!g.closed&&dy<0))){g=null;return}
+   if(!biMeasure()){g=null;return}g.lock=1;g.y=t.clientY;g.base=BI.y;g.gap=!g.fly&&g.closed?Math.max(0,window.innerHeight-t.clientY):0;g.run=Math.max(110,Math.min(g.y*.55,g.gap*1.5));dy=0;try{document.activeElement&&document.activeElement.blur&&document.activeElement.blur()}catch(_){}}
+  var y;if(g.gap){var q=Math.min(1,Math.max(0,-dy)/g.run);q=q*q*(3-2*q);y=t.clientY+g.gap*(1-q)-20*q-BI.T}else y=g.base+dy;
+  if(y<0)y=-Math.pow(-y,.72);BI.y=Math.min(BI.R,y);g.s.push([e.timeStamp,BI.y]);if(g.s.length>8)g.s.shift();ask();if(e.cancelable)e.preventDefault()},{passive:false});
+ function end(e){var q=g;g=null;if(!q)return;if(!q.lock){if(q.fly)biSpring(!!q.to,BI.v);return}
+  var s=q.s.filter(function(x){return e.timeStamp-x[0]<110}),v=0;if(s.length>1){var a=s[0],b=s[s.length-1];v=(b[1]-a[1])/Math.max(8,b[0]-a[0])*1000}if(e.type==='touchcancel')v=0;v=Math.max(-3200,Math.min(3200,v));
+  var land=BI.y+v*.2,open=v<-450?true:v>450?false:land<BI.R*(q.closed?.72:.32);if(open===q.closed)try{swBuzz()}catch(_){}biSpring(open,v)}
+ au.addEventListener('touchend',end,{passive:true});au.addEventListener('touchcancel',end,{passive:true})}
 function siGuide(inp){var M=/^(fp1|rp1|np1)$/.test(inp.id)||/10 char/i.test(inp.placeholder||'')?10:8;var g=document.createElement('div');g.className='oc-sg';g.setAttribute('aria-live','polite');g.innerHTML='<span class="oc-sg-b"><i></i><i></i><i></i><i></i></span><small>Use at least '+M+' characters</small>';
  var host=inp.closest('.pw')||inp;host.insertAdjacentElement('afterend',g);
  var up=function(){var v=inp.value||'',n=0;if(v.length>=M)n++;if(/\d/.test(v))n++;if(/[a-z]/.test(v)&&/[A-Z]/.test(v))n++;if(/[^A-Za-z0-9]/.test(v)||v.length>=12)n++;if(v.length<M)n=Math.min(n,1);
@@ -2361,11 +2382,14 @@ function oldSigned(){try{for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-
 function oldTarget(){var H=document.documentElement;if(H.classList.contains('ox-on')||H.classList.contains('ox-restoring'))return null;
  /* the contact window (/app/#contact, opened from every page's Contact link) is not an old page: let it open (owner, 10 Dec) */
  if(/^#contact\b/.test(location.hash)||H.classList.contains('ct-open')||document.getElementById('oc-ct'))return null;
+ if(/^#(apply|job|role)-/.test(location.hash))return null;
  var pt=document.getElementById('portal');if(pt&&pt.classList.contains('on')&&getComputedStyle(pt).display!=='none')return null;
  var pg=document.querySelector('.page.on');var id=pg?pg.id.replace(/^pg-/,''):'home';return OLDPG[id]||null}
 /* signed-in people pass through the old home page for a moment while their portal starts: wait, and only act if they are really left there */
 function oldOut(){try{if(OLDSKIP.test(location.search)||window.__ocOldGone)return;var u=oldTarget();if(!u)return;
  if(oldSigned()){clearTimeout(window.__ocOldT);window.__ocOldT=setTimeout(function(){var v=oldTarget();if(v&&!window.__ocOldGone){window.__ocOldGone=1;location.replace(oldBack(v))}},4000);return}
+ /* an address nobody knows (/app/#anything) opens the assessment, not the homepage; a job opens its own page */
+ if(u==='/'&&/^#[\w-]/.test(location.hash)&&!/^#(home|login|signup|roles|(student|partner|team)(-|$)|contact|x\/|access_token|error|(apply|job|role)-)/i.test(location.hash)&&typeof window.go==='function'){try{history.replaceState(null,'',location.pathname+location.search+'#start');window.go('start');return}catch(e){}}
  window.__ocOldGone=1;location.replace(oldBack(u))}catch(e){}}
 function oldBack(u){try{if(u!=='/')return u;var r=document.referrer?new URL(document.referrer):null;if(r&&r.origin===location.origin&&!/^\/app\//.test(r.pathname))return r.pathname+r.search}catch(e){}return u}
 (function wrapGo(){if(typeof window.go!=='function')return setTimeout(wrapGo,40);if(window.go.__oc)return;var g=window.go;
@@ -2393,9 +2417,10 @@ function ownFix(root){try{if(!root)return;if(root.nodeType===3){var t=root.nodeV
 try{new MutationObserver(function(ms){if(!document.documentElement.classList.contains('ox-on'))return;ms.forEach(function(m){if(m.type==='characterData')ownFix(m.target);else m.addedNodes.forEach(ownFix)})}).observe(document.documentElement,{childList:true,subtree:true,characterData:true})}catch(e){}
 
 
-/* Continue with Google (9 Dec, owner): students only (sign-in and sign-up), above the normal email form, which stays.
-   The button shows by itself once Google is switched on in Supabase Auth (it reads the public auth settings), so nothing
-   half-works before then. Partners and the team keep email only. */
+/* Continue with Google, on every sign-in door (22 Dec 2026, owner; it was students only). Above the normal email form, which stays.
+   Partners and the team: the Google email must already be a partner or team account (or an open invite). Who someone is still comes from
+   the server. A Google email nobody knows would become a new student by default, so at those two doors that empty account is taken back
+   at once and the person is told which email to use. The button shows by itself while Google is switched on in Supabase Auth. */
 var GG='<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
 var GQ={on:null,busy:false};
 function gCli(){return window.sb||window.orbSB||(window.OX&&OX.sb&&OX.sb())||null}
@@ -2403,14 +2428,31 @@ function gCheck(){if(GQ.on!==null||GQ.busy)return;try{var c=sessionStorage.getIt
  var k=gCli();if(!k||!k.supabaseUrl||!k.supabaseKey)return;GQ.busy=true;
  fetch(k.supabaseUrl+'/auth/v1/settings',{headers:{apikey:k.supabaseKey}}).then(function(r){return r.json()}).then(function(j){GQ.on=!!(j&&j.external&&j.external.google);try{sessionStorage.setItem('oc-gg',GQ.on?'1':'0')}catch(e){}}).catch(function(){GQ.on=false}).then(function(){GQ.busy=false})}
 async function gGo(btn){var k=gCli();if(!k)return;try{swBuzz()}catch(e){}btn.classList.add('busy');btn.disabled=true;
- try{localStorage.setItem('orb-door','student-in')}catch(e){}
+ var door=(document.getElementById('acard')||btn).getAttribute('data-screen')||'student-in';if(door==='student-up')door='student-in';try{localStorage.setItem('orb-door',door);localStorage.setItem('oc-gdoor',door+'|'+Date.now())}catch(e){}
+ try{localStorage.setItem('orb-last-active',String(Date.now()))}catch(e){} /* the 30-minute team clock starts now, not at the last visit */
  var r=await k.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+'/app/',queryParams:{prompt:'select_account'}}});
- if(r&&r.error){btn.classList.remove('busy');btn.disabled=false;try{authErr('Google sign-in did not open. Try again, or use your email below.')}catch(e){}}}
-function gTick(){var a=document.getElementById('acard');if(!a)return;var scr=a.getAttribute('data-screen');if(scr!=='student-in'&&scr!=='student-up')return;gCheck();if(!GQ.on||a.querySelector('.oc-g'))return;
+ if(r&&r.error){btn.classList.remove('busy');btn.disabled=false;gErr('Google sign-in did not open. Try again, or use your email below.')}}
+function gTick(){var a=document.getElementById('acard');if(!a)return;var scr=a.getAttribute('data-screen');if(!/^(student-in|student-up|partner-in|team-in)$/.test(scr||''))return;gCheck();if(!GQ.on||a.querySelector('.oc-g'))return;
  var first=a.querySelector('.fld');if(!first)return;var w=document.createElement('div');w.className='oc-g';
  w.innerHTML='<button type="button" class="oc-g-b">'+GG+'<span>Continue with Google</span></button><div class="oc-g-or"><span>or use your email</span></div>';
  first.parentNode.insertBefore(w,first);w.querySelector('.oc-g-b').onclick=function(){gGo(this)}}
 setInterval(gTick,300);
+/* back from Google: the door has to match the account, exactly like the password form. The page may already be opening the portal by
+   the time this file arrives, so it watches for the account instead of wrapping the opening. */
+function gDoor(d,r){var ok={'student-in':/^student$/,'partner-in':/^(partner|admin|staff)$/,'team-in':/^(admin|staff)$/}[d];if(!ok||ok.test(r))return null;return r==='partner'?'That is a partner account. Use Partner sign-in, at the bottom of this screen.':r==='student'?'That is a student account. Use Student sign-in, at the bottom of this screen.':'That is a myORBUNI team account. Use Team sign-in, at the bottom of this screen.'}
+function gErr(m){var a=document.getElementById('acard');if(!a)return;var o=a.querySelector('.err');if(o)o.remove();var d=document.createElement('div');d.className='err';d.setAttribute('role','alert');d.textContent=m;var b=a.querySelector('.oc-g');if(b)b.insertBefore(d,b.querySelector('.oc-g-or'));else{b=a.querySelector('.btn-w');if(b)b.parentNode.insertBefore(d,b.nextSibling);else a.appendChild(d)}}
+function gBack(){var d=null;try{var m=(localStorage.getItem('oc-gdoor')||'').split('|');if(m[1]&&Date.now()-m[1]<15*60e3)d=m[0];else if(m[0])localStorage.removeItem('oc-gdoor')}catch(e){}if(!d)return;var n=0,iv=setInterval(async function(){
+  var pr=null;try{pr=(typeof PROF!=='undefined'&&PROF)||(window.OX&&OX.prof&&OX.prof())||null}catch(e){}if(!pr||!pr.role){if(++n>400)clearInterval(iv);return}
+  clearInterval(iv);try{localStorage.removeItem('oc-gdoor')}catch(e){}var bad=gDoor(d,pr.role);if(!bad)return;
+  var H=document.documentElement,k=gCli(),em=pr.email||'this Google account';H.classList.add('oc-gwait');
+  if(pr.role==='student'){var fresh=false;try{var q=await k.rpc('google_wrong_door');fresh=!!(q&&!q.error&&q.data===true)}catch(e){}
+   if(fresh)bad=d==='team-in'?'There is no team account for '+em+'. Use the Google account your invite was sent to.':'There is no partner account for '+em+' yet. Use the email you applied with, or apply to become a partner.'}
+  try{sessionStorage.setItem('oc-gsay',JSON.stringify([d,bad.replace(/\bOrbuni\b/g,'myORBUNI')]))}catch(e){}
+  try{await k.auth.signOut({scope:'local'})}catch(e){}try{Object.keys(localStorage).filter(function(x){return /^sb-.*-auth-token/.test(x)}).forEach(function(x){localStorage.removeItem(x)})}catch(e){}
+  history.replaceState(null,'','/app/#'+d);location.reload()},120)}
+function gSay(){var s=null;try{s=JSON.parse(sessionStorage.getItem('oc-gsay')||'null')}catch(e){}if(!s)return;var n=0,iv=setInterval(function(){var a=document.getElementById('acard');if(!a||a.getAttribute('data-screen')!==s[0]||!document.documentElement.classList.contains('oc-bub-on')){if(++n>150)clearInterval(iv);return}
+  clearInterval(iv);try{sessionStorage.removeItem('oc-gsay')}catch(e){}setTimeout(function(){biForm();setTimeout(function(){gErr(s[1])},520)},650)},100)}
+gBack();gSay();
 
 
 /* Peak-end rule (9 Dec, owner's reels): the big moments end on a high: a short confetti burst from the green check.
@@ -2749,3 +2791,14 @@ window.ocConfetti=ocConfetti;
 /* ===== The owner and the admins see everybody first (22 Dec 2026): Leads, Applications and Students open on "All"; everyone else on their own. ===== */
 (function(){function hook(){if(!window.OX||!OX.tabs||OX.tabs.__all)return;var f=OX.tabs;OX.tabs=function(box,tabs,def){var a=[].slice.call(arguments);try{var p=OX.prof()||{};if(OX.role==='team'&&(p.is_owner||p.role==='admin')&&/^(leads|apps|students)$/.test(OX.cur||'')){var i=tabs.findIndex(function(t){return t[0]==='all'});if(i>-1){a[1]=[tabs[i]].concat(tabs.filter(function(t){return t[0]!=='all'}));a[2]='all'}}}catch(e){}return f.apply(OX,a)};OX.tabs.__all=1}
  var n=0,t=setInterval(function(){hook();if(++n>100)clearInterval(t)},100);hook()})();
+
+/* ===== Marketplace (22 Dec 2026): one door in every portal; the code itself is only downloaded when someone opens it ===== */
+(function(){var D=document,P=null;function base(){var s=D.querySelector('script[src*="/x/student.js"]')||D.querySelector('script[src*="/claude/student.js"]');var u=s?s.src:'/assets/claude/x/student.js';return function(f){return u.replace('student.js',f)}}
+ function load(){return P||(P=new Promise(function(ok,no){var b=base(),l=D.createElement('link');l.rel='stylesheet';l.href=b('market.css');D.head.appendChild(l);var s=D.createElement('script');s.src=b('market.js');s.onload=function(){window.OXMK?ok():no(new Error('x'))};s.onerror=function(){P=null;no(new Error('The marketplace did not load. Check your internet and try again.'))};D.head.appendChild(s);l.onload=l.onerror=function(){l.__ok=1}}))}
+ async function page(box,arg){box.innerHTML='<div style="padding:28px;display:grid;place-items:center"><span class="orb-loader"></span></div>';try{await load();await OXMK.page(box,arg)}catch(e){box.innerHTML='<p style="padding:24px">'+(e&&e.message&&e.message!=='x'?e.message:'The marketplace did not load. Please try again.')+'</p>'}}
+ function hook(){if(!window.OX||!OX.roles)return;['student','partner','team'].forEach(function(k){var R=OX.roles[k];if(!R||!R.byId||!R.sections||R.byId.market)return;var s={id:'market',label:'Marketplace',title:'Marketplace',icon:'grid',nav:false,hidden:true,noHead:true,wide:k==='partner',render:page};R.sections.push(s);R.byId.market=s});
+  if(window.OCS&&!OCS.market)OCS.market=function(){OX.go('market')};
+  /* the doors: the team's tools, the student's own menu */
+  if(OX.role==='team'){var g=D.querySelector('#ox.role-team .oc-more-g');if(g&&!D.querySelector('.oc-mk-row')&&/manage/.test(location.hash)){var r=D.createElement('div');r.className='ox-li oc-more-row oc-mk-row';r.setAttribute('role','button');r.tabIndex=0;r.onclick=function(){OX.go('market')};r.innerHTML='<span class="ox-ib">'+OX.i('grid')+'</span><div><b>Marketplace</b><small>Check and follow what partners sell</small></div>'+OX.i('chev','ox-chev');g.parentNode.insertBefore(r,g.nextSibling)}}
+  if(OX.role==='student'){var h=D.getElementById('oc-house');if(h&&!D.getElementById('oc-mk')){var c=D.createElement('section');c.id='oc-mk';c.className='np-rail oc-mk';c.innerHTML='<button type="button" class="oc-mk-c"><span>'+OX.i('grid')+'</span><div><b>Help with life in Turkey</b><small>Bank account, translation, airport and more, from checked partners</small></div>'+OX.i('chev','ox-chev')+'</button>';c.firstChild.onclick=function(){OX.go('market')};h.parentNode.insertBefore(c,h.nextSibling)}}}
+ setInterval(hook,700);window.addEventListener('hashchange',function(){setTimeout(hook,60)})})();

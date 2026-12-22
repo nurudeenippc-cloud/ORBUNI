@@ -17,24 +17,30 @@ async function run(vp,tag,theme){const {browser,context,page,log}=await open('pa
  await page.goto('https://myorbuni.com/app/#x/overview',{waitUntil:'domcontentloaded'});await waitOn(page,25000);await page.waitForTimeout(3000);
  if(theme)await page.evaluate(t=>document.documentElement.setAttribute('data-theme',t),theme);
  await page.evaluate(()=>document.querySelectorAll('.oc-tip,#oc-push,#oc-app').forEach(e=>e.remove()));
- await page.evaluate(()=>OX.go('more'));await page.waitForTimeout(2200);
+ /* phone: the menu slides in from the side; the full-screen tools page is gone there */await page.evaluate(()=>OX.go('more'));await page.waitForTimeout(2200);
  const S=n=>page.screenshot({path:path.join(OUT,tag+'-'+n+'.png')});
  await S('1');await page.evaluate(()=>window.scrollBy(0,innerHeight-120));await page.waitForTimeout(400);await S('2');await page.evaluate(()=>window.scrollBy(0,innerHeight-120));await page.waitForTimeout(400);await S('3');
  if(tag==='phone'){
-  const groups=await page.$$eval('.p3-hub2 .oc-more-g',x=>x.map(h=>h.textContent));console.log(groups.join(' | '));
-  ok(!(await page.$('.p3-hub2 .p3-tool, #p3-hub-n')),'no coloured tiles or notifications card');
-  ok(groups.join(',')==='Money,Students,Grow,Agency,Support,Account','groups: Money, Students, Grow, Agency, Support, Account');
-  const sw=await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);ok(sw,'nothing sticks out sideways');
-  await page.evaluate(()=>window.scrollTo(0,0));await page.fill('.p3-hub2 .oc-more-search input','hous');await page.waitForTimeout(300);
-  const vis=await page.$$eval('.p3-hub2 .oc-more-row',x=>x.filter(r=>r.style.display!=='none').map(r=>r.querySelector('b').textContent));ok(vis.length===1&&/housing/i.test(vis[0]),'search "hous" leaves only Student housing ('+vis.join(',')+')');
-  await S('4search');
-  const un=await page.evaluate(()=>{const p=document.querySelector('.oc-more-pill.red');return p?p.textContent:null});ok(un==='3','unread count on Notifications ('+un+')');
-  const cn=await page.evaluate(()=>(document.getElementById('p3-hub-coun')||{}).textContent);ok(/Godfrey/.test(cn||''),'counsellor named in Support ('+cn+')');
+  ok(await page.evaluate(()=>OX.cur==='overview'&&!document.querySelector('.p3-hub2')&&document.documentElement.classList.contains('pth-feeds-on')),'More slides the menu in from the side, no tools page on the main screen');
+  const groups=await page.$$eval('.p3-dr h4',x=>x.map(h=>h.textContent));ok(groups.join(',')==='Money,For students,Grow,Agency,Support,Account','groups: '+groups.join(', '));
+  const all=await page.$$eval('.p3-dr .p3-dr-r[data-k] span',x=>x.map(e=>e.firstChild.nodeType===3?e.firstChild.textContent:e.textContent));
+  const want=['Overview','Students','Space','Feed','myORBUNI AI','Earnings','Wallet','Pay','Request money','Withdraw','Deposit','Statements','Add a student','Applications','Programmes','Student housing','Marketplace','Share your link','Ads','Your plan','Your team','Analytics','Customers','Message your counsellor','Help and support','Replay the welcome tour','Notifications','Settings','Sign out'];const miss=want.filter(w=>!all.includes(w));ok(!miss.length,'every tool from the old page is in the menu ('+all.length+' rows; missing: '+miss.join(', ')+')');
+  const cut=await page.evaluate(()=>{const d=document.getElementById('pth-feeds').getBoundingClientRect();return [...document.querySelectorAll('.p3-dr-r[data-k],.p3-dr-ed,.p3-dr-q')].filter(e=>{const r=e.getBoundingClientRect();return r.right>d.right-8||r.height<34||[...e.children].some(x=>x.scrollWidth>x.clientWidth+1&&getComputedStyle(x).display!=='inline')}).map(e=>e.textContent)});ok(!cut.length,'every line fits inside the menu ('+cut.join(', ')+')');
+  await page.fill('.p3-dr-q input','hous');await page.waitForTimeout(200);const vis=await page.$$eval('.p3-dr-r[data-k]',x=>x.filter(r=>!r.hidden).map(r=>r.textContent.trim()));ok(vis.length===1&&/housing/i.test(vis[0]),'search "hous" leaves only Student housing ('+vis.join(',')+')');
+  ok(await page.evaluate(()=>/Students and programmes: hous/.test(document.querySelector('.p3-dr-all').textContent)&&!document.querySelector('.p3-dr-all').hidden),'and offers to look in students and programmes');await S('4search');await page.fill('.p3-dr-q input','');
+  const un=await page.evaluate(()=>(document.getElementById('p3-dr-un')||{}).textContent);ok(un==='3','unread count on Notifications ('+un+')');
+  const cn=await page.evaluate(()=>(document.getElementById('p3-dr-coun')||{}).textContent);ok(/Godfrey/.test(cn||''),'counsellor named in Support ('+cn+')');
+  // every line opens something, and the menu is gone by then
+  const press=async t=>{await page.evaluate(()=>{if(!document.documentElement.classList.contains('pth-feeds-on'))document.querySelector('.ox-tabs a[data-id="more"]').click()});await page.waitForTimeout(700);await page.evaluate(t=>[...document.querySelectorAll('.p3-dr-r[data-k]')].find(r=>r.querySelector('span').textContent.indexOf(t)===0).click(),t);await page.waitForTimeout(1500);return page.evaluate(()=>({h:location.hash,open:document.documentElement.classList.contains('pth-feeds-on'),sheet:!!document.getElementById('ox-sheet')}))};
+  for(const [t,re] of [['Programmes',/progs/],['Marketplace',/market/],['Applications',/apps/],['Message your counsellor',/spaces/],['Settings',/more\/settings/],['Notifications',/alerts/],['Earnings',/wallet/],['Overview',/overview/]]){const r=await press(t);ok(re.test(r.h)&&!r.open,t+' opens from the menu ('+r.h+')')}
+  const ad=await press('Your team');const at=await page.evaluate(()=>document.body.innerText);ok(!ad.open&&/team/i.test(at),'Your team opens '+JSON.stringify(ad));await S('4team');await page.evaluate(()=>OX.go('overview'));await page.waitForTimeout(700);await page.evaluate(()=>OX.closeSheet(true));await page.waitForTimeout(600);
+  await page.click('.p3-me');await page.waitForTimeout(700);ok(await page.evaluate(()=>document.documentElement.classList.contains('pth-feeds-on')),'the profile photo opens the same menu');
+  await page.evaluate(()=>history.back());await page.waitForTimeout(700);ok(await page.evaluate(()=>!document.documentElement.classList.contains('pth-feeds-on')&&OX.cur==='overview'),'going back closes it and stays on the page');
+  await page.evaluate(()=>{location.hash='#x/more'});await page.waitForTimeout(1600);ok(await page.evaluate(()=>!document.querySelector('.p3-hub2')&&document.documentElement.classList.contains('pth-feeds-on')),'an old link to the tools page opens the menu too');await page.evaluate(()=>OXTH.closeFeeds());await page.waitForTimeout(600);
   // photo upload with a real image
   const png=path.join(OUT,'face.png');await page.screenshot({path:png,clip:{x:0,y:0,width:300,height:200}});
   const [fc]=await Promise.all([page.waitForEvent('filechooser'),page.evaluate(()=>OXP3.photo())]);await fc.setFiles(png);await page.waitForTimeout(2500);
   ok(uploads===1,'photo uploaded to the avatars bucket');ok(patched&&/\/profile_photo-\d+\.jpg$/.test(patched.photo_path||''),'profile photo_path saved ('+(patched&&patched.photo_path)+')');
-  await page.fill('.p3-hub2 .oc-more-search input','');
   await page.evaluate(()=>OXP3.housing());await page.waitForTimeout(3000);await S('5housing');
   const ht=await page.evaluate(()=>document.body.innerText.indexOf('Student housing')>-1);ok(ht,'Student housing opens for partners');
   await page.evaluate(()=>OXP3.settings());await page.waitForTimeout(1500);await page.evaluate(()=>window.scrollTo(0,0));await S('6settings');
