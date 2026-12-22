@@ -1907,6 +1907,8 @@ function appsBarLegend(){try{var t=document.getElementById('ox-apps-t');if(!t)re
    Payments & receipts. Students also get a bell with an unread count (top bar on phones, sidebar on laptops). ===== */
 function nxRoute(n){var r=OX.role,et=n.entity_type||'',k=n.kind||'',t=String(n.title||''),p=n.payload||{};
  if(et==='bill'&&p.code){if(r==='partner'&&window.OXP3&&OXP3.bill){setTimeout(function(){OXP3.bill(p.code)},80);return true}if(/^[a-z0-9]{6,20}$/.test(p.code)){location.href='/pay/'+p.code;return true}}
+ if(et==='pay_out'&&p.id&&r==='partner'&&window.OXP3&&OXP3.payment){setTimeout(function(){OXP3.payment(p.id)},80);return true}
+ if(et==='housing_reservation'&&r==='partner'&&window.OCS&&OCS.hxMine){setTimeout(function(){OCS.hxMine()},80);return true}
  if(et==='market'){OX.go('market',p.order?'o:'+p.order:r==='partner'?'mine':'');return true}
  if(et==='payout_request'&&(r==='team'||r==='partner')){payoutsX();return true}
  if((r==='team'||r==='partner')&&(p.handoff||p.handoff_out)&&p.channel_id&&OX.R&&OX.R.byId&&OX.R.byId.spaces){OX.go('spaces',p.channel_id);return true}

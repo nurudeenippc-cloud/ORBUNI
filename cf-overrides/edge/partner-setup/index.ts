@@ -8,6 +8,7 @@
 // 2) The partner's "mini Whop" in the portal: { action:"token" } returns a short-lived Whop access token for THEIR OWN
 //    sub-account only, scoped to the wallet screens (balance, activity, withdraw, add a payout method, identity check).
 //    The platform key never leaves this function and is never logged.
+import { PAY_ACTIONS, payAction, payCron } from "./payout.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -328,7 +329,7 @@ Deno.serve(async (req) => {
       const { data: open } = await svc0.from("pay_links").select("partner_id, kind, paid_at").is("disabled_at", null).is("service_id", null).or("created_at.gte." + since + ",sent_at.gte." + since + ",opened_at.gte." + since).limit(500);
       (open || []).forEach((x: any) => { if (x.kind === "link" || !x.paid_at) agencies.add(x.partner_id); });
       if (new Date().getUTCMinutes() < 10) { const { data: got } = await svc0.from("pay_sales").select("partner_id").gte("paid_at", since).limit(500); (got || []).forEach((x: any) => agencies.add(x.partner_id)); }
-      out.agencies = agencies.size;
+      out.agencies = agencies.size; out.payouts = (await payCron(svc0)).checked;
       for (const id of [...agencies].slice(0, 40)) { const { data: p } = await svc0.from("partners").select("id, whop_account_id, whop_product_id").eq("id", id).maybeSingle(); if (!p?.whop_product_id) continue; const r = await paySales(svc0, p); out.paid += r.paid.length; if (!r.ok) out.failed++; }
       return json(200, out);
     }
@@ -581,12 +582,15 @@ const pay = /^pay_[A-Za-z0-9]{4,40}$/.test(String(body.payment || "")) ? String(
     return json(200, { ok: true, found: alive, tier: pp?.tier || "", price: cash(m.j?.renewal_price ?? w?.[0]?.amount), until: m.j?.current_period_end || m.j?.renewal_period_end || null, stopping: !!m.j?.cancel_at_period_end || m.j?.status === "canceling" });
   }
   /* money screens: only the owner and members with "money" (links also allow "links") */
-  if (["token", "request", "links", "claim_link", "bill_act", "report", "report_more"].includes(action) && me.role === "partner") {
-    const need = ["token", "claim_link", "report", "report_more"].includes(action) ? ["money"] : ["money", "links"];
+  if ([...PAY_ACTIONS, "token", "request", "links", "claim_link", "bill_act", "report", "report_more"].includes(action) && me.role === "partner") {
+    const need = PAY_ACTIONS.includes(action) || ["token", "claim_link", "report", "report_more"].includes(action) ? ["money"] : ["money", "links"];
     let ok = false;
     for (const n of need) { const { data } = await asUser.rpc("partner_can", { p_perm: n }); if (data) { ok = true; break; } }
     if (!ok) return json(403, { error: "Ask your agency owner for money access." });
   }
+
+  /* ---------- Bill pay: pay a bank account from the wallet (payout.ts) ---------- */
+  if (PAY_ACTIONS.includes(action)) { if (me.role !== "partner" || !me.partner_id) return json(403, { error: "Partners only." }); const r = await payAction(svc, me, body); return json(r.status, r.body); }
 
   /* ---------- Request payment: a payment link on the partner's own account (myorbuni.com/pay/<code>) ---------- */
   if (["request", "links", "bill_act", "report", "report_more"].includes(action)) {

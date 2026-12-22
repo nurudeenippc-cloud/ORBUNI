@@ -53,7 +53,7 @@ async function run(vp,tag,opts){opts=opts||{};const phone=vp.width<900;
    await page.evaluate(()=>document.documentElement.classList.remove('oxm-on'));
    // money: fresh pass reused, old pass renewed before Pay
    await page.evaluate(()=>OX.go('wallet','wallet'));await page.waitForTimeout(2600);const t0=st.tokens;
-   const pickPay=async()=>{await page.waitForFunction(()=>{const w=[...document.querySelectorAll('.p3-ways')].pop();return w&&w.isConnected&&w.querySelector('button')},null,{timeout:8000}).catch(()=>{});return page.evaluate(()=>{const w=[...document.querySelectorAll('.p3-ways')].pop();const b=w&&w.querySelector('button[data-w="bank"]')||w&&w.querySelector('button');if(b)b.click();return !!b})};
+   const pickPay=async()=>{await page.waitForSelector('#ox-sheet [data-way]',{timeout:8000,state:'attached'}).catch(()=>{});return page.evaluate(()=>{const b=document.querySelector('#ox-sheet [data-way=momo]')||document.querySelector('#ox-sheet [data-way]');if(b)b.click();return !!b})};
    await page.evaluate(()=>{const real=Date.now.bind(Date),shift=45*60e3;window.__realNow=real;Date.now=()=>real()+shift;localStorage.setItem('orb-last-active',String(real()+shift))});
    await page.evaluate(()=>OXP3.pay());await page.waitForTimeout(800);const had=await pickPay();await page.waitForTimeout(1800);
    ok(had&&st.tokens===t0+1,tag+': after the phone slept, the pass is renewed before Pay opens ('+(st.tokens-t0)+' new)');

@@ -1,0 +1,23 @@
+/* myorbuni.com/track/<code> (22 Dec 2026): where a payment is, for the person who receives it. No account, no bank details, no email address on it.
+   window.__TRK comes from the edge worker (rpc pay_track); while the money is moving the page looks again every 20 seconds. */
+(function () {
+  'use strict';
+  var D = document, T = window.__TRK || {}, H = D.documentElement, root = D.getElementById('pay'), API = 'https://ytsebzdykfeiiuxbdtvr.supabase.co', KEY = 'sb_publishable_mG66ec2eJvB1MCkfVTI8vA_6b-cZYmG', drawn = '';
+  (function () { var t = ''; try { t = localStorage.getItem('orb-theme') || ''; } catch (e) {} if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; H.setAttribute('data-t', t); })();
+  function E(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  function cash(n, c) { try { return new Intl.NumberFormat('en-US', { style: 'currency', currency: String(c || 'usd').toUpperCase(), currencyDisplay: 'narrowSymbol' }).format(n); } catch (e) { return Number(n).toFixed(2) + ' ' + String(c).toUpperCase(); } }
+  function at(d) { return new Date(d).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+  function by(d) { var t = new Date(d), n = new Date(), k = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 864e5); return k < 0 ? 'any time now' : k === 0 ? 'today' : k === 1 ? 'tomorrow' : 'by ' + t.toLocaleDateString(undefined, { day: 'numeric', month: 'long' }); }
+  function ini(s) { return String(s || 'O').replace(/\(.*?\)/g, '').replace(/[^\p{L}\p{N} ]/gu, '').trim().split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0); }).join('').toUpperCase(); }
+  function draw() {
+    var key = JSON.stringify(T); if (key === drawn) return; var first = !drawn; drawn = key;
+    var fx = T.dest_currency && T.dest_currency !== 'usd' && T.dest_amount, big = fx ? cash(T.dest_amount, T.dest_currency) : cash(T.amount, 'usd'), i = { requested: 0, in_review: 1, processing: 2, completed: 3 }[T.status], bad = i == null;
+    var S = bad ? [['Sent', T.sent_at], [T.status === 'reversed' ? 'The bank sent it back' : 'It did not go through', T.finished_at]] : [['Sent', T.sent_at], ['Checked', 0], ['With your bank', 0], ['Arrived', T.finished_at]];
+    root.innerHTML = '<header class="py-h"><a href="/"><i>my</i>ORBUNI</a><span>Payment ' + E(T.ref) + '</span></header><section class="py-c tk' + (first ? '' : ' still') + '"><div class="tk-w"><span class="py-av" aria-hidden="true">' + E(ini(T.from)) + '</span><p><b>' + E(T.from) + '</b> ' + (bad ? 'tried to send you' : i === 3 ? 'sent you' : 'is sending you') + '</p></div><h1 class="py-a">' + E(big) + '</h1><p class="tk-s">' + (i === 3 ? 'It is in your account.' : bad ? 'The money went back to them. Ask them to check your bank details and send it again.' : 'It should arrive ' + (T.eta ? E(by(T.eta)) : 'soon') + '. There is nothing you need to do.') + '</p>'
+      + '<ol class="tk-l' + (bad ? ' bad' : '') + '">' + S.map(function (x, k) { var on = bad || k <= i; return '<li class="' + (on ? 'on' : '') + (!bad && k === i && i < 3 ? ' now' : '') + '"><i></i><b>' + E(x[0]) + '</b><small>' + (x[1] ? E(at(x[1])) : k === 3 && T.eta ? 'Expected ' + E(by(T.eta)) : '') + '</small></li>'; }).join('') + '</ol>'
+      + '<dl class="py-r"><div><dt>To</dt><dd>' + E(T.to) + (T.last4 ? '<small>' + E(T.method) + ' · account ending ' + E(T.last4) + '</small>' : '') + '</dd></div>' + (fx ? '<div><dt>They sent</dt><dd>' + E(cash(T.amount, 'usd')) + '</dd></div>' : '') + (T.note ? '<div><dt>Note</dt><dd>' + E(T.note) + '</dd></div>' : '') + '</dl></section><p class="tk-f">Nobody from ' + E(T.from) + ' or myORBUNI will ask you for a code, a password or a fee to receive this.</p>';
+    D.title = big + (i === 3 ? ' has arrived' : ' is on the way') + ' · myORBUNI';
+  }
+  draw(); var n = 0;
+  (function again() { if (['completed', 'reversed', 'canceled', 'failed', 'denied'].indexOf(T.status) > -1 || ++n > 90) return; setTimeout(function () { if (D.hidden) return again(); fetch(API + '/rest/v1/rpc/pay_track', { method: 'POST', headers: { 'content-type': 'application/json', apikey: KEY }, body: JSON.stringify({ p_code: T.code }) }).then(function (r) { return r.json(); }).then(function (j) { if (j && j.code) { var was = T.status; T = j; draw(); if (was !== 'completed' && T.status === 'completed') try { window.orbCue && orbCue('money'); } catch (e) {} } }).catch(function () {}).then(again); }, 20000); })();
+})();
