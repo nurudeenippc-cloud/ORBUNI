@@ -1,7 +1,8 @@
 /* The WhatsApp app inside the team portal, used like a counsellor would (22 Dec 2026). A small pretend server remembers what is sent.
    Usage: [W=390] [THEME=light] [ROLE=admin|staff] node tests/whatsapp.js */
+if (process.env.IPHONE) process.env.TAPFORCE = '1'; /* the iPhone tap layer: an invisible label on every button, exactly what a real iPhone gets */
 const { open, waitOn } = require('./harness/browser.js'); const M = require('./harness/mock.js');
-const INJ = '<link rel="stylesheet" href="/assets/claude/partner.css"><script src="/assets/claude/partner.js?v=test"></script><link rel="stylesheet" href="/assets/claude/student.css"><script src="/assets/claude/student.js?v=test"></script>';
+const INJ = '<link rel="stylesheet" href="/assets/claude/partner.css"><script src="/assets/claude/partner.js?v=test"></script><link rel="stylesheet" href="/assets/claude/student.css"><script src="/assets/claude/student.js?v=test"></script>' + (process.env.IPHONE ? '<script src="/assets/claude/brand.js?v=test"></script>' : '');
 const W = +(process.env.W || 390), H = W < 700 ? 844 : W < 1000 ? 1112 : 860, T = process.env.THEME || 'dark', role = process.env.ROLE || 'admin', tag = role + ' ' + W + ' ' + T; let bad = 0;
 const ok = (c, t) => { console.log((c ? '✓ ' : '✗ ') + tag + ': ' + t); if (!c) bad++; };
 const ago = m => new Date(Date.now() - m * 6e4).toISOString(), id = n => '0a000000-0000-4000-8000-00000000000' + n;

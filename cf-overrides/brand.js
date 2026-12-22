@@ -154,11 +154,11 @@
     notify: function (c) { note(c, 1046.5, 0, .14, .08); note(c, 1318.5, .12, .14, .08); note(c, 1568, .24, .34, .08); },
     send: function (c) { note(c, 420, 0, .17, .07, 'sine', 1250); }
   };
-  window.orbSound = function (k) { var n = Date.now(); if (!SO[k] || !heard() || D.visibilityState === 'hidden' || n - sl < (k === sk ? 500 : 120)) return; sl = n; sk = k; if (window.__sounds) window.__sounds.push(k); try { var c = ctx(); if (c) SO[k](c); } catch (e) {} };
+  var ring = window.orbSound = function (k) { var n = Date.now(); if (!SO[k] || !heard() || D.visibilityState === 'hidden' || n - sl < (k === sk ? 500 : 120)) return; sl = n; sk = k; if (window.__sounds) window.__sounds.push(k); try { var c = ctx(); if (c) SO[k](c); } catch (e) {} };
   /* a phone only lets a page make sound after the first touch: get ready then, silently */
   D.addEventListener('pointerup', function first() { D.removeEventListener('pointerup', first, true); if (heard()) try { ctx(); } catch (e) {} }, true);
   /* feel and sound together: one word for one meaning, everywhere */
-  window.orbCue = function (k) { play(k); window.orbSound(k); };
+  window.orbCue = function (k) { play(k); ring(k); }; /* never through window.orbSound: an older page function has the same name and is the on/off switch */
   D.addEventListener('click', function (e) {
     if (!e.isTrusted || !e.target || !e.target.closest) return;
     var h = e.target.closest(HIT); if (!h || h.disabled || h.getAttribute('aria-disabled') === 'true' || h.closest('[data-tap],[data-no-tap]')) return;

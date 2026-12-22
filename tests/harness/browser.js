@@ -16,7 +16,10 @@ const ROLES={student:{id:M.IDS.student,role:'student',first_name:'Amara',last_na
  staff:{id:M.IDS.staff,role:'staff',first_name:'Godfrey',last_name:'Emmanuel',email:'godfrey@example.com',job_title:'Counsellor',takes_leads:true,accepts_students:true},
  admin:{id:M.IDS.admin,role:'admin',first_name:'Test',last_name:'Owner',email:'owner@example.com',job_title:'CEO',is_owner:true}};
 function local(file){const fp=path.join(OVR,file);return fs.existsSync(fp)&&fs.statSync(fp).isFile()?fp:null}
-async function open(role,vp,opts){opts=opts||{};
+async function open(role,vp,opts){
+  /* IPHONE=1: every button carries the invisible tap label a real iPhone gets (brand.js); layouts and taps must survive it */
+  if(process.env.IPHONE&&opts&&opts.inject){process.env.TAPFORCE='1';if(!/brand\.js/.test(opts.inject))opts.inject+='<script src="/assets/claude/brand.js?v=test"></script>'}
+opts=opts||{};
   const meRow=Object.assign({onboarding_step:9,onboarded_at:new Date().toISOString(),must_change_password:false,ui_seen:{}},ROLES[role]);
   if(process.env.WORST)Object.assign(meRow,{first_name:'Oluwatobiloba Ayomikunoluwa',last_name:'Adeyemi-Ogunleye-Fashola',email:'oluwatobiloba.adeyemi-ogunleye-fashola@northwind-education-holdings.example.com'});
   const ctx={me:meRow.id,role:meRow.role,meRow};const log={errors:[],rpc:new Set(),fn:new Set(),writes:[]};
