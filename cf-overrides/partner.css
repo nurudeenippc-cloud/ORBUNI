@@ -1011,3 +1011,4 @@ html[data-theme="light"] .p3-dr .p3-dr-ph>i{background:#111114;color:#fff;box-sh
 html.p3-on.pth-feeds-on .pth-shade{background:#1c1c1e!important}
 html.p3-on[data-theme="light"].pth-feeds-on .pth-shade{background:#fff!important}
 html.p3-on[data-theme="light"].pth-feeds-on #ox{box-shadow:-8px 0 34px rgba(15,20,25,.13),0 0 0 1px rgba(15,20,25,.05)!important}
+.p3-teampic{display:block;width:52px;height:52px;border-radius:50%;overflow:hidden;background:#000}.p3-teampic img{display:block;width:100%;height:100%;object-fit:cover}

@@ -1115,13 +1115,13 @@ async function pxPage(pid,seed){if(!pid)return;try{OX.closeSheet(true)}catch(e){
  if(P.programme)meta.push([PXI.cap,P.programme]);if(P.agency)meta.push([PXI.team,P.agency]);if(P.country)meta.push([PXI.pin,P.country]);
  if(staff&&P.languages&&P.languages.length)meta.push([PXI.globe,P.languages.join(', ')]);
  if(staff&&P.response_mins!=null&&P.response_mins<1440)meta.push([PXI.clock,P.response_mins<60?'Usually replies within an hour':'Usually replies within a few hours']);
- if(P.member_since)meta.push([PXI.cal,'Joined '+new Date(P.member_since).toLocaleDateString(undefined,{month:'long',year:'numeric'})]);
+ if(P.member_since)meta.push([PXI.cal,'Joined '+new Date(P.member_since).toLocaleDateString(undefined,{month:'long',year:'numeric'}),1]);
  var fb=P.followed_by||[],fbn=P.followed_by_count||0;
  function fbtn(){return P.am_following?'<button type="button" class="px-btn px-fol on" data-x="follow"><span class="a">Following</span><span class="b">Unfollow</span></button>':'<button type="button" class="px-btn px-fol" data-x="follow">'+(P.follows_me?'Follow back':'Follow')+'</button>'}
  X.querySelector('.px-info').innerHTML='<h1 class="px-nm">'+E(P.name)+(P.verified&&P.role!=='student'?FXI.tick:'')+'</h1><p class="px-hd">'+E(fxHandle(P.name))+(P.follows_me?' <em>Follows you</em>':'')+'</p>'
   +'<p class="px-role">'+(staff?PXI.team:P.role==='partner'?PXI.team:PXI.cap)+'<span>'+E(staff?(P.title?P.title+' · Orbuni':'myORBUNI team'):(PXR[P.role]||''))+'</span></p>'
   +(P.bio?'<p class="px-bio">'+fxBody(P.bio).replace(/<\/?p>/g,' ')+'</p>':(self?'<button type="button" class="px-addbio">Add a bio so people know who you are</button>':''))
-  +(meta.length?'<div class="px-meta">'+meta.map(function(m){return '<span>'+m[0]+E(m[1])+'</span>'}).join('')+'</div>':'')
+  +(meta.length?'<div class="px-meta">'+meta.map(function(m){return m[2]?'<button type="button" data-about>'+m[0]+E(m[1])+FXI.chev+'</button>':'<span>'+m[0]+E(m[1])+'</span>'}).join('')+'</div>':'')
   +'<div class="px-cnt"><span><b class="px-n-fing">'+(fxNum(P.following)||'0')+'</b> Following</span><span><b class="px-n-fers">'+(fxNum(P.followers)||'0')+'</b> Followers</span><span><b>'+(fxNum(P.posts)||'0')+'</b> Posts</span></div>'
   +(fb.length&&!self?'<div class="px-fb"><span class="px-cfs">'+fb.map(function(f){return fxAv({author_name:f.name,author_photo_path:f.photo_path},'px-cf')}).join('')+'</span><span>Followed by '+E(fb.map(function(f){return f.name}).slice(0,2).join(', '))+(fbn>2?', and '+(fbn-2)+' other'+(fbn-2>1?'s':''):'')+'</span></div>':'')
   +(!self?'<div class="px-btns">'+(canMsg?'<button type="button" class="px-btn px-msg" data-x="msg">Message</button>':'')+fbtn()+'</div>':'');
@@ -1129,10 +1129,14 @@ async function pxPage(pid,seed){if(!pid)return;try{OX.closeSheet(true)}catch(e){
  if(!self)X.querySelector('.px-bar-f').innerHTML=fbtn();
  var cm=P.communities||[];var B=X.querySelector('.px-body');B.hidden=false;
  B.innerHTML=(cm.length?'<h2 class="px-h">Communities</h2><div class="px-ccs">'+cm.slice(0,1).map(pxComm).join('')+'</div>'+(cm.length>1?'<button type="button" class="px-all">Show all '+cm.length+' communities</button>':''):'')
-  +'<div class="fx-tabs px-tabs" role="tablist"><button type="button" role="tab" data-t="posts" class="on"><span>Posts</span></button><button type="button" role="tab" data-t="replies"><span>Replies</span></button><button type="button" role="tab" data-t="media"><span>Media</span></button></div>'
+  +'<div class="fx-tabs px-tabs" role="tablist"><button type="button" role="tab" data-t="posts" class="on"><span>Posts</span></button><button type="button" role="tab" data-t="apps" hidden><span>Applications</span></button><button type="button" role="tab" data-t="svcs" hidden><span>Services</span></button><button type="button" role="tab" data-t="replies"><span>Replies</span></button><button type="button" role="tab" data-t="media"><span>Media</span></button></div>'
   +'<div class="fx-pane px-pane"><div class="fx-list"></div><div class="fx-spin" hidden></div><div class="px-sent"></div></div>';
  var pane=B.querySelector('.px-pane'),L=pane.querySelector('.fx-list'),sp=pane.querySelector('.fx-spin');
- async function more(){if(busy||done)return;busy=true;sp.hidden=false;var t=tab;var q;try{q=await sb().rpc('profile_posts',{p_id:pid,p_tab:t,p_offset:off,p_limit:12})}catch(e){q={error:e}}sp.hidden=true;busy=false;if(t!==tab)return;
+ /* applications: asked with the viewer's own rights, so the database decides: the owners see every student's, a team member their own students', a partner the students they brought */
+ var AP=[],SV=[];
+ (async function(){try{if(P.role==='student'){var q=await sb().from('applications').select('id,status,choice_rank,submitted_at,updated_at,programmes(course,level,language,duration,universities(name,city))').eq('profile_id',pid).order('choice_rank');AP=(q&&!q.error&&q.data)||[];if(AP.length){var b=B.querySelector('[data-t=apps]');b.hidden=false;b.querySelector('span').innerHTML='Applications <i>'+AP.length+'</i>';if(!self){b.parentNode.insertBefore(b,b.parentNode.firstChild);if(tab==='posts'&&!pg.scrollTop)b.click()}}}
+   else{var s=await sb().rpc('market_list',{p_scope:'live'});SV=((s&&s.data)||[]).filter(function(x){return x.seller_profile===pid||(P.partner_id&&x.partner_id===P.partner_id)});if(SV.length){var v=B.querySelector('[data-t=svcs]');v.hidden=false;v.querySelector('span').innerHTML='Services <i>'+SV.length+'</i>'}}}catch(e){}})();
+ async function more(){if(tab==='apps'){done=true;L.innerHTML=pxApps(AP,OX.role==='team'&&!self);return}if(tab==='svcs'){done=true;L.innerHTML=SV.map(function(s){return '<button type="button" class="px-ap" data-svc="'+E(s.id)+'"><span><b>'+E(s.title)+'</b><small>'+E(s.summary||'')+'</small></span><em>'+E(fmoney(s.price))+'</em></button>'}).join('');return}if(busy||done)return;busy=true;sp.hidden=false;var t=tab;var q;try{q=await sb().rpc('profile_posts',{p_id:pid,p_tab:t,p_offset:off,p_limit:12})}catch(e){q={error:e}}sp.hidden=true;busy=false;if(t!==tab)return;
   var rows=(q&&q.data)||[];if(q&&q.error){done=true;L.innerHTML='<p class="px-none">'+E(OX.err?OX.err(q.error):'Couldn’t load posts.')+'</p>';return}
   if(t!=='replies')rows.forEach(function(p){if(!fxFind(p.id))FX.posts.push(p)});
   L.insertAdjacentHTML('beforeend',rows.map(function(p,i){return t==='replies'?pxReply(p,off+i):fxCard(p,off+i)}).join(''));off+=rows.length;if(rows.length<12)done=true;
@@ -1146,6 +1150,7 @@ async function pxPage(pid,seed){if(!pid)return;try{OX.closeSheet(true)}catch(e){
   if(q.data!==P.am_following){P.am_following=!!q.data;paintFollow()}try{if(P.am_following)OX.toast('You’re following '+first)}catch(e){}}
  function paintFollow(){X.querySelectorAll('.px-fol').forEach(function(b){b.outerHTML=fbtn()});var n=X.querySelector('.px-n-fers');if(n)n.textContent=fxNum(P.followers)||'0'}
  X.onclick=function(e){var t=e.target,b;
+  if(t.closest('.px-full')){try{suPage(pid)}catch(_){}return}if((b=t.closest('[data-svc]'))){var sid=b.dataset.svc;OX.go('market');setTimeout(function(){try{OXMK.open(sid)}catch(_){}},1400);return}if(t.closest('[data-about]'))return pxAbout(P,self);
   if(t.closest('[data-x=follow]'))return follow();
   if(t.closest('[data-x=msg]'))return pxDm(pid);
   if(t.closest('[data-x=share]')){var url='https://myorbuni.com/app/';try{if(navigator.share){navigator.share({title:P.name+' on Orbuni',text:P.name+(P.title?', '+P.title:'')+' on Orbuni',url:url});return}}catch(_){}try{navigator.clipboard.writeText(P.name+' on Orbuni: '+url);OX.toast('Copied')}catch(_){}return}
@@ -1171,6 +1176,16 @@ async function pxPage(pid,seed){if(!pid)return;try{OX.closeSheet(true)}catch(e){
    var u2=await sb().from('profiles').update({cover_path:path}).eq('id',uid);if(u2.error)throw u2.error;P.cover_path=path;var url=await OX.photo(path);if(url)setCover(url,false);try{OX.toast('Header photo updated')}catch(e){}}
   catch(e){try{OX.toast(OX.err?OX.err(e):'Couldn’t upload that photo',true)}catch(_){}}ci.value=''};
  onScroll();}
+var PXS={draft:['Not sent yet',0],submitted:['Submitted',1],in_review:['Being reviewed',2],docs_needed:['Needs a document',2,'bad'],sent_to_university:['With the university',3],offer_received:['Offer received',4,'ok'],offer_accepted:['Offer accepted',5,'ok'],deposit_paid:['Deposit paid',6,'ok'],visa_stage:['Visa',7,'ok'],enrolled:['Enrolled',8,'ok'],rejected:['Not successful',0,'bad'],withdrawn:['Withdrawn',0]};
+function pxApps(a,full){return a.map(function(x){var p=x.programmes||{},u=p.universities||{},s=PXS[x.status]||[String(x.status||'').replace(/_/g,' '),0],n=s[1],w='';for(var i=1;i<9;i++)w+='<i'+(i<=n?' class="d"':'')+'></i>';
+  return '<div class="px-ap"><span><small class="px-st '+(s[2]||'')+'">'+E(s[0])+'</small><b>'+E(p.course||'Programme')+'</b><small>'+E([u.name,p.level,p.language].filter(Boolean).join(' · '))+'</small><span class="px-bars" role="img" aria-label="Step '+n+' of 8">'+w+'</span></span></div>'}).join('')+(full?'<button type="button" class="px-btn px-full">Open the full student file</button>':'')}
+/* "About this account", like X: a calm page of plain facts */
+function pxAbout(P,self){var c=OX.push('About this account','');if(!c)return;var staff=P.role==='admin'||P.role==='staff',d=P.member_since?new Date(P.member_since).toLocaleDateString(undefined,{month:'long',year:'numeric'}):'';
+ var R=[[PXI.cal,'Date joined',d]];if(P.country)R.push([PXI.pin,P.role==='partner'?'Agency based in':'From',P.country]);if(P.agency)R.push([PXI.team,'Agency',P.agency]);if(staff)R.push([PXI.team,'Works at','myORBUNI'+(P.title?' as '+P.title:'')]);if(P.programme)R.push([PXI.cap,'Studying',P.programme]);if(P.verified&&P.role!=='student')R.push([FXI.tick,'Checked by myORBUNI',staff?'A real member of our team':'An approved partner agency']);if(P.languages&&P.languages.length)R.push([PXI.globe,'Speaks',P.languages.join(', ')]);
+ c.innerHTML='<div class="px-abt">'+fxAv({author_name:P.name,author_photo_path:P.photo_path},'px-av')+'<h2>'+E(P.name)+(P.verified&&P.role!=='student'?FXI.tick:'')+'</h2><p>'+E(fxHandle(P.name))+'</p><div class="px-abl">'+R.map(function(r){return '<div>'+r[0]+'<span><b>'+E(r[1])+'</b><small>'+E(r[2])+'</small></span></div>'}).join('')+'</div>'+(self?'<button type="button" class="px-btn px-abe">Edit profile</button>':'')+'</div>';var e=c.querySelector('.px-abe');if(e)e.onclick=function(){profileX()}}
+/* every place that opened the small card (a chat's name or photo, a member, a call) opens the real profile page now; the card stays behind "…" for calls and meetings */
+function hookCard(){var M=window.OXMeet;if(!M||typeof M.profile!=='function'||M.profile.__px)return;var f=M.profile,w=function(id,ctx){if(ctx&&(ctx.from==='profile'||ctx.card))return f.apply(this,arguments);var s={};try{var P2=window.OXSP&&OXSP.PEOPLE;if(P2&&P2[id])s={name:P2[id].name,photo_path:P2[id].photo_path}}catch(e){}return pxPage(id,s)};w.__px=1;M.profile=w}
+setInterval(hookCard,900);hookCard();
 window.orbProfile=function(pid,seed){return pxPage(pid,seed)};
 /* ===== Side drawer like X: face, name, @handle, Following · Followers, big rows (Profile, Communities, Analytics…), small rows at the bottom ===== */
 var XDI={user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="8" r="4.2"/><path d="M4 21c.7-4.3 3.9-7 8-7s7.3 2.7 8 7"/></svg>',
@@ -2346,7 +2361,7 @@ function siGest(au){if(au.__ocg)return;au.__ocg=1;var H=document.documentElement
   if(y<0)y=-Math.pow(-y,.72);BI.y=Math.min(BI.R,y);g.s.push([e.timeStamp,BI.y]);if(g.s.length>8)g.s.shift();ask();if(e.cancelable)e.preventDefault()},{passive:false});
  function end(e){var q=g;g=null;if(!q)return;if(!q.lock){if(q.fly)biSpring(!!q.to,BI.v);return}
   var s=q.s.filter(function(x){return e.timeStamp-x[0]<110}),v=0;if(s.length>1){var a=s[0],b=s[s.length-1];v=(b[1]-a[1])/Math.max(8,b[0]-a[0])*1000}if(e.type==='touchcancel')v=0;v=Math.max(-3200,Math.min(3200,v));
-  var land=BI.y+v*.2,open=v<-450?true:v>450?false:land<BI.R*(q.closed?.72:.32);if(open===q.closed)try{swBuzz()}catch(_){}biSpring(open,v)}
+  var land=BI.y+v*.2,open=v<-450?true:v>450?false:land<BI.R*(q.closed?.74:.24);if(open===q.closed)try{swBuzz()}catch(_){}biSpring(open,v)}
  au.addEventListener('touchend',end,{passive:true});au.addEventListener('touchcancel',end,{passive:true})}
 function siGuide(inp){var M=/^(fp1|rp1|np1)$/.test(inp.id)||/10 char/i.test(inp.placeholder||'')?10:8;var g=document.createElement('div');g.className='oc-sg';g.setAttribute('aria-live','polite');g.innerHTML='<span class="oc-sg-b"><i></i><i></i><i></i><i></i></span><small>Use at least '+M+' characters</small>';
  var host=inp.closest('.pw')||inp;host.insertAdjacentElement('afterend',g);

@@ -204,7 +204,7 @@
       + "<h4>For students</h4>" + row("", "OXP3.add()", I("plus"), "Add a student") + sec("apps", I("doc"), "Applications", { k:"offers" }) + sec("progs", I("cap"), "Programmes", { k:"courses fees scholarships" }) + row("", "OXP3.housing()", I("home"), "Student housing", { k:"residence room" })
       + "<h4>Grow</h4>" + sec("market", I("grid"), "Marketplace", { pill:pill("New"), k:"sell services" }) + row("", "OXP3.share()", SV.link, "Share your link", { k:"refer invite" }) + row("", "OXP3.ads()", SV.ads, "Ads", { pill:pill("Beta", "beta") }) + row("", "OXP3.planOrGift()", I("star"), "Your plan", { sub:E(planName()), id:"p3-dr-plan", k:"blue tick upgrade" })
       + "<h4>Agency</h4>" + row("", "OXP3.team()", I("users"), "Your team", { k:"people permissions" }) + row("", "OXP3.soon(\'Analytics\',\'Sign-ups, offers and earnings by month, by source and by programme.\',\'analytics\')", I("chart"), "Analytics", { pill:pill("Soon") }) + row("", "OXP3.soon(\'Customers\',\'Everyone who paid one of your payment links, with their history.\',\'customers\')", I("users"), "Customers", { pill:pill("Soon") })
-      + "<h4>Support</h4>" + row("", "OXP3.coun()", I("chat"), "Message your counsellor", { sub:"myORBUNI team", id:"p3-dr-coun" }) + row("", "orbHelp()", I("help"), "Help and support", { k:"report problem contact" }) + row("", "OXP3.tour(true)", I("play"), "Replay the welcome tour")
+      + "<h4>Support</h4>" + row("", "OXP3.coun()", I("chat"), "myORBUNI team", { sub:"Message us any time", k:"counsellor help chat message" }) + row("", "orbHelp()", I("help"), "Help and support", { k:"report problem contact" }) + row("", "OXP3.tour(true)", I("play"), "Replay the welcome tour")
       + "<h4>Account</h4>" + sec("alerts", I("bell"), "Notifications", { pill:'<em id="p3-dr-un"></em>' }) + (app ? row("", "OXAPP.open()", I("phone"), "Get the app", { k:"home screen install" }) : "") + row("", "OXP3.settings()", I("gear"), "Settings", { k:"profile password appearance language" }) + row("", "OX.signOut()", I("out"), "Sign out", { bad:1 }) + "</div>";
   };
   /* the search box filters the rows; the last line looks for the same words in students and programmes. Live bits arrive after. */
@@ -218,7 +218,6 @@
     (async function(){
       try{ var r = await sb().from("notification_recipients").select("notification_id", { count:"exact", head:true }).eq("profile_id", me().id).is("read_at", null), u = d.querySelector("#p3-dr-un"); if(u && r.count){ u.className = "oc-more-pill red"; u.textContent = r.count > 99 ? "99+" : r.count; } }catch(e){}
       try{ var g = await gift(), e3 = d.querySelector("#p3-dr-plan"); if(e3 && g && !g.paid) e3.textContent = g.trial_on ? "Growth free, " + g.days_left + " day" + (g.days_left === 1 ? "" : "s") + " left" : "Growth at 50% off for 3 months"; }catch(e){}
-      try{ var c = await counsellor(), e2 = d.querySelector("#p3-dr-coun"); if(e2 && c && c.id) e2.textContent = counName(c); }catch(e){}
     })();
   }
   X.statements = function(){ OX.go("wallet"); var n = 0, t = setInterval(function(){ var b = document.querySelector("#ox [onclick*='OXP3.csv']"); if(b || ++n > 40){ clearInterval(t); if(b) b.click(); } }, 150); };
@@ -227,7 +226,7 @@
   X.menu = function(){ var n = 0; (function go(){ if((document.getElementById("ox-sheet") || OX._skipPop) && n++ < 20) return setTimeout(go, 50); if(H.classList.contains("pth-feeds-on")) return; if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); OXTH.openFeeds(); if(OX.bub) OX.bub(); })(); };
   X.switcher = function(){
     var cur = OX.el && OX.el.getAttribute("data-sec"), ag = (C && C.ag) || {};
-    var secs = [["overview", I("home"), "Overview", "Your earnings and what needs you"], ["students", I("users"), "Students", "Everyone you brought, by stage"], ["home", I("globe"), "Feed", "For you and Latest"], ["spaces", I("chat"), "Space", "Your counsellor and the team"], ["wallet", I("wallet"), "Earnings", "Your wallet, payments and payouts"], ["ai", SV.spark, "<i>my</i>ORBUNI AI", "Ask anything"], ["more", I("grid"), "You", "Every tool and your settings"]];
+    var secs = [["overview", I("home"), "Overview", "Your earnings and what needs you"], ["students", I("users"), "Students", "Everyone you brought, by stage"], ["home", I("globe"), "Feed", "For you and Latest"], ["spaces", I("chat"), "Space", "The myORBUNI team and your people"], ["wallet", I("wallet"), "Earnings", "Your wallet, payments and payouts"], ["ai", SV.spark, "<i>my</i>ORBUNI AI", "Ask anything"], ["more", I("grid"), "You", "Every tool and your settings"]];
     OX.sheet('<div class="p3-swx"><div class="p3-swx-ag">' + GLOBE + "<div><b>" + E(ag.agency_name || "Your agency") + "</b><small>" + E(planName()) + ' partner</small></div></div>'
       + '<button class="oc-more-search p3-swx-q" onclick="OX.closeSheet(true);setTimeout(function(){OX.search()},260)">' + I("search") + "<span>Search students and programmes</span></button>"
       + sheetRows(secs.map(function(x){ return ["OX.closeSheet(true);OX.go('" + x[0] + "')", x[1], x[2], x[3], x[0] === cur ? '<span class="oc-more-pill">Here</span>' : ""]; })) + "</div>", { title:"myORBUNI" });
@@ -269,19 +268,20 @@
       + '<p class="p3-dim" style="margin:12px 0 0;font-size:13px">Your students, your link and your full university commission stay free on every plan.</p></div>', { title:"Welcome gift" });
   };
   X.giftCopy = function(b){ var t = (b.querySelector("b") || {}).textContent || ""; try{ navigator.clipboard.writeText(t); }catch(e){} var s = b.querySelector("span"); if(s) s.innerHTML = I("check") + "Copied"; };
-  /* ---------- your dedicated counsellor (18 Dec): one person from the team for each partner; the whole team is in Space too ---------- */
+  /* ---------- the myORBUNI team (22 Dec 2026, owner: "no partner has a counsellor"): partners write to the team, never to one named person ---------- */
   var COUN = null;
-  async function counsellor(){ if(COUN && Date.now() - COUN.at < 120000) return COUN.c; var c = null; try{ var r = await sb().rpc("my_partner_counsellor"); c = r.data || null; }catch(e){} COUN = { at:Date.now(), c:c }; return c; }
+  async function counsellor(){ if(COUN && Date.now() - COUN.at < 120000) return COUN.c; var c = null; try{ var r = await sb().rpc("my_partner_counsellor"); c = r.data ? { id:"team", first_name:"myORBUNI", last_name:"team", title:"Here for anything you need", channel_id:r.data.channel_id } : null; }catch(e){} COUN = { at:Date.now(), c:c }; return c; }
   /* 18 Dec: never a dead button. If the chat is missing, the server makes it (my_partner_chat) and adds the counsellor */
   X.coun = async function(btn){ if(btn && btn.disabled) return; busy(btn, true, "Opening chat…");
     try{ var c = await counsellor(); var ch = c && c.channel_id;
       if(!ch){ var r = await sb().rpc("my_partner_chat"); if(r.error) throw r.error; ch = r.data; COUN = null; }
       busy(btn, false); OX.go("spaces", ch || "");
     }catch(e){ busy(btn, false); OX.toast("Couldn\u2019t open the chat. Please try again.", true); OX.go("spaces"); } };
-  function counName(c){ return ((c.first_name || "") + " " + (c.last_name || "")).trim() || "Your counsellor"; }
+  function counName(c){ return ((c.first_name || "") + " " + (c.last_name || "")).trim() || "myORBUNI team"; }
+  var TEAMPIC = '<span class="p3-teampic" aria-hidden="true"><img src="/assets/brand/app-icon-192.png" alt=""></span>';
   async function counsellorCard(el){ if(!el) return; var c = await counsellor(); if(!c || !c.id){ el.remove(); return; }
     var host = el.parentNode; if(!host) return;
-    el.outerHTML = '<section class="p3-card p3-coun p3-r"><div class="p3-coun-ph">' + OX.face(counName(c), c.photo, "lg", null, c.id) + '<i class="p3-coun-on" aria-hidden="true"></i></div><div class="p3-coun-tx"><small>Your counsellor</small><b>' + E(counName(c)) + '</b><span>' + E(c.title || "myORBUNI team") + ' \u00b7 here for anything you need</span></div><button class="p3-btn gold sm" onclick="OXP3.coun(this)">' + I("chat") + "<span>Message</span></button></section>"; rise(host); }
+    el.outerHTML = '<section class="p3-card p3-coun p3-r"><div class="p3-coun-ph">' + TEAMPIC + '</div><div class="p3-coun-tx"><b>myORBUNI team</b><span>Students, documents or payments: ask us anything</span></div><button class="p3-btn gold sm" onclick="OXP3.coun(this)">' + I("chat") + "<span>Message</span></button></section>"; rise(host); }
   /* new partners: a short checklist with progress (Whop's launch checklist), hidden once everything is done */
   function startCard(nOffers){
     var shared = false; try{ shared = localStorage.getItem("p3-shared") === "1"; }catch(e){}
@@ -755,12 +755,12 @@
       ]],
       ["Agency", [
         ["OXP3.team()", I("users"), "Your team", "Up to 5 people, each with their own permissions"],
-        ["OX.go('spaces')", I("chat"), "Space", "Your chats with your counsellor and the team"],
+        ["OX.go('spaces')", I("chat"), "Space", "Your chats with the myORBUNI team and your people"],
         ["OXP3.soon('Analytics','Sign-ups, offers and earnings by month, by source and by programme.','analytics')", I("chart"), "Analytics", "Sign-ups, offers and earnings", soon],
         ["OXP3.soon('Customers','Everyone who paid one of your payment links, with their history.','customers')", I("users"), "Customers", "Everyone who paid your links", soon]
       ]],
       ["Support", [
-        ["OXP3.coun(this)", I("chat"), "Message your counsellor", '<span id="p3-hub-coun">Your dedicated person on the myORBUNI team</span>'],
+        ["OXP3.coun(this)", I("chat"), "Message the myORBUNI team", "Students, documents or payments"],
         ["orbHelp()", I("help"), "Help and support", "Answers, contact and report a problem"],
         ["OXP3.tour(true)", I("play"), "Replay the welcome tour", "A quick look around the portal"]
       ]],
@@ -792,7 +792,6 @@
     try{ var r = await sb().from("notification_recipients").select("notification_id", { count:"exact", head:true }).eq("profile_id", me().id).is("read_at", null);
       var el = b.querySelector("#p3-hub-un"); if(el && r.count) el.outerHTML = PILL(r.count > 99 ? "99+" : String(r.count), "red"); }catch(e){}
     try{ var g = await gift(); var el3 = b.querySelector("#p3-hub-plan"); if(el3 && g && !g.paid) el3.textContent = g.trial_on ? "Welcome gift: Growth free, " + g.days_left + " day" + (g.days_left === 1 ? "" : "s") + " left" : "Keep Growth at 50% off for 3 months"; }catch(e){}
-    try{ var c = await counsellor(); var el2 = b.querySelector("#p3-hub-coun"); if(el2 && c && c.id) el2.textContent = counName(c) + " \u00b7 " + (c.title || "myORBUNI team"); }catch(e){}
   }
   async function hub(b){ await Promise.all([plan(), load().catch(function(){})]); b.innerHTML = hubHtml(); hubSearch(b); hubFill(b); }
   /* profile photo (18 Dec): a square 640px JPEG in the avatars bucket, under the person's own folder */
@@ -877,7 +876,7 @@
       { ic:I("users"), k:"Students", t:"Add a student in 30 seconds", s:"Name, email and WhatsApp. They get a sign-in link, and you follow every step: documents, application, offer, visa, enrolled. Our counsellors do the paperwork." },
       { ic:SV.link, k:"Your link", t:"Share your link", s:"Everyone who signs up through your link is your student, automatically.", x:ref ? '<div class="p3-tour-link"><code>' + E(ref.replace("https://", "")) + '</code><button class="p3-btn soft sm" onclick="OXP3.copy(\'' + J(ref) + '\')">' + I("copy") + "<span>Copy</span></button></div>" : "" },
       { ic:I("wallet"), k:"Earnings", t:"Your own wallet", s:"You keep the full university commission for your students. It lands in your myORBUNI wallet, and you withdraw to your bank, mobile money or crypto. Verify your ID once before your first withdrawal." },
-      { ic:I("chat"), k:"Your counsellor", t:CN ? E(CN) + " is your counsellor" : "We\u2019re one message away", s:(CN ? E(CN.split(" ")[0]) + " is your dedicated counsellor from the myORBUNI team. " : "") + "Message them any time in Space for help with students, documents or payments, and the whole team is there too. Tap your photo (top right) for every tool and settings." },
+      { ic:I("chat"), k:"myORBUNI team", t:"The whole team, one message away", s:"Write to the myORBUNI team any time in Space: students, documents or payments. Tap your photo (top right) for every tool and settings." },
       { ic:I("star"), k:"Ready", t:"You\u2019re all set", s:"Start with one student or share your link today. We\u2019ll handle everything from A to Z.", end:true }
     ];
     var o = document.createElement("div"); o.id = "p3-tour"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Welcome tour");
@@ -1093,7 +1092,7 @@
     function it(go, ic, t, sub){ return '<button class="p3-li p3-mi" onclick="' + go + '"><span class="p3-ic">' + ic + "</span><span><b>" + t + "</b>" + (sub ? "<small>" + sub + "</small>" : "") + "</span>" + chev() + "</button>"; }
     return '<div class="p3-pg p3-more"><h1 class="p3-title p3-r">More</h1>'
       + '<section class="p3-card p3-r"><h4 class="p3-mh">Grow</h4>' + it("OXP3.share()", SV.link, "Share your link", "Everyone who signs up through it is yours") + it("OX.go('home')", I("home"), "Feed", "News and posts from myORBUNI and partners") + it("OX.go('progs')", I("cap"), "Find a programme", "Fees, scholarships and languages") + it("OXP3.ads()", SV.ads, "Ads <em class=\"p3-beta\">Beta</em>", "Coming soon: turn earnings into more students") + it("OXP3.plans()", I("star"), "Your plan \u00b7 " + planName(), PLAN && PLAN.lvl >= 2 ? "myORBUNI AI and Do it for me are on" : "Subscribe to unlock myORBUNI AI and Do it for me") + "</section>"
-      + '<section class="p3-card p3-r"><h4 class="p3-mh">Work</h4>' + it("OXP3.team()", I("users"), "Your team", "Add up to 5 people and choose what they can do") + it("OX.go('wallet','wallet');setTimeout(function(){OXP3.pay()},900)", I("send"), "Pay someone", "Your team, anyone by email, bank, mobile money or crypto") + it("OX.go('apps')", I("chart"), "Applications", "Every application and where it is") + it("OX.go('spaces')", I("chat"), "Space", "Your counsellor and the partner team") + it("OX.go('alerts')", I("bell"), "Notifications", "") + it("OX.search()", I("search"), "Search", "Students and programmes") + "</section>"
+      + '<section class="p3-card p3-r"><h4 class="p3-mh">Work</h4>' + it("OXP3.team()", I("users"), "Your team", "Add up to 5 people and choose what they can do") + it("OX.go('wallet','wallet');setTimeout(function(){OXP3.pay()},900)", I("send"), "Pay someone", "Your team, anyone by email, bank, mobile money or crypto") + it("OX.go('apps')", I("chart"), "Applications", "Every application and where it is") + it("OX.go('spaces')", I("chat"), "Space", "The myORBUNI team and your people") + it("OX.go('alerts')", I("bell"), "Notifications", "") + it("OX.search()", I("search"), "Search", "Students and programmes") + "</section>"
       + '<section class="p3-card p3-r"><h4 class="p3-mh">Account</h4>' + it("OX.classic('settings','Agency settings')", I("gear"), "Agency details and password", "") + it("OX.meMenu()", I("sun"), "Appearance and language", "") + it("orbHelp()", I("help"), "Help and support", "") + it("OX.signOut()", I("out"), "Sign out", "") + "</section></div>";
   }
 
@@ -1174,7 +1173,7 @@
 (function(){
   "use strict";
   if(window.__p3acc) return; window.__p3acc = 1;
-  var STEPS = [["approve", "Approve the agency", "Opens their chat and gives them a dedicated counsellor"], ["whop", "Create their Whop wallet", "Their own account under myORBUNI"], ["invite", "Send their welcome", "Login, step-by-step email and portal notice. WhatsApp follows within the hour"], ["ready", "Identity check ready", "They verify their ID once, inside their portal"]];
+  var STEPS = [["approve", "Approve the agency", "Opens their chat with the myORBUNI team"], ["whop", "Create their Whop wallet", "Their own account under myORBUNI"], ["invite", "Send their welcome", "Login, step-by-step email and portal notice. WhatsApp follows within the hour"], ["ready", "Identity check ready", "They verify their ID once, inside their portal"]];
   function E(x){ return String(x == null ? "" : x).replace(/[&<>"']/g, function(c){ return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]; }); }
   function S(){ return (window.OX && OX.sb) ? OX.sb() : window.sb; }
   function toast(m, bad){ try{ (window.OX && OX.toast ? OX.toast : window.toast)(m, bad); }catch(e){} }
