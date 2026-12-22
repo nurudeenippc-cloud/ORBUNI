@@ -1102,3 +1102,9 @@ button.p3-rp-open{width:100%}
 @media (min-width:760px){.p3-rp-2{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.p3-rp-h b{font-size:46px}.p3-rp-c{padding:20px!important}.p3-fw{min-height:560px}.p3-pad button{height:52px}}
 @media (max-width:360px),(max-height:660px){.p3-am{font-size:calc(58px*var(--fs,1));min-height:64px}.p3-am-o{padding-bottom:12px}.p3-pad button{height:46px;font-size:23px}.p3-fw{min-height:calc(100dvh - 150px)}.p3-rp-r{grid-template-columns:minmax(0,1fr) 36px auto}.p3-rp-r i{display:none}}
 @media (prefers-reduced-motion:reduce){.p3-gtk *,.p3-rp-g .go *,.p3-rp-m{animation-duration:.01s!important;animation-delay:0s!important}.p3-ex,.p3-am-row>*,.p3-tog i{transition:none}}
+
+/* opened from More: a back arrow in the place of the plus (22 Dec 2026) */
+.p3-bk{display:none}
+@media(max-width:699px){.p3-from .p3-bk{display:grid;animation:p3bk .28s cubic-bezier(.32,.72,0,1)}.p3-from .p3-plus{display:none}.p3-bk .oxi{width:24px;height:24px}}
+@keyframes p3bk{from{opacity:0;transform:translateX(10px)}}
+@media(prefers-reduced-motion:reduce){.p3-from .p3-bk{animation:none}}

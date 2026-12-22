@@ -6,7 +6,7 @@ var E=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){ret
 var UN=function(id,w){return 'https://images.unsplash.com/'+id+'?auto=format&fit=crop&w='+w+'&q=78'};
 var PH={galata:['photo-1726808260756-ec1d4eceaf71','Galata Tower above Istanbul rooftops'],grad:['photo-1624727828618-ee42ef2ec5cf','A graduate throwing a cap in the air'],campus:['photo-1741528803192-5cb5412faa19','Students walking across a university campus'],bosphorus:['photo-1608677662924-8b83590f474e','The Bosphorus Bridge in Istanbul at night']};
 function hq(k,eager){var p=PH[k];return '<img class="oc-hq" src="'+UN(p[0],1200)+'" srcset="'+UN(p[0],800)+' 800w, '+UN(p[0],1200)+' 1200w, '+UN(p[0],1800)+' 1800w" sizes="100vw" alt="'+E(p[1])+'" '+(eager?'fetchpriority="high"':'loading="lazy"')+' decoding="async">';}
-var CUR=[{k:'Scholarships',t:'Up to 100% off tuition',meta:['Places at partner universities','Ask your counsellor'],ph:'grad',btn:'See scholarships',go:"OCS.rail('Scholarships')"},
+var CUR=[{k:'Scholarships',t:'Up to 75% off tuition',meta:['Places at partner universities','Ask your counsellor'],ph:'grad',btn:'See scholarships',go:"OCS.sch()"},
  {k:'Universities',t:'Find your university',meta:['Türkiye','Northern Cyprus','Germany'],ph:'campus',btn:'Explore',go:"OX.go('unis')"},
  {k:'Student housing',t:'A real room, before you fly',meta:['Women','Men','Mixed'],ph:'bosphorus',btn:'See housing',go:"OCS.housing()"}];
 var NEWS=null;
@@ -1443,8 +1443,11 @@ async function sxFind(q0){try{OXS.closeFind&&OXS.closeFind()}catch(e){}try{OX.cl
  var o=document.createElement('div');o.id='np-find';o.className='np-find sx';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Search');
  o.innerHTML='<div class="np-fh"><div class="np-fin">'+SXI.search+'<input id="np-q" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search Orbuni" value="'+E(q0||'')+'"><button class="np-clr" aria-label="Clear" hidden>×</button></div><button class="np-cancel">Cancel</button></div><div class="np-fb sx-b"><div class="sx-sugs"></div><div class="sx-res"></div></div>';
  document.body.appendChild(o);document.documentElement.classList.add('np-finding');requestAnimationFrame(function(){o.classList.add('on')});
+ /* Back closes the search first and leaves the page under it alone */
+ var H1=false;try{history.pushState({ox:'find'},'',location.href);H1=true;OX._skipPop=true}catch(e){}
+ function popF(){if(!o.isConnected){removeEventListener('popstate',popF);return}if(history.state&&history.state.ox==='find'){OX._skipPop=true;return}H1=false;removeEventListener('popstate',popF);close()}addEventListener('popstate',popF);
  var inp=o.querySelector('#np-q'),SG=o.querySelector('.sx-sugs'),RS=o.querySelector('.sx-res'),clr=o.querySelector('.np-clr'),D={unis:[],subj:[],groups:[]},t=null;
- function close(){o.classList.remove('on');document.documentElement.classList.remove('np-finding');setTimeout(function(){o.remove()},260)}
+ function close(){if(H1&&history.state&&history.state.ox==='find'){H1=false;OX._skipPop=true;history.back()}o.classList.remove('on');document.documentElement.classList.remove('np-finding');setTimeout(function(){o.remove()},260)}
  o.querySelector('.np-cancel').onclick=close;
  var tab='foryou',TR={posts:[],searches:[]};
  function trRow(p){var im=xpPostImg(p);return '<button type="button" class="sx-sug" data-k="post" data-id="'+E(p.id)+'"><span class="sx-ic ph">'+(im?'<img src="'+E(im)+'" alt="" loading="lazy" onerror="this.remove()">':FXI.doc)+'</span><span class="sx-t"><span>'+E(p.title||String(p.body||'').slice(0,90))+'</span><small>'+E((p.author_name||'Orbuni')+' · '+(fxNum(p.like_count)||'0')+' likes · '+(fxNum(p.comment_count)||'0')+' replies')+'</small></span></button>'}
@@ -1640,14 +1643,30 @@ async function dxDetect(f){var g=dxGuess(f.name);if(g)return {kind:g,how:'name'}
  if(/^image\//.test(f.type||''))return {kind:'other',how:''};return {kind:'other',how:''}}
 function dxSize(b){b=+b||0;return b>1048576?(b/1048576).toFixed(1)+' MB':b>1024?Math.round(b/1024)+' KB':b?b+' B':''}
 function dxMe(){try{return (OX.prof()||{}).id||''}catch(e){return ''}}
-function dxAsk(t,b,ok){return new Promise(function(res){var old=document.getElementById('orb-ask');if(old)old.remove();
+function dxAsk(t,b,ok,calm){return new Promise(function(res){var old=document.getElementById('orb-ask');if(old)old.remove();
  var w=document.createElement('div');w.id='orb-ask';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');w.setAttribute('aria-labelledby','orb-ask-t');
- w.innerHTML='<div class="ak-dim"></div><div class="ak-card" tabindex="-1"><h2 id="orb-ask-t">'+E(t)+'</h2><p>'+E(b)+'</p><button type="button" class="ak-go dx-red">'+E(ok)+'</button><button type="button" class="ak-no">Cancel</button></div>';
+ w.innerHTML='<div class="ak-dim"></div><div class="ak-card" tabindex="-1"><h2 id="orb-ask-t">'+E(t)+'</h2><p>'+E(b)+'</p><button type="button" class="ak-go'+(calm?'':' dx-red')+'">'+E(ok)+'</button><button type="button" class="ak-no">Cancel</button></div>';
  document.body.appendChild(w);requestAnimationFrame(function(){w.classList.add('on')});
  function close(v){if(!w.isConnected)return;document.removeEventListener('keydown',key,true);w.classList.remove('on');setTimeout(function(){w.remove()},180);res(!!v)}
  function key(e){if(e.key==='Escape'){e.preventDefault();close(false)}}
  document.addEventListener('keydown',key,true);setTimeout(function(){try{w.querySelector('.ak-card').focus({preventScroll:true})}catch(e){}},60);
  w.querySelector('.ak-go').onclick=function(){close(true)};w.querySelector('.ak-no').onclick=function(){close(false)};w.querySelector('.ak-dim').onclick=function(){close(false)}})}
+/* the website's language: a stray tap above "Sign out" used to change it without a word */
+/* Scholarships, on a page of their own (22 Dec 2026): the places open today, then every university by its highest discount, from the real programme list */
+window.ocSch=async function(){var c=OX.push('Scholarships','<div class="sc-w"><div class="oc-skel sc-sk"></div><div class="oc-skel sc-sk"></div><div class="oc-skel sc-sk"></div></div>');if(!c)return;
+ var q=await Promise.all([sb().rpc('scholarship_board'),sb().from('scholarship_offers').select('*').order('sort')]),L=(q[0]&&q[0].data)||[],O=(q[1]&&q[1].data)||[],f='all';if(!c.isConnected)return;
+ if(q[0].error){c.innerHTML=OX.fail?OX.fail(q[0].error,{retry:"history.back();setTimeout(OCS.sch,400)"}):'';return}
+ var days=function(d){var n=Math.ceil((new Date(d+'T23:59:59')-Date.now())/864e5);return n<1?'Last day today':n===1?'1 day left':n<31?n+' days left':'Until '+new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'long'})};
+ function photo(u){var p=xpPhoto(u,'thumb');return p?'<img src="'+E(p)+'" alt="" loading="lazy" decoding="async" onerror="this.remove()">':''}
+ function row(u){return '<button type="button" class="sc-r" data-u="'+E(u.university_id)+'"><span class="sc-ph"><i>'+E(u.university.replace(/^(Istanbul|University of) /,'').charAt(0))+'</i>'+photo(u.university)+'</span><span class="sc-t"><b>'+E(u.university)+'</b><small>'+E([u.city,u.n+' programme'+(u.n===1?'':'s')].filter(Boolean).join(' · '))+(u.from_fee?'<br>From '+E(OX.money(u.from_fee))+' a year':'')+'</small></span><span class="sc-p"><b>'+u.best+'%</b><small>off, highest</small></span></button>'}
+ function list(){var l=L.filter(function(u){return f==='all'||u.best>=+f});return l.map(row).join('')||'<p class="sc-n">No university here yet.</p>'}
+ c.innerHTML='<div class="sc-w"><p class="sc-l">The university takes this off your tuition. We ask for the highest one your grades allow, and you pay the university directly.</p>'
+  +(O.length?'<h3>Places open now</h3><div class="sc-os">'+O.map(function(o){return '<button type="button" class="sc-o" data-o="'+E(o.id)+'">'+photo(o.university)+'<span><em>'+(o.places?o.places+' place'+(o.places===1?'':'s')+' · ':'')+E(o.expires_on?days(o.expires_on):'Open')+'</em><b>'+E(o.programme)+'</b><small>'+E(o.university)+(o.total_price?' · '+E(OX.money(o.total_price)):'')+'</small></span></button>'}).join('')+'</div>':'')
+  +'<h3>By university</h3><div class="sc-f" role="group" aria-label="Discount">'+[['all','All'],['50','50% and more'],['60','60% and more'],['70','70% and more']].map(function(x){return '<button type="button" data-f="'+x[0]+'" aria-pressed="'+(x[0]===f)+'">'+x[1]+'</button>'}).join('')+'</div><div class="sc-b">'+list()+'</div></div>';
+ c.querySelector('.sc-w').onclick=function(e){var b=e.target.closest('[data-f]');if(b){f=b.dataset.f;c.querySelectorAll('[data-f]').forEach(function(x){x.setAttribute('aria-pressed',x===b)});c.querySelector('.sc-b').innerHTML=list();return}b=e.target.closest('[data-u]');if(b){var id=+b.dataset.u;return OXS.uni(isNaN(id)?b.dataset.u:id)}b=e.target.closest('[data-o]');if(b)OXS.sch(b.dataset.o)}};
+(function(){var n=0,t=setInterval(function(){if(window.OCS){OCS.sch=ocSch;clearInterval(t)}else if(++n>200)clearInterval(t)},50)})();
+window.orbLangAsk=async function(k,go){var N={en:'English',fr:'Français',ar:'العربية'},ok=await dxAsk('Change the website to '+N[k]+'?','The website changes to '+N[k]+' on this device, also after you sign out. The portal stays in English.','Change to '+N[k],1);if(ok)return go();
+ var now=window.ORB_LANG||'en';document.querySelectorAll('#ox-lang button,#p3-lg button').forEach(function(b){b.classList.toggle('on',b.dataset.v===now)})};
 var DX={};
 function dxRow(d,sid){var st=d.status==='verified'?['Checked','ok']:d.status==='rejected'?['Asked again','bad']:d.status==='expired'?['Expired','bad']:['To check','wait'];
  var team=d.uploaded_by&&d.uploaded_by!==sid;
@@ -2921,18 +2940,20 @@ window.ocConfetti=ocConfetti;
   var first=((OX.prof()||{}).first_name||'').trim(),app=st>-1||!/^Welcome/.test(k),card0=[].filter.call(box.querySelectorAll('.np-card'),function(x){var u=x.querySelector('.np-cap small'),n=x.querySelector('.np-cap b');return u&&n&&u.textContent===m[0]&&n.textContent===t})[0],pic=app&&card0&&card0.querySelector('.np-ph')?card0.querySelector('.np-ph').innerHTML:hq('campus',true);
   var d=D.createElement('section');d.className='sm-top';d.innerHTML=reel()+'<h1>'+hello()+(first?', '+E(first):'')+'</h1><div class="sm-card" role="link" tabindex="0" aria-label="'+E(app?t+', '+k:t)+'"><div class="sm-r"><div class="sm-tx">'+(app?'<em class="sm-st'+(/Offer|Deposit|Visa|Enrolled/.test(k)?' ok':/needed|Not successful/.test(k)?' bad':'')+'">'+E(k)+'</em>':'')+'<h2>'+E(app?t:'Study abroad, step by step')+'</h2><p>'+E(app?m.slice(0,2).join(' · '):'Pick up to three programmes. We apply for you.')+'</p></div><div class="sm-ph">'+pic+'</div></div>'
    +(st>-1?'<div class="sm-bar" role="img" aria-label="Step '+(st+1)+' of '+STEPS.length+'">'+STEPS.map(function(x,i){return '<i'+(i<st?' class="d"':i===st?' class="n"':'')+'></i>'}).join('')+'</div><p class="sm-nx">Step '+(st+1)+' of '+STEPS.length+(k==='Documents needed'?' · we need a document from you':STEPS[st+1]?' · next: '+STEPS[st+1].charAt(0).toLowerCase()+STEPS[st+1].slice(1):'')+'</p>':'')+'<button type="button" class="sm-go">'+E(bt)+'</button></div>'
-   +'<div class="sm-qs">'+q("OX.go('unis')",'cap','Universities')+q("OCS.housing()",'home','Housing')+q("OCS.rail('Scholarships')",'star','Scholarships')+q("OX.go('market')",'globe','Help')+'</div>';
+   +'<div class="sm-qs">'+q("OX.go('unis')",'cap','Universities')+q("OCS.housing()",'home','Housing')+q("OCS.sch()",'star','Scholarships')+q("OX.go('market')",'globe','Help')+'</div>';
   var c=d.querySelector('.sm-card'),f=new Function(go);c.onclick=function(){f()};c.onkeydown=function(e){if(e.key==='Enter'&&e.target===c)f()};h.parentNode.insertBefore(d,h);h.remove();var hk=D.getElementById('oc-mk');}
  /* ---- More ---- */
  function tile(go,ph,t,s,w){return '<button type="button" class="sm-t'+(w?' w':'')+'" data-go="'+go+'">'+hq(ph,true)+'<span><b>'+t+'</b><small>'+s+'</small></span></button>'}
  function row(go,ic,t,s,x){return '<button type="button" class="sm-l'+(x?' '+x:'')+'" data-go="'+go+'"><i>'+I(ic)+'</i><span><b>'+t+'</b>'+(s?'<small>'+s+'</small>':'')+'</span>'+(x==='bad'?'':I('chev','ox-chev'))+'</button>'}
- function go(a,b){OX.go(a,b);setTimeout(function(){scrollTo(0,0)},60)}
- var GO={unis:function(){go('unis')},house:function(){OCS.housing()},sch:function(){back(function(){OX.go('home');setTimeout(function(){OCS.rail('Scholarships')},500)})},life:function(){OX.go('market')},news:function(){OCS.all()},comm:function(){if(window.OCF)OCF('communities')},find:function(){OXS.find('')},me:function(){OXS.profile()},docs:function(){OX.go('library')},pay:function(){OX.go('library','pay')},svc:function(){OXS.packages()},ref:function(){ORBX.refund()},couns:function(){OX.go('space')},call:function(){OXS.reqCall()},help:function(){orbHelp()},guide:function(){orbOnboarding()},bell:function(){OXS.alerts()},lock:function(){OXS.privacy()},look:function(){OX.account()},app:function(){OXAPP.open()},out:function(){OX.signOut()}};
+ /* opened from More: the page shows a back arrow, and Back opens More again. Choosing another tab ends that */
+ var SF='';function sf(){if(OX.el)OX.el.classList.toggle('sm-from',!!SF&&location.hash===SF)}window.addEventListener('hashchange',function(){if(SF&&location.hash!==SF)SF='';sf()});
+ function go(a,b){window.__ocPush=1;setTimeout(function(){window.__ocPush=0},300);OX.go(a,b);SF=location.hash;sf();setTimeout(function(){scrollTo(0,0);sf()},60)}
+ var GO={unis:function(){go('unis')},house:function(){OCS.housing()},sch:function(){OCS.sch()},life:function(){go('market')},news:function(){OCS.all()},comm:function(){if(window.OCF)OCF('communities')},find:function(){OXS.find('')},me:function(){OXS.profile()},docs:function(){go('library')},pay:function(){go('library','pay')},svc:function(){OXS.packages()},ref:function(){ORBX.refund()},couns:function(){go('space')},call:function(){OXS.reqCall()},help:function(){orbHelp()},guide:function(){orbOnboarding()},bell:function(){OXS.alerts()},lock:function(){OXS.privacy()},look:function(){OX.account()},app:function(){OXAPP.open()},out:function(){OX.signOut()}};
  function back(f){var n=0;if(!D.querySelector('.sm-more'))return f();history.back();(function w(){if(D.querySelector('.sm-more')&&n++<30)return setTimeout(w,40);setTimeout(f,60)})()}
  function html(){var p=OX.prof()||{},nm=OX.name(p)||'You',app=window.OXAPP&&!(OXAPP.standalone&&OXAPP.standalone());
   return '<div class="sm-more"><button type="button" class="sm-me" data-go="me">'+OX.face(nm,p.photo_path,'lg',null,p.id)+'<span><b>'+E(nm)+'</b><small>'+E(p.email||'Your profile')+'</small></span>'+I('chev','ox-chev')+'</button>'
    +'<label class="sm-s">'+I('search')+'<input type="search" placeholder="Search everything here" aria-label="Search the tools" autocomplete="off"></label>'
-   +'<div class="sm-ts">'+tile('unis','campus','Universities','Compare programmes and fees',1)+tile('house','bosphorus','Student housing','Rooms you can reserve')+tile('sch','grad','Scholarships','Up to 100% off tuition')+tile('life','galata','Help with life in Turkey','Bank, translation, airport and more',1)+'</div>'
+   +'<div class="sm-ts">'+tile('unis','campus','Universities','Compare programmes and fees',1)+tile('house','bosphorus','Student housing','Rooms you can reserve')+tile('sch','grad','Scholarships','Up to 75% off tuition')+tile('life','galata','Help with life in Turkey','Bank, translation, airport and more',1)+'</div>'
    +'<h3>Yours</h3>'+row('docs','doc','Documents','What you sent and what is missing')+row('pay','wallet','Payments and receipts','')+row('svc','star','Services','Your package and add-ons')+row('ref','clock','Ask for a refund','')
    +'<h3>Discover</h3>'+row('find','search','Find a programme','By subject, city or university')+row('news','globe','News from myORBUNI','')+(window.OCF?row('comm','users','Communities','Students at the same university'):'')
    +'<h3>Help</h3>'+row('couns','chat','Message your counsellor','')+row('call','phone','Ask for a call','')+row('help','help','Help and support','')+row('guide','play','Replay the welcome tour','')
@@ -2958,7 +2979,7 @@ window.ocConfetti=ocConfetti;
   var mt=OX.el.querySelector('.ox-tabs a[data-id="more"]');if(mt){if(!mt.dataset.hb){mt.dataset.hb='1';var ic=mt.querySelector('svg');if(ic)ic.outerHTML='<svg class="oxi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'}
    var on=!/^(home|journey|space|library)$/.test(OX.cur||'');if(mt.classList.contains('on')!==on){mt.classList.toggle('on',on);if(OX.bub)OX.bub()}}
   /* a page that is not on the bar gets a back arrow at the top left */
-  var tp=OX.el.querySelector('.ox-top');if(tp&&!tp.querySelector('.sm-bk')){var b=D.createElement('button');b.type='button';b.className='ox-ib sm-bk';b.setAttribute('aria-label','Back');b.innerHTML=I('back','ox-flip');b.onclick=function(){if(OX.cameFrom||(history.state&&history.length>1))history.back();else OX.go('home')};tp.insertBefore(b,tp.firstChild)}}
+  var tp=OX.el.querySelector('.ox-top');if(tp&&!tp.querySelector('.sm-bk')){var b=D.createElement('button');b.type='button';b.className='ox-ib sm-bk';b.setAttribute('aria-label','Back');b.innerHTML=I('back','ox-flip');b.onclick=function(){if(OX.cameFrom||OX.el.classList.contains('sm-from')||(history.state&&history.length>1))history.back();else OX.go('home')};tp.insertBefore(b,tp.firstChild)}}
  hook();setInterval(hook,250);
 })();
 
@@ -2982,7 +3003,7 @@ window.ocConfetti=ocConfetti;
  window.__ocFloorN=function(){return N};
  /* tabs replace each other */
  function tab(id){var R=window.OX&&OX.R;return !!(R&&(R.tabs&&R.tabs.indexOf(id)>-1||D.querySelector('#ox .ox-tabs a[data-id="'+id+'"]')))}
- function swap(h){var m=/^#x\/([^\/?]+)$/.exec(h||'');if(!m||!ready()||!quiet()||location.hash===h||!tab(m[1])||!armed)return false;location.replace(location.href.replace(/#.*$/,'')+h);return true}
+ function swap(h){if(window.__ocPush)return false;/* opened from More: Back has to find its way there */var m=/^#x\/([^\/?]+)$/.exec(h||'');if(!m||!ready()||!quiet()||location.hash===h||!tab(m[1])||!armed)return false;location.replace(location.href.replace(/#.*$/,'')+h);return true}
  var P=null;window.addEventListener('pointerdown',function(e){P=null;var a=e.target&&e.target.closest&&e.target.closest('#ox .ox-tabs a[data-id]');if(a&&!e.button)P={a:a,x:e.clientX,y:e.clientY}},true);
  window.addEventListener('pointerup',function(e){var p=P;P=null;if(!p||Math.abs(e.clientX-p.x)>9||Math.abs(e.clientY-p.y)>9)return;swap(p.a.getAttribute('href'))},true);
  function hook(){if(!window.OX||!OX.go||OX.go.__tb)return;var g=OX.go,w=function(id,arg){if(!arg&&id!=='more'&&swap('#x/'+id))return;return g.apply(this,arguments)};Object.keys(g).forEach(function(k){try{w[k]=g[k]}catch(e){}});w.__tb=1;OX.go=w}
