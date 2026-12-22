@@ -1,0 +1,2 @@
+-- Applied 22 Dec 2026 as migration "faster_lookups_and_policies": 37 indexes for lookups that had none, one double index removed,
+-- nine access rules that now ask "who is this" once per query instead of once per row, and a fixed search path on four functions.
