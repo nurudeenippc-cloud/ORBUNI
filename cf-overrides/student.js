@@ -499,7 +499,7 @@ function askPush(){try{if(OX.role!=='student'||ST||document.getElementById('oc-p
   +'<h2>Know the moment it happens</h2><p>Offer letters, payments and messages from '+E(cname())+', on your phone, even when myORBUNI is closed.</p>'
   +(ios?'<ol class="oc-push-ios"><li>Tap <b>Share</b> '+IC.share+' in Safari</li><li>Choose <b>Add to Home Screen</b></li><li>Open myORBUNI from your Home Screen and turn on notifications</li></ol><button type="button" class="oc-btn gold" data-x>Got it</button>':'<button type="button" class="oc-btn gold" data-on>Turn on notifications</button><button type="button" class="oc-btn ghost" data-x>Not now</button>')+'</div>';
  document.body.appendChild(el);var close=function(){el.classList.remove('on');setTimeout(function(){el.remove()},380)};el.querySelectorAll('[data-x]').forEach(function(b){b.onclick=close});el.addEventListener('click',function(e){if(e.target===el)close()});
- var on=el.querySelector('[data-on]');if(on)on.onclick=async function(){on.disabled=true;on.textContent='Turning on…';var ok=false;try{ok=await window.enablePush()}catch(e){}close();};
+ var on=el.querySelector('[data-on]');if(on)on.onclick=function(){var w;try{w=window.enablePush()}catch(e){}close();if(w&&w.catch)w.catch(function(){})};
  requestAnimationFrame(function(){requestAnimationFrame(function(){el.classList.add('on')})});}catch(e){}}
 function patchStories(){var l=document.querySelector('#ox .np-links');if(!l||l.dataset.ocs)return;var h=LS.get('oc-story-hist',[]);if(!h.length)return;l.dataset.ocs='1';var b=document.createElement('button');b.onclick=function(){var x=LS.get('oc-story-hist',[])[0];if(x)story({id:x.id,body:x.body,payload:{milestone:x.k}},{replay:1})};b.innerHTML=IC.spark+'<span>Replay my latest milestone</span>'+(IC.chev||'');l.appendChild(b);}
 function paidReturn(){try{var q=new URLSearchParams(location.search);if(q.get('whop')!=='paid'||OX.role!=='student')return;var key='paid-'+(q.get('pkg')||'')+'-'+new Date().toDateString();var done=LS.get('oc-stories',{});if(done[key])return;var url=location.pathname+location.hash;history.replaceState(history.state,'',url);if(q.get('pkg')==='housing'){setTimeout(function(){HX.at=0;hxMine()},1500);return}setTimeout(function(){storyRaw(STORY_PAID,{id:key},function(){OX.go('library')})},1200);}catch(e){}}
@@ -754,7 +754,7 @@ function fxZoom(p,i){var im=(p.images||[]).filter(function(m){return m&&m.src&&m
  var d=document.createElement('div');d.className='fx-lb';d.innerHTML='<button type="button" class="fx-lbx" aria-label="Close">×</button><img alt="">'+(im.length>1?'<div class="fx-lbn"></div>':'');document.body.appendChild(d);
  var show=function(){d.querySelector('img').src=fxSrc(im[k].src);d.querySelector('img').alt=im[k].alt||'';var n=d.querySelector('.fx-lbn');if(n)n.textContent=(k+1)+' / '+im.length};show();requestAnimationFrame(function(){d.classList.add('on')});
  var x0=null;d.addEventListener('touchstart',function(e){x0=e.touches[0].clientX},{passive:true});d.addEventListener('touchend',function(e){if(x0==null)return;var dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>40){k=(k+(dx<0?1:-1)+im.length)%im.length;show()}});
- d.onclick=function(e){if(e.target===d||e.target.classList.contains('fx-lbx')){d.classList.remove('on');setTimeout(function(){d.remove()},250)}else if(e.target.tagName==='IMG'&&im.length>1){k=(k+1)%im.length;show()}};}
+ d.onclick=function(e){if(e.target===d||e.target.closest('.fx-lbx')){d.classList.remove('on');setTimeout(function(){d.remove()},250)}else if(e.target.tagName==='IMG'&&im.length>1){k=(k+1)%im.length;show()}};}
 /* 18 Dec: partners get only For you and Latest (their own updates live on Overview) */
 function fxTabs(cur){var t=OX.role==='partner'?[['foryou','For you'],['latest','Latest']]:[['today','Today'],['foryou','For you'],['latest','Latest']];
  return '<div class="fx-tabs" role="tablist">'+t.map(function(x){return '<button type="button" role="tab" data-t="'+x[0]+'" aria-selected="'+(x[0]===cur)+'" class="'+(x[0]===cur?'on':'')+'"><span>'+x[1]+'</span></button>'}).join('')+'</div>'}
@@ -3223,3 +3223,20 @@ window.ocConfetti=ocConfetti;
  new MutationObserver(function(){if(!dq)dq=setTimeout(deco,60)}).observe(H,{childList:true,subtree:true});
  window.__orbPk={mount:mount,av:av};
 })();
+
+/* ---------- "Turn on notifications" for the team and partners (22 Dec 2026, owner: it does not leave the screen) ----------
+   The old bar listened for a tap on the button itself; on iPhone the finger lands on the tap-feel switch that sits on the button, so
+   "Not now" and "Turn on" did nothing, and it also waited for the phone's own question before leaving. This one leaves at once on any
+   answer, with a swipe, or by itself after 14 seconds, and an answer is remembered with the account. */
+(function(){if(window.__ocPn)return;window.__ocPn=1;var D=document;
+ function show(){if(D.getElementById('oc-pn')||window.pushState&&pushState()!=='default')return;var el=D.createElement('div');el.id='oc-pn';el.setAttribute('role','dialog');el.setAttribute('aria-label','Notifications');var p=window.OX&&OX.role==='partner';
+  el.innerHTML='<span class="oc-pn-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.6 1.9H4.4z"/><path d="M10 21h4"/></svg></span><div><b>Never miss a message</b><p>'+(p?'Hear about your students and payments, even when myORBUNI is closed.':'Hear about messages and new students, even when myORBUNI is closed.')+'</p><span class="oc-pn-b"><button type="button" data-n="0">Not now</button><button type="button" class="go" data-n="1">Turn on</button></span></div>';
+  D.body.appendChild(el);var gone=0,t=setTimeout(function(){bye()},14000);function bye(){if(gone)return;gone=1;clearTimeout(t);el.classList.remove('on');el.style.transform='';setTimeout(function(){el.remove()},420)}
+  el.addEventListener('click',function(e){var b=e.target.closest('[data-n]');if(!b)return;try{localStorage.setItem('orb-push-asked','1')}catch(x){}if(b.dataset.n==='1'){try{var w=window.enablePush();if(w&&w.catch)w.catch(function(){})}catch(x){}}bye()});
+  var y0=null,dy=0;el.addEventListener('touchstart',function(e){y0=e.touches[0].clientY;dy=0;el.style.transition='none'},{passive:true});el.addEventListener('touchmove',function(e){if(y0==null)return;dy=Math.min(0,e.touches[0].clientY-y0);el.style.transform='translate(-50%,'+dy+'px)'},{passive:true});
+  el.addEventListener('touchend',function(){el.style.transition='';if(dy<-34)bye();else el.style.transform='';y0=null});requestAnimationFrame(function(){requestAnimationFrame(function(){el.classList.add('on')})})}
+ window.__orbPushNote=show;
+ function busy(){return D.querySelector('.ox-sheetwrap.on,dialog[open],#oc-app,#oc-push,#oc-tip,#wsx,#oc-ct')||!D.documentElement.classList.contains('ox-on')}
+ function take(b){b.remove();if(!window.OX||OX.role==='student')return;var n=0,iv=setInterval(function(){if(++n>40)return clearInterval(iv);if(busy())return;clearInterval(iv);show()},1500)}
+ new MutationObserver(function(ms){for(var i=0;i<ms.length;i++)for(var j=0;j<ms[i].addedNodes.length;j++){var x=ms[i].addedNodes[j];if(x.nodeType===1&&x.classList.contains('pushbar'))take(x)}}).observe(D.getElementById('portal')||D.documentElement,{childList:true,subtree:!D.getElementById('portal')});
+ var b0=D.querySelector('.pushbar');if(b0)take(b0)})();
