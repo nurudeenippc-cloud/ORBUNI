@@ -7,3 +7,4 @@ create index if not exists partner_notes_profile on public.partner_notes(profile
 alter table public.partner_watch enable row level security;
 alter table public.partner_notes enable row level security;
 revoke all on public.partner_watch, public.partner_notes from anon, authenticated;
+-- every 15 minutes: public.partner_alerts_tick() calls partner-setup { action: "partner_alerts" } (cron job "orb-partner-alerts")

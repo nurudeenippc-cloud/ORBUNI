@@ -9,7 +9,7 @@
 // Never names the payment back end. Demo agencies and test accounts get nothing.
 const env = (k: string) => Deno.env.get(k) ?? "";
 const KEY = env("WHOP_API_KEY").replace(/\s+/g, ""), API = "https://api.whop.com/api/v1", PLATFORM = "biz_340OHdZOPCa81N";
-const DAY = 864e5, WALLET = "https://myorbuni.com/app/#portal=partner:wallet";
+const DAY = 864e5, WALLET = "https://myorbuni.com/app/#x/wallet/wallet";
 const DEMO = /demo|not real|preview/i;
 
 async function read(path: string) {

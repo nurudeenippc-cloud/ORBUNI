@@ -1947,6 +1947,7 @@ function appsBarLegend(){try{var t=document.getElementById('ox-apps-t');if(!t)re
    nothing): WhatsApp hand-over, enquiries, payments, system alerts, "leads waiting"; students' payment receipts go to
    Payments & receipts. Students also get a bell with an unread count (top bar on phones, sidebar on laptops). ===== */
 function nxRoute(n){var r=OX.role,et=n.entity_type||'',k=n.kind||'',t=String(n.title||''),p=n.payload||{};
+ if(p.go==='wallet'&&r==='partner'){OX.go('wallet','wallet');return true}
  if(et==='bill'&&p.code){if(r==='partner'&&window.OXP3&&OXP3.bill){setTimeout(function(){OXP3.bill(p.code)},80);return true}if(/^[a-z0-9]{6,20}$/.test(p.code)){location.href='/pay/'+p.code;return true}}
  if(et==='pay_out'&&p.id&&r==='partner'&&window.OXP3&&OXP3.payment){setTimeout(function(){OXP3.payment(p.id)},80);return true}
  if(et==='housing_reservation'&&r==='partner'&&window.OCS&&OCS.hxMine){setTimeout(function(){OCS.hxMine()},80);return true}
@@ -3386,7 +3387,7 @@ window.ocConfetti=ocConfetti;
    el.dataset.k=k;
    if(k==='img'){var im=new Image();im.alt=title(it);im.draggable=false;await new Promise(function(ok,no){im.onload=ok;im.onerror=function(){no(new Error('img'))};im.src=u});if(me!==run)return;b.innerHTML='';b.appendChild(im);im.className='in'+(dir>0?' r':dir<0?' l':'')}
    else if(k==='pdf')await pdf(it,b,me,sm);
-   else if(k==='vid')b.innerHTML='<video src="'+E(u)+'" controls playsinline autoplay></video>';
+   else if(k==='vid'){var vu=u;if(!/supabase\.co\//.test(u)){vu=URL.createObjectURL(await blob(it));if(me!==run)return}b.innerHTML='<video src="'+E(vu)+'" controls playsinline autoplay></video>'}
    else if(k==='aud')b.innerHTML='<audio src="'+E(u)+'" controls autoplay></audio>';
    else if(k==='off')b.innerHTML='<iframe title="'+E(title(it))+'" src="https://view.officeapps.live.com/op/embed.aspx?src='+encodeURIComponent(u)+'"></iframe>';
    else none(b,'This kind of file can\u2019t be shown here.','Download it to open it.');
