@@ -175,7 +175,7 @@ async function makePay(svc: any, p: any, by: string | null, body: any): Promise<
   const prod = await payProduct(svc, p); if (!prod) return no(502, "That couldn't be made. Try again in a minute.");
   const variant: any = { account_id: p.whop_account_id, product_id: prod, currency: "usd", description: title, force_create_new_plan: true };
   if (billing === "monthly") { variant.billing_type = "renewal"; variant.renewal_price = amount; variant.billing_period = 30; } else { variant.billing_type = "one_time"; variant.initial_price = amount; }
-  const code = crypto.randomUUID().replace(/-/g, "").slice(0, 12), cfg: any = { account_id: p.whop_account_id, variant, redirect_url: SITE + "/pay/" + code, metadata: { orbuni_partner_id: p.id, pay_code: code } };
+  const code = crypto.randomUUID().replace(/-/g, "").slice(0, 12), cfg: any = { account_id: p.whop_account_id, variant, redirect_url: SITE + "/paid/?c=" + code, metadata: { orbuni_partner_id: p.id, pay_code: code } };
   if (!all) cfg.payment_method_configuration = { enabled: [], disabled: Object.keys(METHODS).filter((m) => !want.includes(m)).flatMap((m) => METHODS[m]), include_platform_defaults: true };
   const ck = await whop("/checkout_configurations", cfg, "orbuni-pay-" + code), url = String(ck.j?.purchase_url || "");
   if (!ck.ok || !/^https:\/\/(www\.)?whop\.com\//.test(url)) { console.warn("pay", whopErr(ck)); return no(502, "That couldn't be made. Try again in a minute."); }
