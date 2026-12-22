@@ -1,4 +1,4 @@
-/* Back goes where you came from (owner, 22 Dec 2026): every row of More, in every portal, opens and Back (the arrow on the page, or the phone's own back) returns to More. ONLY=partner|student|team */
+/* Back goes where you came from (owner, 22 Dec 2026): every row of More, in every portal, opens and Back (the arrow on the page, or the phone's own back) returns to More. ONLY=partner|student, or half of the rows: ONLY=partner:1, partner:2 */
 const {open,waitOn}=require('./harness/browser.js');
 const INJ=process.env.ORB_MIRROR?{partner:'<link rel="stylesheet" href="/assets/claude/student.css"><link rel="stylesheet" href="/assets/claude/partner.css"><script src="/assets/claude/student.js"></script><script src="/assets/claude/partner.js"></script>',student:'<link rel="stylesheet" href="/assets/claude/student.css"><script src="/assets/claude/student.js"></script>'}:{};INJ.team=INJ.student;
 const P={partner:{role:'partner',home:'overview',open:p=>p.evaluate(()=>OXP3.menu()),menu:'.p3-dr',row:'.p3-dr-r[data-k]:not([hidden])',shown:()=>{const d=document.getElementById('pth-feeds');return !!d&&!!document.querySelector('#ox.p3-md')&&d.getBoundingClientRect().left>-20}},
@@ -6,7 +6,7 @@ const P={partner:{role:'partner',home:'overview',open:p=>p.evaluate(()=>OXP3.men
  team:{role:'admin',home:'home',open:p=>p.evaluate(()=>OX.go('more')),menu:'#ox-col',row:'',shown:()=>OX.cur==='more'}};
 const SKIP=/^overview$|sign out|welcome tour|get the app/i;
 let bad=0;function ok(c,m){if(!c){bad++;console.error('✗ '+m);process.exitCode=1}else if(process.env.LOUD||!process.env.CI)console.log('✓ '+m)}
-(async()=>{for(const who of (process.env.ONLY||'partner,student').split(',')){const c=P[who];const {browser,context,page,log}=await open(c.role,{width:393,height:852},{inject:INJ[who],device:{hasTouch:true,isMobile:true}});
+(async()=>{for(const who of (process.env.ONLY||'partner,student').split(':')[0].split(',')){const c=P[who];const {browser,context,page,log}=await open(c.role,{width:393,height:852},{inject:INJ[who],device:{hasTouch:true,isMobile:true}});
  await context.addInitScript(()=>{localStorage.setItem('p3-tour-v1','1');localStorage.setItem('oc-app-later',String(Date.now()))});page.on('framenavigated',f=>{if(f===page.mainFrame()&&process.env.LOUD)console.log('   nav',f.url())});
  const H={'access-control-allow-origin':'*','access-control-allow-headers':'*','content-type':'application/json'};
  await context.route(/rpc\/scholarship_board/,r=>r.fulfill({status:200,headers:H,body:JSON.stringify([['Cyprus Aydin University','Kyrenia',75,12,3500],['Istanbul Nisantasi University','Istanbul',71,35,1600],['Istanbul Kultur University','Istanbul',50,90,2250]].map((x,i)=>({university_id:i+1,university:x[0],city:x[1],best:x[2],n:x[3],n50:5,from_fee:x[4]})))}));
@@ -16,7 +16,7 @@ let bad=0;function ok(c,m){if(!c){bad++;console.error('✗ '+m);process.exitCode
  await page.mouse.click(196,60);await page.waitForTimeout(500);await page.evaluate(()=>{try{OX.closeSheet(true)}catch(e){}});await page.evaluate(h=>OX.go(h),c.home);await page.waitForTimeout(700);
  await c.open(page);await page.waitForTimeout(700);ok(await page.evaluate(c.shown),who+': More opens');
  const rows=await page.$$eval(c.row,r=>r.map((e,i)=>[i,(e.querySelector('b')||e.querySelector('span')||e).textContent.trim().slice(0,40),e.textContent.trim()]));
- const from=+(process.env.FROM||0),to=+(process.env.TO||rows.length);
+ const part=(process.env.ONLY||'').split(':')[1],k=Math.ceil(rows.length/2),from=+(process.env.FROM||(part==='2'?k:0)),to=+(process.env.TO||(part==='1'?k:rows.length));
  for(const [i,name,all] of rows.slice(from,to)){if(SKIP.test(all))continue;
   if(!await page.evaluate(c.shown)){await page.evaluate(h=>OX.go(h),c.home);await page.waitForTimeout(500);await page.evaluate(()=>{try{OX.closeSheet(true)}catch(e){}});await c.open(page);await page.waitForTimeout(700)}
   const st=()=>page.evaluate(()=>({h:location.hash,sheet:!!document.getElementById('ox-sheet'),deep:(document.querySelector('#ox-stack')||{children:[]}).children.length,s:JSON.stringify(history.state),n:history.length}));
