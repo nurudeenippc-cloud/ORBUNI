@@ -231,7 +231,13 @@ __orbServe(async (req: Request) => {
     const rid = String(body.housing_reservation_id);
     if (!/^[0-9a-f-]{36}$/.test(rid)) return json(400, { error: "Which reservation?" });
     const { data: hr } = await sb.from("housing_reservations").select("*").eq("id", rid).maybeSingle();
-    if (!hr || hr.student_id !== u.user.id) return json(404, { error: "That reservation is not yours." });
+    let mine = !!hr && hr.student_id === u.user.id;
+    // 22 Dec 2026: an agency pays for a room it booked itself, for its own student or for someone else (the database says whose it is)
+    if (hr && !mine && hr.partner_id) {
+      const [{ data: pid }, { data: can }] = await Promise.all([asUser.rpc("my_partner_id"), asUser.rpc("partner_can", { p_perm: "students" })]);
+      mine = !!pid && pid === hr.partner_id && can === true;
+    }
+    if (!hr || !mine) return json(404, { error: "That reservation is not yours." });
     if (hr.status !== "pending_payment") return json(409, { error: hr.status === "reserved" ? "This room is already reserved." : "This reservation is " + hr.status.replace("_", " ") + "." });
     const amount = Math.round(Number(hr.deposit_usd) * 100) / 100;
     if (!(amount >= 1)) return json(400, { error: "Nothing to pay on this reservation." });
@@ -239,7 +245,7 @@ __orbServe(async (req: Request) => {
     if (!WHOP_KEY || !productId) return json(200, { configured: false, error: "Reservations cannot be paid online yet. The housing team will send you the link." });
     const { data: hl } = await sb.from("housing_listings").select("name").eq("id", hr.listing_id).maybeSingle();
     const title = ("Room reservation deposit · " + String(hl?.name || "Orbuni housing").replace(/\s*\([^)]*\)\s*$/, "")).slice(0, 80);
-    const meta = { orbuni_housing_reservation_id: rid, orbuni_profile_id: hr.student_id, orbuni_tier: "housing", orbuni_kind: "housing_deposit" };
+    const meta = { orbuni_housing_reservation_id: rid, orbuni_profile_id: hr.student_id || u.user.id, orbuni_tier: "housing", orbuni_kind: "housing_deposit" };
     const ret = safeReturn(body.return_url, "https://myorbuni.com/?whop=paid&pkg=housing#portal=student:housing");
     if (local) {
       try {
