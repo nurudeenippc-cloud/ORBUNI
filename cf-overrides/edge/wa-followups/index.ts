@@ -107,6 +107,15 @@ Deno.serve(async (req) => {
     for (const e of (sa || []) as any[]) jobs.push({ trigger: "team", team: true, key: `coun_stu:${e.notification_id}:${e.counsellor_id}`, tpl: "orbuni_team_alert_v2", phone: intl(e.counsellor_wa), name: first(e.counsellor_first),
       vars: { "1": "New student for you: " + String(e.student || "").slice(0, 60), "2": (`${e.student} is now assigned to you` + (e.partner ? `, sent by our partner ${e.partner}` : "") + ". Their chat is open in the team portal.").slice(0, 300), "3": (String(e.student || "") + (e.detail ? " · " + e.detail : "")).slice(0, 110), "4": "Say hello in their chat today and check their documents." } });
   }
+  // a one-off note to a teammate (team_wa_notes, written by the owner's side only): sent once
+  if (T.orbuni_team_alert_v2) {
+    const { data: tn } = await db.from("team_wa_notes").select("id,title,body,next_step,who:profiles!team_wa_notes_profile_id_fkey(first_name,whatsapp,phone,role,archived_at)").gte("created_at", ago(24 * H)).limit(20);
+    for (const n of (tn || []) as any[]) {
+      if (!n.who || n.who.archived_at || !["staff", "admin"].includes(n.who.role)) continue;
+      jobs.push({ trigger: "team", team: true, key: `team_note:${n.id}`, tpl: "orbuni_team_alert_v2", phone: intl(n.who.whatsapp) || intl(n.who.phone), name: first(n.who.first_name),
+        vars: { "1": String(n.title).slice(0, 80), "2": String(n.body).slice(0, 300), "3": first(n.who.first_name), "4": String(n.next_step).slice(0, 300) } });
+    }
+  }
   // teammates who have never signed in: a weekly nudge with what is waiting for them, until they do
   if (T.orbuni_team_alert_v2) {
     const { data: tp } = await db.rpc("team_signin_pending");

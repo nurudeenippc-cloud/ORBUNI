@@ -42,10 +42,10 @@ h1{font-size:22px;margin:0 0 8px}p{color:#aab4c8;margin:0 0 22px}a{display:inlin
     { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "referrer-policy": "no-referrer" } });
 }
 
-async function freshLink(db: ReturnType<typeof sb>, userId: string, open = false) {
+async function freshLink(db: ReturnType<typeof sb>, userId: string) {
   const { data: u, error } = await db.auth.admin.getUserById(userId);
   if (error || !u?.user?.email) return { error: "no user" };
-  const { data, error: e2 } = await db.auth.admin.generateLink(open ? { type: "magiclink", email: u.user.email, options: { redirectTo: SITE + "/app/" } } : { type: "recovery", email: u.user.email, options: { redirectTo: LANDING } });
+  const { data, error: e2 } = await db.auth.admin.generateLink({ type: "recovery", email: u.user.email, options: { redirectTo: LANDING } });
   if (e2 || !data?.properties?.action_link) return { error: e2?.message || "no link" };
   return { user: u.user, link: data.properties.action_link as string };
 }
@@ -91,73 +91,19 @@ ${reset ? teamBody.replace("Your myORBUNI team account is ready.", "Here is the 
 </table></td></tr></table></body></html>`;
 }
 
-/* ---------- 22 Dec 2026: "email me a link" for everyone ----------
-   Some phones cannot finish the robot check (it asks for a tap, or an in-app browser blocks it), and then nobody could sign up, sign in
-   or reset a password. The portal now offers a link by email instead. Nothing here says whether an address has an account, the link goes
-   only to that inbox, works for two hours, and there are limits per address, per connection and for the whole site. */
-const CORS = { "access-control-allow-origin": SITE, "access-control-allow-headers": "content-type, apikey, authorization, x-client-info", "access-control-allow-methods": "POST, OPTIONS", vary: "origin" };
-const out = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...CORS, "content-type": "application/json", "cache-control": "no-store" } });
-function linkMail(first: string, link: string, kind: string, until: string, lines: string[] = []) {
-  const SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
-  const h = kind === "reset" ? "Choose a new password" : kind === "signup" ? "Your account is ready" : "Your sign-in link";
-  const p = kind === "reset" ? "Tap the button, choose a new password, and you are in." : kind === "signup" ? "Tap the button to confirm your email. Your portal opens straight away." : "Tap the button and your portal opens. No password needed.";
-  return `<!doctype html><html><body style="margin:0;background:#EEF1F6"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EEF1F6"><tr><td align="center" style="padding:24px 10px"><table role="presentation" width="560" cellpadding="0" cellspacing="0" style="width:560px;max-width:100%">
-<tr><td style="background:#0E1626;border-radius:16px 16px 0 0;padding:18px 28px;font:800 19px/1 ${SANS};color:#fff"><i style="font-family:Georgia,serif;font-weight:400;color:#F2B544">my</i>ORBUNI</td></tr>
-<tr><td style="background:#fff;padding:30px 32px;border:1px solid #E4E8EF;border-top:0;font:400 16px/1.6 ${SANS};color:#3B475A"><h1 style="margin:0 0 12px;font:800 26px/1.2 ${SANS};color:#111826">${h}</h1>
-<p style="margin:0 0 18px">Hi ${esc(first)}. ${p}</p>${lines.map((x) => `<p style="margin:0 0 12px">${esc(x)}</p>`).join("")}
-<table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#F2B544" style="border-radius:12px"><a href="${link}" style="display:block;padding:16px 30px;font:800 16px/1 ${SANS};color:#0E1626;text-decoration:none">${kind === "reset" ? "Choose my password" : "Open my portal"} &rarr;</a></td></tr></table>
-<p style="margin:18px 0 0;font-size:14px;color:#6B778C">The button works until ${esc(until)}. Do not forward this email: whoever taps it opens your account. Did not ask for it? Ignore it, nothing changes.</p></td></tr>
-<tr><td style="background:#0E1626;border-radius:0 0 16px 16px;padding:18px 32px;font:400 12px/1.6 ${SANS};color:#7183A0">&copy; 2026 <i style="font-family:Georgia,serif;color:#F2B544">my</i>ORBUNI &middot; Istanbul</td></tr></table></td></tr></table></body></html>`;
-}
-async function sendLink(db: ReturnType<typeof sb>, u: { id: string; email: string; first: string }, kind: string, hours: number, uses: number, by: string, o: { subject?: string; lines?: string[]; until?: string } = {}) {
-  const t = token();
-  const { error } = await db.from("team_welcome_links").insert({ token_hash: await sha256(t), user_id: u.id, expires_at: new Date(Date.now() + hours * 3600e3).toISOString(), created_by: by, kind: kind === "reset" ? "reset" : "signin", max_uses: uses });
-  if (error) { console.warn("link", error.message); return false; }
-  const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { authorization: "Bearer " + env("RESEND_API_KEY"), "content-type": "application/json" },
-    body: JSON.stringify({ from: (env("RESEND_FROM") || "myORBUNI <hello@myorbuni.com>").replace(/^"?Orbuni"?(?= <)/, "myORBUNI"), reply_to: env("RESEND_REPLY_TO") || undefined, to: [u.email],
-      subject: o.subject || (kind === "reset" ? "Choose a new myORBUNI password" : kind === "signup" ? "Confirm your email and open myORBUNI" : "Your myORBUNI sign-in link"), html: linkMail(u.first || "there", LINK_BASE + t, kind, o.until || "two hours from now", o.lines) }) });
-  if (!r.ok) console.warn("link mail", r.status);
-  return r.ok ? ((await r.json()).id || true) : false;
-}
-async function publicLink(req: Request, db: ReturnType<typeof sb>, b: any) {
-  const kind = ["signin", "signup", "reset"].includes(b.kind) ? b.kind : "signin", email = String(b.email || "").trim().toLowerCase();
-  if (email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return out({ ok: false, error: "That does not look like a complete email address." }, 400);
-  const salt = env("SUPABASE_SERVICE_ROLE_KEY").slice(-24), who = (await sha256(salt + email)).slice(0, 32);
-  const ip = (await sha256(salt + (req.headers.get("cf-connecting-ip") || (req.headers.get("x-forwarded-for") || "").split(",")[0] || "?").trim())).slice(0, 32);
-  const ago = new Date(Date.now() - 3600e3).toISOString(), n = async (c: string, v: string) => { let q = db.from("signin_link_hits").select("id", { count: "exact", head: true }).gte("at", ago); if (c) q = q.eq(c, v); const r = await q; return r.error ? 9999 : r.count || 0; };
-  const [a, c, all] = await Promise.all([n("who", who), n("ip", ip), n("", "")]);
-  if (a >= 4 || c >= 20 || all >= 150) return out({ ok: false, error: "You have asked for a few links already. Check your inbox and Spam, or try again in an hour." }, 429);
-  await db.from("signin_link_hits").insert({ who, ip, kind });
-  let { data: p } = await db.from("profiles").select("id,email,first_name,archived_at").ilike("email", email.replace(/[%_\\]/g, "\\$&")).limit(1).maybeSingle();
-  let k = kind;
-  if (!p && kind === "signup") {
-    const pw = String(b.password || ""), d = b.data && typeof b.data === "object" ? b.data : {}, s = (x: unknown, m = 80) => { const v = String(x ?? "").trim().slice(0, m); return v || null; };
-    if (pw.length < 10 || pw.length > 72) return out({ ok: false, error: "Choose a password of at least 10 characters." }, 400);
-    const { data: nu, error } = await db.auth.admin.createUser({ email, password: pw, email_confirm: false, user_metadata: { first_name: s(d.first_name), last_name: s(d.last_name), phone: s(d.phone, 30), whatsapp: s(d.whatsapp, 30), country: s(d.country), level_of_study: s(d.level_of_study) } });
-    if (error || !nu?.user) { console.warn("signup link", error?.message); return out({ ok: false, error: /PAUSED/.test(error?.message || "") ? "New student accounts are paused for now." : /password/i.test(error?.message || "") ? "Choose a stronger password." : "We could not create the account just now. Please try again in a minute." }, 400); }
-    p = { id: nu.user.id, email, first_name: s(d.first_name), archived_at: null } as any;
-  } else if (kind === "signup") k = "signin";
-  if (!p || p.archived_at) return out({ ok: true });     // the same answer as for a known address
-  const sent = await sendLink(db, { id: p.id, email, first: String(p.first_name || "").split(" ")[0] }, k, 2, 5, "self");
-  return sent ? out({ ok: true }) : out({ ok: false, error: "The email did not leave just now. Please try again in a minute." }, 502);
-}
-
 Deno.serve(async (req) => {
   const db = sb();
   const url = new URL(req.url);
-  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
 
   if (req.method === "GET") {
     const t = url.searchParams.get("t") || "";
     if (!/^[A-Za-z0-9_-]{30,80}$/.test(t)) return page("This link is not complete", "Open the link from your welcome email again, or ask Nurudeen for a new one.");
     const { data: row } = await db.from("team_welcome_links").select("*").eq("token_hash", await sha256(t)).maybeSingle();
-    if (!row || row.revoked_at) return page("This link no longer works", "Go to the sign-in screen and ask for a new link. It arrives in a minute.");
+    if (!row || row.revoked_at) return page("This link no longer works", "If you have already set your password, just sign in. Otherwise ask Nurudeen for a new link.");
     if (new Date(row.expires_at).getTime() < Date.now()) return page("This link has expired", "Ask Nurudeen for a new welcome link.");
-    const own = row.kind === "signin" || row.kind === "reset";
-    if (own && (row.uses || 0) >= (row.max_uses || 5)) return page("This link has been used", "Sign in with your email, or ask for a new link on the sign-in screen.", "Go to sign in", SITE + "/app/#login/student");
-    const r = await freshLink(db, row.user_id, row.kind === "signin");
+    const r = await freshLink(db, row.user_id);
     if ("error" in r) { console.warn("team-welcome", r.error); return page("Something went wrong", "Please try the link again in a minute."); }
-    if (!own && r.user.last_sign_in_at) {
+    if (r.user.last_sign_in_at) {
       await db.from("team_welcome_links").update({ revoked_at: new Date().toISOString() }).eq("token_hash", row.token_hash);
       return page("You have already signed in", "Sign in with your email and password. Forgot it? Use “Forgot password” on the sign-in screen.");
     }
@@ -166,22 +112,9 @@ Deno.serve(async (req) => {
   }
 
   if (req.method !== "POST") return new Response("method", { status: 405 });
-  if (url.searchParams.get("link") === "1") {
-    const raw = await req.text(); if (raw.length > 4000) return out({ ok: false, error: "too long" }, 413);
-    let j: any = null; try { j = JSON.parse(raw); } catch (_) { /* not ours */ }
-    return j ? await publicLink(req, db, j) : out({ ok: false, error: "bad request" }, 400);
-  }
   if (!CRON || req.headers.get("x-orb-secret") !== CRON) return new Response("forbidden", { status: 403 });
   const b = await req.json().catch(() => ({}));
   const db2 = db;
-
-  // the owner asks us to help someone who is stuck: a one-tap link to their own inbox, up to 72 hours
-  if (b.action === "help") {
-    const { data: p } = await db2.from("profiles").select("id,email,first_name,archived_at").eq("id", String(b.user_id || "")).maybeSingle();
-    if (!p?.email || p.archived_at) return Response.json({ ok: false, error: "no such person" }, { status: 400 });
-    const id = await sendLink(db2, { id: p.id, email: p.email, first: String(p.first_name || "").split(" ")[0] }, "signin", Math.min(72, Number(b.hours) || 48), 10, "owner", { subject: b.subject ? String(b.subject).slice(0, 120) : undefined, until: b.until_text ? String(b.until_text).slice(0, 60) : undefined, lines: (Array.isArray(b.lines) ? b.lines : []).map((x: unknown) => String(x).slice(0, 400)).slice(0, 8) });
-    return Response.json({ ok: !!id, sent: id });
-  }
 
   if (b.action === "check") {
     const r = await freshLink(db2, String(b.user_id || ""));
