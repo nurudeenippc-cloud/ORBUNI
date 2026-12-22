@@ -92,7 +92,7 @@ async function __lite(res,u){try{if(res.status!==200||!/text\/html/i.test(res.he
  const h=new Headers(res.headers);for(const k of ['content-length','etag','content-security-policy','link'])h.delete(k);h.set('vary','User-Agent');
  return new Response('<!doctype html><html lang="en"><head><meta charset="utf-8">'+x.keep+x.ld+'</head><body>'+x.b+ex+'</body></html>',{status:200,headers:h})}catch(e){return res}}
 /* the page an address belongs to, before the usual finishing touches */
-function __own2(request,u){const p=u.pathname;if(/^\/answers(\/|$)/.test(p))return __answers(request,u);if(p==='/llms.txt'||p==='/llms-full.txt')return __llmsRes(request,u);if(p==='/sitemap.xml')return __smap(request);if(p==='/104bded2f0e9bf2a27f894a59012e454.txt')return new Response('104bded2f0e9bf2a27f894a59012e454',{headers:{'content-type':'text/plain'}});return null}
+function __own2(request,u){const p=u.pathname;if(/^\/answers(\/|$)/.test(p))return __answers(request,u);if(p==='/llms.txt'||p==='/llms-full.txt')return __llmsRes(request,u);if(p==='/sitemap.xml')return __smap(request);if(p==='/version.txt')return new Response(XC.slice(0,8)+'r',{headers:{'content-type':'text/plain','cache-control':'no-store'}});if(p==='/104bded2f0e9bf2a27f894a59012e454.txt')return new Response('104bded2f0e9bf2a27f894a59012e454',{headers:{'content-type':'text/plain'}});return null}
 /* the .txt above is the public proof search engines (IndexNow: Bing, which ChatGPT search reads) ask for before they accept our daily new address */
 /* a plain link in the footer of every public page, so people and search engines find the answers */
 function __anFoot(v){return v.replace('<a href="/faq/">Questions</a></div>','<a href="/faq/">Questions</a><a href="/answers/">Straight answers</a></div>')}
