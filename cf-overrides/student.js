@@ -2621,9 +2621,9 @@ window.ocConfetti=ocConfetti;
  /* 1) Turnstile: the page's own check lives inside its script, so: load Cloudflare's script early (the page then finds it ready),
     keep a small checker of our own for the reset screen, and turn the scary toast into a calm line */
  var TSK='0x4AAAAAAFNbmzAXnqscu6Df',TSP=null;
- function tsReady(){if(window.turnstile)return Promise.resolve(window.turnstile);if(TSP)return TSP;
+ function tsReady(){if(window.turnstile){tsTake();return Promise.resolve(window.turnstile)}if(TSP)return TSP;
   TSP=new Promise(function(ok,no){var s=D.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';s.async=true;
-   s.onload=function(){var n=0,t=setInterval(function(){if(window.turnstile){clearInterval(t);ok(window.turnstile)}else if(++n>60){clearInterval(t);no(new Error('ts'))}},50)};s.onerror=function(){TSP=null;no(new Error('ts'))};D.head.appendChild(s)});return TSP}
+   s.onload=function(){var n=0,t=setInterval(function(){if(window.turnstile){clearInterval(t);tsTake();ok(window.turnstile)}else if(++n>60){clearInterval(t);no(new Error('ts'))}},50)};s.onerror=function(){TSP=null;no(new Error('ts'))};D.head.appendChild(s)});return TSP}
  var warm=0;setInterval(function(){if(warm||!/-in$|-up$|^forgot$/.test(scr()))return;warm=1;tsReady().catch(function(){warm=0})},400);
  /* 22 Dec 2026: the check could ask for a tap while it was drawn off the screen, so it never finished, the request left without it and the
     server refused it: people could not sign up, sign in or reset. Now: the box is always inside the form, with a line that says what to do
@@ -2637,7 +2637,11 @@ window.ocConfetti=ocConfetti;
    n['before-interactive-callback']=function(){tsNote(1,typeof el==='string'?D.querySelector(el):el)};
    n['error-callback']=function(c){TK.err=String(c||'');if(bad++<2)return true;tsNote(0);return o['error-callback']?o['error-callback'](c):true};return R(el,n)};
   try{T.render=W;T.__oc=1;if(T.render===W)return T}catch(e){}var P=Object.create(T);P.render=W;P.__oc=1;return P}
- (function(){var v=tsWrap(window.turnstile);try{Object.defineProperty(window,'turnstile',{configurable:true,get:function(){return v},set:function(x){v=tsWrap(x)}})}catch(e){}})();
+ /* never define window.turnstile ourselves: Cloudflare's script asks '"turnstile" in window' first and, if the name is there, thinks it is already
+    loaded and never starts (22 Dec, 15:16-16:10: nobody could sign in with a password). So the real one is wrapped the moment it has arrived. */
+ function tsTake(){var T=window.turnstile;if(!T||T.__oc)return;var w=tsWrap(T);if(w!==T)try{window.turnstile=w}catch(e){}}
+ D.addEventListener('load',function(e){var t=e.target;if(t&&t.tagName==='SCRIPT'&&/challenges\.cloudflare\.com/.test(t.src||''))tsTake()},true);
+ (function look(n){tsTake();if(n<2400&&!(window.turnstile&&window.turnstile.__oc))setTimeout(look,n<100?50:250,n+1)})(0);
  function tsFresh(){return TK.tok&&TK.tok!==TK.used&&Date.now()-TK.at<240000?TK.tok:''}
  async function capOnce(){var T=await Promise.race([tsReady(),new Promise(function(ok,no){setTimeout(function(){no(new Error('ts'))},9000)})]);return await new Promise(function(ok){var a=card(),b=a&&a.offsetParent!==null&&a.querySelector('.btn-p,.oc-fp-go'),box=D.createElement('div');box.className='oc-ts';if(b)b.parentNode.insertBefore(box,b.nextSibling);else{box.classList.add('fl');D.body.appendChild(box)}
   var id,t0=Date.now(),fin=0,done=function(v){if(fin)return;fin=1;clearInterval(iv);tsNote(0);setTimeout(function(){try{T.remove(id)}catch(e){}box.remove()},v?500:0);ok(v||'')},iv=setInterval(function(){var d=Date.now()-t0;if(!box.isConnected||d>(TK.open?120000:18000))done('')},400);

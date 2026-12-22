@@ -4,7 +4,7 @@ const {open}=require('./harness/browser.js');const path=require('path'),fs=requi
 const INJ='<link rel="stylesheet" href="/assets/claude/student.css"><script src="/assets/claude/student.js?v=test"></script><script src="/assets/claude/brand.js?v=test"></script>';
 function ok(c,m){console.log((c?'✓ ':'✗ ')+m);if(!c)process.exitCode=1}
 /* mode: auto = passes by itself; tick = needs a tap; slow = needs a tap after 34 s (the page gives up at 30 s); fail = never works */
-const TS=mode=>`(function(){var n=0,W={};window.turnstile={render:function(el,o){el=typeof el==='string'?document.querySelector(el):el;var id='w'+(++n);W[id]={el:el,o:o};var run=function(){
+const TS=mode=>`(function(){var n=0,W={};if('turnstile' in window&&window.turnstile!==null){console.warn('Turnstile already has been loaded');return}window.turnstile={render:function(el,o){el=typeof el==='string'?document.querySelector(el):el;var id='w'+(++n);W[id]={el:el,o:o};var run=function(){
  if('${mode}'==='auto')return setTimeout(function(){W[id]&&o.callback('tok-'+id)},300);
  if('${mode}'==='fail'){var f=function(){if(!W[id])return;o['error-callback']&&o['error-callback']('600010');if(o.retry==='auto')setTimeout(f,300)};return setTimeout(f,200)}
  setTimeout(function(){if(!W[id])return;o['before-interactive-callback']&&o['before-interactive-callback']();var b=document.createElement('button');b.type='button';b.id='ts-box';b.style.cssText='width:300px;height:65px;background:#fff;color:#222;border:1px solid #ccc';b.textContent='\\u2610 Verify you are human';b.onclick=function(){b.textContent='\\u2611';o['after-interactive-callback']&&o['after-interactive-callback']();o.callback('tok-'+id)};el.appendChild(b)},200)};
