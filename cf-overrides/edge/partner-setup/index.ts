@@ -570,6 +570,16 @@ const pay = /^pay_[A-Za-z0-9]{4,40}$/.test(String(body.payment || "")) ? String(
     const { data: n } = await svc.from("market_orders").select("status, paid_at").eq("id", o.id).maybeSingle();
     return json(200, { ok: true, paid: !!n?.paid_at, status: n?.status || o.status });
   }
+  /* the agency's own subscription: see it, stop it at the end of the paid month, or keep it after all. Only the owner, only their own. */
+  if (["plan_info", "plan_stop", "plan_keep"].includes(action)) {
+    const { data: t } = await asUser.rpc("my_partner_team"); if (me.role !== "partner" || !me.partner_id || !t?.is_owner) return json(403, { error: "Only the agency owner can change the plan." });
+    const { data: w } = await svc.from("whop_payments").select("id, raw, amount, paid_at").eq("partner_id", me.partner_id).eq("product_id", PARTNER_PRODUCT).order("paid_at", { ascending: false, nullsFirst: false }).limit(12);
+    const mid = (w || []).map((x: any) => String(x.raw?.membership_id || x.raw?.membership?.id || "")).find((x: string) => /^mem_/.test(x)); if (!mid) return json(200, { ok: true, found: false });
+    const get = async () => (await whopCall("GET", "/memberships/" + mid)); let m = await get(); if (!m.ok || (m.j?.product_id || m.j?.product?.id || PARTNER_PRODUCT) !== PARTNER_PRODUCT) return json(200, { ok: true, found: false });
+    if (action !== "plan_info") { const r = await whopCall("PATCH", "/memberships/" + mid, { cancel_at_period_end: action === "plan_stop" }); if (!r.ok) { console.warn(action, whopErr(r)); return json(502, { error: "That didn't work here. Write to the myORBUNI team and we do it the same day." }); } m = await get(); }
+    const { data: pp } = await svc.from("partner_plans").select("tier").eq("partner_id", me.partner_id).maybeSingle(), alive = ["active", "trialing", "canceling", "past_due"].includes(String(m.j?.status || ""));
+    return json(200, { ok: true, found: alive, tier: pp?.tier || "", price: cash(m.j?.renewal_price ?? w?.[0]?.amount), until: m.j?.current_period_end || m.j?.renewal_period_end || null, stopping: !!m.j?.cancel_at_period_end || m.j?.status === "canceling" });
+  }
   /* money screens: only the owner and members with "money" (links also allow "links") */
   if (["token", "request", "links", "claim_link", "bill_act", "report", "report_more"].includes(action) && me.role === "partner") {
     const need = ["token", "claim_link", "report", "report_more"].includes(action) ? ["money"] : ["money", "links"];
