@@ -1,18 +1,36 @@
-/* The team opens a student's files from the portal. Profile photos live in the "avatars" store, documents in "documents":
-   both must open in the viewer (a photo used to show "Could not open this file"). */
-const {open,waitOn}=require('./harness/browser.js');
-const INJ=process.env.ORB_MIRROR?'<link rel="stylesheet" href="/assets/claude/student.css"><script src="/assets/claude/student.js"></script>':'';
-function ok(c,m){if(!c){console.error('✗ '+m);process.exitCode=1}else console.log('✓ '+m)}
-(async()=>{const {browser,context,page,log}=await open('admin',{width:390,height:844},{inject:INJ});
- const H={'access-control-allow-origin':'*','content-type':'application/json'};
- // like production: a photo is NOT in "documents", a certificate is NOT in "avatars"
- await context.route(/storage\/v1\/object\/sign\/(documents|avatars)\//,r=>{const u=r.request().url();const photo=/profile_photo-/.test(u),docs=/sign\/documents\//.test(u);
-  if(photo===docs)return r.fulfill({status:400,headers:H,body:JSON.stringify({statusCode:'404',error:'not_found',message:'Object not found'})});
-  return r.fulfill({status:200,headers:H,body:JSON.stringify({signedURL:'/object/sign/x/'+(photo?'p.jpg':'c.pdf')+'?token=t'})})});
- await page.goto('https://myorbuni.com/app/',{waitUntil:'domcontentloaded'});await waitOn(page,25000);await page.waitForTimeout(1500);
- for(const [path,name,label] of [['u1/profile_photo-1.jpg','Screenshot (1).jpg','profile photo'],['u1/certificate-1.pdf','WAEC Cert.pdf','certificate']]){
-  await page.evaluate(([p,n])=>OX.file(p,n),[path,name]);await page.waitForTimeout(1500);
-  const t=await page.evaluate(()=>{const b=document.getElementById('lb-body');return b?b.textContent.trim()+'|'+(b.querySelector('img,iframe,embed,object,a')?'media':''):'no viewer'});
-  ok(!/Could not open/.test(t)&&/media/.test(t),label+' opens in the viewer ('+t.slice(0,40)+')');
-  await page.evaluate(()=>{try{lbClose()}catch(e){}});}
- await browser.close();})().catch(e=>{console.error(e);process.exit(1)});
+/* Opening a transcript, photo or certificate, in every portal: it shows, every page of a PDF is there, X and Download can really be pressed (they
+   are what a finger hits, below the phone's clock), Back closes only the viewer. Usage: [ROLE=admin|staff|student|partner] [W=393] node tests/file-viewer.js
+   Profile photos live in the "avatars" store, everything else in "documents": both must open. */
+const { open, waitOn } = require('./harness/browser.js'), { chromium } = require('playwright'), fs = require('fs'), path = require('path');
+const INJ = '<link rel="stylesheet" href="/assets/claude/partner.css"><script src="/assets/claude/partner.js?v=test"></script><link rel="stylesheet" href="/assets/claude/student.css"><script src="/assets/claude/student.js?v=test"></script>';
+const role = process.env.ROLE || 'admin', W = +(process.env.W || 393), H = W < 700 ? 852 : W < 1000 ? 1112 : 860, m = W < 1000, tag = role + ' ' + W; let bad = 0;
+const ok = (c, t) => { console.log((c ? '✓ ' : '✗ ') + tag + ': ' + t); if (!c) bad++; };
+(async () => {
+  const b0 = await chromium.launch(), p0 = await b0.newPage(); await p0.setContent('<style>section{page-break-after:always;font:40px serif}</style><section>Transcript page one</section><section>Page two</section><p>Page three</p>'); const PDF = await p0.pdf({ format: 'A4' }); await b0.close();
+  const { browser, context, page: p, log } = await open(role, { width: W, height: H }, { inject: INJ, device: { hasTouch: m, isMobile: m } });
+  await context.addInitScript(() => { localStorage.setItem('oc-app-later', String(Date.now())); localStorage.setItem('orb-push-asked', '1'); localStorage.setItem('orb-tour-done', '1'); localStorage.setItem('p3-tour-v1', '1'); window.__shared = []; Object.defineProperty(navigator, 'canShare', { value: d => !!(d && d.files), configurable: true }); Object.defineProperty(navigator, 'share', { value: async d => { window.__shared.push(d.files[0].name + ' ' + d.files[0].type + ' ' + d.files[0].size); }, configurable: true }); });
+  const HD = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'content-type': 'application/json' };
+  await context.route(/storage\/v1\/object\/sign\//, r => { const u = r.request().url(), q = r.request(); if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: HD });
+    if (q.method() === 'GET') return r.fulfill({ status: 200, headers: { ...HD, 'content-type': /\.pdf/.test(u) ? 'application/pdf' : 'image/jpeg' }, body: /\.pdf/.test(u) ? PDF : fs.readFileSync(path.join(__dirname, 'harness', 'avatar.jpg')) });
+    const photo = /profile_photo-/.test(u), docs = /sign\/documents\//.test(u); if (/missing/.test(u) || photo === docs) return r.fulfill({ status: 400, headers: HD, body: JSON.stringify({ statusCode: '404', error: 'not_found', message: 'Object not found' }) });
+    return r.fulfill({ status: 200, headers: HD, body: JSON.stringify({ signedURL: '/object/sign/x/' + (/\.pdf/.test(u) ? 'c.pdf' : 'p.jpg') + '?token=t' }) }); });
+  await p.goto('https://myorbuni.com/app/', { waitUntil: 'domcontentloaded' }); await waitOn(p, 25000); await p.waitForTimeout(1800);
+  const w = t => p.waitForTimeout(t), on = () => p.evaluate(() => { const e = document.querySelector('.oxv'); return !!e && e.classList.contains('on') && !e.hidden; }), until = async f => { for (let i = 0; i < 60; i++) { if (await p.evaluate(f)) return true; await w(120); } return false; };
+  const hit = s => p.evaluate(s => { const e = document.querySelector(s), r = e.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!h && (h === e || e.contains(h)) && r.width >= 44 && r.height >= 44 && r.left >= 0 && r.right <= innerWidth; }, s);
+  const hash = await p.evaluate(() => location.hash);
+  await p.evaluate(() => OX.file('u1/transcript-1.pdf', 'Transcript Sifonobong.pdf')); ok(await until(() => document.querySelectorAll('.oxv .pg').length === 3 && !!document.querySelector('.oxv .pg canvas')), 'a PDF shows, all 3 pages'); await w(400);
+  ok(await hit('.oxv-x') && await hit('.oxv-d'), 'X and Download are on top and big enough for a thumb'); ok(/Page 1 of 3/.test(await p.innerText('.oxv-t small')), 'it says which page'); ok(await p.evaluate(() => { const c = document.querySelector('.oxv .pg canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, Math.min(400, c.height)).data; for (let i = 0; i < d.length; i += 4) if (d[i] < 90) return true; return false; }), 'the words are really drawn'); if (process.env.SHOT) await p.screenshot({ path: __dirname + '/out/fv-' + role + '-' + W + '-pdf.png' });
+  await p.evaluate(() => { const x = document.querySelector('.oxv-p'); x.scrollTop = x.scrollHeight; }); await w(500); ok(/Page 3 of 3/.test(await p.innerText('.oxv-t small')) && await p.evaluate(() => !!document.querySelectorAll('.oxv .pg')[2].querySelector('canvas')), 'scrolling reaches the last page');
+  const tapOn = async s => m ? p.tap(s) : p.click(s); const dl = m ? null : p.waitForEvent('download', { timeout: 8000 }); await tapOn('.oxv-d'); if (m) { await w(500); ok(await p.evaluate(() => /^Transcript Sifonobong\.pdf application\/pdf \d{3,}/.test(__shared[0] || '')), 'Download opens the phone’s Save sheet with the real file'); } else { const d = await dl; ok(d.suggestedFilename() === 'Transcript Sifonobong.pdf', 'Download saves the real file'); }
+  await tapOn('.oxv-x'); await w(700); ok(!await on() && await p.evaluate(h => location.hash === h, hash), 'X closes it, the page under it is still there'); ok(await p.evaluate(() => !document.documentElement.classList.contains('oxv-on') && getComputedStyle(document.body).overflow !== 'hidden'), 'and the page scrolls again');
+  await p.evaluate(() => lbOpen([{ path: 'u1/profile_photo-1.jpg', name: 'Photo.jpg', bucket: 'documents' }, { path: 'u1/birth_certificate-2.pdf', name: 'Birth certificate.pdf' }], 0)); ok(await until(() => { const i = document.querySelector('.oxv-b>img'); return !!i && i.naturalWidth > 0; }), 'a photo shows (from the photo store)'); await w(350); ok(/1 of 2/.test(await p.innerText('.oxv-t small')), 'two files: 1 of 2'); if (process.env.SHOT) await p.screenshot({ path: __dirname + '/out/fv-' + role + '-' + W + '-img.png' });
+  if (m) { const c = await context.newCDPSession(p), t = (type, a) => c.send('Input.dispatchTouchEvent', { type, touchPoints: a.map((q, i) => ({ x: q[0], y: q[1], id: i })) }), cx = W / 2, cy = H / 2;
+    await t('touchStart', [[cx - 30, cy], [cx + 30, cy]]); for (let i = 1; i <= 6; i++) { await t('touchMove', [[cx - 30 - i * 14, cy], [cx + 30 + i * 14, cy]]); await w(16); } await t('touchEnd', []); await w(320); ok(await p.evaluate(() => document.querySelector('.oxv').classList.contains('z')), 'pinch zooms in'); await p.evaluate(() => 0);
+    for (const _ of [1, 2]) { await t('touchStart', [[cx, cy]]); await w(30); await t('touchEnd', []); await w(90); } await w(350); ok(await p.evaluate(() => !document.querySelector('.oxv').classList.contains('z')), 'double tap zooms out again');
+    await t('touchStart', [[cx + 100, cy]]); for (let i = 1; i <= 6; i++) { await t('touchMove', [[cx + 100 - i * 32, cy]]); await w(14); } await t('touchEnd', []); ok(await until(() => /2 of 2/.test(document.querySelector('.oxv-t small').innerText) && !!document.querySelector('.oxv .pg canvas')), 'swipe to the next file'); }
+  else { await p.keyboard.press('ArrowRight'); ok(await until(() => /2 of 2/.test(document.querySelector('.oxv-t small').innerText) && !!document.querySelector('.oxv .pg canvas')), 'arrow key to the next file'); }
+  await p.goBack(); await w(600); ok(!await on() && await p.evaluate(h => location.hash === h, hash), 'the phone’s Back closes only the viewer');
+  if (m) { await p.evaluate(() => OX.file('u1/profile_photo-1.jpg', 'Photo.jpg')); await until(() => !!document.querySelector('.oxv-b>img')); await w(400); const c = await context.newCDPSession(p), t = (type, a) => c.send('Input.dispatchTouchEvent', { type, touchPoints: a.map(q => ({ x: q[0], y: q[1] })) }); await t('touchStart', [[W / 2, H / 2]]); for (let i = 1; i <= 8; i++) { await t('touchMove', [[W / 2, H / 2 + i * 26]]); await w(14); } await t('touchEnd', []); await w(700); ok(!await on(), 'swipe down closes it'); }
+  await p.evaluate(() => OX.file('u1/missing.pdf', 'Old file.pdf')); ok(await until(() => /can’t be opened/.test((document.querySelector('.oxv-0') || {}).innerText || '')), 'a file that is gone says so in plain words'); ok(await hit('.oxv-x'), 'and X still works'); await p.keyboard.press('Escape'); await w(600); ok(!await on(), 'Escape closes it');
+  const er = log.errors.filter(e => /PAGEERR/.test(e)); ok(!er.length, 'no errors ' + er.slice(0, 2).join(' ')); await browser.close(); console.log(bad ? 'NOT YET' : 'all good'); process.exit(bad ? 1 : 0);
+})().catch(e => { console.log('✗ ' + tag + ' ' + e.message.slice(0, 400)); process.exit(1); });
