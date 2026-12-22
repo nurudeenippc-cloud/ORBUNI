@@ -62,10 +62,10 @@ function emailHtml(first: string, link: string, until: string, partner = false, 
 ${step(1, "Set your password", "Tap the gold button above and choose a password (at least 8 characters).")}
 ${step(2, "Sign in on your phone", "Open <a href=\"https://myorbuni.com/app/\" style=\"color:#B8791A\">myorbuni.com/app</a>, choose <b>Partner</b>, swipe up and sign in with this email.")}
 ${step(3, "Add the app to your home screen", "<b>iPhone:</b> in Safari tap <b>Share</b>, then <b>Add to Home Screen</b>. <b>Android:</b> in Chrome tap the <b>&#8942;</b> menu, then <b>Install app</b>. Updates and messages then reach you straight away.")}
-${step(4, "Take the 1-minute tour", "It opens by itself the first time and shows you where everything is, including your dedicated counsellor.")}
+${step(4, "Take the 1-minute tour", "It opens by itself the first time and shows you where everything is, including how to reach the myORBUNI team.")}
 ${step(5, "Bring your first student", "Tap <b>Add a student</b> (name, email, WhatsApp), or share your link. Everyone who signs up through your link is your student.")}
 ${step(6, "Open your wallet", "Go to <b>Earnings &rarr; Wallet</b> and verify your ID once. Then you can withdraw to your bank, mobile money or crypto.")}
-${step(7, "Talk to us anytime", "Open <b>Space</b> to message your counsellor and the partner team, or reply to this email.")}
+${step(7, "Talk to us anytime", "Open <b>Space</b> to message the myORBUNI team, or reply to this email.")}
 </table>
 <h2 style="margin:10px 0 12px;font:800 19px/1.3 ${SANS};color:#111826">How we work together</h2>
 <ul style="margin:0 0 6px;padding-left:20px;font:400 15px/1.6 ${SANS};color:#3B475A">
@@ -74,7 +74,7 @@ ${step(7, "Talk to us anytime", "Open <b>Space</b> to message your counsellor an
 <li style="margin-bottom:8px"><b>Prefer to rest?</b> Our team handles everything from A to Z, and you still get the full commission.</li>
 <li><b>Your own account and wallet</b>, with every payment and withdrawal in your portal.</li>
 </ul>
-<p style="margin:18px 0 0;padding:14px 16px;border-radius:12px;background:#EAF3FF;font-size:14.5px;color:#3B475A"><b style="color:#111826">Your welcome gift:</b> Growth is free for your first 14 days: the blue tick, myORBUNI AI and statements. After that, keep it at 50% off for 3 months with your own one-time code, waiting in your portal under You, then Your plan.</p>`;
+<p style="margin:18px 0 0;padding:14px 16px;border-radius:12px;background:#EAF3FF;font-size:14.5px;color:#3B475A"><b style="color:#111826">Your welcome gift:</b> Growth is free for your first 14 days: the blue tick, myORBUNI AI and statements. After that, keep it at 50% off for 3 months with your own one-time code, waiting in your portal under More, then Your plan.</p>`;
   const teamBody = `
 <p style="margin:0 0 18px">Your myORBUNI team account is ready. Tap the button, choose your password, and you are in your portal.</p>
 <table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#F2B544" style="border-radius:12px"><a href="${link}" style="display:block;padding:16px 30px;font:800 16px/1 ${SANS};color:#0E1626;text-decoration:none">Set my password &rarr;</a></td></tr></table>

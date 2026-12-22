@@ -1910,16 +1910,17 @@ function swipeBack(){if(swipeBack.on||!('ontouchstart' in window))return;swipeBa
  function hscroll(el,top){for(;el&&el!==top&&el.nodeType===1;el=el.parentElement){if(el.scrollWidth>el.clientWidth+4){var o=getComputedStyle(el).overflowX;if(o==='auto'||o==='scroll')return true}}return false}
  function reset(s){[s.pg,s.under].forEach(function(el){if(el){el.style.transition='';el.style.transform='';el.style.filter=''}})}
  document.addEventListener('touchstart',function(e){S=null;if(e.touches.length!==1)return;var st=document.querySelector('#ox #ox-stack');if(!st||st.children.length<2)return;var pg=st.lastElementChild;
-  if(!pg||!pg.contains(e.target)||pg.classList.contains('om-leave'))return;if(document.querySelector('#ox-sheet,#om-menu-ov,.lb-ov,#orb-lb,#orb-ask'))return;
-  var t=e.touches[0],r=rtl(),edge=r?innerWidth-t.clientX:t.clientX;if(edge<=24)return;
-  if(e.target.closest('input,textarea,select,[contenteditable],video,audio,canvas,.om-tabbar,.om-panes,.fx-media,.vx,.ox-rec,[data-noswipe]'))return;if(hscroll(e.target,pg))return;
+  var strip=e.target.id==='ox-edge';if(!pg||!strip&&!pg.contains(e.target)||pg.classList.contains('om-leave'))return;if(document.querySelector('#ox-sheet,#om-menu-ov,.lb-ov,#orb-lb,#orb-ask'))return;
+  var t=e.touches[0],r=rtl(),edge=r?innerWidth-t.clientX:t.clientX;if(edge<=24&&!strip)e.stopPropagation(); /* one swipe, one owner: the older edge swipe also went back, and stayed armed when the phone took the finger over */
+  if(edge>24)if(e.target.closest('input,textarea,select,[contenteditable],video,audio,canvas,.om-tabbar,.om-panes,.fx-media,.vx,.ox-rec,[data-noswipe]')||hscroll(e.target,pg))return;
   S={pg:pg,under:pg.previousElementSibling,x:t.clientX,y:t.clientY,dx:0,lock:0,w:pg.offsetWidth||innerWidth,r:r,pt:Date.now(),px:0,v:0}},{capture:true,passive:true});
  document.addEventListener('touchmove',function(e){if(!S)return;var t=e.touches[0],dx=(t.clientX-S.x)*(S.r?-1:1),dy=t.clientY-S.y;
   if(!S.lock){if(Math.abs(dx)<10&&Math.abs(dy)<10)return;if(dx>0&&Math.abs(dx)>Math.abs(dy)*1.3){S.lock=1;S.pg.style.transition='none';if(S.under)S.under.style.transition='none';document.documentElement.classList.add('sb-drag')}else{S=null;return}}
   if(e.cancelable)e.preventDefault();var now=Date.now();dx=Math.max(0,dx);S.v=(dx-S.px)/Math.max(1,now-S.pt);S.px=dx;S.pt=now;S.dx=dx;var k=Math.min(1,dx/S.w);
   S.pg.style.transform='translateX('+(S.r?-dx:dx)+'px)';if(S.under){S.under.style.transform='translateX('+((S.r?30:-30)*(1-k))+'%)';S.under.style.filter='brightness('+(.7+.3*k)+')'}},{capture:true,passive:false});
- function end(){if(!S)return;var s=S;S=null;if(!s.lock)return;document.documentElement.classList.remove('sb-drag');
-  var go=s.dx>s.w*.33||(s.v>.5&&s.dx>40),ease='transform .26s cubic-bezier(.2,.8,.2,1),filter .26s cubic-bezier(.2,.8,.2,1)';s.pg.style.transition=ease;if(s.under)s.under.style.transition=ease;
+ function end(e){if(!S)return;var s=S;S=null;if(!s.lock)return;document.documentElement.classList.remove('sb-drag');
+  /* the phone took the finger over (its own back swipe): it goes back by itself, going back here too would be two steps */
+  var go=e.type!=='touchcancel'&&(s.dx>s.w*.33||(s.v>.5&&s.dx>40)),ease='transform .26s cubic-bezier(.2,.8,.2,1),filter .26s cubic-bezier(.2,.8,.2,1)';s.pg.style.transition=ease;if(s.under)s.under.style.transition=ease;
   if(go){s.pg.style.transform='translateX('+(s.r?-100:100)+'%)';if(s.under){s.under.style.transform='translateX(0)';s.under.style.filter='brightness(1)'}
    setTimeout(function(){history.back();setTimeout(function(){reset(s)},380)},240)}
   else{s.pg.style.transform='translateX(0)';if(s.under){s.under.style.transform='';s.under.style.filter=''}setTimeout(function(){reset(s)},280)}}
@@ -2660,28 +2661,50 @@ window.ocConfetti=ocConfetti;
   PL='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',
   DOTS='<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',
   DL='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>';
+  /* 22 Dec (owner: "show them the process of downloading, to be easier"): a small phone on the screen does it first, step by step; the lines
+     below follow along, and a tap on a line shows that step again. */
  function steps(){
-  if(iosOther())return [['Open this page in <b>Safari</b>','Copy <b>myorbuni.com/app</b> and paste it into Safari. Only Safari can add apps to an iPhone.',SH],['Tap <b>Share</b>','The square with the arrow, at the bottom of the screen.',SH],['Tap <b>Add to Home Screen</b>, then <b>Add</b>','myORBUNI appears on your home screen like any app.',PL]];
-  if(ios())return [['Tap <b>Share</b>','The square with the arrow at the bottom of Safari (top right on iPad).',SH],['Scroll and tap <b>Add to Home Screen</b>','You may need to tap <b>More</b> first on newer iPhones.',PL],['Tap <b>Add</b>','Open myORBUNI from your home screen from now on.',DL]];
-  if(android())return [['Tap the <b>menu</b> in Chrome','The three dots at the top right.',DOTS],['Tap <b>Install app</b>','Or <b>Add to Home screen</b> on some phones.',PL],['Tap <b>Install</b>','myORBUNI opens like any app from your home screen.',DL]];
-  return [['Click the <b>install icon</b>','At the right of the address bar in Chrome or Edge.',DL],['Or open the <b>menu</b>','Then <b>Cast, save and share</b> \u203a <b>Install page as app</b>.',DOTS],['Pin it','Pin myORBUNI to your taskbar or dock so it is one click away.',PL]];}
- function open(){if(D.getElementById('oc-app'))return;var p=prompt(),st=steps();
+  if(iosOther())return [['Copy the link','This app cannot add myORBUNI to your home screen. Safari can.','copy'],['Open <b>Safari</b> and paste it','Then sign in and come back to this guide.','safari'],['Tap <b>Share</b>, then <b>Add to Home Screen</b>','myORBUNI appears on your home screen like any app.','add']];
+  if(ios())return [['Tap <b>Share</b>','The square with an arrow, at the bottom of Safari. On newer iPhones tap <b>\u2022\u2022\u2022</b> first.','share'],['Tap <b>Add to Home Screen</b>','Scroll down a little to find it, then tap <b>Add</b>.','add'],['Open <b>myORBUNI</b> from your home screen','Sign in there once. After that it stays signed in.','home']];
+  if(android())return [['Tap the <b>three dots</b>','At the top right of Chrome.','dots'],['Tap <b>Install app</b>','Or <b>Add to Home screen</b> on some phones, then <b>Install</b>.','menu'],['Open <b>myORBUNI</b> from your home screen','It opens like any other app.','home']];
+  return null}
+ function lap(){return [['Click the <b>install icon</b>','At the right of the address bar in Chrome or Edge.',DL],['Or open the <b>menu</b>','Then <b>Cast, save and share</b> \u203a <b>Install page as app</b>.',DOTS],['Pin it','Pin myORBUNI to your taskbar or dock so it is one click away.',PL]]}
+ function phone(and){var ap='<i></i><i></i><i></i><i></i><i></i><i class="me"><img src="/apple-touch-icon.png?v=3" alt=""><u>myORBUNI</u></i><i></i><i></i>';
+  return '<div class="gd'+(and?' and':'')+'" aria-hidden="true"><div class="gd-ph"><div class="gd-pg"><b></b><span></span><span></span><em></em><em></em></div>'
+   +(and?'<div class="gd-top"><q></q><s class="gd-hot">'+DOTS+'</s></div><div class="gd-mn"><span></span><span></span><span class="gd-row">'+DL+'Install app</span><span></span></div>'
+        :'<div class="gd-bar"><q></q><q></q><s class="gd-hot">'+SH+'</s><q></q><q></q></div><div class="gd-sh"><span></span><span></span><span class="gd-row">'+PL+'Add to Home Screen</span><span></span></div>')
+   +'<div class="gd-hm">'+ap+'</div><span class="gd-tap"></span></div></div>'}
+ function done(){try{localStorage.setItem('oc-app-done','1')}catch(e){}mark()}
+ addEventListener('appinstalled',function(){done();var o=D.getElementById('oc-app');if(o)o.remove()});
+ function open(){if(D.getElementById('oc-app'))return;var p=prompt(),st=p?null:steps(),lp=!p&&!st?lap():null,cp=!p&&iosOther(),SC={share:1,dots:1,add:2,menu:2,home:3,copy:1,safari:1};
   var o=D.createElement('div');o.id='oc-app';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Get the myORBUNI app');
-  o.innerHTML='<div class="oc-app-bg"></div><div class="oc-app-c"><span class="oc-app-grab"></span><div class="oc-app-h"><img src="/apple-touch-icon.png?v=3" alt="" width="64" height="64"><div><b>Get the <i>my</i>ORBUNI app</b><small>Updates, messages and payments straight to your home screen. Free, no store needed.</small></div></div>'
-   +(p?'<button class="oc-app-go">'+DL+'<span>Install the app</span></button>':'<ol class="oc-app-st">'+st.map(function(s,i){return '<li style="--i:'+i+'"><span class="oc-app-n">'+(i+1)+'</span><span><b>'+s[0]+'</b><small>'+s[1]+'</small></span><i class="oc-app-ic">'+s[2]+'</i></li>'}).join('')+'</ol>')
-   +'<button class="oc-app-later">Maybe later</button></div>';
-  D.body.appendChild(o);requestAnimationFrame(function(){o.classList.add('on')});
-  function close(){o.classList.remove('on');setTimeout(function(){o.remove()},420)}
-  o.querySelector('.oc-app-bg').onclick=close;o.querySelector('.oc-app-later').onclick=function(){try{localStorage.setItem('oc-app-later',String(Date.now()))}catch(e){}close()};
-  var g=o.querySelector('.oc-app-go');if(g)g.onclick=async function(){try{var pr=prompt();pr.prompt();var r=await pr.userChoice;PROMPT=null;if(window.OLP)OLP.prompt=null;if(r&&r.outcome==='accepted'){try{localStorage.setItem('oc-app-done','1')}catch(e){}mark();g.innerHTML='<span>Installed</span>';setTimeout(close,900)}}catch(e){close()}}}
+  o.innerHTML='<div class="oc-app-bg"></div><div class="oc-app-c"><span class="oc-app-grab"></span><div class="oc-app-h"><img src="/apple-touch-icon.png?v=3" alt="" width="64" height="64"><div><b>Put myORBUNI on your '+(ios()||android()?'phone':'computer')+'</b><small>'+(st&&!cp?'20 seconds, no store needed. Watch, then do the same.':'Updates, messages and payments reach you straight away. Free, no store needed.')+'</small></div></div>'
+   +(st&&!cp?phone(android()):'')
+   +(p?'<button class="oc-app-go">'+DL+'<span>Install the app</span></button>'
+     :st?'<ol class="oc-app-st">'+st.map(function(x,i){return '<li style="--i:'+i+'"><button type="button" data-s="'+SC[x[2]]+'"><span class="oc-app-n">'+(i+1)+'</span><span><b>'+x[0]+'</b><small>'+x[1]+'</small></span></button></li>'}).join('')+'</ol>'+(cp?'<button class="oc-app-go oc-app-cp"><span>Copy myorbuni.com/app</span></button>':'')
+     :'<ol class="oc-app-st">'+lp.map(function(x,i){return '<li style="--i:'+i+'"><span class="oc-app-n">'+(i+1)+'</span><span><b>'+x[0]+'</b><small>'+x[1]+'</small></span><i class="oc-app-ic">'+x[2]+'</i></li>'}).join('')+'</ol>')
+   +'<button class="oc-app-later">Not now</button></div>';
+  D.body.appendChild(o);requestAnimationFrame(function(){o.classList.add('on')});var t=0,n=0,hold=0;
+  function show(k){n=k;var g=o.querySelector('.gd');if(g)g.setAttribute('data-s',k);o.querySelectorAll('.oc-app-st button').forEach(function(b){b.classList.toggle('on',+b.dataset.s===k)})}
+  if(st&&!cp){show(1);t=setInterval(function(){if(D.hidden||hold-->0)return;show(n%3+1)},2800);o.querySelectorAll('.oc-app-st button').forEach(function(b){b.onclick=function(){hold=2;show(+b.dataset.s)}})}
+  function close(){clearInterval(t);try{localStorage.setItem('oc-app-later',String(Date.now()));localStorage.setItem('oc-app-n',String((+localStorage.getItem('oc-app-n')||0)+1))}catch(e){}o.classList.remove('on');setTimeout(function(){o.remove()},420)}
+  o.querySelector('.oc-app-bg').onclick=close;o.querySelector('.oc-app-later').onclick=close;
+  var g=o.querySelector('.oc-app-go');if(g&&g.classList.contains('oc-app-cp'))g.onclick=function(){try{navigator.clipboard.writeText('https://myorbuni.com/app/')}catch(e){}g.innerHTML='<span>Copied. Now open Safari</span>'};
+  else if(g)g.onclick=async function(){try{var pr=prompt();pr.prompt();var r=await pr.userChoice;PROMPT=null;if(window.OLP)OLP.prompt=null;if(r&&r.outcome==='accepted'){done();g.innerHTML='<span>Installed. Open it from your home screen</span>';setTimeout(close,1600)}}catch(e){close()}}}
  window.OXAPP={open:open,standalone:standalone};
- /* once signed in (and after any welcome tour), every 4 days until installed */
+ /* once signed in: right after the welcome tour the first time, then once a day for five visits, then every three days, until the app is there.
+    Installed on any phone (the account knows) means never again. */
   /* installed: tell the server once, so the WhatsApp reminders stop */
  function mark(){try{if(localStorage.getItem('oc-app-mk'))return}catch(e){}var c=window.orbSB||window.sb;if(c&&c.rpc)c.rpc('mark_app_installed').then(function(r){if(r&&!r.error)try{localStorage.setItem('oc-app-mk','1')}catch(e){}})}
- var n=0,iv=setInterval(function(){n++;if(n>120)return clearInterval(iv);if(standalone()){if(H.classList.contains('ox-on')){clearInterval(iv);mark()}return}
-  if(!H.classList.contains('ox-on')||D.getElementById('p3-tour')||D.getElementById('oc-in')||D.getElementById('orb-welcome')||D.querySelector('.ox-sheet.on,.ox-sheet-wrap.on'))return;
-  clearInterval(iv);var last=0;try{if(localStorage.getItem('oc-app-done'))return;last=Number(localStorage.getItem('oc-app-later')||0)}catch(e){}
-  if(Date.now()-last<4*864e5)return;setTimeout(function(){if(!payOpen())open()},2500)},1000);
+ function tour(){if(D.getElementById('p3-tour'))return true;if(!window.OX||OX.role!=='partner'||n>25)return false;try{return !localStorage.getItem('p3-tour-v1')}catch(e){return false}}
+ var n=0,asked=0,had=false,iv=setInterval(function(){n++;if(n>400)return clearInterval(iv);if(standalone()){if(H.classList.contains('ox-on')){clearInterval(iv);mark()}return}
+  if(D.getElementById('p3-tour'))had=true;
+  if(!H.classList.contains('ox-on')||tour()||D.getElementById('oc-in')||D.getElementById('orb-welcome')||D.getElementById('oc-cur')||D.querySelector('.ox-sheet.on,.ox-sheet-wrap.on,.ox-sheetwrap.on,#oc-tip'))return;
+  var last=0,k=0;try{if(localStorage.getItem('oc-app-done'))return clearInterval(iv);last=Number(localStorage.getItem('oc-app-later')||0);k=Number(localStorage.getItem('oc-app-n')||0)}catch(e){}
+  if(Date.now()-last<(k<5?20*36e5:72*36e5))return clearInterval(iv);
+  if(asked)return;asked=1;var c=window.orbSB||window.sb,id=null;try{id=OX.me().id}catch(e){}
+  if(!c||!id){asked=0;return}
+  c.from('profiles').select('app_installed_at').eq('id',id).maybeSingle().then(function(r){clearInterval(iv);if(r&&r.data&&r.data.app_installed_at){try{localStorage.setItem('oc-app-done','1')}catch(e){}return}setTimeout(function(){if(!payOpen()&&!D.getElementById('p3-tour'))open()},had?700:2500)},function(){asked=0})},1000);
  /* never on top of a payment (21 Dec: it covered the checkout) */
  function payOpen(){return !!D.querySelector('#wsx.on,.cx-pre,.oc-svcs,.ox-sheet.on,.ox-sheet-wrap.on')}
 })();
@@ -2718,7 +2741,7 @@ window.ocConfetti=ocConfetti;
 
 /* Seen once means seen (22 Dec 2026): the welcome tour is noted the moment it opens, not only when someone presses Skip; and the small
    "seen" marks kept in the browser are kept on the account too, because iPhones empty browser storage after a week and people change phones. */
-(function(){var KEEP=/^(oc-tip|oc-app-later|oc-app-done|p3-tour|orb-push-asked|oc-push)/,done=0,sent='',got=false;
+(function(){var KEEP=/^(oc-tip|oc-app-later|oc-app-done|oc-app-n|p3-tour|orb-push-asked|oc-push)/,done=0,sent='',got=false;
  function who(){try{return OX.me&&OX.me()}catch(e){return null}}
  function ls(){var o={};try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(KEEP.test(k)){var v=String(localStorage.getItem(k));if(v.length<=600)o[k]=v}}}catch(e){}return o}
  async function tick(){var m=who();if(!m||!m.id||!window.orbSB||!document.documentElement.classList.contains('ox-on'))return;
@@ -2858,7 +2881,7 @@ window.ocConfetti=ocConfetti;
  function hook(){if(!window.OX||!OX.roles)return;['student','partner','team'].forEach(function(k){var R=OX.roles[k];if(!R||!R.byId||!R.sections||R.byId.market)return;var s={id:'market',label:'Marketplace',title:'Marketplace',icon:'grid',nav:false,hidden:true,noHead:true,wide:k==='partner',render:page};R.sections.push(s);R.byId.market=s});
   if(window.OCS&&!OCS.market)OCS.market=function(){OX.go('market')};
   /* the doors: the team's tools, the student's own menu */
-  if(OX.role==='team'){var g=D.querySelector('#ox.role-team .oc-more-g');if(g&&!D.querySelector('.oc-mk-row')&&/manage/.test(location.hash)){var r=D.createElement('div');r.className='ox-li oc-more-row oc-mk-row';r.setAttribute('role','button');r.tabIndex=0;r.onclick=function(){OX.go('market')};r.innerHTML='<span class="ox-ib">'+OX.i('grid')+'</span><div><b>Marketplace</b><small>Check and follow what partners sell</small></div>'+OX.i('chev','ox-chev');g.parentNode.insertBefore(r,g.nextSibling)}}
+  if(OX.role==='team'){var g=D.querySelector('#ox.role-team .oc-more-g');if(g&&!D.querySelector('.oc-mk-row')&&/manage/.test(location.hash)){var r=D.createElement('div');r.className='ox-li oc-more-row oc-mk-row';r.setAttribute('role','button');r.tabIndex=0;r.onclick=function(){OX.go('market')};var cd=g.nextElementSibling,inn=cd&&cd.classList.contains('tmm-card');if(inn)r.className='tmm-row oc-more-row oc-mk-row';r.innerHTML=(inn?'<span class="tmm-ic">':'<span class="ox-ib">')+OX.i('grid')+'</span>'+(inn?'<span class="tmm-t">':'<div>')+'<b>Marketplace</b><small>Check and follow what partners sell</small>'+(inn?'</span>':'</div>')+OX.i('chev','ox-chev');if(inn)cd.insertBefore(r,cd.firstChild);else g.parentNode.insertBefore(r,g.nextSibling)}}
   if(OX.role==='student'){var h=D.getElementById('oc-house');if(h&&!D.getElementById('oc-mk')){var c=D.createElement('section');c.id='oc-mk';c.className='np-rail oc-mk';c.innerHTML='<button type="button" class="oc-mk-c"><span>'+OX.i('grid')+'</span><div><b>Help with life in Turkey</b><small>Bank account, translation, airport and more, from checked partners</small></div>'+OX.i('chev','ox-chev')+'</button>';c.firstChild.onclick=function(){OX.go('market')};h.parentNode.insertBefore(c,h.nextSibling)}}}
  setInterval(hook,700);window.addEventListener('hashchange',function(){setTimeout(hook,60)})})();
 
@@ -2919,3 +2942,62 @@ window.ocConfetti=ocConfetti;
   var tp=OX.el.querySelector('.ox-top');if(tp&&!tp.querySelector('.sm-bk')){var b=D.createElement('button');b.type='button';b.className='ox-ib sm-bk';b.setAttribute('aria-label','Back');b.innerHTML=I('back','ox-flip');b.onclick=function(){if(OX.cameFrom||(history.state&&history.length>1))history.back();else OX.go('home')};tp.insertBefore(b,tp.firstChild)}}
  hook();setInterval(hook,250);
 })();
+
+/* ===== Sliding never throws anyone out of their portal (22 Dec 2026, owner: "you slide and go back to the home page, or even sign out") =====
+   1. A floor under the portal: the phone's own back swipe (iPhone, and both edges on Android) stops at the portal. It can close a page, a sheet or
+      the menu, never leave to the website or the sign-in screen.
+   2. Tabs are places, not steps, like X: going from tab to tab does not pile up in the history, so a back swipe does not replay old tabs.
+   3. iPhone: the outer 14px on the left belong to the portal: they go back one page, or open the menu on a main page. A tap there still presses
+      what is under it. If the phone still takes the finger, our page snaps to its place without a second slide.
+   4. Students and partners stay signed in for 7 days (a second, older clock signed them out after 30 quiet minutes: corrected in the worker, __app). The team keeps its short clock. */
+(function(){if(window.__ocFloor)return;window.__ocFloor=1;var D=document,H=D.documentElement,armed=false,top_='',N=0;
+ function ready(){return !!(window.OX&&OX.el&&H.classList.contains('ox-on'))}
+ function menu(){return !!D.querySelector('.ox-drawer.on')||H.classList.contains('pth-feeds-on')||!!(OX.el&&OX.el.classList.contains('p3-md'))}
+ function quiet(){var s=history.state;return !OX.depth&&!D.getElementById('ox-sheet')&&!menu()&&!D.getElementById('om-menu-ov')&&!(s&&(s.ox||s.pth||s.sm||s.oxn))&&/^#x\//.test(location.hash)}
+ function keep(){var s=history.state;if(ready()&&!(s&&s.orbBase)&&/^#x\//.test(location.hash))top_=location.pathname+location.search+location.hash}
+ function arm(){if(!ready()){armed=false;return}if(armed||!quiet())return;armed=true;keep();try{history.replaceState({orbBase:1},'',top_);history.pushState({orbTop:1},'',top_)}catch(e){armed=false}}
+ D.addEventListener('click',arm,true);window.addEventListener('hashchange',keep);
+ window.addEventListener('popstate',function(e){keep();if(!(e.state&&e.state.orbBase)||!ready()||!top_)return;N++;var el=OX.el,same=location.pathname+location.search+location.hash===top_;
+  if(!same){OX.el=null;var back=function(){removeEventListener('hashchange',back);clearTimeout(t);if(!OX.el)OX.el=el},t=setTimeout(back,80);addEventListener('hashchange',back);try{history.replaceState({orbBase:1},'',top_)}catch(x){}}
+  history.forward()});
+ window.__ocFloorN=function(){return N};
+ /* tabs replace each other */
+ function tab(id){var R=window.OX&&OX.R;return !!(R&&(R.tabs&&R.tabs.indexOf(id)>-1||D.querySelector('#ox .ox-tabs a[data-id="'+id+'"]')))}
+ function swap(h){var m=/^#x\/([^\/?]+)$/.exec(h||'');if(!m||!ready()||!quiet()||location.hash===h||!tab(m[1])||!armed)return false;location.replace(location.href.replace(/#.*$/,'')+h);return true}
+ var P=null;window.addEventListener('pointerdown',function(e){P=null;var a=e.target&&e.target.closest&&e.target.closest('#ox .ox-tabs a[data-id]');if(a&&!e.button)P={a:a,x:e.clientX,y:e.clientY}},true);
+ window.addEventListener('pointerup',function(e){var p=P;P=null;if(!p||Math.abs(e.clientX-p.x)>9||Math.abs(e.clientY-p.y)>9)return;swap(p.a.getAttribute('href'))},true);
+ function hook(){if(!window.OX||!OX.go||OX.go.__tb)return;var g=OX.go,w=function(id,arg){if(!arg&&id!=='more'&&swap('#x/'+id))return;return g.apply(this,arguments)};Object.keys(g).forEach(function(k){try{w[k]=g[k]}catch(e){}});w.__tb=1;OX.go=w}
+ setInterval(hook,900);hook();
+ /* iPhone's own back swipe: the finger is taken away from us */
+ var ios=/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1||!!window.__edgeForce,sys=0,x0=99;
+ if(!('ontouchstart' in window))return;
+ D.addEventListener('touchstart',function(e){x0=e.touches[0].clientX},{capture:true,passive:true});
+ D.addEventListener('touchcancel',function(){if(x0<44||x0>innerWidth-44)sys=Date.now()},{capture:true,passive:true});
+ window.addEventListener('popstate',function(){if(Date.now()-sys<1500){H.classList.add('sys-back');setTimeout(function(){H.classList.remove('sys-back')},700)}},true);
+ if(!ios)return;
+ var ed=null,g=null;
+ function strip(){var on=ready()&&!D.querySelector('#wsx.on,.oc-story,.vx.on');if(on&&!ed){ed=D.createElement('div');ed.id='ox-edge';ed.setAttribute('aria-hidden','true');ed.setAttribute('data-no-tap','');
+   ed.addEventListener('touchstart',function(e){if(e.cancelable)e.preventDefault();var t=e.touches[0];g={x:t.clientX,y:t.clientY,m:0,on:0}},{passive:false});
+   ed.addEventListener('touchmove',function(e){if(e.cancelable)e.preventDefault();if(!g)return;var t=e.touches[0],dx=Math.abs(t.clientX-g.x),dy=Math.abs(t.clientY-g.y);if(dx>8||dy>8)g.m=1;
+    if(!g.on&&dx>26&&dx>dy*1.3){g.on=1;var st=D.querySelector('#ox #ox-stack');if(st&&st.children.length<2&&!D.getElementById('ox-sheet')&&!menu()&&OX.role==='team'&&innerWidth<700&&OX.drawer)OX.drawer()}
+    else if(!g.on&&dy>10){window.scrollBy(0,(g.ly||g.y)-t.clientY)}g.ly=t.clientY},{passive:false});
+   ed.addEventListener('touchend',function(e){var k=g;g=null;if(!k||k.m)return;ed.style.display='none';var t=D.elementFromPoint(k.x,k.y);ed.style.display='';if(t)t.click&&t.click()},{passive:true});D.body.appendChild(ed)}
+  if(ed)ed.style.display=on?'':'none'}
+ setInterval(strip,800);strip()})();
+
+/* ===== Colour where it means something (22 Dec 2026, owner: "I'm not saying you should make everything black and white") =====
+   Status words carry their colour: blue = new, amber = waiting for someone, green = good news, red = a problem. */
+(function(){if(window.__ocTone)return;window.__ocTone=1;
+ var T=[['red',/reject|refus|declin|withdrawn|cancel|overdue|expired|failed|lost|missing|dispute|not approved|blocked/i],['green',/offer|accepted|enrol|admitted|approved|verified|paid|active|complete|arrived|done|won|converted|live|granted/i],['amber',/review|wait|pending|need|document|draft|follow|contacted|progress|hold|unpaid|due|soon|quot/i],['blue',/submitted|new|open|sent|applied|application|assigned|qualified|interested/i]];
+ function paint(){if(!window.OX||!OX.el||OX.role!=='team'||document.hidden)return;document.querySelectorAll('#ox .ox-pill:not([data-tn]),.ox-sheetwrap .ox-pill:not([data-tn]),#ox .pf-tag:not([data-tn])').forEach(function(e){var t=e.textContent,k='';for(var i=0;i<T.length;i++)if(T[i][1].test(t)){k=T[i][0];break}e.dataset.tn=k||'none'})}
+ setInterval(paint,300)})();
+
+/* ===== One small hint the first time a main place is opened (22 Dec 2026, owner). Once per person, kept on the account, never repeated. ===== */
+(function(){if(window.__ocHint)return;window.__ocHint=1;var D=document,cur='',since=0;
+ var H={partner:{students:['users','Your students live here','Tap one to see every step: documents, application, offer, visa. The + adds a new student in 30 seconds.'],spaces:['chat','Write to the myORBUNI team','One chat for students, documents and payments. We answer here first.'],wallet:['wallet','Your money, in two parts','<b>Commission</b> is what you earn. <b>Wallet</b> is what you can withdraw or send.'],market:['grid','Sell your own services','Airport pickup, rooms, translation: add it once, and students can order it.']},
+  team:{leads:['users','Newest first','Tap a name to call, write or move them to the next step. The coloured word shows where they are.'],manage:['grid','Every tool in one list','Type in the box at the top to jump straight to a tool.']}};
+ function ls(){try{return JSON.parse(localStorage.getItem('oc-tips')||'{}')||{}}catch(e){return {}}}
+ setInterval(function(){try{if(!window.OX||!OX.el||!H[OX.role]||D.hidden)return;var t=D.getElementById('oc-tip');if(OX.cur!==cur){cur=OX.cur;since=Date.now();if(t&&t.dataset.h)t.remove();return}
+  var x=H[OX.role][cur],s=ls(),k=OX.role+'-'+cur;if(!x||s[k]||t||Date.now()-since<1400||OX.depth||D.querySelector('.ox-sheetwrap,#ox-sheet,#oc-app,#p3-tour,#oc-push,#wsx.on,.ox-drawer.on,.oxn-pop')||D.documentElement.classList.contains('pth-feeds-on')||OX.el.classList.contains('p3-md'))return;
+  try{if(OX.role==='partner'&&!localStorage.getItem('p3-tour-v1'))return}catch(e){}
+  s[k]=Date.now();localStorage.setItem('oc-tips',JSON.stringify(s));var e=D.createElement('div');e.id='oc-tip';e.className='oc-tip';e.dataset.h='1';e.setAttribute('role','status');e.innerHTML='<span class="oc-tip-ic">'+OX.i(x[0])+'</span><div><b>'+x[1]+'</b><p>'+x[2]+'</p></div><button type="button">Got it</button>';D.body.appendChild(e);requestAnimationFrame(function(){e.classList.add('on')});e.querySelector('button').onclick=function(){e.classList.remove('on');setTimeout(function(){e.remove()},300)}}catch(e){}},500)})();

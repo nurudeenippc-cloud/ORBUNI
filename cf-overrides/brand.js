@@ -115,14 +115,14 @@
    iPhone: since iOS 26.5 Safari only taps when the person's own finger lands on a real switch or its label; a page can no longer press the
    switch itself (WebKit bug 309082). So every button, tab and icon carries a transparent label of a real switch: the finger lands on it, the
    phone taps, and the press is passed on to the button. One kind of tap there; Apple gives a website no other.
-   Never on page load, never while scrolling, never with reduced motion, and off when "Tap feel" is off in the menu.
+   Never on page load, never while scrolling (Android: one tick as a new card lands), and off when "Tap feel" is off in the menu.
    window.orbTap('tick'|'tap'|'success'|'error') plays one; student.js plays success and error with each message at the bottom. */
 (function () {
   if (window.__orbTap) return; window.__orbTap = 1;
-  var D = document, last = 0, lk = '', lab = null, touch = false, calm = false, V = { tick: 12, tap: 18, success: [16, 60, 32], error: [40, 70, 40] };
-  try { touch = matchMedia('(pointer: coarse)').matches; calm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  var D = document, last = 0, lk = '', lab = null, touch = false, V = { tick: 12, tap: 18, success: [16, 60, 32], error: [40, 70, 40] };
+  try { touch = matchMedia('(pointer: coarse)').matches; } catch (e) {}
   var IOS = !!window.__tapForce || ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) && 'switch' in D.createElement('input'));
-  function on() { if (calm) return false; try { return localStorage.getItem('orb-haptics') !== 'off'; } catch (e) { return true; } }
+  function on() { try { return localStorage.getItem('orb-haptics') !== 'off'; } catch (e) { return true; } }
   var PICK = '[role=tab],[role=radio],[role=switch],[role=option],input[type=checkbox],input[type=radio],select,summary,.ox-tabs a,.ox-seg button,.fx-tabs button,.p3-seg button,.v6chips button';
   var HIT = PICK + ',a[href],a[onclick],button,label,input[type=submit],[role=button],[role=menuitem],[onclick],.ox-li,.oc-more-row';
   /* older code asks the phone directly: the same off switch counts for it */
@@ -151,9 +151,11 @@
   var HOST = '.ox-tabs a,button,a[href],a[onclick],[role=button],[role=tab],[role=menuitem],[role=option],[role=radio],[onclick],.ox-li,.oc-more-row,summary', NO = '[data-no-tap],[data-tap],label,select,[contenteditable],.oxm-mic,.sw-pay,.sw-track,[class*="swipe"],[class$="dim"],[class*="dim "],[class$="-bg"],[class*="scrim"],[class*="backdrop"],.oc-sw,iframe,video,svg';
   var st = D.createElement('style'); st.textContent = '.orb-tl{position:absolute!important;inset:0!important;margin:0!important;padding:0!important;width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;max-width:none!important;display:block!important;background:none!important;border:0!important;opacity:1;z-index:9;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:inherit;transform:none!important;box-shadow:none!important}html.tap-off .orb-tl{display:none!important}.orb-tl::before,.orb-tl::after{content:none!important}';
   D.head.appendChild(st); function sync() { D.documentElement.classList.toggle('tap-off', !on()); } sync(); setInterval(sync, 1500);
-  function want(h) {
-    if (h.__tl && h.__tl.parentNode === h || h.__tn > Date.now() || h.disabled) return null; h.__tn = Date.now() + 4000; if (h.matches(NO) || h.closest('[data-no-tap],[data-tap]')) return null; if (h.querySelector('input:not([type=hidden]),textarea,select')) return null;
-    var cs = getComputedStyle(h), d = cs.display; if (d === 'inline' || d === 'contents' || d === 'none') return null;
+  /* a button that draws itself again (a like, a tab, a refreshed list) gets its switch back at once: only the ones that cannot carry one wait */
+  function want(h) { if (h.__tl && h.__tl.parentNode === h || h.__tn > Date.now() || h.disabled) return null; var w = look(h); if (!w) h.__tn = Date.now() + 4000; return w; }
+  function look(h) {
+    if (h.matches(NO) || h.closest('[data-no-tap],[data-tap]')) return null; if (h.querySelector('input:not([type=hidden]),textarea,select')) return null;
+    var cs = getComputedStyle(h), d = cs.display; if (d === 'contents' || d === 'none') return null; if (d === 'inline' && h.getClientRects().length !== 1) return null; /* a link that runs over two lines has no single box */
     if (cs.position === 'static') { /* something inside is placed against an outer box: making this one the reference would move it */ if (getComputedStyle(h, '::after').position === 'absolute' || getComputedStyle(h, '::before').position === 'absolute') return null; for (var k = h.firstElementChild, n = 0; k && n < 8; k = k.nextElementSibling, n++) if (k.nodeName !== 'ORB-TAP' && getComputedStyle(k).position === 'absolute') return null; }
     return { h: h, rel: cs.position === 'static', iso: cs.zIndex === 'auto' && cs.isolation === 'auto' };
   }
@@ -179,7 +181,8 @@
   /* the tab bar cancels the first touch so it can be dragged; that would also cancel the phone's tap */
   ['pointerdown', 'pointerup'].forEach(function (k) { window.addEventListener(k, function (e) { var l = e.target; if (l && l.classList && l.classList.contains('orb-tl')) try { e.preventDefault = function () {}; var n = l.closest('.ox-tabs'); if (n && !n.__nc) { n.__nc = 1; n.setPointerCapture = function () {}; } } catch (x) {} }, true); });
   var Q = new Set(), T = 0;
-  function run() { T = 0; var t0 = performance.now(); var a = [].concat(Array.from(Q)); Q.clear(); var L = [], seen = new Set(); function see(h) { if (seen.has(h)) return; seen.add(h); var w = want(h); if (w) L.push(w); } /* read everything first, then write, so the phone lays the page out once */
+  var mv = 0; ['scroll', 'touchmove'].forEach(function (k) { window.addEventListener(k, function () { mv = performance.now(); }, { passive: true, capture: true }); });
+  function run() { T = 0; if (performance.now() - mv < 140) { T = setTimeout(run, 170); return; } /* never while something is moving under the finger */ var t0 = performance.now(); var a = [].concat(Array.from(Q)); Q.clear(); var L = [], seen = new Set(); function see(h) { if (seen.has(h)) return; seen.add(h); var w = want(h); if (w) L.push(w); } /* read everything first, then write, so the phone lays the page out once */
     a.forEach(function (r) { if (!r.isConnected) return; if (r.matches && r.matches(HOST)) see(r); if (r.querySelectorAll) r.querySelectorAll(HOST).forEach(see); }); L.forEach(put); var d = performance.now() - t0; if (window.__tapForce) { window.__tapMs = (window.__tapMs || 0) + d; window.__tapN = (window.__tapN || 0) + 1; } }
   function add(n) { if (n.nodeType !== 1 || n.classList.contains('orb-tl')) return; Q.add(n); if (!T) T = setTimeout(run, 60); }
   function go() { add(D.body); new MutationObserver(function (ms) { ms.forEach(function (m) { if (m.type === 'attributes') { m.target.__tn = 0; add(m.target); return; } if (m.target.nodeType === 1 && m.target.__tl && m.target.__tl.parentNode !== m.target) add(m.target); m.addedNodes.forEach(add); }); }).observe(D.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'disabled', 'class'] }); }
@@ -199,4 +202,54 @@
     if (v && H.classList.contains('ox-on') && !/viewport-fit/.test(v.content)) v.content = v.content + ',viewport-fit=cover';
   }
   set(); new MutationObserver(set).observe(H, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+})();
+
+/* 22 Dec 2026, the public pages move quickly (owner: "swiping is slow"). The page behind Students / Partners / Team and behind any link is fetched
+   while the finger is still down; the phone menu follows the finger with no delay; cards settle faster; films nobody can see stop playing. */
+(function () {
+  if (window.__orbPub || /^\/app(\/|$)/.test(location.pathname)) return; window.__orbPub = 1;
+  var D = document, st = D.createElement('style'), got = {}; st.id = 'pub-fast';
+  st.textContent = '.igc{opacity:.72!important;transform:translateZ(0)!important;transition:opacity .2s ease-out!important;contain:layout paint style;will-change:opacity}.igc.on{opacity:1!important}' +
+    '.ig-dots i{transition-duration:.18s!important}.igs .ring{transition-duration:.18s!important}' +
+    '.wseg .wbub{transition:transform .3s cubic-bezier(.22,1.15,.36,1),width .3s cubic-bezier(.22,1.15,.36,1)}.wseg .wbub.drag{transition:width .15s ease-out}' +
+    '@media (max-width:820px){.wbub{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}' +
+    '[data-rv]{transition-duration:.35s,.45s!important;transition-delay:calc(var(--i,0)*35ms)!important}.rv.in{transition-duration:.35s,.45s!important;transition-delay:calc(var(--rv,0)*30ms)!important}' +
+    '.mm.orb-drag{transition:none!important}' +
+    '@media (prefers-reduced-motion:reduce){.wseg .wbub{transition:none}.igc,.ig-dots i,.igs .ring,[data-rv],.rv.in{transition:none!important}.igc{transform:none!important;opacity:1!important}}';
+  D.head.appendChild(st);
+  /* ---- next page ready before it is asked for (kept by the phone for a minute) ---- */
+  var con = navigator.connection || {}, thrift = con.saveData || /2g/.test(con.effectiveType || '');
+  function get(a) {
+    try {
+      var u = new URL(a.href, location.href); if (u.origin !== location.origin || u.search || !/\/$/.test(u.pathname) || /^\/(app|pay|r|start|welcome)\//.test(u.pathname) || u.pathname === location.pathname) return;
+      if (Date.now() - (got[u.pathname] || 0) < 45e3) return; got[u.pathname] = Date.now(); fetch(u.pathname, { credentials: 'same-origin', headers: { accept: 'text/html' } }).then(function (r) { return r.text(); }).catch(function () { got[u.pathname] = 0; });
+    } catch (e) {}
+  }
+  function link(e) { var a = e.target && e.target.closest && e.target.closest('a[href]'); if (a) get(a); }
+  ['pointerdown', 'touchstart', 'pointerover'].forEach(function (k) { D.addEventListener(k, link, { passive: true, capture: true }); });
+  function ready() {
+    var seg = D.querySelector('.wseg'); function worlds() { if (seg && !thrift) seg.querySelectorAll('a[href]').forEach(get); }
+    setTimeout(worlds, 1500); if (seg) ['pointerdown', 'touchstart'].forEach(function (k) { seg.addEventListener(k, worlds, { passive: true }); });
+    /* ---- the phone menu under the finger ---- */
+    var mm = D.querySelector('.mm'), y0 = null, dy = 0;
+    if (mm) {
+      mm.addEventListener('touchstart', function (e) { y0 = mm.scrollTop <= 0 ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
+      mm.addEventListener('touchmove', function (e) { if (y0 === null) return; dy = e.touches[0].clientY - y0; if (dy > 0) mm.classList.add('orb-drag'); }, { passive: true });
+      var up = function () { if (y0 === null) return; y0 = null; mm.classList.remove('orb-drag'); if (dy > 110) mm.style.transform = 'translateY(100%)'; };
+      mm.addEventListener('touchend', up); mm.addEventListener('touchcancel', function () { up(); if (dy <= 110) mm.style.transform = ''; });
+    }
+    /* ---- Android: one tick as the next card lands (an iPhone only taps under a finger that presses) ---- */
+    D.querySelectorAll('.ig-rail,.rail,.v6rail').forEach(function (r) {
+      var c = -1, hand = false, t = 0; r.addEventListener('touchstart', function () { hand = true; }, { passive: true });
+      function now() { var w = r.firstElementChild ? r.firstElementChild.getBoundingClientRect().width : 0; return w ? Math.round(Math.abs(r.scrollLeft) / (w + 14)) : 0; }
+      c = 0; r.addEventListener('scroll', function () { if (!hand || t) return; t = setTimeout(function () { t = 0; var n = now(); if (n !== c) { c = n; if ('vibrate' in navigator && window.orbTap) orbTap('tick'); } }, 60); }, { passive: true });
+    });
+    /* ---- the hero films ---- */
+    var hero = D.querySelector('.hero[data-videos]');
+    if (hero && 'IntersectionObserver' in window) {
+      var seen = true, tidy = function () { hero.querySelectorAll('video.hv').forEach(function (v) { var play = seen && v.classList.contains('on'); if (!play && !v.paused && (!seen || v.__off)) v.pause(); else if (play && v.paused && !v.ended) { var p = v.play(); if (p && p.catch) p.catch(function () {}); } v.__off = !v.classList.contains('on'); }); };
+      new IntersectionObserver(function (es) { seen = es[es.length - 1].isIntersecting; tidy(); }).observe(hero); setInterval(tidy, 2000);
+    }
+  }
+  if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', ready); else ready();
 })();

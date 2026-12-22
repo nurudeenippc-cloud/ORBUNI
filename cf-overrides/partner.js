@@ -186,7 +186,7 @@
   /* swipe in from the left edge: the page slides aside and this shows (21 Dec 2026: it used to show the old "Feeds" design).
      One line per place, small grey headings, like the calm lists people know. */
   /* closing the menu steps back in the history; going to the next page before that has finished would be undone by it */
-  X.dr = function(f){ var ran = 0; function run(){ if(ran++) return; removeEventListener("popstate", run); setTimeout(f, 0); } addEventListener("popstate", run); OXTH.closeFeeds(); setTimeout(run, 320); };
+  X.dr = function(f){ var ran = 0; function run(){ if(ran++) return; removeEventListener("popstate", run); setTimeout(f, 0); } addEventListener("popstate", run); X.closeMenu(); setTimeout(run, 320); };
   /* 22 Dec 2026 (owner): this is the one menu on a phone. "More" and the profile photo slide it in from the side; the old full-screen
      tools page is gone there (tablets and laptops keep it, they have the room). Same groups as that page, one calm line each. */
   X.drawerHtml = function(){
@@ -195,7 +195,6 @@
     function row(id, go, ic, t, more){ more = more || {}; return '<button type="button" class="p3-dr-r' + (id && id === cur ? " on" : "") + (more.bad ? " bad" : "") + '" data-k="' + E((t + " " + (more.k || "")).replace(/<[^>]+>/g, "").toLowerCase()) + '" onclick="OXP3.dr(function(){' + go + '})">' + ic + "<span>" + t + (more.sub ? "<small" + (more.id ? ' id="' + more.id + '"' : "") + ">" + more.sub + "</small>" : "") + "</span>" + (more.pill || "") + (more.bad ? "" : chev()) + "</button>"; }
     function sec(id, ic, t, more){ return row(id, "OX.go(\'" + id + "\')", ic, t, more); }
     var app = window.OXAPP && !OXAPP.standalone();
-    setTimeout(function(){ var d = document.getElementById("pth-feeds"); if(d && d.querySelector(".p3-dr")){ d.setAttribute("aria-label", "Menu"); drawerLive(d); } }, 0);
     return '<div class="p3-dr"><div class="p3-dr-me"><button type="button" class="p3-dr-ph" onclick="OXP3.photo()" aria-label="Change your profile photo">' + OX.face(nm, p.photo_path, "lg", null, p.id) + '<i aria-hidden="true">' + I("camera") + '</i></button><span><b>' + E(nm) + X.tick() + "</b><small>" + E(ag.agency_name || "Your agency") + " \u00b7 " + E(planName()) + '</small></span><button type="button" class="p3-dr-ed" onclick="OXP3.dr(function(){OXP3.settings()})">Edit</button></div>'
       + '<label class="p3-dr-q">' + I("search") + '<input type="search" placeholder="Search" aria-label="Search the menu, students and programmes" autocomplete="off" enterkeyhint="search"></label>'
       + '<button type="button" class="p3-dr-r p3-dr-all" hidden>' + I("search") + "<span></span>" + chev() + "</button>"
@@ -209,21 +208,64 @@
   };
   /* the search box filters the rows; the last line looks for the same words in students and programmes. Live bits arrive after. */
   function drawerLive(d){
-    var q = d.querySelector(".p3-dr-q input"), all = d.querySelector(".p3-dr-all"); if(!q || q.dataset.on) return; q.dataset.on = "1";
+    var q = d.querySelector(".p3-dr-q input"), all = d.querySelector(".p3-dr-all"); if(!q) return; counts(d); if(q.dataset.on) return; q.dataset.on = "1";
     function deep(){ var v = q.value.trim(); X.dr(function(){ OX.search(v); }); }
     all.onclick = deep; q.onkeydown = function(e){ if(e.key === "Enter" && q.value.trim()){ e.preventDefault(); q.blur(); deep(); } };
     q.oninput = function(){ var v = q.value.trim().toLowerCase(); all.hidden = v.length < 2; all.querySelector("span").textContent = "Students and programmes: " + q.value.trim();
       d.querySelectorAll(".p3-dr-r[data-k]").forEach(function(r){ r.hidden = !!v && r.dataset.k.indexOf(v) < 0; });
       d.querySelectorAll(".p3-dr h4").forEach(function(h){ var n = h.nextElementSibling, any = false; while(n && n.tagName !== "H4"){ if(!n.hidden) any = true; n = n.nextElementSibling; } h.hidden = !any; }); };
+  }
+  function counts(d){
     (async function(){
       try{ var r = await sb().from("notification_recipients").select("notification_id", { count:"exact", head:true }).eq("profile_id", me().id).is("read_at", null), u = d.querySelector("#p3-dr-un"); if(u && r.count){ u.className = "oc-more-pill red"; u.textContent = r.count > 99 ? "99+" : r.count; } }catch(e){}
       try{ var g = await gift(), e3 = d.querySelector("#p3-dr-plan"); if(e3 && g && !g.paid) e3.textContent = g.trial_on ? "Growth free, " + g.days_left + " day" + (g.days_left === 1 ? "" : "s") + " left" : "Growth at 50% off for 3 months"; }catch(e){}
     })();
   }
   X.statements = function(){ OX.go("wallet"); var n = 0, t = setInterval(function(){ var b = document.querySelector("#ox [onclick*='OXP3.csv']"); if(b || ++n > 40){ clearInterval(t); if(b) b.click(); } }, 150); };
+  /* ---------- how the menu moves (22 Dec 2026, owner: "so slow to open, not like the team portal or X") ----------
+     Before: More first opened a hidden page, then went back to Overview, and every step of the slide made the phone work out the whole portal
+     again (about 50 ms each), so it froze and jumped. Now the menu is ready beforehand and the phone's graphics chip slides it by itself:
+     nothing on the page is worked out while it moves. The finger can grab it at any moment. Same look, same rows. */
+  var MD = { on:false, hist:false, y:0, an:[], html:"", raf:0, up:0 };
+  function mdW(){ return Math.min(330, Math.round(innerWidth * .8)); }
+  function mdPhone(){ return innerWidth < 700 && OX.role === "partner" && !!OX.el; }
+  function mdBox(){ var d = document.getElementById("pth-feeds"); if(!d){ d = document.createElement("aside"); d.id = "pth-feeds"; d.setAttribute("role", "dialog"); document.body.appendChild(d); } d.setAttribute("aria-label", "Menu"); return d; }
+  function mdFill(){ var d = mdBox(), h = X.drawerHtml(); if(h !== MD.html || !d.firstChild){ d.innerHTML = h; MD.html = h; } var q = d.querySelector(".p3-dr-q input"); if(q && q.value){ q.value = ""; if(q.oninput) q.oninput(); } d.scrollTop = 0; return d; }
+  function mdShade(){ var s = OX.el.querySelector(".p3-md-s"); if(!s){ s = document.createElement("div"); s.className = "p3-md-s"; s.setAttribute("data-no-tap", ""); s.onclick = function(){ X.closeMenu(); }; OX.el.appendChild(s); } return s; }
+  function mdLock(){ if(MD.on) return; var o = OX.el, b = document.body, st = o.querySelector("#ox-stack"); MD.on = true; MD.y = window.scrollY || 0; b.style.minHeight = document.documentElement.scrollHeight + "px"; mdShade(); mdBox().classList.add("p3-md-d"); if(st && st.children.length < 2) st.style.transform = "translate3d(0," + (-MD.y) + "px,0)"; o.classList.add("p3-md"); }
+  function mdFree(){ if(!MD.on) return; MD.on = false; clearTimeout(MD.up); mdStop(); H.classList.remove("pth-feeds-on"); var o = OX.el, d = document.getElementById("pth-feeds"); if(o){ o.classList.remove("p3-md"); var st = o.querySelector("#ox-stack"); if(st) st.style.transform = ""; } if(d) d.classList.remove("p3-md-d"); document.body.style.minHeight = ""; if(Math.abs((window.scrollY || 0) - MD.y) > 1) window.scrollTo(0, MD.y); }
+  function mdStop(){ MD.an.forEach(function(a){ try{ a.cancel(); }catch(e){} }); MD.an = []; }
+  function mdAt(){ if(!MD.on) return 0; return Math.max(0, Math.min(1, OX.el.getBoundingClientRect().left / mdW())); }
+  /* from p to q, as three pictures moving together */
+  function mdRun(p, q, o){ var w = mdW(), T = function(v){ return "translate3d(" + (v * w).toFixed(1) + "px,0,0)"; }, U = function(v){ return "translate3d(" + ((v - 1) * w * .28).toFixed(1) + "px,0,0)"; };
+    var n = [OX.el.animate([{ transform:T(p) }, { transform:T(q) }], o), mdBox().animate([{ transform:U(p) }, { transform:U(q) }], o), mdShade().animate([{ opacity:.42 * p }, { opacity:.42 * q }], o)]; mdStop(); MD.an = n; return n[0]; }
+  function mdGo(q, v){ var p = mdAt(), calm = false; try{ calm = matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){} var left = Math.abs(q - p), ms = calm ? 1 : Math.max(140, Math.min(300, v ? left * mdW() / Math.max(1.1, Math.abs(v)) * 1.7 : 120 + 180 * left));
+    MD.target = q; var a = mdRun(p, q, { duration:ms, easing:"cubic-bezier(.32,.72,0,1)", fill:"both" }), me = MD.key = {}; a.onfinish = function(){ if(MD.key !== me) return; if(q === 0) mdFree(); else MD.up = setTimeout(function(){ if(MD.on && MD.target === 1) H.classList.add("pth-feeds-on"); }, 30); }; }
+  function mdHist(){ if(MD.hist) return; MD.hist = true; try{ history.pushState({ pth:"feeds" }, "", location.href); }catch(e){} }
+  X.openMenu = function(){ if(!mdPhone()) return; mdFill(); mdLock(); mdGo(1); mdHist(); if(document.getElementById("pth-feeds").querySelector(".p3-dr")) drawerLive(mdBox()); };
+  X.closeMenu = function(pop){ if(!MD.on || MD.target === 0) return; H.classList.remove("pth-feeds-on"); mdGo(0); if(MD.hist){ MD.hist = false; if(!pop && history.state && history.state.pth === "feeds"){ OX._skipPop = true; history.back(); } } };
+  function mdTake(){ if(!window.OXTH || !OXTH.openFeeds || OXTH.openFeeds.__md) return; OXTH.openFeeds = X.openMenu; OXTH.openFeeds.__md = 1; OXTH.closeFeeds = X.closeMenu; }
+  (function mdInit(){
+    if(X.__md) return; X.__md = 1; var g = null;
+    window.addEventListener("popstate", function(){ if(MD.on && MD.target !== 0){ MD.hist = false; X.closeMenu(true); } });
+    document.addEventListener("keydown", function(e){ if(e.key === "Escape" && MD.on) X.closeMenu(); });
+    window.addEventListener("resize", function(){ if(MD.on && innerWidth >= 700){ MD.hist = false; MD.target = 0; mdFree(); } });
+    /* a finger from the left edge opens it, a finger on the page or the menu closes it; it sits under the finger the whole way */
+    window.addEventListener("touchstart", function(e){ g = null; if(e.touches.length > 1 || !window.OX || !mdPhone()) return; var t = e.touches[0], strip = e.target && e.target.id === "ox-edge", free = !document.getElementById("ox-sheet") && !H.classList.contains("ox-deep") && !document.querySelector(".fx-lb,.oxc,#lb.on,#wsx.on");
+      if(!MD.on && (t.clientX >= 24 || !free)) return; if(!MD.on && !strip) e.stopPropagation(); g = { x:t.clientX, y:t.clientY, p:MD.on ? mdAt() : 0, was:MD.on, ax:"", lx:t.clientX, lt:performance.now(), v:0 }; if(!MD.on) mdFill(); }, { capture:true, passive:true });
+    window.addEventListener("touchmove", function(e){ if(!g) return; var t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
+      if(!g.ax){ if(Math.abs(dx) < 8 && Math.abs(dy) < 8) return; g.ax = Math.abs(dx) > Math.abs(dy) ? "x" : "y"; if(g.ax === "y"){ g = null; return; } if(!g.was && dx < 0){ g = null; return; } mdLock(); g.x = t.clientX; g.p = mdAt(); MD.key = null; MD.target = -1; H.classList.remove("pth-feeds-on"); mdRun(0, 1, { duration:1000, easing:"linear", fill:"both" }); MD.an.forEach(function(a){ a.pause(); }); dx = 0; }
+      if(e.cancelable) e.preventDefault(); var n = performance.now(), dt = Math.max(1, n - g.lt); g.v = .8 * ((t.clientX - g.lx) / dt) + .2 * g.v; g.lx = t.clientX; g.lt = n; var p = Math.max(0, Math.min(1, g.p + dx / mdW())); g.at = p; MD.an.forEach(function(a){ a.currentTime = p * 1000; }); }, { capture:true, passive:false });
+    function lift(e){ var k = g; g = null; if(!k || k.ax !== "x") return; if(performance.now() - k.lt > 90) k.v = 0; var open = e.type === "touchcancel" ? k.was : k.at + k.v * 120 / mdW() > .5; if(open){ mdGo(1, k.v); mdHist(); if(!k.was) drawerLive(mdBox()); } else { mdGo(0, k.v); if(MD.hist){ MD.hist = false; if(history.state && history.state.pth === "feeds"){ OX._skipPop = true; history.back(); } } } }
+    window.addEventListener("touchend", lift, { capture:true, passive:true }); window.addEventListener("touchcancel", lift, { capture:true, passive:true });
+    /* the More tab is not a page any more: the bar's own drag never sees it */
+    window.addEventListener("pointerdown", function(e){ if(!window.OX || !mdPhone() || !e.target.closest || !e.target.closest('#ox .ox-tabs a[data-id="more"]')) return; e.stopPropagation(); mdFill(); }, true);
+    /* ready before anyone asks */
+    setInterval(function(){ mdTake(); if(!MD.html && window.OX && mdPhone() && C && H.classList.contains("ox-on") && !document.hidden) (window.requestIdleCallback || setTimeout)(function(){ if(!MD.html && mdPhone()) try{ mdFill(); }catch(e){} }); }, 700);
+  })();
   /* open the menu from anywhere: wait for a sheet to finish closing first (its own step back would close the menu again) */
   X.phone = function(){ return innerWidth < 700 && !!(window.OXTH && OXTH.openFeeds); };
-  X.menu = function(){ var n = 0; (function go(){ if((document.getElementById("ox-sheet") || OX._skipPop) && n++ < 20) return setTimeout(go, 50); if(H.classList.contains("pth-feeds-on")) return; if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); OXTH.openFeeds(); if(OX.bub) OX.bub(); })(); };
+  X.menu = function(){ var n = 0; (function go(){ if((document.getElementById("ox-sheet") || OX._skipPop) && n++ < 20) return setTimeout(go, 50); if(MD.on && MD.target !== 0) return; if(document.activeElement && document.activeElement !== document.body && document.activeElement.blur) document.activeElement.blur(); X.openMenu(); })(); };
   X.switcher = function(){
     var cur = OX.el && OX.el.getAttribute("data-sec"), ag = (C && C.ag) || {};
     var secs = [["overview", I("home"), "Overview", "Your earnings and what needs you"], ["students", I("users"), "Students", "Everyone you brought, by stage"], ["home", I("globe"), "Feed", "For you and Latest"], ["spaces", I("chat"), "Space", "The myORBUNI team and your people"], ["wallet", I("wallet"), "Earnings", "Your wallet, payments and payouts"], ["ai", SV.spark, "<i>my</i>ORBUNI AI", "Ask anything"], ["more", I("grid"), "You", "Every tool and your settings"]];
@@ -1136,7 +1178,7 @@
   sec({ id:"ai", label:"myORBUNI AI", tab:"AI", icon:"star", nav:true, noHead:true, wide:true, render:aiPage });
   sec({ id:"wallet", label:"Earnings", tab:"Earnings", icon:"wallet", nav:true, noHead:true, wide:true, render:earnings });
   sec({ id:"more", label:"You", tab:"More", icon:"grid", noHead:true, wide:true, render:async function(b, a){ if(a === "apps"){ OX.go("apps"); return; } if(a === "settings") return settingsPage(b);
-    if(X.phone()){ history.replaceState(null, "", location.pathname + location.search + "#x/overview"); dispatchEvent(new HashChangeEvent("hashchange")); setTimeout(X.menu, 450); return; } return hub(b); } });
+    if(X.phone()){ history.replaceState(null, "", location.pathname + location.search + "#x/overview"); dispatchEvent(new HashChangeEvent("hashchange")); setTimeout(X.menu, 60); return; } return hub(b); } });
   if(!OX.go.__p3m){ var go0 = OX.go; OX.go = function(id, arg){ if(id === "more" && !arg && OX.role === "partner" && OX.el && X.phone()) return X.menu(); return go0.apply(this, arguments); }; Object.keys(go0).forEach(function(k){ try{ OX.go[k] = go0[k]; }catch(e){} }); OX.go.__p3m = 1;
     document.addEventListener("click", function(e){ var t = e.target.closest && e.target.closest('#ox.role-partner a[href="#x/more"]'); if(!t || !X.phone() || e.metaKey || e.ctrlKey) return; e.preventDefault(); e.stopPropagation(); X.menu(); }, true); }
   R.home = "overview";
