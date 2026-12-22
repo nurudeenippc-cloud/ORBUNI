@@ -42,6 +42,61 @@ async function whop(path: string, body: unknown, idem?: string) {
   const j: any = await r.json().catch(() => ({}));
   return { ok: r.ok, status: r.status, j };
 }
+/* ---------- Marketplace (22 Dec 2026): every service is its own product on the partner's own account, so its sales can be followed one by one ----------
+   serviceProduct: made once (the service id is the idempotency key), kept in step with the service's name.
+   serviceSales: reads the paid payments of that product and records each one once (market_paid decides what is new). */
+async function whopCall(method: string, path: string, body?: unknown) {
+  const r = await fetch(API + path, { method, headers: { Authorization: "Bearer " + WHOP_KEY, Accept: "application/json", ...(body ? { "Content-Type": "application/json" } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
+  const j: any = await r.json().catch(() => ({}));
+  return { ok: r.ok, status: r.status, j };
+}
+const cash = (v: any): number => { const n = Number(v && typeof v === "object" ? v.amount : v); return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0; };
+async function serviceProduct(svc: any, s: any, acc: string): Promise<{ id?: string; error?: string }> {
+  const about = { title: String(s.title || "Service").slice(0, 80), headline: String(s.summary || "").slice(0, 80) || null, description: String(s.details || s.summary || "").slice(0, 1500) || null };
+  if (s.product_id) { await whopCall("PATCH", "/products/" + s.product_id, about).catch(() => null); return { id: s.product_id }; }
+  const pr = await whop("/products", { account_id: acc, ...about, visibility: "hidden", metadata: { orbuni_service_id: s.id, orbuni_partner_id: s.partner_id, kind: "service", category: s.category || "" } }, "orbuni-svc-" + s.id);
+  if (!pr.ok || !/^prod_/.test(String(pr.j?.id || ""))) { const e = whopErr(pr); await svc.from("market_services").update({ product_error: e.slice(0, 300) }).eq("id", s.id); return { error: e }; }
+  await svc.from("market_services").update({ product_id: String(pr.j.id), product_error: null }).eq("id", s.id);
+  return { id: String(pr.j.id) };
+}
+async function serviceSales(svc: any, s: any, acc: string): Promise<{ ok: boolean; seen: number; paid: string[] }> {
+  const out = { ok: false, seen: 0, paid: [] as string[] };
+  if (!s?.product_id || !acc) return out;
+  let after = "";
+  for (let i = 0; i < 5; i++) {
+    const w = await whopCall("GET", "/payments?account_id=" + acc + "&product_id=" + s.product_id + "&status=paid&first=100" + (after ? "&after=" + encodeURIComponent(after) : ""));
+    if (!w.ok) return out; out.ok = true;
+    for (const p of (w.j?.data || []) as any[]) {
+      if (p.status !== "paid" || !/^pay_/.test(String(p.id)) || (p.product_id && p.product_id !== s.product_id)) continue;
+      out.seen++;
+      const oid = String(p.metadata?.orbuni_order_id || "");
+      const { data } = await svc.rpc("market_paid", { p_service: s.id, p_payment: String(p.id), p_amount: cash(p.usd_total ?? p.total), p_refunded: cash(p.refunded_amount), p_currency: p.usd_total ? "usd" : String(p.currency || "usd"), p_paid_at: p.paid_at || null, p_order: UUID.test(oid) ? oid : null });
+      if (data === "paid") out.paid.push(oid);
+    }
+    if (!w.j?.page_info?.has_next_page) break; after = String(w.j.page_info.end_cursor || ""); if (!after) break;
+  }
+  return out;
+}
+/* the payment link of one request: its own product, its own amount, never typed by hand. A second tap gives the same link. */
+async function serviceLink(svc: any, p: any, o: any, s: any, by: string | null): Promise<{ status: number; body: any }> {
+  if (!p.whop_account_id) return { status: 409, body: { error: "Your wallet is still being set up." } };
+  if (!WHOP_KEY) return { status: 503, body: { error: "Payments are not connected right now." } };
+  const amount = Math.round(Number(o.price) * 100) / 100;
+  if (!(amount >= 1 && amount <= 50000)) return { status: 400, body: { error: "This service needs a price between $1 and $50,000 first." } };
+  const { data: old } = await svc.from("pay_links").select("code, amount").eq("order_id", o.id).is("disabled_at", null).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (old && Number(old.amount) === amount) return { status: 200, body: { ok: true, code: old.code, url: SITE + "/pay/" + old.code, amount, again: true } };
+  const pr = await serviceProduct(svc, s, p.whop_account_id);
+  if (!pr.id) return { status: 502, body: { error: "The payment link couldn't be made. Try again in a minute." } };
+  const code = crypto.randomUUID().replace(/-/g, "").slice(0, 10), title = String(o.title || s.title).slice(0, 80);
+  const ck = await whop("/checkout_configurations", { account_id: p.whop_account_id, variant: { account_id: p.whop_account_id, product_id: pr.id, currency: "usd", description: title, force_create_new_plan: true, billing_type: "one_time", initial_price: amount },
+    redirect_url: SITE + "/paid/", metadata: { orbuni_partner_id: p.id, orbuni_service_id: s.id, orbuni_order_id: o.id, pay_code: code } }, "orbuni-pay-" + code);
+  const url = String(ck.j?.purchase_url || "");
+  if (!ck.ok || !/^https:\/\/(www\.)?whop\.com\//.test(url)) return { status: 502, body: { error: "The payment link couldn't be made. Try again in a minute." } };
+  const { error } = await svc.from("pay_links").insert({ code, partner_id: p.id, created_by: by, title, amount, billing: "one_time", target_url: url, checkout_id: String(ck.j?.id || ""), service_id: s.id, order_id: o.id });
+  if (error) return { status: 500, body: { error: "The link was made but couldn't be saved. Try again." } };
+  return { status: 200, body: { ok: true, code, url: SITE + "/pay/" + code, amount, product: pr.id } };
+}
+
 /* welcome gift (18 Dec 2026): the database gives every approved partner Growth free for 14 days (partner_gifts, on approval);
    here we make their own one-time Whop code, 50% off any partner plan for 3 months, valid 60 days after the free period. */
 const PLATFORM_BIZ = "biz_340OHdZOPCa81N", PARTNER_PRODUCT = "prod_NAI3V7tvDGR7B";
@@ -121,6 +176,31 @@ Deno.serve(async (req) => {
     const svc0 = createClient(URL_, SERVICE, { auth: { persistSession: false } });
     /* "gift": make the welcome-gift code for an approved partner who already has their login (backfill) */
     if (b.action === "gift" && UUID.test(String(b.partner_id || ""))) return json(200, { gift: await giftCode(svc0, b.partner_id) });
+    /* "service_sync": every ten minutes while someone still has to pay: did the payment come in? */
+    if (b.action === "service_sync") {
+      const ids = new Set<string>();
+      const { data: wait } = await svc0.from("market_orders").select("service_id").eq("status", "to_pay").gte("updated_at", new Date(Date.now() - 21 * 864e5).toISOString()).limit(60);
+      (wait || []).forEach((x: any) => ids.add(x.service_id));
+      const { data: late } = await svc0.from("market_sales").select("service_id").gte("paid_at", new Date(Date.now() - 45 * 864e5).toISOString()).limit(200);
+      if (new Date().getUTCMinutes() < 10) (late || []).forEach((x: any) => ids.add(x.service_id)); /* refunds: once an hour */
+      const out: any = { services: ids.size, paid: 0, failed: 0 };
+      for (const id of [...ids].slice(0, 40)) {
+        const { data: s } = await svc0.from("market_services").select("id, partner_id, product_id").eq("id", id).maybeSingle(); if (!s?.product_id) continue;
+        const { data: p } = await svc0.from("partners").select("whop_account_id").eq("id", s.partner_id).maybeSingle();
+        const r = await serviceSales(svc0, s, p?.whop_account_id || ""); out.paid += r.paid.length; if (!r.ok) out.failed++;
+      }
+      return json(200, out);
+    }
+    /* "service_test": the whole path on a demo agency only: product, same product again, payment link, reading its payments */
+    if (b.action === "service_test" && UUID.test(String(b.service_id || "")) && UUID.test(String(b.order_id || ""))) {
+      const { data: s } = await svc0.from("market_services").select("*").eq("id", b.service_id).maybeSingle();
+      const { data: p } = s ? await svc0.from("partners").select("id, agency_name, whop_account_id").eq("id", s.partner_id).maybeSingle() : { data: null };
+      const { data: o } = await svc0.from("market_orders").select("*").eq("id", b.order_id).maybeSingle();
+      if (!s || !p || !o || o.service_id !== s.id || !/not real|demo/i.test(String(p.agency_name || ""))) return json(403, { error: "demo agencies only" });
+      const a1 = await serviceProduct(svc0, s, p.whop_account_id), { data: s2 } = await svc0.from("market_services").select("*").eq("id", s.id).single(), a2 = await serviceProduct(svc0, s2, p.whop_account_id);
+      const l1 = await serviceLink(svc0, p, o, s2, null), l2 = await serviceLink(svc0, p, o, s2, null), sales = await serviceSales(svc0, s2, p.whop_account_id);
+      return json(200, { product: a1, same: a1.id === a2.id, link: l1.body, again: l2.body, sales });
+    }
     /* "welcome": the owner approved a partner; set everything up and send the welcome email (server-to-server only) */
     if (b.action === "welcome" && UUID.test(String(b.partner_id || ""))) {
       const { data: pw } = await svc0.from("partners").select("*").eq("id", b.partner_id).maybeSingle();
@@ -292,6 +372,34 @@ Deno.serve(async (req) => {
       return json(200, { ok: true });
     }
     return json(400, { error: "Unknown action." });
+  }
+ /* ---------- Marketplace ---------- */
+  if (action === "service_product" || action === "service_pay" || action === "service_paid") {
+    const id = String(action === "service_product" ? body.service_id : body.order_id || ""); if (!UUID.test(id)) return json(400, { error: "Which one?" });
+    if (action === "service_product") {
+      const { data: can } = await asUser.rpc("staff_can", { p_section: "partners" }); if (!can) return json(403, { error: "Admins only." });
+      const { data: s } = await svc.from("market_services").select("*").eq("id", id).maybeSingle(); if (!s || s.status !== "live") return json(409, { error: "Approve the service first." });
+      const { data: p } = await svc.from("partners").select("whop_account_id").eq("id", s.partner_id).maybeSingle(); if (!p?.whop_account_id) return json(409, { error: "This agency's wallet is not set up yet." });
+      const r = await serviceProduct(svc, s, p.whop_account_id); return json(r.id ? 200 : 502, r.id ? { ok: true } : { error: "The product couldn't be made. It is made again with the first payment link." });
+    }
+    const { data: o } = await svc.from("market_orders").select("*").eq("id", id).maybeSingle(); if (!o) return json(404, { error: "That request was not found." });
+    const seller = me.role === "partner" && !!me.partner_id && me.partner_id === o.partner_id;
+    const { data: s } = await svc.from("market_services").select("*").eq("id", o.service_id).maybeSingle();
+    const { data: p } = await svc.from("partners").select("id, status, agency_name, whop_account_id").eq("id", o.partner_id).maybeSingle();
+    if (!s || !p) return json(404, { error: "That request was not found." });
+    if (action === "service_pay") {
+      if (!seller) return json(403, { error: "Only the seller can send the payment link." });
+      const { data: a } = await asUser.rpc("partner_can", { p_perm: "money" }), { data: l } = a ? { data: true } : await asUser.rpc("partner_can", { p_perm: "links" }); if (!a && !l) return json(403, { error: "Ask your agency owner for money access." });
+      if (p.status !== "approved") return json(409, { error: "Your agency is not approved yet." });
+      if (!["asked", "accepted", "to_pay"].includes(o.status)) return json(409, { error: "This request is past the payment step." });
+      const r = await serviceLink(svc, p, o, s, me.id); return json(r.status, r.body);
+    }
+    let ok = seller || o.buyer_id === me.id; if (!ok) { const { data: can } = await asUser.rpc("staff_can", { p_section: "partners" }); ok = !!can; }
+    if (!ok) return json(404, { error: "That request was not found." });
+    if (o.paid_at) return json(200, { ok: true, paid: true, status: o.status });
+    const r = await serviceSales(svc, s, p.whop_account_id || ""); if (s.product_id && !r.ok) return json(502, { error: "We couldn't check right now. Try again in a minute." });
+    const { data: n } = await svc.from("market_orders").select("status, paid_at").eq("id", o.id).maybeSingle();
+    return json(200, { ok: true, paid: !!n?.paid_at, status: n?.status || o.status });
   }
   /* money screens: only the owner and members with "money" (links also allow "links") */
   if (["token", "request", "links", "claim_link"].includes(action) && me.role === "partner") {
