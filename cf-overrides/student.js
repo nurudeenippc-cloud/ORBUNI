@@ -31,7 +31,7 @@ function card(p){var im=Array.isArray(p.images)?p.images:[],f=im[0];var t=f?src(
   +'<span class="oc-news-cap"><b>'+E(p.title||'')+'</b><small>'+E(p.author_name||'ORBUNI')+' · '+E(ago(p.created_at))+'</small></span></button>';}
 async function paintNews(box){var slot=box.querySelector('#oc-news');if(!slot)return;
  try{var N=await load();if(!N.posts.length){slot.remove();return}
-  slot.innerHTML='<h2 role="button" tabindex="0" onclick="OCS.all()">From ORBUNI'+IC.chev+'</h2><div class="np-row oc-news-row">'+N.posts.map(card).join('')+'</div>';slot.classList.add('oc-in');
+  slot.innerHTML='<h2 role="button" tabindex="0" onclick="OCS.all()">From myORBUNI'+IC.chev+'</h2><div class="np-row oc-news-row">'+N.posts.map(card).join('')+'</div>';slot.classList.add('oc-in');
  }catch(e){slot.remove()}}
 function media(p){var im=Array.isArray(p.images)?p.images:[];if(!im.length)return '';
  return '<div class="oc-gal'+(im.length>1?' multi':'')+'">'+im.map(function(x,i){var s=src(x.src);
@@ -65,7 +65,7 @@ function patchHero(h){if(h.dataset.oc)return;h.dataset.oc='1';var s=h.querySelec
   var pl=el.querySelector('.np-plus');if(pl)pl.style.display='none';}
 }
 function patchHome(){var box=document.querySelector('#ox .np');if(!box||box.dataset.oc)return;var h=box.querySelector('#np-hero');if(!h)return;box.dataset.oc='1';patchHero(h);
- var duo=box.querySelector('.np-duo');var sec=document.createElement('section');sec.className='np-rail oc-news';sec.id='oc-news';sec.innerHTML='<h2>From ORBUNI</h2><div class="np-row oc-news-row"><span class="oc-skel"></span><span class="oc-skel"></span></div>';
+ var duo=box.querySelector('.np-duo');var sec=document.createElement('section');sec.className='np-rail oc-news';sec.id='oc-news';sec.innerHTML='<h2>From myORBUNI</h2><div class="np-row oc-news-row"><span class="oc-skel"></span><span class="oc-skel"></span></div>';
  if(duo&&duo.parentNode)duo.parentNode.insertBefore(sec,duo.nextSibling);else box.appendChild(sec);paintNews(box);
  var hs=document.createElement('section');hs.className='np-rail oc-house';hs.id='oc-house';hs.innerHTML='<h2 role="button" tabindex="0" onclick="OCS.housing()">Student housing'+(IC.chev||'')+'</h2><div class="np-row oc-house-row"><span class="oc-skel"></span><span class="oc-skel"></span></div>';sec.parentNode.insertBefore(hs,sec.nextSibling);paintHousing(box);}
 var KMAP={certificate:'Certificate',passport_photo:'Passport photo',profile_photo:'Profile photo',english_test:'English test',birth_certificate:'Birth certificate',other:'Other document',offer_letter:'Offer letter',acceptance_letter:'Acceptance letter',visa_document:'Visa document',payment_receipt:'Payment receipt',transcript:'Transcript',passport:'Passport'};
@@ -1016,8 +1016,8 @@ function xpRow(o){return '<button type="button" class="xp-row" '+o.attr+'><div c
 function xpPostImg(p){var m=(p.images||[]).filter(function(x){return x&&x.src})[0];return m?fxSrc(m.type==='video'&&m.poster?m.poster:m.src):null}
 function xpPane(t){var D=XP.data;var h='';
  if(t==='foryou'){var hero=D.posts.filter(function(p){return xpPostImg(p)})[0];
-  if(hero)h+='<button type="button" class="xp-hero" data-post="'+E(hero.id)+'"><img src="'+E(xpPostImg(hero))+'" alt=""><div class="xp-hero-t"><b>'+E(hero.title||String(hero.body||'').slice(0,80))+'</b><span>From ORBUNI · '+E(fxAgo(hero.created_at))+'</span></div></button>';
-  h+='<h3 class="xp-h">Today on myORBUNI</h3>'+D.posts.filter(function(p){return p!==hero}).slice(0,4).map(function(p){return xpRow({attr:'data-post="'+E(p.id)+'"',title:p.title||String(p.body||'').slice(0,90),meta:'<i class="xp-avs">'+fxAv(p)+'</i>'+E(fxAgo(p.created_at))+' · '+(p.group_name?E(p.group_name):'From ORBUNI')+(p.like_count?' · '+fxNum(p.like_count)+' likes':''),img:xpPostImg(p)})}).join('');
+  if(hero)h+='<button type="button" class="xp-hero" data-post="'+E(hero.id)+'"><img src="'+E(xpPostImg(hero))+'" alt=""><div class="xp-hero-t"><b>'+E(hero.title||String(hero.body||'').slice(0,80))+'</b><span>From myORBUNI · '+E(fxAgo(hero.created_at))+'</span></div></button>';
+  h+='<h3 class="xp-h">Today on myORBUNI</h3>'+D.posts.filter(function(p){return p!==hero}).slice(0,4).map(function(p){return xpRow({attr:'data-post="'+E(p.id)+'"',title:p.title||String(p.body||'').slice(0,90),meta:'<i class="xp-avs">'+fxAv(p)+'</i>'+E(fxAgo(p.created_at))+' · '+(p.group_name?E(p.group_name):'From myORBUNI')+(p.like_count?' · '+fxNum(p.like_count)+' likes':''),img:xpPostImg(p)})}).join('');
   h+='<h3 class="xp-h">Trending programmes</h3>'+D.subj.slice(0,6).map(function(s,i){return xpRow({attr:'data-cat="'+E(s.label)+'" data-q="'+E(s.q)+'"',kick:(i+1)+' · Trending in Türkiye',title:s.label,meta:fxNum(s.n)+' programmes'})}).join('');
   h+='<h3 class="xp-h">Popular universities</h3>'+D.unis.slice(0,5).map(function(u){return xpRow({attr:'data-uni="'+u.id+'"',title:u.name,meta:E((u.city||'')+(u.country?', '+u.country:''))+' · '+u.n+' programmes',img:xpPhoto(u.name)})}).join('');
   if(D.homes.length)h+='<h3 class="xp-h">Student housing</h3>'+D.homes.slice(0,3).map(function(x){return xpRow({attr:'data-home="'+x.id+'"',title:x.name,meta:E((x.district||'')+' · '+(x.city||'Istanbul')),img:x.image_path})}).join('');
@@ -2469,7 +2469,7 @@ function biForm(){if(!document.documentElement.classList.contains('oc-bi'))retur
 function biBack(){var H=document.documentElement;if(H.classList.contains('oc-bi')||!document.getElementById('oc-bw'))return;try{document.activeElement&&document.activeElement.blur&&document.activeElement.blur()}catch(e){}try{swBuzz()}catch(e){}biSpring(false,BI.v||500)}
 function siGest(au){if(au.__ocg)return;au.__ocg=1;var H=document.documentElement,g=null,fr=0;
  /* nothing here is meant to slide sideways; dragging a text selection on an iPhone could push the whole card off to the left */
- au.addEventListener('scroll',function(){if(au.scrollLeft)au.scrollLeft=0},{passive:true});
+ au.addEventListener('scroll',function(){if(au.scrollLeft)au.scrollLeft=0;H.classList.toggle('oc-scr',au.scrollTop>14)},{passive:true});
  function ask(){if(!fr)fr=requestAnimationFrame(function(){fr=0;if(g&&g.lock)biPaint()})}
  au.addEventListener('touchstart',function(e){if(!siPhone()||!document.getElementById('oc-bw')||e.touches.length>1){g=null;return}var t=e.touches[0],closed=H.classList.contains('oc-bi'),fly=!!BI.raf,a=document.getElementById('acard'),el=e.target.closest?e.target:null;if(!a)return;
   var ctl=el&&el.closest('input,select,textarea');
