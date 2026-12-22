@@ -47,11 +47,13 @@ async function run(dev){const tag=dev.replace(/\s+/g,'-').toLowerCase();const {b
  await page.screenshot({path:path.join(OUT,'student-'+tag+'-search.png')});
  await page.keyboard.press('Escape');await sleep(600);await page.evaluate(()=>{try{if(window.npFindClose)npFindClose()}catch(e){}});await page.goto('https://myorbuni.com/app/#x/home');await waitOn(page,20000);await sleep(2500);await dismiss(page);
  // 4. every bottom tab
- for(const [id,name] of [['unis','Universities'],['journey','Journey'],['space','Space'],['library','Library'],['home','Home']]){await dismiss(page);await page.tap('#ox a[href="#x/'+id+'"]:visible');await sleep(1800);
+ for(const [id,name] of [['journey','Journey'],['space','Space'],['library','Library'],['home','Home']]){await dismiss(page);await page.tap('#ox a[href="#x/'+id+'"]:visible');await sleep(1800);
   const st=await page.evaluate(id=>{const a=document.querySelector('#ox a[href="#x/'+id+'"]');const c=document.querySelector('#ox #ox-c')||document.querySelector('#ox .ox-c');return {on:!!(a&&a.classList.contains('on')),n:c?c.innerText.trim().length:0,hash:location.hash}},id);
   ok(st.hash==='#x/'+id&&st.n>40,dev+': '+name+' tab opens with content')}
+ // Universities lives inside More
+ await dismiss(page);await page.evaluate(()=>[...document.querySelectorAll('.ox-tabs a,.ox-tabs button')].filter(b=>/More/.test(b.textContent)&&b.getClientRects().length)[0].click());await sleep(900);ok(await page.evaluate(()=>!!document.querySelector('.sm-more')),dev+': More opens as a full page');await page.tap('.sm-more [data-go=unis]');await sleep(1800);ok(await page.evaluate(()=>location.hash==='#x/unis'&&OX.cur==='unis'),dev+': Universities opens from More');await page.goto('https://myorbuni.com/app/#x/home');await sleep(1200);
  // 5. account menu
  await dismiss(page);await page.tap('#ox .ox-top .ox-top-av');await sleep(1200);ok(await page.evaluate(()=>!!document.querySelector('#ox-sheet, .om-sheet')),dev+': tapping the photo opens the account menu');
  const errs=log.errors.filter(e=>!/Failed to load|WebSocket|net::|turnstile|ERR_/i.test(e));ok(!errs.length,dev+': no JS errors'+(errs.length?': '+errs[0]:''));
  await browser.close()}
-(async()=>{await run('Pixel 7');await run('iPhone 14')})().catch(e=>{console.error(e);process.exit(1)});
+(async()=>{for(const d of ['Pixel 7','iPhone 14'])if(!process.env.ONLY||process.env.ONLY===d)await run(d)})().catch(e=>{console.error(e);process.exit(1)});
