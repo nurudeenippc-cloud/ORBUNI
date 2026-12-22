@@ -42,12 +42,27 @@ function isOptOut(raw: string): boolean {
   return OPT_OUT_PHRASE.test(t);
 }
 
+// what the AI knows about our programmes: a live overview, and a live search it can call
+async function programmes(db: ReturnType<typeof sb>) {
+  const { data } = await db.rpc("ai_programme_overview");
+  return { overview: typeof data === "string" ? data : "", find: async (q: Record<string, unknown>) => { const { data, error } = await db.rpc("ai_find_programmes", { p: q }); return error ? { error: error.message } : data; } };
+}
+
 // Twilio's delivery states, in order; never move a message backwards.
 const RANK: Record<string, number> = { failed: 9, undelivered: 9, read: 5, delivered: 4, sent: 3, queued: 1, accepted: 1, sending: 2 };
 
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return new Response("ok");
   const raw = await req.text();
+  // private check of the AI's answers (our own server key only): nothing is sent, nothing is saved
+  const key = Deno.env.get("ORB_CRON_SECRET") || "";
+  if (req.headers.get("x-orb-secret")) {
+    if (!key || req.headers.get("x-orb-secret") !== key) return new Response("forbidden", { status: 403 });
+    const b = JSON.parse(raw || "{}"), db = sb(), trace: unknown[] = [];
+    const [{ data: lib }, p] = await Promise.all([db.from("wa_media").select("key,kind,title,url,use_when,level").eq("active", true).order("sort"), programmes(db)]);
+    const t0 = Date.now(), out = await runAgent(b.history || [{ role: "user", content: String(b.text || "Hello") }], b.file || {}, b.name || "", { library: lib || [], ...p, trace });
+    return new Response(JSON.stringify({ out, trace, ms: Date.now() - t0, overview: (p.overview || "").length }), { headers: { "content-type": "application/json" } });
+  }
   const params: Record<string, string> = {};
   for (const [k, v] of new URLSearchParams(raw)) params[k] = v;
 
@@ -126,7 +141,7 @@ Deno.serve(async (req: Request) => {
   if (STOP_WORDS.test(body) || isOptOut(body) || /^stop/i.test(String(params.ButtonPayload || ""))) {
     const already = !!contact.opted_out;
     await db.from("wa_contacts").update({ opted_out: true, opted_out_at: already ? (contact.opted_out_at || now) : now }).eq("id", contact.id);
-    if (!already) await sendAndLog(db, contact, { author: "system", body: "You won't get any more messages from Orbuni here. Reply START any time to turn them back on." });
+    if (!already) await sendAndLog(db, contact, { author: "system", body: "You won't get any more messages from myORBUNI here. Reply START any time to turn them back on." });
     return twiml();
   }
   if (START_WORDS.test(body) && contact.opted_out) {
@@ -236,11 +251,11 @@ async function answer(contactId: string, messageId: string | null) {
     db.from("wa_messages").select("media").eq("contact_id", contactId).eq("direction", "out").not("media", "is", null).limit(200),
   ]);
   const sentMedia = [...new Set((sentRows || []).flatMap((r: any) => (Array.isArray(r.media) ? r.media : []).map((x: any) => x?.name).filter(Boolean)))] as string[];
-  const out = await runAgent(history, file, c.wa_name || "", { library: lib || [], webinar: web, sentMedia });
+  const out = await runAgent(history, file, c.wa_name || "", { library: lib || [], webinar: web, sentMedia, ...(await programmes(db)) });
 
   if (!out) {
     // AI unavailable: never leave the student unanswered, and tell the team.
-    await sendAndLog(db, c, { author: "system", body: "Thanks for your message! A member of the Orbuni team will reply here shortly." });
+    await sendAndLog(db, c, { author: "system", body: "Thanks for your message! A member of the myORBUNI team will reply here shortly." });
     await handOver(db, c, "The AI assistant could not answer (service error).", lastText);
     return;
   }
@@ -284,7 +299,7 @@ async function holding(contactId: string, text: string) {
   if (!c || !c.needs_human) return;
   const last = c.held_ack_at ? Date.parse(c.held_ack_at) : 0;
   if (Date.now() - last > 30 * 60e3) {
-    await sendAndLog(db, c, { author: "system", body: "Thanks for your message — a member of the Orbuni team has your chat and will reply here personally soon." });
+    await sendAndLog(db, c, { author: "system", body: "Thanks for your message — a member of the myORBUNI team has your chat and will reply here personally soon." });
     await db.from("wa_contacts").update({ held_ack_at: new Date().toISOString() }).eq("id", c.id);
   }
   const who = c.wa_name || c.phone;

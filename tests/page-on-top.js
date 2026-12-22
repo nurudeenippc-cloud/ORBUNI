@@ -13,7 +13,7 @@ async function one(W, H) {
     const w = t => new Promise(r => setTimeout(r, t)), top = () => document.querySelector('#ox-stack>.om-page:last-child');
     document.querySelectorAll('#oc-push,#oc-story,.oc-tip').forEach(x => x.remove()); document.documentElement.style.scrollBehavior = 'auto';
     scrollTo({ top: 400, behavior: 'instant' }); await w(400); const y0 = scrollY;
-    OX.push('Hello test', '<div style="height:2200px">x</div>'); await w(650);
+    OX.push('Hello test', '<div style="height:2200px">x</div>'); await w(650); await Promise.all(top().getAnimations().map(x => x.finished.catch(() => 0)));
     const q = top(), h = q.querySelector('.ox-h').getBoundingClientRect(), b = q.querySelector('.ox-ib').getBoundingClientRect(), s = document.getElementById('ox-stack').getBoundingClientRect(), r = q.getBoundingClientRect();
     q.scrollTop = 99999; await w(150); const end = q.querySelector('.ox-c').getBoundingClientRect().bottom;
     history.back(); await w(900);

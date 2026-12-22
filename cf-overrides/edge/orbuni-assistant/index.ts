@@ -308,11 +308,13 @@ const READ_TOOLS: Record<string, { def: any; perm?: PermKey; label: string; run:
   },
   search_programmes: {
     label: "programmes",
-    def: { name: "search_programmes", description: "Search Orbuni's programme catalogue (universities in Türkiye and Northern Cyprus): course name, degree level, language, city/country, maximum yearly fee after discount. Returns fees, discount, deadline.", input_schema: { type: "object", properties: {
-      course: { type: "string" }, degree_level: { type: "string", description: "e.g. Bachelor, Master, PhD" }, language: { type: "string" },
+    def: { name: "search_programmes", description: "Search Orbuni's programme catalogue (universities in Türkiye and Northern Cyprus): course name, degree level, language, city/country, semester (spring or fall), maximum fee after discount. By default only programmes that are OPEN for applications now. Returns fees (per year or for the whole programme, see the per field), discount, deadline and the semester it is open for. To see what is open for spring, search with intake spring and the level or subject.", input_schema: { type: "object", properties: {
+      course: { type: "string" }, intake: { type: "string", enum: ["any", "spring", "fall"] }, include_closed: { type: "boolean", description: "true to also see programmes that are closed now" }, degree_level: { type: "string", description: "e.g. Bachelor, Master, PhD" }, language: { type: "string" },
       country: { type: "string" }, city: { type: "string" }, university: { type: "string" }, max_net_fee: { type: "number" }, limit: { type: "integer" } } } },
     run: async (c, i) => {
-      let qb = c.sb.from("programmes").select("id,course,degree_level,language,duration,published_fee,discount_pct,net_fee,is_yearly,deadline,universities!inner(name,city,country)").eq("active", true).order("net_fee", { ascending: true }).limit(clampInt(i.limit, 1, 40, 20));
+      let qb = c.sb.from("programmes").select("id,course,degree_level,language,duration,published_fee,discount_pct,net_fee,is_yearly,deadline,availability,intake,universities!inner(name,city,country)", { count: "exact" }).eq("active", true).order("net_fee", { ascending: true }).limit(clampInt(i.limit, 1, 40, 20));
+      if(!i.include_closed) qb = qb.eq("availability", "open").gte("deadline", new Date().toISOString().slice(0, 10));
+      if(i.intake === "spring" || i.intake === "fall") qb = qb.ilike("intake", `%${i.intake}%`);
       const course = cleanQ(i.course); if(course) qb = qb.ilike("course", `%${course}%`);
       const lvl = cleanQ(i.degree_level); if(lvl) qb = qb.ilike("degree_level", `%${lvl}%`);
       const lang = cleanQ(i.language); if(lang) qb = qb.ilike("language", `%${lang}%`);
@@ -320,9 +322,9 @@ const READ_TOOLS: Record<string, { def: any; perm?: PermKey; label: string; run:
       const city = cleanQ(i.city); if(city) qb = qb.ilike("universities.city", `%${city}%`);
       const ctry = cleanQ(i.country); if(ctry) qb = qb.ilike("universities.country", `%${ctry}%`);
       if(Number(i.max_net_fee) > 0) qb = qb.lte("net_fee", Number(i.max_net_fee));
-      const { data, error } = await qb;
+      const { data, error, count } = await qb;
       if(error) return { error: error.message };
-      return { programmes: (data || []).map((p: any) => ({ programme_id: p.id, course: p.course, level: p.degree_level, language: p.language, duration: p.duration, published_fee: p.published_fee, discount_pct: p.discount_pct, net_fee: p.net_fee, per: p.is_yearly ? "year" : "total", deadline: p.deadline, university: p.universities?.name, city: p.universities?.city, country: p.universities?.country })) };
+      return { total_matching: count, note: "Live list. Spring intakes here start in " + (new Date().getUTCMonth() < 6 ? new Date().getUTCFullYear() : new Date().getUTCFullYear() + 1) + ", whatever year the label shows.", programmes: (data || []).map((p: any) => ({ programme_id: p.id, course: p.course, level: p.degree_level, language: p.language, duration: p.duration, published_fee: p.published_fee, discount_pct: p.discount_pct, net_fee: p.net_fee, per: p.is_yearly ? "year" : "whole programme", deadline: p.deadline, open: p.availability === "open", semester: /spring/i.test(p.intake || "") ? "Spring " + String(p.deadline || "").slice(0, 4) : (p.intake || ""), university: p.universities?.name, city: p.universities?.city, country: p.universities?.country })) };
     },
   },
   marketing_funnel: {
