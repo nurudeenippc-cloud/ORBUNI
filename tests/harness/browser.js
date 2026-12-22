@@ -23,6 +23,8 @@ async function open(role,vp,opts){opts=opts||{};
   const jwt=b64u({alg:'HS256',typ:'JWT'})+'.'+b64u({sub:meRow.id,aud:'authenticated',role:'authenticated',exp,email:meRow.email,session_id:'s1'})+'.sig';
   const session={access_token:jwt,token_type:'bearer',expires_in:86400*3,expires_at:exp,refresh_token:'rt',user};
   await context.addInitScript(([s,ids])=>{try{localStorage.setItem('sb-ytsebzdykfeiiuxbdtvr-auth-token',s);localStorage.setItem('orb-cookie-consent','{"ads":false,"v":1}');localStorage.setItem('orb-consent','declined');localStorage.setItem('oc-app-later',String(Date.now()));localStorage.setItem('orb-consent-v1',JSON.stringify({v:2,marketing:false,necessary:true,ver:'2026-12-05',ts:new Date().toISOString()}));ids.forEach(function(i){sessionStorage.setItem('orb-away-'+i,'1')})}catch(e){}},[JSON.stringify(session),Object.values(M.IDS)]);
+  /* TAPFORCE=1: behave like an iPhone that taps (a real switch label sits on every button), so every other test also proves that nothing breaks */
+  if(process.env.TAPFORCE){await context.addInitScript(()=>{window.__tapForce=1;window.__taps=[];window.addEventListener('DOMContentLoaded',()=>{if(!window.__orbTap){const s=document.createElement('script');s.src='/assets/claude/x/brand.js?v=test';document.head.appendChild(s)}})})}
   await context.route('**/*',async route=>{const req=route.request();const u=new URL(req.url());
     if(BLOCK.test(req.url()))return route.abort();
     // our overrides: from this checkout, whichever commit the live worker points at

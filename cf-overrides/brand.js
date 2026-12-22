@@ -111,26 +111,29 @@
 })();
 
 /* Tap feel everywhere (22 Dec 2026, owner's checklist item 1). Four feels: tick = choosing or switching (tabs, switches, options), tap =
-   ordinary buttons and links, success = sent, saved, paid, error = something failed (two buzzes). Android can play all four. iPhone gives a
-   website one kind of tick, only from a real tap, through the system switch; if Apple turns that off it stays silent, nothing breaks.
+   ordinary buttons and links, success = sent, saved, paid, error = something failed (two buzzes). Android can play all four.
+   iPhone: since iOS 26.5 Safari only taps when the person's own finger lands on a real switch or its label; a page can no longer press the
+   switch itself (WebKit bug 309082). So every button, tab and icon carries a transparent label of a real switch: the finger lands on it, the
+   phone taps, and the press is passed on to the button. One kind of tap there; Apple gives a website no other.
    Never on page load, never while scrolling, never with reduced motion, and off when "Tap feel" is off in the menu.
    window.orbTap('tick'|'tap'|'success'|'error') plays one; student.js plays success and error with each message at the bottom. */
 (function () {
   if (window.__orbTap) return; window.__orbTap = 1;
-  var D = document, last = 0, lk = '', lab = null, touch = false, calm = false, V = { tick: 8, tap: 14, success: [14, 60, 26], error: [38, 70, 38] };
+  var D = document, last = 0, lk = '', lab = null, touch = false, calm = false, V = { tick: 12, tap: 18, success: [16, 60, 32], error: [40, 70, 40] };
   try { touch = matchMedia('(pointer: coarse)').matches; calm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  var IOS = !!window.__tapForce || ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) && 'switch' in D.createElement('input'));
   function on() { if (calm) return false; try { return localStorage.getItem('orb-haptics') !== 'off'; } catch (e) { return true; } }
   var PICK = '[role=tab],[role=radio],[role=switch],[role=option],input[type=checkbox],input[type=radio],select,summary,.ox-tabs a,.ox-seg button,.fx-tabs button,.p3-seg button,.v6chips button';
-  var HIT = PICK + ',a[href],button,label,input[type=submit],[role=button],[role=menuitem],[onclick],.ox-li,.oc-more-row';
+  var HIT = PICK + ',a[href],a[onclick],button,label,input[type=submit],[role=button],[role=menuitem],[onclick],.ox-li,.oc-more-row';
+  /* older code asks the phone directly: the same off switch counts for it */
+  try { var nv = navigator.vibrate; if (nv) navigator.vibrate = function (p) { return on() ? nv.call(navigator, p) : false; }; } catch (e) {}
   function phone() {
-    if (!lab) {
-      lab = D.createElement('label'); lab.setAttribute('aria-hidden', 'true'); lab.setAttribute('data-tap', '');
-      lab.style.cssText = 'position:fixed;left:-99px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';
-      var i = D.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1; lab.appendChild(i);
-      lab.addEventListener('click', function (e) { e.stopPropagation(); });
-      D.body.appendChild(lab);
-    }
+    if (!lab) { lab = sw(); lab.style.cssText = 'position:fixed;left:-99px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none'; lab.setAttribute('data-tap', ''); D.body.appendChild(lab); }
     lab.click();
+  }
+  function sw() {
+    var l = D.createElement('label'), i = D.createElement('input'); l.setAttribute('aria-hidden', 'true'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1; i.setAttribute('aria-hidden', 'true');
+    i.style.cssText = 'position:absolute;margin:0;width:1px;height:1px;visibility:hidden'; i.addEventListener('click', function (e) { e.stopPropagation(); }); l.appendChild(i); return l;
   }
   function play(kind) {
     if (!touch || !on()) return; var n = Date.now(); if (kind === lk ? n - last < 320 && kind !== 'tick' && kind !== 'tap' || n - last < 50 : n - last < 50 && kind !== 'success' && kind !== 'error') return; last = n; lk = kind;
@@ -143,4 +146,43 @@
     var h = e.target.closest(HIT); if (!h || h.disabled || h.getAttribute('aria-disabled') === 'true' || h.closest('[data-tap],[data-no-tap]')) return;
     play(e.target.closest(PICK) ? 'tick' : 'tap');
   }, true);
+  if (!IOS || !touch) return;
+  /* ---- iPhone: a real switch label under the finger ---- */
+  var HOST = '.ox-tabs a,button,a[href],a[onclick],[role=button],[role=tab],[role=menuitem],[role=option],[role=radio],[onclick],.ox-li,.oc-more-row,summary', NO = '[data-no-tap],[data-tap],label,select,[contenteditable],.oxm-mic,.sw-pay,.sw-track,[class*="swipe"],[class$="dim"],[class*="dim "],[class$="-bg"],[class*="scrim"],[class*="backdrop"],.oc-sw,iframe,video,svg';
+  var st = D.createElement('style'); st.textContent = '.orb-tl{position:absolute!important;inset:0!important;margin:0!important;padding:0!important;width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;max-width:none!important;display:block!important;background:none!important;border:0!important;opacity:1;z-index:9;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:inherit;transform:none!important;box-shadow:none!important}html.tap-off .orb-tl{display:none!important}.orb-tl::before,.orb-tl::after{content:none!important}';
+  D.head.appendChild(st); function sync() { D.documentElement.classList.toggle('tap-off', !on()); } sync(); setInterval(sync, 1500);
+  function want(h) {
+    if (h.__tl && h.__tl.parentNode === h || h.__tn > Date.now() || h.disabled) return null; h.__tn = Date.now() + 4000; if (h.matches(NO) || h.closest('[data-no-tap],[data-tap]')) return null; if (h.querySelector('input:not([type=hidden]),textarea,select')) return null;
+    var cs = getComputedStyle(h), d = cs.display; if (d === 'inline' || d === 'contents' || d === 'none') return null;
+    if (cs.position === 'static') { /* something inside is placed against an outer box: making this one the reference would move it */ if (getComputedStyle(h, '::after').position === 'absolute' || getComputedStyle(h, '::before').position === 'absolute') return null; for (var k = h.firstElementChild, n = 0; k && n < 8; k = k.nextElementSibling, n++) if (k.nodeName !== 'ORB-TAP' && getComputedStyle(k).position === 'absolute') return null; }
+    return { h: h, rel: cs.position === 'static', iso: cs.zIndex === 'auto' && cs.isolation === 'auto' };
+  }
+  function put(w) {
+    var h = w.h; if (!h.isConnected || h.__tl && h.__tl.parentNode === h) return; if (w.rel) h.style.position = 'relative'; if (w.iso) h.style.isolation = 'isolate';
+    /* sealed in its own box (shadow root): no form, search or style of the portal ever sees this switch */
+    var l = D.createElement('orb-tap'), s = l.attachShadow({ mode: 'open' }), b = sw(), i = b.firstChild; l.className = 'orb-tl'; l.setAttribute('aria-hidden', 'true'); b.style.cssText = 'position:absolute;inset:0;display:block;touch-action:manipulation;-webkit-tap-highlight-color:transparent';
+    i.addEventListener('change', function (e) { e.stopPropagation(); if (window.__taps) window.__taps.push(e.isTrusted); pass(l); }); i.addEventListener('input', function (e) { e.stopPropagation(); }); s.appendChild(b);
+    h.__tl = l; h.appendChild(l);
+  }
+  var P = null;
+  function pass(l) {
+    var p = P; if (!p || p.l !== l || p.done) return; p.done = 1; var h = l.parentNode; if (!h) return; var t = null;
+    try { t = D.elementsFromPoint(p.x, p.y).filter(function (e) { return !e.classList.contains('orb-tl') && h.contains(e); })[0]; } catch (e) {}
+    (t || h).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, view: window, detail: 1, clientX: p.x, clientY: p.y, screenX: p.sx, screenY: p.sy }));
+  }
+  window.addEventListener('click', function (e) {
+    var l = e.target; if (l && l.classList && l.classList.contains('orb-tl') && e.composedPath()[0].tagName === 'INPUT') { e.stopImmediatePropagation(); return; } /* the switch's own click: the tab bar would cancel it, and with it the tap */
+    if (!e.isTrusted || !l || !l.classList || !l.classList.contains('orb-tl')) return; e.stopImmediatePropagation(); last = Date.now(); lk = 'tap';
+    var h = l.parentNode; if (h && (h.disabled || h.getAttribute('aria-disabled') === 'true')) { e.preventDefault(); return; }
+    var p = P = { l: l, x: e.clientX, y: e.clientY, sx: e.screenX, sy: e.screenY, done: 0 }; setTimeout(function () { if (!p.done) { P = p; pass(l); } }, 0);
+  }, true);
+  /* the tab bar cancels the first touch so it can be dragged; that would also cancel the phone's tap */
+  ['pointerdown', 'pointerup'].forEach(function (k) { window.addEventListener(k, function (e) { var l = e.target; if (l && l.classList && l.classList.contains('orb-tl')) try { e.preventDefault = function () {}; var n = l.closest('.ox-tabs'); if (n && !n.__nc) { n.__nc = 1; n.setPointerCapture = function () {}; } } catch (x) {} }, true); });
+  var Q = new Set(), T = 0;
+  function run() { T = 0; var t0 = performance.now(); var a = [].concat(Array.from(Q)); Q.clear(); var L = [], seen = new Set(); function see(h) { if (seen.has(h)) return; seen.add(h); var w = want(h); if (w) L.push(w); } /* read everything first, then write, so the phone lays the page out once */
+    a.forEach(function (r) { if (!r.isConnected) return; if (r.matches && r.matches(HOST)) see(r); if (r.querySelectorAll) r.querySelectorAll(HOST).forEach(see); }); L.forEach(put); var d = performance.now() - t0; if (window.__tapForce) { window.__tapMs = (window.__tapMs || 0) + d; window.__tapN = (window.__tapN || 0) + 1; } }
+  function add(n) { if (n.nodeType !== 1 || n.classList.contains('orb-tl')) return; Q.add(n); if (!T) T = setTimeout(run, 60); }
+  function go() { add(D.body); new MutationObserver(function (ms) { ms.forEach(function (m) { if (m.type === 'attributes') { m.target.__tn = 0; add(m.target); return; } if (m.target.nodeType === 1 && m.target.__tl && m.target.__tl.parentNode !== m.target) add(m.target); m.addedNodes.forEach(add); }); }).observe(D.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'disabled', 'class'] }); }
+  if (D.body) go(); else D.addEventListener('DOMContentLoaded', go);
+  var sweep = 0, sv = setInterval(function () { if (D.body) add(D.body); if (++sweep > 5) { clearInterval(sv); setInterval(function () { if (!D.hidden && D.body) add(D.body); }, 5000); } }, 1200);
 })();

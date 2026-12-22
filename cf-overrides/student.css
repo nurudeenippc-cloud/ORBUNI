@@ -2607,3 +2607,4 @@ html.oxm-on .oc-tip{display:none!important}
 #ox.role-team :is(.ox-pill,.ox-chip,.ox-st).info,#ox.role-team .ox-pill.blue{background:rgba(127,127,127,.18)!important;color:var(--ox-tx)!important}
 .ox-drawer .ox-dr .xd-list .xd-r,.ox-drawer .ox-dr .xd-list .xd-r span{font-weight:650!important;letter-spacing:-.012em}#ox .cset-l>button.bad{color:#f4212e}
 .orb-under .om-crossfade,.orb-under *{animation-duration:0s!important}
+.oc-tapt{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 4px}.oc-tapt button{height:44px;border:0;border-radius:12px;background:rgba(127,127,127,.16);color:var(--ox-tx,inherit);font:600 14px/1 var(--ox-font,inherit);cursor:pointer}.oc-tapt button:only-of-type{grid-column:1/-1}.oc-tapt button:active{transform:scale(.96)}.oc-tapt p{grid-column:1/-1;margin:0;font-size:13px;line-height:1.4;color:var(--ox-dim,#8b8f94)}
