@@ -54,11 +54,20 @@ const RANK: Record<string, number> = { failed: 9, undelivered: 9, read: 5, deliv
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return new Response("ok");
   const raw = await req.text();
-  // private check of the AI's answers (our own server key only): nothing is sent, nothing is saved
+  // private check of the AI's answers (our own server key only): the question route sends and saves nothing
   const key = Deno.env.get("ORB_CRON_SECRET") || "";
   if (req.headers.get("x-orb-secret")) {
     if (!key || req.headers.get("x-orb-secret") !== key) return new Response("forbidden", { status: 403 });
     const b = JSON.parse(raw || "{}"), db = sb(), trace: unknown[] = [];
+    // a message the owner asked us to send to one person; only while their 24-hour window is open, never after STOP, never twice
+    if (b.send?.contact_id && b.send?.body) {
+      const { data: c } = await db.from("wa_contacts").select("*").eq("id", b.send.contact_id).maybeSingle();
+      const why = !c ? "no such chat" : c.opted_out ? "sent STOP" : !c.last_inbound_at || Date.parse(c.last_inbound_at) < Date.now() - 23.5 * 3600e3 ? "24-hour window closed" : "";
+      const { count } = await db.from("wa_messages").select("id", { count: "exact", head: true }).eq("contact_id", b.send.contact_id).eq("body", String(b.send.body));
+      if (why || count) return new Response(JSON.stringify({ sent: false, why: why || "already sent" }), { status: 409, headers: { "content-type": "application/json" } });
+      const r = await sendAndLog(db, c, { author: "system", body: String(b.send.body).slice(0, 1500) });
+      return new Response(JSON.stringify({ sent: r.ok, error: r.error || null }), { headers: { "content-type": "application/json" } });
+    }
     const [{ data: lib }, p] = await Promise.all([db.from("wa_media").select("key,kind,title,url,use_when,level").eq("active", true).order("sort"), programmes(db)]);
     const t0 = Date.now(), out = await runAgent(b.history || [{ role: "user", content: String(b.text || "Hello") }], b.file || {}, b.name || "", { library: lib || [], ...p, trace });
     return new Response(JSON.stringify({ out, trace, ms: Date.now() - t0, overview: (p.overview || "").length }), { headers: { "content-type": "application/json" } });
