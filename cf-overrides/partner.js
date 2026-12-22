@@ -244,9 +244,8 @@
     var host = el.parentNode; if(!host) return; el.outerHTML = html; rise(host);
   }
   /* ---------- welcome gift (18 Dec 2026): Growth free for 14 days, then 50% off any plan for 3 months with their own one-time code ---------- */
-  var GIFT = null, GROWTH_PLAN = "plan_m0amEOKZhd1H7";
+  var GIFT = null;
   async function gift(){ if(GIFT && Date.now() - GIFT.at < 60000) return GIFT.g; var g = null; try{ var r = await sb().rpc("my_welcome_gift"); if(!r.error) g = r.data || null; }catch(e){} GIFT = { at:Date.now(), g:g }; return g; }
-  function giftUrl(g){ var em = P().email || ""; return "https://whop.com/checkout/" + GROWTH_PLAN + "/?" + (g && g.code ? "promoCode=" + encodeURIComponent(g.code) + "&" : "") + (em ? "email=" + encodeURIComponent(em) + "&" : "") + "utm_source=portal&utm_campaign=welcome_gift"; }
   var GIFT_PERKS = [["The blue tick", "Next to your agency name, everywhere students see you"], ["myORBUNI AI", "Knows your students: who needs what, and what to send them"], ["Statements", "Download every payment for your records"], ["Priority review", "Your students' applications are checked first"], ["Partner webinar and WhatsApp line", "Every month, with the myORBUNI team"]];
   async function giftCard(el){ if(!el) return; var g = await gift(); if(!g || g.paid){ el.remove(); return; }
     var on = g.trial_on, d = g.days_left;
@@ -264,7 +263,7 @@
       + "<p>" + (g.paid ? "You\u2019re subscribed. Thank you." : "Then keep it at <b>50% off for your first 3 months</b>, about $24.50 a month instead of $49. Cancel any time.") + "</p>"
       + '<ul class="p3-up-l">' + GIFT_PERKS.map(function(x){ return "<li>" + I("check") + "<span><b>" + E(x[0]) + "</b><small>" + E(x[1]) + "</small></span></li>"; }).join("") + "</ul>"
       + (g.code && !g.paid ? '<button class="p3-giftx-code" onclick="OXP3.giftCopy(this)"><div><small>Your one-time code</small><b>' + E(String(g.code).toUpperCase()) + "</b></div><span>" + I("copy") + "Copy</span></button>" : "")
-      + (g.paid ? "" : '<a class="p3-btn gold full" href="' + E(giftUrl(g)) + '" target="_blank" rel="noopener">' + I("star") + "<span>" + (on ? "Lock in 50% off now" : "Subscribe at 50% off") + "</span></a>")
+      + (g.paid ? "" : '<button type="button" class="p3-btn gold full" onclick="OX.closeSheet(true);setTimeout(function(){OXP3.plans(\'growth\')},120)">' + I("star") + "<span>" + (on ? "Lock in 50% off now" : "Subscribe at 50% off") + "</span></button>")
       + '<p class="p3-dim" style="margin:12px 0 0;font-size:13px">Your students, your link and your full university commission stay free on every plan.</p></div>', { title:"Welcome gift" });
   };
   X.giftCopy = function(b){ var t = (b.querySelector("b") || {}).textContent || ""; try{ navigator.clipboard.writeText(t); }catch(e){} var s = b.querySelector("span"); if(s) s.innerHTML = I("check") + "Copied"; };
@@ -350,15 +349,48 @@
   async function plan(){
     if(PLAN && Date.now() - PLAN.at < 60000) return PLAN;
     var t = "", on = false;
-    try{ var r = await sb().rpc("my_partner_plan"), p = r && r.data; if(r && !r.error && p){ t = String(p.tier || "").toLowerCase(); on = !!p.active; } }catch(e){}
-    PLAN = { at:Date.now(), tier:on ? t : "", lvl:on ? (TIER[t] || 0) : 0 };
+    var p = null; try{ var r = await sb().rpc("my_partner_plan"); p = r && r.data; if(r && !r.error && p){ t = String(p.tier || "").toLowerCase(); on = !!p.active; } }catch(e){}
+    PLAN = { at:Date.now(), tier:on ? t : "", lvl:on ? (TIER[t] || 0) : 0, until:on && p ? p.paid_until : null };
     return PLAN;
   }
   function planName(){ return PLAN && PLAN.lvl ? TNAME[PLAN.tier] || "Partner" : "Free"; }
   function price(t){ try{ if(typeof vpTier === "function"){ var x = vpTier(t); if(x && x.price) return "$" + x.price + " a month"; } }catch(e){} return ""; }
   async function hasAi(){ var p = await plan(); return p.lvl >= 2; }
   function lockChip(t){ return '<span class="p3-lockchip">' + I("lock") + "<span>" + E(t || "Growth") + "</span></span>"; }
-  X.plans = function(){ try{ if(typeof VP !== "undefined") VP.tab = "growth"; }catch(e){} OX.go("profile", "plan"); };
+  /* ---------- the subscription page (22 Dec 2026, owner: like X's): four plans in one row, what you get, the price, one button. It pays inside
+     the portal; a partner is never sent to the payment company, and a discount code is put in for them ---------- */
+  function pi(d){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>'; }
+  var PI = { tick:"M12 3l2.4 1.9 3-.3.8 2.9 2.5 1.7-1 2.8 1 2.8-2.5 1.7-.8 2.9-3-.3L12 21l-2.4-1.9-3 .3-.8-2.9-2.5-1.7 1-2.8-1-2.8 2.5-1.7.8-2.9 3 .3zM8.6 12.2l2.3 2.3 4.5-4.8", id:"M4 6h16v12H4zM8 14.5c.3-1.4 1.2-2 2-2s1.7.6 2 2M10 11.2a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6M14.5 10h3M14.5 13.5h3", list:"M5 4h14v16H5zM9 9h6M9 13h6M9 16.5h3", ai:"M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9zM18.5 16.5v4M16.5 18.5h4", fast:"M13 3L5 13.5h6L10 21l8-10.5h-6z", doc:"M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6", video:"M4 6.5h11v11H4zM15 10.5l5-3v9l-5-3", chat:"M20 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4.2A8 8 0 1 1 20 11.5z", star:"M12 4l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z", page:"M3.5 5h17v14h-17zM3.5 9h17M7 13h5M7 16h8", link:"M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1", clock:"M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 7.5V12l3 2", inf:"M7.5 8.5c-2 0-3.5 1.6-3.5 3.5s1.5 3.5 3.5 3.5c3.5 0 5.5-7 9-7 2 0 3.5 1.6 3.5 3.5s-1.5 3.5-3.5 3.5c-3.5 0-5.5-7-9-7z", call:"M5 4h4l1.5 5-2.3 1.5a12 12 0 0 0 5.3 5.3L15 13.5l5 1.5v4a1.5 1.5 0 0 1-1.6 1.5A15.5 15.5 0 0 1 3.5 5.6 1.5 1.5 0 0 1 5 4z", key:"M14.5 4a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM10.5 13.5L4 20M6.5 17.5L9 20" };
+  var PT = [
+    { id:"verified", name:"Verified", price:19, line:"Students see that you are real.", k:[["tick","The blue tick on your agency"],["id","We check who you are, and stop anyone who copies you"],["list","Listed as a verified myORBUNI partner"]] },
+    { id:"growth", name:"Growth", price:49, line:"Everything in Verified, and:", k:[["ai","myORBUNI AI that knows your students"],["fast","Your students\u2019 applications are checked first"],["doc","Statements to download for your records"],["video","A partner webinar every month"],["chat","A WhatsApp line to the myORBUNI team"]] },
+    { id:"pro", name:"Pro", price:99, line:"Everything in Growth, and:", k:[["star","You are shown first in the partner list"],["page","Your own page, with your name and ours"],["link","Your own tracking link"],["clock","5 priority support cases a month"]] },
+    { id:"max", name:"Max", price:199, line:"Everything in Pro, and:", k:[["inf","Priority support without a limit"],["call","A call with the founders every three months"],["key","New universities and scholarships before anyone else"]] } ];
+  function usd(n){ return "$" + (n % 1 ? n.toFixed(2) : n); }
+  X.plans = async function(want){
+    var c = OX.push("Subscription", ""); if(!c) return; var pg = c.closest(".om-page"); if(pg) pg.classList.add("px-page");
+    c.innerHTML = '<div class="p3-pln"><button type="button" class="p3-pln-x" aria-label="Close">' + pi("M6 6l12 12M18 6L6 18") + '</button><div class="p3-pln-in"><div class="p3-pln-logo"><img src="/assets/brand/orbuni-mark-transparent-112.png" alt="" width="34" height="34"></div><h1>Grow your agency</h1><div class="p3-seg4" role="tablist" aria-label="Plans"><i></i>' + PT.map(function(t){ return '<button type="button" role="tab" data-t="' + t.id + '">' + t.name + "</button>"; }).join("") + '</div><div class="p3-pln-b"></div></div><div class="p3-pln-f"></div></div>';
+    var root = c.querySelector(".p3-pln"), body = root.querySelector(".p3-pln-b"), foot = root.querySelector(".p3-pln-f"), seg = root.querySelector(".p3-seg4");
+    root.querySelector(".p3-pln-x").onclick = function(){ history.back(); };
+    PLAN = null; var a = await Promise.all([plan(), gift()]), pl = a[0], g = a[1], trial = !!(g && g.trial_on && !g.paid), cur = pl.lvl && !trial ? pl.tier : "", off = g && !g.paid && g.code ? { code:g.code, by:.5, months:3 } : cur ? null : { code:"VERIFIED30", by:.3, months:1 };
+    if(!document.body.contains(root)) return; var sel = PT.some(function(t){ return t.id === want; }) ? want : cur && cur !== "max" ? PT[TIER[cur]].id : cur || "growth";
+    function day(d){ try{ return new Date(d).toLocaleDateString("en-GB", { day:"numeric", month:"long" }); }catch(e){ return ""; } }
+    function draw(dir){ var n = PT.findIndex(function(t){ return t.id === sel; }), t = PT[n], mine = cur === t.id, less = cur && TIER[t.id] < TIER[cur], first = off ? Math.round(t.price * (1 - off.by) * 100) / 100 : t.price, inc = PT[n - 1];
+      seg.style.setProperty("--n", n); seg.querySelectorAll("button").forEach(function(b){ var on = b.dataset.t === sel; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
+      body.innerHTML = (mine ? '<p class="p3-pln-now">' + I("check") + "You have this plan" + (pl.until ? ", until " + E(day(pl.until)) : "") + "</p>" : trial && t.id === "growth" ? '<p class="p3-pln-now">' + I("check") + "Free for you until " + E(day(g.trial_until)) + "</p>" : "") + '<p class="p3-pln-line">' + E(t.line) + '</p><ul class="' + (dir ? dir > 0 ? "r" : "l" : "") + '">' + t.k.map(function(k, i){ return '<li style="--i:' + i + '">' + pi(PI[k[0]]) + "<span>" + E(k[1]) + "</span></li>"; }).join("") + (inc ? inc.k.map(function(k, i){ return '<li class="q" style="--i:' + (t.k.length + i) + '">' + pi(PI[k[0]]) + "<span>" + E(k[1]) + "</span></li>"; }).join("") : "") + "</ul>";
+      foot.innerHTML = (mine || less ? '<div class="p3-pln-c one"><div class="on"><b>' + usd(t.price) + "</b><small>a month</small></div></div>" : off ? '<div class="p3-pln-c"><div class="on"><b>' + usd(first) + "</b><small>" + (off.months === 1 ? "for your first month" : "a month, for 3 months") + "</small><em>" + Math.round(off.by * 100) + "% off for you</em></div><div><b>" + usd(t.price) + "</b><small>a month after that</small><em>Stop any month</em></div></div>" : '<div class="p3-pln-c one"><div class="on"><b>' + usd(t.price) + "</b><small>a month. Stop any month</small></div></div>")
+        + '<button type="button" class="p3-pln-go"' + (mine || less ? " disabled" : "") + "><span>" + (mine ? "This is your plan" : less ? "Already in your plan" : cur ? "Upgrade to " + t.name : trial && t.id === "growth" ? "Keep Growth" : "Get " + t.name) + "</span></button>"
+        + (cur ? '<button type="button" class="p3-pln-help">Change or stop your plan</button>' : '<p class="p3-pln-fine">It renews every month until you stop it: write to the myORBUNI team and we do it the same day. Your students, your link and your full university commission stay free on every plan.</p>');
+      var go = foot.querySelector(".p3-pln-go"); go.onclick = function(){ X.buyPlan(t, off, first, go); }; var h = foot.querySelector(".p3-pln-help"); if(h) h.onclick = function(){ X.coun(h); }; }
+    seg.onclick = function(e){ var b = e.target.closest("[data-t]"); if(!b || b.dataset.t === sel) return; var d = TIER[b.dataset.t] - TIER[sel]; sel = b.dataset.t; draw(d); };
+    var x0 = 0, y0 = 0; body.addEventListener("touchstart", function(e){ x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive:true }); body.addEventListener("touchend", function(e){ var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; if(x0 < 34 || Math.abs(dx) < 60 || Math.abs(dy) > 50) return; var n = PT.findIndex(function(t){ return t.id === sel; }) + (dx < 0 ? 1 : -1); if(!PT[n]) return; sel = PT[n].id; draw(dx < 0 ? 1 : -1); try{ orbTap("tick"); }catch(_){} }, { passive:true });
+    draw(); };
+  /* the discount goes in by itself: the checkout takes the code as an option next to the plan */
+  var PROMO = null;
+  function promoHook(){ var W = window.WhopElements; if(typeof W !== "function" || W.__pc) return; var g = function(a){ var w = W.call(this, a); if(!PROMO || !w || !w.checkout) return w; var code = PROMO; return new Proxy({}, { get:function(_, k){ if(k !== "checkout"){ var v = w[k]; return typeof v === "function" ? v.bind(w) : v; } var ck = w.checkout; return new Proxy({}, { get:function(_, m){ if(m === "create") return function(o){ return ck.create(Object.assign({ promoCode:code }, o)); }; var u = ck[m]; return typeof u === "function" ? u.bind(ck) : u; } }); } }); };
+    Object.keys(W).forEach(function(k){ try{ g[k] = W[k]; }catch(e){} }); g.__pc = 1; window.WhopElements = g; }
+  X.buyPlan = async function(t, off, first, btn){ if(typeof window.orbCheckout !== "function") return OX.toast("The payment page is not ready. Please try again.", true); busy(btn, true, "Opening\u2026"); PROMO = off ? off.code : null; try{ await whopLib(); promoHook(); }catch(e){} busy(btn, false);
+    orbCheckout({ kind:"partner", tier:t.id, pkgKey:"partner_" + t.id, skipTerms:true, title:t.name + " plan", amount:first, per:off && off.months === 1 ? "first month" : "a month", meta:off ? [off.months === 1 ? "First month, then " + usd(t.price) + " a month" : "a month for 3 months, then " + usd(t.price), "Stop any month"] : [usd(t.price) + " a month", "Stop any month"], onDone:function(){ PROMO = null; PLAN = null; GIFT = null; try{ vpWelcome(t.id); }catch(e){} } }); };
   X.upsell = function(what){
     var pr = price("growth");
     OX.sheet('<div class="p3-up"><span class="p3-up-ic">' + SV.spark + "</span><h2>" + E(what || "This") + " comes with Growth</h2><p>Subscribe to unlock it. Your students, links and commission stay free on every plan.</p>"
@@ -993,7 +1025,7 @@
     var root = box.querySelector(".aix") || box.querySelector(".ox-ai"); if(!root) return; root.classList.add("p3-ai"); var aix = root.classList.contains("aix");
     var hi = '<div class="p3-ai-hi"><h1>' + words("Hi " + first() + ", what can I help with?") + "</h1><p>Ask about leads, students, documents, programmes or anything else.</p></div>";
     var log = root.querySelector(".ox-ai-log");
-    function hello(){ var e = log.querySelector(".ox-ai-empty"); if(e){ e.outerHTML = hi; } else if(!ok && !log.querySelector(".p3-ai-hi")) log.innerHTML = hi + '<div class="p3-card p3-ai-lock"><b>Chat comes with the Growth plan</b><p>The “Do it for me” tasks below work on every plan.</p><button class="p3-btn soft sm" onclick="OX.go(\'profile\',\'plan\')">' + I("star") + "<span>See plans</span></button></div>"; }
+    function hello(){ var e = log.querySelector(".ox-ai-empty"); if(e){ e.outerHTML = hi; } else if(!ok && !log.querySelector(".p3-ai-hi")) log.innerHTML = hi + '<div class="p3-card p3-ai-lock"><b>Chat comes with the Growth plan</b><p>The “Do it for me” tasks below work on every plan.</p><button class="p3-btn soft sm" onclick="OXP3.plans()">' + I("star") + "<span>See plans</span></button></div>"; }
     if(!aix && log){ hello(); new MutationObserver(hello).observe(log, { childList:true }); }
     var bot = root.querySelector(".aix-bot,.ox-ai-bot"), form = root.querySelector(".aix-bar,.ox-ai-bar"); if(!bot) return;
     var tk = document.createElement("div"); tk.id = "p3-task"; bot.insertBefore(tk, bot.firstChild);
@@ -1108,6 +1140,8 @@
   if(!OX.go.__p3m){ var go0 = OX.go; OX.go = function(id, arg){ if(id === "more" && !arg && OX.role === "partner" && OX.el && X.phone()) return X.menu(); return go0.apply(this, arguments); }; Object.keys(go0).forEach(function(k){ try{ OX.go[k] = go0[k]; }catch(e){} }); OX.go.__p3m = 1;
     document.addEventListener("click", function(e){ var t = e.target.closest && e.target.closest('#ox.role-partner a[href="#x/more"]'); if(!t || !X.phone() || e.metaKey || e.ctrlKey) return; e.preventDefault(); e.stopPropagation(); X.menu(); }, true); }
   R.home = "overview";
+  /* the old plan card named the payment company: every way to "Plan" opens the new page */
+  if(R.byId.profile && R.byId.profile.render && !R.byId.profile.render.__sub){ var pf0 = R.byId.profile.render; R.byId.profile.render = function(b, a){ if(a === "plan"){ history.replaceState(null, "", location.pathname + location.search + "#x/overview"); dispatchEvent(new HashChangeEvent("hashchange")); setTimeout(function(){ X.plans(); }, 450); return; } return pf0.apply(this, arguments); }; R.byId.profile.render.__sub = 1; }
   /* 18 Dec 2026 (owner, like Whop): the last tab is More, every tool in one place. Feed lives in More and in the myORBUNI switcher */
   R.tabs = ["overview", "students", "spaces", "wallet", "more"];
   if(R.byId.home){ R.byId.home.tab = "Feed"; R.byId.home.icon = "globe"; }

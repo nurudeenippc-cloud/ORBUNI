@@ -15,12 +15,12 @@ async function run(tag,G,plan){const {browser,context,page,log}=await open('part
  await page.screenshot({path:path.join(OUT,tag+'-card.png')});
  const tick=await page.evaluate(()=>!!document.querySelector('.p3-tick'));
  await page.evaluate(()=>OXP3.gift());await page.waitForTimeout(1400);await page.screenshot({path:path.join(OUT,tag+'-sheet.png')});
- const href=await page.evaluate(()=>{const a=[...document.querySelectorAll('a.p3-btn')].pop();return a&&a.href});
+ const href=await page.evaluate(()=>{const a=[...document.querySelectorAll('#ox-sheet .p3-btn')].pop();return a&&(a.getAttribute('href')||'')+a.getAttribute('onclick')});
  const out={card,tick,href};await browser.close();return out}
 (async()=>{
  const a=await run('trial',{trial_until:new Date(Date.now()+12*864e5).toISOString(),code:'welcome-6fbb723d',days_left:12,trial_on:true,paid:false},{tier:'growth',active:true,paid_until:new Date(Date.now()+12*864e5).toISOString()});
  ok(/Growth is free · 12 days left/.test(a.card||''),'free period: card says Growth is free, 12 days left');ok(a.tick,'free period: the blue tick shows');
- ok(/whop\.com\/checkout\/plan_m0amEOKZhd1H7\/\?promoCode=welcome-6fbb723d/.test(a.href||''),'subscribe button opens Growth checkout with their code ('+a.href+')');
+ ok(/OXP3\.plans\('growth'\)/.test(a.href||'')&&!/whop/.test(a.href),'subscribe button opens our own page, inside the portal');
  const b=await run('ended',{trial_until:new Date(Date.now()-864e5).toISOString(),code:'welcome-6fbb723d',days_left:0,trial_on:false,paid:false},null);
  ok(/Keep Growth at 50% off for 3 months/.test(b.card||'')&&/WELCOME-6FBB723D/.test(b.card||''),'after it ends: card offers 50% off with the code');ok(!b.tick,'after it ends: no blue tick');
  const c=await run('paid',{trial_until:new Date(Date.now()-864e5).toISOString(),code:'welcome-6fbb723d',days_left:0,trial_on:false,paid:true},{tier:'growth',active:true});
