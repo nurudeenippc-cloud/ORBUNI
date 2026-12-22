@@ -93,12 +93,16 @@ export const BODIES: Record<string, (v: V) => string> = {
   custom_notice: v => {
     var subject = String((v as V).subject ?? "A note from Orbuni");
     var bodyText = String((v as V).body ?? "");
+    var url = String((v as V).button_url ?? ""), btn = /^https:\/\/myorbuni\.com\//.test(url) ? String((v as V).button ?? "") : "";
     var paragraphs = bodyText.split(/\n{2,}/).filter(function(p){ return p.trim(); })
       .map(function(p){ return para(esc(p).replace(/\n/g, "<br>")); }).join("");
     return shell(esc(subject),
       kick("Notice")
       + h1(esc(subject))
       + (paragraphs || para("&nbsp;"))
+      /* partner notices (22 Dec 2026): one button to our own site, and the partner footer */
+      + (btn ? button(esc(btn), esc(url)) : ""),
+      (v as V).audience === "partner" ? "partner" : "student"
     );
   },
 

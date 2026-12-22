@@ -9,6 +9,7 @@
 //    sub-account only, scoped to the wallet screens (balance, activity, withdraw, add a payout method, identity check).
 //    The platform key never leaves this function and is never logged.
 import { PAY_ACTIONS, payAction, payCron } from "./payout.ts";
+import { partnerAlerts, idCheckTest } from "./alerts.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -311,6 +312,8 @@ Deno.serve(async (req) => {
     const svc0 = createClient(URL_, SERVICE, { auth: { persistSession: false } });
     /* "gift": make the welcome-gift code for an approved partner who already has their login (backfill) */
     if (b.action === "gift" && UUID.test(String(b.partner_id || ""))) return json(200, { gift: await giftCode(svc0, b.partner_id) });
+    /* "partner_alerts": every 15 minutes, our own messages about ID checks, withdrawals, disputes and payments ("dry" only lists them) */
+    if (b.action === "partner_alerts") return json(200, await partnerAlerts(svc0, b.dry !== true));
     /* "service_sync": every ten minutes while someone still has to pay: did the payment come in? */
     if (b.action === "service_sync") {
       const ids = new Set<string>();
@@ -407,6 +410,7 @@ Deno.serve(async (req) => {
         const lt = await whop("/access_tokens", { account_id: acc, scoped_actions: ["airdrop_link:manage", "company:balance:read", "payout:transfer_funds"], expires_at: exp });
         if (lt.ok) { const r = await fetch(API + "/transfers", { method: "POST", headers: { Authorization: "Bearer " + lt.j.token, "Content-Type": "application/json" }, body: JSON.stringify({ type: "claim_link", origin_id: acc, amount: 4999, currency: "usd", redeemable_count: 1 }) }); const j: any = await r.json().catch(() => ({})); out.final.claim_link = r.status + " " + scrub(j?.error?.message || j?.object || "").slice(0, 200); }
         else out.final.claim_link = whopErr(lt);
+        if (b.id_check && at.ok) out.final.id_check = await idCheckTest(acc as string, String(at.j.token));
         return json(200, { agency: out.agency, final: out.final });
       }
       if (b.user) {

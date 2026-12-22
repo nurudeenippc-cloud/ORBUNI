@@ -5,6 +5,7 @@
 //   offer      an application moved to "offer received" in the last 2 days
 //   checkin    wrote to us 14 days ago and has been silent since
 //   partner    (18 Dec 2026) a partner agency approved in the last 3 days: a congratulations message with the portal button
+//   partner_note (22 Dec 2026) a partner's ID check, withdrawal or card dispute needs them
 //   team       (18 Dec 2026) tells a partner's counsellor (team WhatsApp): you have a new partner, and when that partner first signs in
 //   newnumber  (6 Dec 2026) once per number: registered students and people who wrote to us in the last 90 days are
 //              told about the new WhatsApp number (+1 443 702 5942), so they save it
@@ -25,7 +26,7 @@ const SID = (Deno.env.get("TWILIO_ACCOUNT_SID") ?? "").trim();
 const TOKEN = (Deno.env.get("TWILIO_AUTH_TOKEN") ?? "").trim();
 const MAX_PER_RUN = 40, DAILY_CAP = 150, PER_WEEK = 2;
 const MARKETING = new Set(["orbuni_checkin", "orbuni_checkin_btn", "orbuni_quiz_followup", "orbuni_quiz_followup_btn"]);
-const PRIORITY: Record<string, number> = { team: -1, partner: 0, offer: 0, documents: 1, newnumber: 2, quiz: 3, checkin: 4 };
+const PRIORITY: Record<string, number> = { team: -1, partner_note: 0, partner: 0, offer: 0, documents: 1, newnumber: 2, quiz: 3, checkin: 4 };
 const H = 3600e3;
 const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
 
@@ -128,6 +129,15 @@ Deno.serve(async (req) => {
       jobs.push({ trigger: "team", team: true, key: `team_join:${m.id}:${wk}`, tpl: "orbuni_team_alert_v2", phone: intl(m.whatsapp), name: first(m.first_name),
         vars: { "1": "Your myORBUNI team account is waiting", "2": ("We emailed you a sign-in link from myORBUNI. " + (bits.join(" ") || "Nothing is assigned to you yet.")).slice(0, 300), "3": first(m.first_name), "4": "Open the email, tap Set my password, then add myORBUNI to your home screen so every update reaches you." } });
     }
+  }
+  // partners: their own ID check, withdrawals and disputes (partner_notes, written by partner-setup/alerts.ts). Only what still
+  // stands (void = overtaken by newer news) and only for 4 days. All the limits below apply as for everyone else.
+  if (T.orbuni_partner_account) {
+    const { data: pn } = await db.from("partner_notes").select("id,title,body,profile_id,partner:partners(phone,status),who:profiles!partner_notes_profile_id_fkey(first_name,whatsapp,phone)")
+      .eq("void", false).not("body", "is", null).gte("created_at", ago(96 * H)).order("created_at", { ascending: false }).limit(100);
+    for (const n of (pn || []) as any[]) { if (!n.who || n.partner?.status !== "approved") continue; const nm = first(n.who.first_name);
+      jobs.push({ trigger: "partner_note", key: `partner_note:${n.id}`, tpl: "orbuni_partner_account", phone: intl(n.who.whatsapp) || intl(n.who.phone) || intl(n.partner?.phone), name: nm, profile_id: n.profile_id,
+        vars: { "1": nm, "2": String(n.title).slice(0, 90), "3": String(n.body).slice(0, 300) } }); }
   }
   // once Meta approves it: the home-screen tip to everyone who has not installed the app yet (partners from the day
   // after approval, the team, signed-in students). Repeats every two weeks, at most 4 times; the portal marks
