@@ -149,7 +149,12 @@ Deno.serve(async (req) => {
       jobs.push({ trigger: "documents", key: `docs:${r.profile_id}:${week}`, tpl: "orbuni_documents_needed", phone: intl(r.whatsapp) || intl(r.phone), name: first(r.first_name), profile_id: r.profile_id });
     }
   }
-  if (T.orbuni_offer_ready || T.orbuni_offer_ready_btn) {
+  /* 22 Dec 2026 (owner): the offer message says which university, until when, and that the first monthly part already opens the letter */
+  if (T.orbuni_application_update) {
+    const { data } = await db.rpc("offer_wa_people");
+    for (const o of (data || []) as any[]) { const nm = first(o.first_name);
+      jobs.push({ trigger: "offer", key: `offer:${o.application_id}`, tpl: "orbuni_application_update", phone: intl(o.whatsapp) || intl(o.phone), name: nm, profile_id: o.profile_id, vars: { "1": nm, "2": "Your offer letter is ready", "3": String(o.line || "").slice(0, 300) } }); }
+  } else if (T.orbuni_offer_ready || T.orbuni_offer_ready_btn) {
     const { data } = await db.from("application_events").select("application_id,applications(profile_id,profiles(first_name,phone,whatsapp))")
       .eq("to_status", "offer_received").gte("at", ago(48 * H)).limit(200);
     for (const e of data || []) {
