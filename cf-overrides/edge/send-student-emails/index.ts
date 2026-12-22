@@ -9,10 +9,12 @@ import { withHero } from "./brand.ts";
 // mail.ts has the application emails; extra.ts has checkout follow-ups and
 // extra-service bookings. One render() for both.
 const BODIES: Record<string, unknown> = { ...BASE_BODIES, ...EXTRA_BODIES };
+/* The name is myORBUNI everywhere (22 Dec 2026): said once here, for every subject and every text. Links and addresses are left alone. */
+const named = (s: string) => String(s ?? "").replace(/\b([Aa])n Orbuni(?![-\w@\/]|\.com)/g, "$1 myORBUNI").replace(/(^|[^\w\/.@=-])Orbuni(?![-\w@\/]|\.com)/g, "$1myORBUNI");
 function render(template: string, vars: Record<string, unknown>){
   const x = EXTRA_BODIES[template];
-  if(x) return { subject: (EXTRA_SUBJECTS[template] ?? (() => "Orbuni"))(vars), html: withHero(template, x(vars)) };
-  return renderBase(template, vars);
+  const r = x ? { subject: (EXTRA_SUBJECTS[template] ?? (() => "myORBUNI"))(vars), html: withHero(template, x(vars)) } : renderBase(template, vars);
+  return r ? { ...r, subject: named(r.subject), html: named(r.html) } : r;
 }
 
 const env = (k: string) => Deno.env.get(k) ?? "";
@@ -115,7 +117,7 @@ iframe{width:100%;height:720px;border:0;background:#fff;display:block}</style>
       continue;
     }
     const body: Record<string, unknown> = {
-      from: RESEND_FROM, to: [row.to_email], subject: built.subject, html: built.html
+      from: named(RESEND_FROM), to: [row.to_email], subject: built.subject, html: built.html
     };
     if(REPLY_TO) body.reply_to = REPLY_TO;
     // follow-up emails carry a signed one-click "stop" link; mail apps show it as Unsubscribe

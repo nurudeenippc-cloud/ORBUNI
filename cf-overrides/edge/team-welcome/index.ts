@@ -135,7 +135,7 @@ Deno.serve(async (req) => {
     const rs = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { authorization: "Bearer " + env("RESEND_API_KEY"), "content-type": "application/json" },
-      body: JSON.stringify({ from: env("RESEND_FROM") || "Orbuni <hello@myorbuni.com>", reply_to: env("RESEND_REPLY_TO") || undefined, to: [r.user.email],
+      body: JSON.stringify({ from: (env("RESEND_FROM") || "myORBUNI <hello@myorbuni.com>").replace(/^"?Orbuni"?(?= <)/, "myORBUNI"), reply_to: env("RESEND_REPLY_TO") || undefined, to: [r.user.email],
         subject: "Set a new password for your myORBUNI " + (isPartner ? "partner" : "team") + " account", html: emailHtml(prof.first_name || "there", r.link, "about an hour from now", isPartner, true) }),
     });
     return Response.json({ ok: rs.ok, sent: rs.ok ? (await rs.json()).id || true : "resend " + rs.status });
@@ -181,7 +181,7 @@ Deno.serve(async (req) => {
       const r = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: { authorization: "Bearer " + env("RESEND_API_KEY"), "content-type": "application/json" },
-        body: JSON.stringify({ from: env("RESEND_FROM") || "Orbuni <hello@myorbuni.com>", reply_to: env("RESEND_REPLY_TO") || undefined, to: [u.user.email],
+        body: JSON.stringify({ from: (env("RESEND_FROM") || "myORBUNI <hello@myorbuni.com>").replace(/^"?Orbuni"?(?= <)/, "myORBUNI"), reply_to: env("RESEND_REPLY_TO") || undefined, to: [u.user.email],
           subject: b.subject ? String(b.subject).slice(0, 120) : isPartner ? "You're approved: welcome to myORBUNI partners" : "Your myORBUNI team account: set your password", html: (known ? (h: string) => h.split(link).join("https://myorbuni.com/app/").split("Set my password &rarr;").join("Open my portal &rarr;").split("Tap the button, choose your password, and you are in your portal.").join("Tap the button and sign in with your email and password.").replace(/This (?:button|link) works until[^<]*\./, "Sign in with the email and password you already use. Forgot it? Tap Forgot password on the sign-in screen.") : (h: string) => h)(emailHtml(prof.first_name || "there", link, until, isPartner, false, (Array.isArray(b.note) ? b.note : []).map((x: unknown) => String(x).slice(0, 240)).slice(0, 8), (Array.isArray(b.intro) ? b.intro : []).map((x: unknown) => String(x).slice(0, 600)).slice(0, 6))) }),
       });
       sent = r.ok ? (await r.json()).id || true : "resend " + r.status;
