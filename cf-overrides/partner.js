@@ -206,7 +206,7 @@
       + "<h4>Money</h4>" + sec("wallet", I("chart"), "Earnings", { k:"commission" }) + row("", "OX.go(\'wallet\',\'wallet\')", I("wallet"), "Wallet", { k:"balance payments" }) + row("", "OXP3.go2pay()", I("send"), "Pay", { k:"send money bank mobile crypto" }) + row("", "OXP3.go2(\'request\')", SV.link, "Request money", { k:"payment link invoice" }) + row("", "OXP3.go2(\'withdrawW\')", SV.down, "Withdraw", { k:"bank payout cash out" }) + row("", "OXP3.go2(\'deposit\')", I("plus"), "Deposit", { k:"add money" }) + row("", "OXP3.statements()", I("doc"), "Statements", { pill:lock, k:"download history" })
       + "<h4>For students</h4>" + row("", "OXP3.add()", I("plus"), "Add a student") + sec("apps", I("doc"), "Applications", { k:"offers" }) + sec("progs", I("cap"), "Programmes", { k:"courses fees scholarships" }) + row("", "OXP3.housing()", I("home"), "Student housing", { k:"residence room" })
       + "<h4>Grow</h4>" + sec("market", I("grid"), "Marketplace", { pill:pill("New"), k:"sell services" }) + row("", "OXP3.share()", SV.link, "Share your link", { k:"refer invite" }) + row("", "OXP3.site()", I("globe"), "On your website", { pill:pill("New"), k:"widget button code embed site" }) + row("", "OXP3.ads()", SV.ads, "Ads", { pill:pill("Beta", "beta") }) + row("", "OXP3.planOrGift()", I("star"), "Your plan", { sub:E(planName()), id:"p3-dr-plan", k:"blue tick upgrade" })
-      + "<h4>Agency</h4>" + row("", "OXP3.team()", I("users"), "Your team", { k:"people permissions" }) + row("", "OXP3.soon(\'Analytics\',\'Sign-ups, offers and earnings by month, by source and by programme.\',\'analytics\')", I("chart"), "Analytics", { pill:pill("Soon") }) + row("", "OXP3.soon(\'Customers\',\'Everyone who paid one of your payment links, with their history.\',\'customers\')", I("users"), "Customers", { pill:pill("Soon") })
+      + "<h4>Agency</h4>" + row("", "OXP3.team()", I("users"), "Your team", { k:"people permissions" }) + row("", "OXP3.report()", I("chart"), "Money report", { k:"analytics income money in out" }) + row("", "OXP3.bills()", SV.bill, "Bills and links", { k:"invoice payment link request" }) + row("", "OXP3.soon(\'Customers\',\'Everyone who paid one of your payment links, with their history.\',\'customers\')", I("users"), "Customers", { pill:pill("Soon") })
       + "<h4>Support</h4>" + row("", "OXP3.coun()", I("chat"), "myORBUNI team", { sub:"Message us any time", k:"counsellor help chat message" }) + row("", "orbHelp()", I("help"), "Help and support", { k:"report problem contact" }) + row("", "OXP3.tour(true)", I("play"), "Replay the welcome tour")
       + "<h4>Account</h4>" + sec("alerts", I("bell"), "Notifications", { pill:'<em id="p3-dr-un"></em>' }) + (app ? row("", "OXAPP.open()", I("phone"), "Get the app", { k:"home screen install" }) : "") + row("", "OXP3.settings()", I("gear"), "Settings", { k:"profile password appearance language" }) + row("", "OX.signOut()", I("out"), "Sign out", { bad:1 }) + "</div>";
   };
@@ -385,6 +385,7 @@
       + '<div class="p3-box"><h3>Applications</h3>' + (ap.length ? ap.map(function(a){ var pg = a.programmes || {}, u = (pg.universities || {}).name; return '<div class="p3-li">' + I("cap") + "<span><b>" + E(pg.course || "Programme") + "</b><small>" + E([u, a.choice_rank ? "Choice " + a.choice_rank : ""].filter(Boolean).join(" · ")) + "</small></span>" + pill(ST[a.status] || a.status, TONE[a.status]) + "</div>"; }).join("") : '<p class="p3-dim">No application yet.</p>') + "</div>"
       + '<div class="p3-box"><h3>Documents</h3>' + (dc.length ? dc.map(function(d){ var t = DOCS[d.status] || ["In review", "amber"]; return '<div class="p3-li">' + I("doc") + "<span><b>" + E(DOCK[d.kind] || (d.kind ? String(d.kind).replace(/_/g, " ").replace(/^./, function(c){ return c.toUpperCase(); }) : "Document")) + "</b><small>" + E(d.uploaded_at ? OX.ago(d.uploaded_at) : "") + "</small></span>" + pill(t[0], t[1]) + "</div>"; }).join("") : '<p class="p3-dim">Nothing uploaded yet.</p>') + "</div>"
       + '<div class="p3-box p3-next"><h3>Next step</h3><p>' + E(ns.t) + '</p><div class="p3-acts"><button class="p3-btn gold full" onclick="OXP3.space(\'' + J(id) + '\',this)">' + I("chat") + "<span>" + E(ns.b) + "</span></button>" + ((s.whatsapp || s.phone) ? '<button class="p3-btn soft" onclick="OXP3.wa(\'' + J(id) + '\')">' + I("wa") + "<span>WhatsApp</span></button>" : "") + "</div></div>"
+      + (s.email ? '<button type="button" class="p3-box p3-sb" onclick="OXP3.request({student:\'' + J(id) + '\'})"><span class="p3-ic">' + SV.bill + "</span><span><b>Send a bill</b><small>" + E(s.first_name || "They") + " gets it by email and pays online</small></span>" + chev() + "</button>" : "")
       + '<div class="p3-box p3-coun"><h3>Counsellor</h3>' + (cs ? '<div class="p3-li">' + OX.face(OX.name(cs), cs.photo_path, null, null, cs.id) + "<span><b>" + E(OX.name(cs)) + "</b><small>" + E(cs.job_title || "Counsellor") + " · myORBUNI</small></span></div>" : '<p class="p3-dim">myORBUNI gives ' + E(s.first_name || "them") + " a counsellor once they apply.</p>") + "</div>";
   }
   function detail(el, id){ if(!el) return; el.classList.remove("p3-swap"); void el.offsetWidth; el.innerHTML = detailHtml(id); el.classList.add("p3-swap"); el.scrollTop = 0; }
@@ -555,7 +556,8 @@
       + '<p class="p3-deal p3-r">Your own myORBUNI wallet. Commission lands here when it’s paid out; withdraw it to your bank, mobile money or crypto whenever you like. <button class="p3-info" aria-label="How your wallet works" onclick="OXP3.info(\'wallet\')">i</button></p>'
       + '<div id="p3-w-act" class="p3-wslot p3-wslot-a p3-r"></div>'
       + '<section class="p3-card p3-wcardw p3-r"><div id="p3-w-bal" class="p3-wslot"></div><div class="p3-wrow" id="p3-w-row"></div></section>'
-      + '<section class="p3-card p3-r" id="p3-w-links" hidden><header><h2>Payment links</h2><button class="p3-lnk" onclick="OXP3.request()">New</button></header><div id="p3-w-ll"></div></section>'
+      + '<section class="p3-card p3-r" id="p3-w-links" hidden><header><h2>Bills and links</h2><button class="p3-lnk" onclick="OXP3.request()">New</button></header><div id="p3-w-ll"></div></section>'
+      + '<button type="button" class="p3-card p3-ads p3-r p3-rp-open" onclick="OXP3.report()"><span class="p3-ads-l"><span class="p3-ic">' + I("chart") + '</span><span><b>Money report</b><small>What came in, what went out, what was left</small></span></span>' + chev() + '</button>'
       + '<section class="p3-card p3-r"><header><h2>Activity</h2></header><div id="p3-w-acts" class="p3-wslot tall"></div></section>' + adsCard()
       + '<p class="p3-pw p3-r">' + I("shield") + '<span>Protected payments. Your bank details are encrypted and never shown to anyone at myORBUNI.</span></p></div>';
     after(box);
@@ -764,7 +766,8 @@
       ["pay", I("send"), "Pay", "OXP3.go2pay()", "#2f7bff"],
       ["request", SV.link, "Request", "OXP3.go2('request')", "#34c759"],
       ["withdraw", SV.down, "Withdraw", "OXP3.go2('withdrawW')", "#ff9f0a"],
-      ["links", SV.link, "Payment links", "OX.go('wallet','wallet')", "#5e5ce6"],
+      ["links", SV.bill, "Bills and links", "OXP3.bills()", "#5e5ce6"],
+      ["report", I("chart"), "Money report", "OXP3.report()", "#30d158"],
       ["statements", I("doc"), "Statements", "OX.go('wallet');setTimeout(function(){var b=document.querySelector('[onclick*=\\'OXP3.csv\\']');b&&b.click()},900)", "#64d2ff", "growth"],
       ["deposit", I("plus"), "Deposit", "OXP3.go2('deposit')", "#30d158"]
     ]],
@@ -1003,37 +1006,206 @@
   }
   X.deposit = function(){ wsheet("Add money", "deposit"); };
   X.withdrawW = function(){ wsheet("Withdraw", "withdraw"); };
-  /* Request: amount on a keypad, one-time or monthly, then a payment link with a QR code */
-  var RQ = { v:"", billing:"one_time" };
-  function rqAmt(){ var v = RQ.v || "0"; return "$" + v; }
-  function rqPaint(el){ el.querySelector(".p3-rq-amt").textContent = rqAmt(); el.querySelector(".p3-rq-amt").classList.toggle("z", !RQ.v);
-    el.querySelectorAll(".p3-rq-bill button").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-b") === RQ.billing); }); }
-  X.request = function(){
-    RQ = { v:"", billing:"one_time" };
-    var keys = ["1","2","3","4","5","6","7","8","9",".","0","del"];
-    OX.sheet('<div class="p3-rq"><div class="p3-rq-amt z">$0</div><div class="p3-rq-bill"><button data-b="one_time" class="on">One-time</button><button data-b="monthly">Monthly</button></div>'
-      + '<div class="p3-rq-quick">' + [25, 50, 100].map(function(n){ return '<button data-q="' + n + '">$' + n + "</button>"; }).join("") + "</div>"
-      + '<input class="p3-rq-for" maxlength="80" placeholder="What is it for? e.g. Application fee">'
-      + '<div class="p3-rq-pad">' + keys.map(function(k){ return '<button data-k="' + k + '">' + (k === "del" ? I("back") : k) + "</button>"; }).join("") + "</div>"
-      + '<button class="p3-btn gold full p3-rq-go">' + SV.link + "<span>Create payment link</span></button></div>", { title:"Request payment" });
-    var el = [].slice.call(document.querySelectorAll(".p3-rq")).pop(); if(!el) return;
-    el.onclick = function(e){
-      var k = e.target.closest("[data-k]"), q = e.target.closest("[data-q]"), b = e.target.closest("[data-b]");
-      if(k){ k = k.getAttribute("data-k"); if(k === "del") RQ.v = RQ.v.slice(0, -1); else if(k === "." ){ if(RQ.v.indexOf(".") < 0) RQ.v = (RQ.v || "0") + "."; } else { if(/\.\d\d$/.test(RQ.v) || RQ.v.replace(".", "").length >= 7) return; RQ.v = (RQ.v === "0" ? "" : RQ.v) + k; } try{ orbTap("tick"); }catch(_){} }
-      if(q) RQ.v = q.getAttribute("data-q");
-      if(b) RQ.billing = b.getAttribute("data-b");
-      if(k || q || b) rqPaint(el);
+  /* ---------- Request money (22 Dec 2026, after the owner's recordings): amount on a keypad, then what it is for, ways to pay and
+     "Make it a bill"; a bill goes to one person by our own email and says Sent, Opened, Paid by itself. ---------- */
+  SV.bill = '<svg class="oxi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12v17l-2.4-1.6-2 1.6-1.6-1.6-1.6 1.6-2-1.6L6 20.5z"/><path d="M9.2 8.5h5.6M9.2 12.5h5.6"/></svg>';
+  SV.tag = '<svg class="oxi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.8 12.4V5.6a1.8 1.8 0 0 1 1.8-1.8h6.8l7.6 7.6a1.8 1.8 0 0 1 0 2.6l-6 6a1.8 1.8 0 0 1-2.6 0z"/><circle cx="8.3" cy="8.3" r="1.1"/></svg>';
+  SV.later = '<svg class="oxi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
+  SV.cal = '<svg class="oxi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v3.5M15.5 3.5v3.5"/></svg>';
+  SV.del = '<svg class="oxi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.6 5.5h9.6A1.8 1.8 0 0 1 20 7.3v9.4a1.8 1.8 0 0 1-1.8 1.8H8.6L3 12zM11.2 9.6l4.8 4.8M16 9.6l-4.8 4.8"/></svg>';
+  var WAYS = [["card", SV.card, "Cards", "Visa, Mastercard, Verve and more"], ["bank", SV.bank, "Bank transfer", "From banks in Nigeria, Europe, the US and more"], ["phone", null, "Phone wallets", "Apple Pay, Google Pay, OPay, M-Pesa"], ["later", SV.later, "Pay in parts", "They pay in parts, you get it all now"], ["crypto", SV.coin, "Crypto", "USDC and other coins"]];
+  var RQ = null, BL = null;
+  function usd(n){ n = Number(n) || 0; return "$" + n.toLocaleString("en-US", n % 1 ? { minimumFractionDigits:2, maximumFractionDigits:2 } : {}); }
+  function isoDay(k){ var d = new Date(Date.now() + k * 864e5); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function dayWord(iso, long){ try{ return new Date(iso + (String(iso).length < 11 ? "T12:00:00" : "")).toLocaleDateString(undefined, long ? { day:"numeric", month:"long", year:"numeric" } : { day:"numeric", month:"short" }); }catch(e){ return iso; } }
+  function cue(k){ try{ window.orbCue ? orbCue(k) : window.orbTap && orbTap(k); }catch(e){} }
+  function setup(b){ return sb().functions.invoke("partner-setup", { body:b }).then(async function(r){ var d = r.data || {}; if(r.error && !r.data){ try{ d = await r.error.context.json(); }catch(e){ d = {}; } if(!d.error) d.error = "That didn\u2019t work. Check your internet and try again."; } return d; }, function(){ return { error:"That didn\u2019t work. Check your internet and try again." }; }); }
+  /* the big number: a new digit rolls in, a removed one rolls out, the rest stay still; long amounts get smaller */
+  function roll(el, v){
+    var p = String(v || "0").split("."), t = Number(p[0] || 0).toLocaleString("en-US") + (p.length > 1 ? "." + p[1] : ""), row = el.querySelector(".p3-am-n"), old = [].slice.call(row.querySelectorAll("b:not(.out)")), was = old.map(function(x){ return x.textContent; }).join("");
+    el.classList.toggle("z", !v); el.setAttribute("aria-label", t + " US dollars"); el.style.setProperty("--fs", t.length > 9 ? ".58" : t.length > 7 ? ".72" : t.length > 5 ? ".86" : "1"); if(was === t) return;
+    var a = 0; while(a < t.length && a < was.length && t[a] === was[a]) a++; var still = reduced();
+    old.slice(a).forEach(function(x){ x.remove(); });
+    t.slice(a).split("").forEach(function(c, i){ var b = document.createElement("b"); b.textContent = c; row.appendChild(b); if(!still && b.animate) b.animate([{ transform:"translateY(" + (t.length < was.length ? "-" : "") + ".42em)", opacity:0, filter:"blur(3px)" }, { transform:"none", opacity:1, filter:"none" }], { duration:260, delay:i * 14, easing:"cubic-bezier(.22,1.2,.36,1)", fill:"backwards" }); });
+  }
+  function amount(cls){ return '<div class="p3-am z ' + (cls || "") + '" role="status"><i>$</i><span class="p3-am-n"><b>0</b></span></div>'; }
+  /* pages inside one sheet: the next one slides in from the side, the back arrow slides it away again */
+  function flow(title){
+    OX.sheet('<div class="p3-fw"></div>', { title:title });
+    var root = [].slice.call(document.querySelectorAll(".p3-fw")).pop(), sh = root.closest(".ox-sheet"), x = sh.querySelector(".ox-sh-h .ox-ib"), h = sh.querySelector(".ox-sh-h b"), st = [], F = { el:root };
+    sh.classList.add("p3-flow"); root.closest(".ox-sh-b").classList.add("p3-flow-b");
+    function top(){ var c = st[st.length - 1], deep = st.length > 1 && !c.end; x.innerHTML = I(deep ? "back" : "x"); x.setAttribute("aria-label", deep ? "Back" : "Close"); x.setAttribute("onclick", deep ? "" : "OX.closeSheet()"); x.onclick = deep ? function(e){ e.preventDefault(); F.back(); } : function(){ OX.closeSheet(); }; if(h.textContent !== c.title){ h.textContent = c.title; if(h.animate && !reduced()) h.animate([{ opacity:0, transform:"translateY(5px)" }, { opacity:1, transform:"none" }], { duration:240, easing:"ease-out" }); } }
+    function slide(a, b, dir){ if(!a) return; if(reduced() || !b.animate){ a.style.display = "none"; return; } var o = { duration:380, easing:"cubic-bezier(.32,.72,0,1)" }; a.classList.add("p3-fw-go"); b.animate([{ transform:"translateX(" + (dir > 0 ? "100%" : "-28%") + ")", opacity:dir > 0 ? 1 : .3 }, { transform:"none", opacity:1 }], o); var an = a.animate([{ transform:"none", opacity:1 }, { transform:"translateX(" + (dir > 0 ? "-28%" : "100%") + ")", opacity:dir > 0 ? .2 : 1 }], o); an.onfinish = an.oncancel = function(){ a.classList.remove("p3-fw-go"); a.style.display = "none"; if(a.__gone) a.remove(); }; }
+    F.page = function(t, html, o){ var p = document.createElement("div"); p.className = "p3-fw-p " + ((o && o.cls) || ""); p.innerHTML = html; root.appendChild(p); var prev = st.length && st[st.length - 1].p; st.push({ p:p, title:t, end:o && o.end }); if(o && o.end) st = [st[st.length - 1]]; top(); slide(prev, p, 1); sh.scrollTop = 0; root.closest(".ox-sh-b").scrollTop = 0; return p; };
+    F.back = function(){ if(st.length < 2) return OX.closeSheet(); var c = st.pop(), n = st[st.length - 1]; n.p.style.display = ""; c.p.__gone = 1; top(); cue("tick"); slide(c.p, n.p, -1); if(reduced()) c.p.remove(); if(n.p.__show) n.p.__show(); };
+    F.at = function(){ return st.length; };
+    return F;
+  }
+  function sw(on, k, label){ return '<button type="button" class="p3-tog' + (on ? " on" : "") + '" role="switch" aria-checked="' + !!on + '" aria-label="' + E(label) + '" data-sw="' + k + '"><i></i></button>'; }
+  function flip(b, on){ b.classList.toggle("on", on); b.setAttribute("aria-checked", String(on)); }
+
+  try{ localStorage.setItem("p3-own", "1"); }catch(e){} /* looking at your own bill never counts as "Opened" */
+  X.request = function(pre){
+    pre = pre || {}; if(!approved()) return OX.toast("Your agency is still being checked. This opens once you are approved.", true);
+    RQ = { v:"", billing:"one_time", title:"", ways:WAYS.map(function(w){ return w[0]; }), bill:!!pre.student, sid:pre.student || null, name:"", email:"", due:pre.student ? isoDay(7) : "", note:"" };
+    if(pre.student && C && C.by[pre.student]){ var s0 = C.by[pre.student]; RQ.name = OX.name(s0); RQ.email = s0.email || ""; }
+    var F = flow(pre.student ? "Bill for " + (RQ.name.split(" ")[0] || "student") : "Request payment");
+    var p = F.page(pre.student ? "Bill for " + (RQ.name.split(" ")[0] || "student") : "Request payment", amount() + '<div class="p3-am-o"><button type="button" class="p3-am-p" data-b aria-live="polite">One-time</button><span class="p3-am-p">USD</span></div>'
+      + '<div class="p3-am-row"><div class="p3-am-q">' + [25, 50, 100].map(function(n){ return '<button type="button" data-q="' + n + '">$' + n + "</button>"; }).join("") + '</div><button type="button" class="p3-btn p3-blue p3-am-nx" tabindex="-1">Next</button></div>'
+      + '<div class="p3-pad">' + ["1","2","3","4","5","6","7","8","9",".","0","del"].map(function(k){ return '<button type="button" data-k="' + k + '" data-no-tap' + (k === "del" ? ' aria-label="Delete"' : "") + ">" + (k === "del" ? SV.del : k) + "</button>"; }).join("") + "</div>", { cls:"p3-fw-key" });
+    var am = p.querySelector(".p3-am"), row = p.querySelector(".p3-am-row"), nx = p.querySelector(".p3-am-nx");
+    function draw(){ roll(am, RQ.v); var ok = Number(RQ.v || 0) >= 1; row.classList.toggle("on", ok); nx.tabIndex = ok ? 0 : -1; p.querySelectorAll("[data-q]").forEach(function(b){ b.tabIndex = ok ? -1 : 0; }); var b = p.querySelector("[data-b]"); b.textContent = RQ.billing === "monthly" ? "Every month" : "One-time"; }
+    function key(k){ if(k === "del"){ if(!RQ.v) return; RQ.v = RQ.v.slice(0, -1); if(RQ.v === "0") RQ.v = ""; } else if(k === "."){ if(RQ.v.indexOf(".") > -1) return; RQ.v = (RQ.v || "0") + "."; } else { var n = (RQ.v === "0" ? "" : RQ.v) + k; if(/\.\d{3}$/.test(n) || (n === "0") || Number(n) > 50000){ am.classList.remove("shake"); void am.offsetWidth; am.classList.add("shake"); return cue("error"); } RQ.v = n; } cue("key"); draw(); }
+    p.onclick = function(e){ var k = e.target.closest("[data-k]"), q = e.target.closest("[data-q]"), b = e.target.closest("[data-b]"); if(k) return key(k.getAttribute("data-k")); if(q){ RQ.v = q.getAttribute("data-q"); return draw(); } if(b){ RQ.billing = RQ.billing === "monthly" ? "one_time" : "monthly"; b.animate && !reduced() && b.animate([{ transform:"scale(.9)" }, { transform:"none" }], { duration:260, easing:"cubic-bezier(.22,1.6,.36,1)" }); return draw(); } };
+    nx.onclick = function(){ if(Number(RQ.v || 0) >= 1) rqMore(F); };
+    document.addEventListener("keydown", function kd(e){ if(!p.isConnected) return document.removeEventListener("keydown", kd); if(F.at() !== 1 || /input|textarea|select/i.test((e.target || {}).tagName || "") || e.metaKey || e.ctrlKey) return; if(/^[0-9.]$/.test(e.key)) key(e.key); else if(e.key === "Backspace") key("del"); else if(e.key === "Enter" && !(e.target.closest && e.target.closest("button"))) nx.click(); });
+    draw();
+  };
+  function rqMore(F){
+    var p = F.page("Request payment", '<div class="p3-am-sm">' + amount("sm") + (RQ.billing === "monthly" ? "<small>every month</small>" : "") + '</div><div class="p3-gr">'
+      + '<label class="p3-rw">' + SV.tag + '<span>For</span><input aria-label="What is it for?" class="p3-rq-t" maxlength="80" enterkeyhint="done" autocomplete="off" placeholder="Application fee" value="' + E(RQ.title) + '"></label>'
+      + '<button type="button" class="p3-rw" data-w="ways">' + SV.card + '<span>Ways to pay</span><em class="p3-rq-ws"></em>' + chev() + "</button>"
+      + '<div class="p3-rw" data-w="bill">' + SV.bill + "<span>Make it a bill<small>For one person, sent by email</small></span>" + sw(RQ.bill, "bill", "Make it a bill") + '</div></div>'
+      + '<div class="p3-ex"><div><div class="p3-gr">'
+      + '<button type="button" class="p3-rw" data-w="who">' + I("user") + '<span>Who pays</span><em class="p3-rq-who"></em>' + chev() + "</button>"
+      + '<div class="p3-rw p3-rw-d">' + SV.cal + '<span>Pay by</span><div class="p3-due">' + [["7", "1 week"], ["14", "2 weeks"], ["30", "1 month"], ["", "Any time"]].map(function(d){ return '<button type="button" data-d="' + d[0] + '">' + d[1] + "</button>"; }).join("") + '<label class="p3-due-p"><span>Pick a day</span><input type="date" min="' + isoDay(0) + '" max="' + isoDay(365) + '" aria-label="Pick a day"></label></div></div>'
+      + '<label class="p3-rw p3-rw-n">' + SV.edit + '<textarea class="p3-rq-n" maxlength="300" rows="1" placeholder="Add a note (optional)">' + E(RQ.note) + "</textarea></label></div></div></div>"
+      + '<div class="p3-fw-ft"><button type="button" class="p3-btn p3-blue full p3-rq-ok"></button></div>', { cls:"p3-fw-more" });
+    roll(p.querySelector(".p3-am"), RQ.v);
+    var ex = p.querySelector(".p3-ex"), ok = p.querySelector(".p3-rq-ok");
+    function draw(){
+      var n = RQ.ways.length; p.querySelector(".p3-rq-ws").textContent = n === WAYS.length ? "All" : n === 1 ? WAYS.filter(function(w){ return w[0] === RQ.ways[0]; })[0][2] : n + " of " + WAYS.length;
+      var w = p.querySelector(".p3-rq-who"); w.textContent = RQ.name || "Choose"; w.classList.toggle("ask", !RQ.name);
+      ex.classList.toggle("on", RQ.bill); ex.inert = !RQ.bill; var pick = true; p.querySelectorAll("[data-d]").forEach(function(b){ var d = b.getAttribute("data-d"), on = d ? RQ.due === isoDay(+d) : !RQ.due; if(on) pick = false; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+      var dp = p.querySelector(".p3-due-p"); dp.classList.toggle("on", pick); dp.querySelector("span").textContent = pick ? dayWord(RQ.due) : "Pick a day";
+      ok.innerHTML = "<span>" + (RQ.bill ? "Send bill" + (RQ.name ? " to " + E(RQ.name.split(" ")[0]) : "") : "Create payment link") + "</span>";
+    }
+    p.__show = draw; draw();
+    p.querySelector(".p3-rq-t").oninput = function(){ RQ.title = this.value; }; p.querySelector(".p3-rq-t").onkeydown = function(e){ if(e.key === "Enter"){ e.preventDefault(); this.blur(); } };
+    var ta = p.querySelector(".p3-rq-n"); ta.oninput = function(){ RQ.note = this.value; this.style.height = "auto"; this.style.height = this.scrollHeight + "px"; };
+    p.querySelector("input[type=date]").onchange = function(){ if(this.value){ RQ.due = this.value; draw(); } };
+    p.onclick = function(e){
+      var s = e.target.closest("[data-sw]"), d = e.target.closest("[data-d]"), w = e.target.closest("[data-w]");
+      if(d){ RQ.due = d.getAttribute("data-d") ? isoDay(+d.getAttribute("data-d")) : ""; return draw(); }
+      if(w && w.getAttribute("data-w") === "bill"){ RQ.bill = !RQ.bill; if(RQ.bill && !RQ.due) RQ.due = isoDay(7); flip(p.querySelector("[data-sw]"), RQ.bill); if(s) cue("tick"); draw(); if(RQ.bill) setTimeout(function(){ try{ ex.scrollIntoView({ block:"nearest", behavior:"smooth" }); }catch(_){} }, 300); return; }
+      if(w && w.getAttribute("data-w") === "ways") return rqWays(F);
+      if(w && w.getAttribute("data-w") === "who") return rqWho(F);
     };
-    el.querySelector(".p3-rq-go").onclick = async function(){
-      var amt = Number(RQ.v || 0), btn = this;
-      if(!(amt >= 1)){ var a = el.querySelector(".p3-rq-amt"); a.classList.remove("shake"); void a.offsetWidth; a.classList.add("shake"); return; }
-      busy(btn, true, "Creating link\u2026");
-      try{
-        var r = await sb().functions.invoke("partner-setup", { body:{ action:"request", amount:amt, billing:RQ.billing, title:el.querySelector(".p3-rq-for").value.trim() } });
-        var d = r.data || {}; if(!d.ok){ var m = d.error || ""; if(!m && r.error){ try{ m = (await r.error.context.json()).error; }catch(_){ } } throw new Error(m || "The link couldn\u2019t be made."); }
-        rqDone(el, d); linksCard();
-      }catch(e){ busy(btn, false); OX.toast(e.message, true); }
+    ok.onclick = async function(){
+      if(RQ.bill && !RQ.name) return rqWho(F);
+      busy(ok, true, RQ.bill ? "Sending\u2026" : "Creating\u2026");
+      var d = await setup({ action:"request", amount:Number(RQ.v), billing:RQ.billing, title:RQ.title.trim(), methods:RQ.ways, bill:RQ.bill ? { student_id:RQ.sid || undefined, name:RQ.name, email:RQ.email, due:RQ.due || undefined, note:RQ.note.trim() } : undefined });
+      if(!d.ok){ busy(ok, false); return OX.toast(d.error || "That couldn\u2019t be made. Try again.", true); }
+      BL = null; rqEnd(F, d); linksCard();
     };
+  }
+  function rqWays(F){
+    var p = F.page("Ways to pay", '<div class="p3-gr">' + WAYS.map(function(w){ return '<div class="p3-rw p3-rw-2" data-way="' + w[0] + '">' + (w[1] || I("phone")) + "<span>" + w[2] + "<small>" + w[3] + "</small></span>" + sw(RQ.ways.indexOf(w[0]) > -1, w[0], w[2]) + "</div>"; }).join("") + '</div><p class="p3-hint">Each person only sees the ones that work in their country.</p>');
+    p.onclick = function(e){ var w = e.target.closest("[data-way]"); if(!w) return; var k = w.getAttribute("data-way"), i = RQ.ways.indexOf(k); if(i > -1 && RQ.ways.length === 1) return OX.toast("Leave at least one way to pay on.", true); if(i > -1) RQ.ways.splice(i, 1); else RQ.ways = WAYS.map(function(x){ return x[0]; }).filter(function(x){ return x === k || RQ.ways.indexOf(x) > -1; }); flip(w.querySelector("[data-sw]"), i < 0); if(!e.target.closest("[data-sw]")) cue("tick"); };
+  }
+  function rqWho(F){
+    var list = (C && C.students || []).filter(function(s){ return s.email; });
+    var p = F.page("Who pays", '<div class="p3-gr p3-who-n"><label class="p3-rw">' + I("user") + '<input class="p3-wn" maxlength="60" autocomplete="off" placeholder="Name" value="' + E(RQ.sid ? "" : RQ.name) + '"></label><label class="p3-rw">' + '<svg class="oxi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="m4.5 7.5 7.5 6 7.5-6"/></svg>' + '<input class="p3-we" type="email" inputmode="email" autocomplete="off" autocapitalize="none" maxlength="120" placeholder="Email" value="' + E(RQ.sid ? "" : RQ.email) + '"></label></div>'
+      + (list.length ? '<h4 class="p3-hd">Your students</h4>' + (list.length > 6 ? '<div class="p3-search p3-who-q">' + I("search") + '<input type="search" placeholder="Search your students"></div>' : "") + '<div class="p3-gr p3-who-l"></div>' : "") + '<div class="p3-fw-ft"><button type="button" class="p3-btn p3-blue full p3-who-ok"><span>Done</span></button></div>');
+    function draw(q){ var b = p.querySelector(".p3-who-l"); if(!b) return; b.innerHTML = list.filter(function(s){ return !q || (OX.name(s) + " " + s.email).toLowerCase().indexOf(q) > -1; }).slice(0, 60).map(function(s){ return '<button type="button" class="p3-rw p3-rw-2" data-s="' + E(s.id) + '">' + face(s) + "<span>" + E(OX.name(s) || s.email) + "<small>" + E(s.email) + "</small></span>" + (RQ.sid === s.id ? I("check", "p3-tk") : "") + "</button>"; }).join("") || '<p class="p3-hint">Nobody with that name.</p>'; }
+    draw(""); var q = p.querySelector(".p3-who-q input"); if(q) q.oninput = function(){ draw(this.value.trim().toLowerCase()); };
+    p.addEventListener("click", function(e){ var b = e.target.closest("[data-s]"); if(!b) return; var s = C.by[b.getAttribute("data-s")]; RQ.sid = s.id; RQ.name = OX.name(s) || s.email; RQ.email = s.email; F.back(); });
+    p.querySelector(".p3-who-ok").onclick = function(){ var n = p.querySelector(".p3-wn").value.trim(), m = p.querySelector(".p3-we").value.trim().toLowerCase(); if(!n && !m && RQ.sid) return F.back();
+      var bad = !n ? ".p3-wn" : !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(m) ? ".p3-we" : ""; if(bad){ var i = p.querySelector(bad), r = i.closest(".p3-rw"); r.classList.remove("shake"); void r.offsetWidth; r.classList.add("shake"); i.focus(); return cue("error"); }
+      RQ.sid = null; RQ.name = n; RQ.email = m; F.back(); };
+  }
+  var TICK = '<svg class="p3-gtk" viewBox="0 0 96 96" aria-hidden="true"><circle class="rg" cx="48" cy="48" r="44"/><circle cx="48" cy="48" r="44"/><path d="m30 49.5 12.5 12.5L67 36"/></svg>';
+  function rqEnd(F, d){
+    if(d.kind !== "bill"){ var q = F.page("Payment link", '<div class="p3-rq p3-rq-end"></div>', { end:1 }); return rqDone(q.firstChild, d); }
+    var p = F.page("", '<div class="p3-end">' + (d.mailed ? TICK : '<span class="p3-end-w">' + I("clock") + "</span>") + "<h2>" + (d.mailed ? "Bill sent" : "Bill ready") + "</h2><p>" + (d.mailed ? E(usd(d.amount)) + " to " + E(d.to) + ". You will know when it is opened and when it is paid." : "The email to " + E(d.to) + " didn\u2019t go. Send them the link yourself.") + "</p>" + acts(d) + '<div class="p3-fw-ft"><button type="button" class="p3-btn p3-blue full"><span>Done</span></button><button type="button" class="p3-btn soft full" data-see><span>See this bill</span></button></div></div>', { end:1 });
+    cue(d.mailed ? "send" : "notify"); p.querySelector(".p3-blue").onclick = function(){ OX.closeSheet(); }; p.querySelector("[data-see]").onclick = function(){ OX.closeSheet(true); setTimeout(function(){ X.bill(d.code); }, 260); };
+  }
+  function acts(d){ var t = d.kind === "bill" ? (d.title + ": " + usd(d.amount) + ". Pay here: " + d.url) : (d.title + " \u2014 " + usd(d.amount) + ": " + d.url), s = d.to_profile && C && C.by[d.to_profile], ph = s && String(s.whatsapp || s.phone || "").replace(/\D/g, "");
+    return '<div class="p3-rq-acts"><button type="button" onclick="OXP3.copy(\'' + J(d.url) + '\')">' + I("copy") + '<small>Copy link</small></button><button type="button" onclick="OXP3.shareUrl(\'' + J(d.url) + "','" + J(d.title) + '\')">' + SV.link + '<small>Share</small></button><a target="_blank" rel="noopener" href="https://wa.me/' + (ph && ph.length > 8 ? ph : "") + "?text=" + encodeURIComponent(t) + '">' + I("wa") + "<small>WhatsApp</small></a></div>"; }
+
+  /* ---------- the list: every bill and link, what state it is in, and what to do about it ---------- */
+  async function bills(force){ if(BL && !force && Date.now() - BL.at < 20000) return BL.l; var d = await setup({ action:"links" }); if(!d.links) throw new Error(d.error || ""); BL = { at:Date.now(), l:d.links }; return BL.l; }
+  function bst(l){
+    if(l.kind !== "bill") return l.disabled_at ? ["Closed", "grey", "off"] : l.payments ? [l.payments + " paid", "green", "paid"] : ["Active", "blue", "wait"];
+    if(l.refunded && l.refunded >= l.amount) return ["Refunded", "grey", "off"]; if(l.paid_at) return ["Paid", "green", "paid"]; if(l.disabled_at) return ["Cancelled", "grey", "off"];
+    if(l.due_on && l.due_on < isoDay(0)) return ["Overdue", "red", "late"]; if(l.opened_at) return ["Opened", "blue", "wait"]; return l.sent_at ? ["Sent", "amber", "wait"] : ["Not emailed", "amber", "wait"];
+  }
+  function bRow(l){ var s = bst(l), sub = l.kind === "bill" ? [l.title, l.paid_at ? "paid " + dayWord(l.paid_at) : l.disabled_at ? "" : l.due_on ? "pay by " + dayWord(l.due_on) : ""] : ["Payment link", OX.ago(l.created_at)];
+    return '<button type="button" class="p3-li p3-bl" onclick="OXP3.bill(\'' + J(l.code) + '\')">' + (l.kind === "bill" ? OX.face(l.to_name || "?", (C && C.by[l.to_profile] || {}).photo_path || null, null, null, l.to_email || l.code) : '<span class="p3-ic">' + SV.link + "</span>") + "<span><b>" + E(l.kind === "bill" ? l.to_name : l.title) + "</b><small>" + E(sub.filter(Boolean).join(" \u00b7 ")) + '</small></span><span class="p3-row-r p3-bl-r"><b>' + E(usd(l.amount)) + (l.billing === "monthly" ? "<i>/mo</i>" : "") + "</b>" + pill(s[0], s[1]) + "</span></button>"; }
+  async function linksCard(){
+    var c = document.getElementById("p3-w-links"); if(!c) return;
+    try{ var l = await bills(true); if(!c.isConnected) return; c.hidden = false;
+      c.querySelector("#p3-w-ll").innerHTML = l.length ? l.filter(function(x){ return !x.disabled_at || x.paid_at; }).concat(l.filter(function(x){ return x.disabled_at && !x.paid_at; })).slice(0, 5).map(bRow).join("") + (l.length > 5 ? '<button type="button" class="p3-more" onclick="OXP3.bills()">See all ' + l.length + "</button>" : "") : '<div class="p3-bl-0">' + SV.bill + '<span><b>Bill a student in seconds</b><small>They get an email from you and pay on a myORBUNI page. You see when it is opened and paid.</small></span></div><button type="button" class="p3-btn p3-blue full" onclick="OXP3.request()"><span>Request a payment</span></button>';
+    }catch(e){ c.hidden = true; }
+  }
+  X.bills = async function(){
+    var c = OX.push("Bills and links", '<div class="p3-pg"><div class="p3-card p3-wload"><span class="p3-spin"></span><div><b>Loading</b></div></div></div>'); if(!c) return; c.classList.add("p3-push");
+    var f = "all", l; try{ l = await bills(); }catch(e){ c.innerHTML = '<div class="p3-pg"><div class="p3-card p3-calm">' + SV.bill + "<b>Your bills didn\u2019t load</b><small>" + E(e.message || "Try again in a minute.") + "</small></div></div>"; return; }
+    function draw(){
+      l = (BL && BL.l) || l; var is = function(x, k){ var s = bst(x)[2]; return k === "all" || s === k || (k === "wait" && s === "late"); }, sum = function(k, g){ return l.filter(function(x){ return x.kind === "bill" && is(x, k); }).reduce(function(n, x){ return n + Number(g(x)); }, 0); };
+      var FL = [["all", "All"], ["wait", "Waiting"], ["late", "Overdue"], ["paid", "Paid"]], rows = l.filter(function(x){ return is(x, f); });
+      c.innerHTML = '<div class="p3-pg p3-bls"><div class="p3-bl-t"><div class="p3-card"><small>Waiting</small><b>' + E(usd(sum("wait", function(x){ return x.amount; }))) + '</b></div><div class="p3-card"><small>Received</small><b>' + E(usd(l.reduce(function(n, x){ return n + Number(x.received || 0); }, 0))) + '</b></div></div><div class="p3-chips" data-noswipe>' + FL.map(function(x){ return '<button type="button" data-f="' + x[0] + '"' + (f === x[0] ? ' class="on"' : "") + ">" + x[1] + " <em>" + l.filter(function(y){ return is(y, x[0]); }).length + "</em></button>"; }).join("") + '</div><section class="p3-card">' + (rows.length ? rows.map(bRow).join("") : '<div class="p3-calm">' + SV.bill + "<b>Nothing here</b><small>" + (l.length ? "Try another filter." : "Your bills and payment links will show here.") + "</small></div>") + '</section><button type="button" class="p3-btn p3-blue full" onclick="OXP3.request()">' + I("plus") + "<span>New request</span></button></div>";
+    }
+    draw(); c.addEventListener("click", function(e){ var b = e.target.closest("[data-f]"); if(b){ f = b.getAttribute("data-f"); draw(); } }); c.__draw = draw; X._bl = c;
+  };
+  function blFresh(n){ if(BL && n) BL.l = BL.l.map(function(x){ return x.code === n.code ? n : x; }); if(X._bl && X._bl.isConnected) X._bl.__draw(); var w = document.querySelector("#p3-w-ll"); if(w && BL && n){ var o = w.querySelector('[onclick*="' + n.code + '"]'); if(o){ var t = document.createElement("div"); t.innerHTML = bRow(n); o.replaceWith(t.firstChild); } } }
+  X.bill = async function(code){
+    var l = BL && BL.l.filter(function(x){ return x.code === code; })[0];
+    OX.sheet('<div class="p3-bd"><div class="p3-wload"><span class="p3-spin"></span><div><b>Opening</b></div></div></div>', { title:l && l.kind !== "bill" ? "Payment link" : "Bill" });
+    var el = [].slice.call(document.querySelectorAll(".p3-bd")).pop(); try{ await load(); }catch(e){}
+    if(l) draw(l);
+    var d = await setup({ action:"bill_act", code:code, do:"check" }); if(!el.isConnected) return; if(d.link){ var was = l && l.paid_at; l = d.link; draw(l); blFresh(l); if(!was && l.paid_at && BL) cue("money"); } else if(!l) el.innerHTML = '<div class="p3-calm">' + SV.bill + "<b>That didn\u2019t open</b><small>" + E(d.error || "Try again in a minute.") + "</small></div>";
+    function draw(l){
+      var s = bst(l), bill = l.kind === "bill", open = !l.disabled_at && !(bill && l.paid_at), step = function(on, t, w){ return '<li class="' + (on ? "on" : "") + '"><i>' + (on ? I("check") : "") + "</i><b>" + t + "</b><small>" + (w || "") + "</small></li>"; }, tm = function(x){ return x ? E(OX.ago(x)) : ""; };
+      var info = []; if(bill){ info.push(["To", E(l.to_name) + "<small>" + E(l.to_email) + "</small>"]); if(l.due_on) info.push(["Pay by", E(dayWord(l.due_on, true))]); if(l.bill_no) info.push(["Bill number", String(l.bill_no).padStart(4, "0")]); } else info.push(["Payments", String(l.payments)]); if(l.received) info.push(["Received", E(usd(l.received))]);
+      info.push(["Ways to pay", l.methods ? E(WAYS.filter(function(w){ return l.methods.indexOf(w[0]) > -1; }).map(function(w){ return w[2]; }).join(", ")) : "All"]);
+      el.innerHTML = '<div class="p3-bd-h"><small>' + E(l.title) + "</small><b>" + E(usd(l.amount)) + (l.billing === "monthly" ? "<i> a month</i>" : "") + "</b>" + pill(s[0], s[1]) + "</div>"
+        + (bill && !l.disabled_at ? '<ol class="p3-tl3">' + step(l.sent_at, l.sent_at ? "Sent" : "Not emailed", l.sent_at ? tm(l.sent_at) : "Share the link") + step(l.opened_at, "Opened", l.opened_at ? tm(l.opened_at) : "Not yet") + step(l.paid_at, "Paid", l.paid_at ? tm(l.paid_at) : "Not yet") + "</ol>" : "")
+        + (open ? acts(l) : "") + '<div class="p3-gr p3-inf">' + info.map(function(x){ return '<div class="p3-rw"><span>' + x[0] + "</span><em>" + x[1] + "</em></div>"; }).join("") + "</div>" + (l.note ? '<p class="p3-hint p3-bd-n">' + E(l.note) + "</p>" : "")
+        + (open ? '<div class="p3-fw-ft">' + (bill ? '<button type="button" class="p3-btn p3-blue full" data-a="remind">' + I("bell") + "<span>Send a reminder</span></button>" : "") + '<button type="button" class="p3-btn soft full p3-redtx" data-a="cancel"><span>' + (bill ? "Cancel this bill" : "Close this link") + "</span></button></div>" : "");
+      el.querySelectorAll("[data-a]").forEach(function(b){ b.onclick = async function(){ var a = b.getAttribute("data-a");
+        if(a === "cancel" && !b.dataset.sure){ b.dataset.sure = "1"; b.firstChild.textContent = bill ? "Tap again to cancel it" : "Tap again to close it"; setTimeout(function(){ if(b.isConnected && b.dataset.sure && !b.disabled){ delete b.dataset.sure; b.firstChild.textContent = bill ? "Cancel this bill" : "Close this link"; } }, 3500); return; }
+        busy(b, true, a === "remind" ? "Sending\u2026" : "One moment\u2026"); var r = await setup({ action:"bill_act", code:l.code, do:a }); if(r.link){ l = r.link; draw(l); blFresh(l); } if(!r.ok){ if(b.isConnected) busy(b, false); return OX.toast(r.error || "That didn\u2019t work. Try again.", true); }
+        OX.toast(a === "remind" ? "Reminder sent" : bill ? "Bill cancelled" : "Link closed"); }; });
+    }
+  };
+
+  /* ---------- Money report: in above the line, out below it, the line is what was left; tap a month, tap a row ---------- */
+  var RP = { range:"6M" };
+  X.report = async function(){
+    var c = OX.push("Money report", ""); if(!c) return; c.classList.add("p3-push"); var D = null, sel = -1, pick = null, more = {};
+    c.innerHTML = '<div class="p3-pg p3-rp"><div class="p3-rp-h" aria-live="polite"></div><section class="p3-card p3-rp-c"><div class="p3-rp-g"></div><div class="p3-rp-k"><span><i class="in"></i>In</span><span><i class="out"></i>Out</span><span><i class="net"></i>What was left</span></div></section><div class="p3-seg p3-rp-s" role="tablist" data-noswipe>' + [["1M", "1M"], ["6M", "6M"], ["1Y", "1Y"], ["ALL", "All"]].map(function(r){ return '<button type="button" role="tab" data-r="' + r[0] + '">' + r[1] + "</button>"; }).join("") + '</div><div class="p3-rp-b"></div></div>';
+    var g = c.querySelector(".p3-rp-g"), hd = c.querySelector(".p3-rp-h"), bd = c.querySelector(".p3-rp-b");
+    function when(b, long){ return new Date(b.d + "T12:00:00Z").toLocaleDateString(undefined, D.by === "day" ? { day:"numeric", month:"short" } : long ? { month:"long", year:"numeric" } : { month:"short" }); }
+    function vals(b){ if(!pick) return [b.in, b.out]; var v = (b.c || {})[pick.dir + pick.k] || 0; return pick.dir === "in" ? [v, 0] : [0, v]; }
+    function sign(n){ return (n > 0 ? "+" : n < 0 ? "\u2212" : "") + usd(Math.abs(Math.round(n * 100) / 100)); }
+    function head(){ var i = sel > -1 ? vals(D.bars[sel]) : D.bars.reduce(function(a, b){ var v = vals(b); return [a[0] + v[0], a[1] + v[1]]; }, [0, 0]), t = pick ? pick.name + (pick.dir === "in" ? " in" : " out") : "Money left after everything out", n = i[0] - i[1]; hd.innerHTML = "<small>" + E(t) + (sel > -1 ? " \u00b7 " + E(when(D.bars[sel], true)) : "") + '</small><b>' + E(sign(n)) + "</b>" + (pick || sel > -1 ? '<button type="button" class="p3-lnk" data-all>Show everything</button>' : ""); }
+    function chart(anim){
+      var W = Math.max(280, g.clientWidth || 340), HH = 210, B = D.bars, n = B.length, up = 0, dn = 0; B.forEach(function(b){ var v = vals(b); up = Math.max(up, v[0]); dn = Math.max(dn, v[1]); }); if(!(up + dn)){ up = 1; dn = .35; }
+      var top = 12, H2 = HH - 34, k = (H2 - top) / (up + dn), y0 = top + up * k, st = W / n, bw = Math.max(3, Math.min(st - 2, n > 14 ? st * .74 : Math.min(46, st * .62))), rd = Math.min(4, bw / 2), s = "", pts = [], every = Math.ceil(n / (W < 400 ? 6 : 10));
+      B.forEach(function(b, i){ var v = vals(b), x = i * st + (st - bw) / 2, h1 = v[0] * k, h2 = v[1] * k, off = sel > -1 && sel !== i ? ' class="dim"' : ""; s += "<g" + off + ">";
+        if(h1 > .5){ var r = Math.min(rd, h1); s += '<path class="in" style="--i:' + i + '" d="M' + x + " " + (y0 - 1) + "V" + (y0 - h1 + r) + "q0 " + -r + " " + r + " " + -r + "H" + (x + bw - r) + "q" + r + " 0 " + r + " " + r + "V" + (y0 - 1) + 'z"/>'; }
+        if(h2 > .5){ var q = Math.min(rd, h2); s += '<path class="out" style="--i:' + i + '" d="M' + x + " " + (y0 + 1) + "V" + (y0 + h2 - q) + "q0 " + q + " " + q + " " + q + "H" + (x + bw - q) + "q" + q + " 0 " + q + " " + -q + "V" + (y0 + 1) + 'z"/>'; }
+        s += "</g>"; pts.push([i * st + st / 2, y0 - (v[0] - v[1]) * k]); if(i % every === 0 || i === n - 1 && (n - 1) % every > every / 2) s += '<text x="' + Math.min(W - 16, Math.max(16, i * st + st / 2)) + '" y="' + (HH - 6) + '">' + E(when(b)) + "</text>"; });
+      if(!pick && n <= 14) s += '<polyline class="net" points="' + pts.map(function(p){ return p.join(","); }).join(" ") + '"/>' + pts.map(function(p){ return '<circle class="net" cx="' + p[0] + '" cy="' + p[1] + '" r="4"/>'; }).join("");
+      g.innerHTML = '<svg class="' + (anim && !reduced() ? "go" : "") + '" viewBox="0 0 ' + W + " " + HH + '" width="100%" height="' + HH + '" role="group" aria-label="Money in and out"><line class="base" x1="0" x2="' + W + '" y1="' + y0 + '" y2="' + y0 + '"/>' + s + B.map(function(b, i){ var v = vals(b); return '<rect class="hit" data-i="' + i + '" x="' + i * st + '" y="0" width="' + st + '" height="' + HH + '" tabindex="0" role="button" aria-label="' + E(when(b, true)) + ": in " + usd(v[0]) + ", out " + usd(v[1]) + '"/>'; }).join("") + "</svg>";
+      var sv = g.querySelector("svg"); sv.style.setProperty("--y0", y0 + "px"); if(anim) setTimeout(function(){ sv.classList.remove("go"); }, 1400); /* finished bars are plain drawings again: some browsers lose one that stays animated */
+    }
+    function table(dir, t){ var l = D.cats.filter(function(x){ return x.dir === dir; }), sum = D[dir], m = Math.max.apply(null, l.map(function(x){ return x.amount; }).concat(1)); return '<section class="p3-card p3-rp-t"><header><h2>' + t + "</h2><b>" + E((dir === "in" ? "+" : "\u2212") + usd(sum)) + "</b></header>" + (l.length ? l.map(function(x){ var on = pick && pick.k === x.k && pick.dir === dir, mk = dir + x.k; return '<button type="button" class="p3-rp-r' + (on ? " on" : "") + '" data-c="' + mk + '" aria-expanded="' + !!on + '"><span>' + E(x.name) + '</span><small>' + Math.round(x.amount / sum * 100) + '%</small><i><u class="' + dir + '" style="width:' + Math.max(3, x.amount / m * 100) + '%"></u></i><b>' + E(usd(x.amount)) + "</b></button>" + (on && more[mk] ? '<div class="p3-rp-m">' + (more[mk] === 1 ? '<span class="p3-spin"></span>' : more[mk].length ? more[mk].map(function(y){ return "<p><span>" + E(y.name) + "</span><b>" + E(usd(y.amount)) + "</b></p>"; }).join("") : "<p><span>Nothing more to show.</span></p>") + "</div>" : ""); }).join("") : '<p class="p3-hint">Nothing ' + (dir === "in" ? "came in" : "went out") + " in this time.</p>") + "</section>"; }
+    function body(){ bd.innerHTML = '<div class="p3-rp-2">' + table("in", "Money in") + table("out", "Money out") + '</div><section class="p3-card p3-inf"><div class="p3-rw"><span>At the start</span><em>' + E(usd(D.start)) + '</em></div><div class="p3-rw"><span>Now</span><em>' + E(usd(D.end)) + '</em></div></section><button type="button" class="p3-btn soft full p3-rp-d">' + SV.down + "<span>Download as a spreadsheet</span></button>"; }
+    async function go(r){ RP.range = r; sel = -1; pick = null; more = {}; c.querySelectorAll("[data-r]").forEach(function(b){ var on = b.getAttribute("data-r") === r; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); });
+      if(!D){ hd.innerHTML = "<small>Reading your wallet</small><b>&nbsp;</b>"; g.innerHTML = '<div class="p3-rp-w"><span class="p3-spin"></span></div>'; } else g.classList.add("wait");
+      var d = await setup({ action:"report", range:r }); if(!c.isConnected || RP.range !== r) return; g.classList.remove("wait"); if(!d.ok){ if(D) return OX.toast(d.error, true); hd.innerHTML = ""; c.querySelector(".p3-rp-k").hidden = true; g.innerHTML = '<div class="p3-calm">' + I("chart") + "<b>The report didn\u2019t open</b><small>" + E(d.error || "Try again in a minute.") + '</small><button type="button" class="p3-btn soft" data-again><span>Try again</span></button></div>'; return; }
+      c.querySelector(".p3-rp-k").hidden = false; D = d; head(); chart(true); body(); }
+    c.addEventListener("click", async function(e){ var r = e.target.closest("[data-r]"), h = e.target.closest("[data-i]"), k = e.target.closest("[data-c]");
+      if(r) return go(r.getAttribute("data-r")); if(e.target.closest("[data-again]")) return go(RP.range); if(e.target.closest("[data-all]")){ sel = -1; pick = null; head(); chart(); return body(); }
+      if(h){ var i = +h.getAttribute("data-i"); sel = sel === i ? -1 : i; cue("tick"); head(); return chart(); }
+      if(k){ var mk = k.getAttribute("data-c"), x = D.cats.filter(function(y){ return y.dir + y.k === mk; })[0]; pick = pick && pick.dir + pick.k === mk ? null : x; sel = -1; head(); chart(true); if(pick && !more[mk] && /^(payments|refunds|transfers|withdrawals|disputes)$/.test(x.k)){ more[mk] = 1; body(); var m = await setup({ action:"report_more", bucket:x.k, dir:x.dir, from:D.from, to:D.to }); more[mk] = m.items || []; if(!c.isConnected) return; } return body(); }
+      var dl = e.target.closest(".p3-rp-d"); if(dl){ await plan(); if(PLAN.lvl < 2) return X.upsell("Statements"); var q = function(v){ v = String(v); if(/^[=+\-@]/.test(v) && isNaN(Number(v))) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; }, csv = [["Period", "Money in", "Money out", "Left"]].concat(D.bars.map(function(b){ return [b.d, b.in, b.out, Math.round((b.in - b.out) * 100) / 100]; }), [[], ["Kind", "Direction", "Amount (USD)"]], D.cats.map(function(y){ return [y.name, y.dir === "in" ? "In" : "Out", y.amount]; })).map(function(z){ return z.map(q).join(","); }).join("\n"), a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type:"text/csv" })); a.download = "myorbuni-money-report-" + isoDay(0) + ".csv"; a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000); OX.toast("Report downloaded"); } });
+    g.addEventListener("keydown", function(e){ if((e.key === "Enter" || e.key === " ") && e.target.closest("[data-i]")){ e.preventDefault(); var i = +e.target.getAttribute("data-i"); sel = sel === i ? -1 : i; head(); chart(); var b = g.querySelector('[data-i="' + i + '"]'); b && b.focus(); } });
+    if(window.matchMedia && matchMedia("(hover:hover)").matches){ g.addEventListener("mousemove", function(e){ var h = e.target.closest && e.target.closest("[data-i]"), t = g.querySelector(".p3-rp-x"); if(!h || !D){ t && t.remove(); return; } var b = D.bars[+h.getAttribute("data-i")], v = vals(b); if(!t){ t = document.createElement("div"); t.className = "p3-rp-x"; g.appendChild(t); } t.innerHTML = "<b>" + E(when(b, true)) + "</b><span>In " + E(usd(v[0])) + "</span><span>Out " + E(usd(v[1])) + "</span>"; var r = g.getBoundingClientRect(); t.style.left = Math.min(r.width - 130, Math.max(4, e.clientX - r.left + 12)) + "px"; }); g.addEventListener("mouseleave", function(){ var t = g.querySelector(".p3-rp-x"); t && t.remove(); }); }
+    var rz; window.addEventListener("resize", function f(){ if(!c.isConnected) return window.removeEventListener("resize", f); clearTimeout(rz); rz = setTimeout(function(){ D && chart(); }, 160); });
+    go(RP.range);
   };
   function qrLib(){ return new Promise(function(ok, no){ if(window.qrcode) return ok(window.qrcode); var s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"; s.onload = function(){ window.qrcode ? ok(window.qrcode) : no(); }; s.onerror = no; document.head.appendChild(s); }); }
   async function rqDone(el, d){
@@ -1043,13 +1215,6 @@
     try{ var Q = await qrLib(), qr = Q(0, "M"); qr.addData(d.url); qr.make(); el.querySelector("#p3-qr").innerHTML = qr.createSvgTag({ cellSize:5, margin:2, scalable:true }); }catch(e){ el.querySelector("#p3-qr").innerHTML = '<small class="p3-dim">QR code didn\u2019t load</small>'; }
   }
   X.shareUrl = function(u, t){ if(navigator.share) navigator.share({ title:t || "Payment", url:u }).catch(function(){}); else X.copy(u); };
-  async function linksCard(){
-    var c = document.getElementById("p3-w-links"); if(!c) return;
-    try{ var r = await sb().functions.invoke("partner-setup", { body:{ action:"links" } }); var l = (r.data && r.data.links) || [];
-      if(!l.length){ c.hidden = true; return; } c.hidden = false;
-      c.querySelector("#p3-w-ll").innerHTML = l.slice(0, 8).map(function(x){ return '<div class="p3-li"><span class="p3-ic">' + SV.link + "</span><span><b>" + E(x.title) + "</b><small>" + E(money(x.amount) + (x.billing === "monthly" ? " a month" : "")) + " \u00b7 " + E(OX.ago(x.created_at)) + '</small></span><button class="p3-ib" aria-label="Copy" onclick="OXP3.copy(\'' + J(x.url) + '\')">' + I("copy") + "</button></div>"; }).join("");
-    }catch(e){ c.hidden = true; }
-  }
   /* identity check in a sheet (Whop's own KYC screen) */
   X.verify = async function(){
     var W; try{ W = await whopLib(); }catch(e){ return OX.toast("The identity check didn’t load", true); }

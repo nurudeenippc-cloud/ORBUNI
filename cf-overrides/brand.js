@@ -116,10 +116,10 @@
    switch itself (WebKit bug 309082). So every button, tab and icon carries a transparent label of a real switch: the finger lands on it, the
    phone taps, and the press is passed on to the button. One kind of tap there; Apple gives a website no other.
    Never on page load, never while scrolling (Android: one tick as a new card lands), and off when "Tap feel" is off in the menu.
-   window.orbTap('tick'|'tap'|'success'|'error') plays one; student.js plays success and error with each message at the bottom. */
+   window.orbTap('key'|'tick'|'tap'|'strong'|'success'|'error'|'send'|'notify'|'money') plays one; student.js plays success and error with each message at the bottom. */
 (function () {
   if (window.__orbTap) return; window.__orbTap = 1;
-  var D = document, last = 0, lk = '', lab = null, touch = false, V = { tick: 12, tap: 18, success: [16, 60, 32], error: [40, 70, 40] };
+  var D = document, last = 0, lk = '', lab = null, touch = false, V = { key: 8, tick: 12, tap: 18, strong: 36, success: [16, 60, 32], error: [40, 70, 40], send: [10, 34, 22], notify: [14, 80, 14, 80, 24], money: [18, 50, 18, 50, 18, 50, 70] };
   try { touch = matchMedia('(pointer: coarse)').matches; } catch (e) {}
   var IOS = !!window.__tapForce || ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) && 'switch' in D.createElement('input'));
   function on() { try { return localStorage.getItem('orb-haptics') !== 'off'; } catch (e) { return true; } }
@@ -136,11 +136,29 @@
     i.style.cssText = 'position:absolute;margin:0;width:1px;height:1px;visibility:hidden'; i.addEventListener('click', function (e) { e.stopPropagation(); }); l.appendChild(i); return l;
   }
   function play(kind) {
-    if (!touch || !on()) return; var n = Date.now(); if (kind === lk ? n - last < 320 && kind !== 'tick' && kind !== 'tap' || n - last < 50 : n - last < 50 && kind !== 'success' && kind !== 'error') return; last = n; lk = kind;
+    if (!touch || !on()) return; var n = Date.now(); if (kind === lk ? n - last < 320 && kind !== 'key' && kind !== 'tick' && kind !== 'tap' || n - last < 50 : n - last < 50 && !/^(success|error|money|notify)$/.test(kind)) return; last = n; lk = kind;
     try { if ('vibrate' in navigator) { navigator.vibrate(V[kind] || V.tap); return; } } catch (e) {}
     try { phone(); } catch (e) {}
   }
   window.orbTap = play;
+  /* ---- sounds: made by the phone itself (nothing to download), soft, and only for something that happened, never for a plain press.
+     window.orbSound('success'|'error'|'money'|'notify'|'send'); off with "Sounds" in the menu; an iPhone on silent stays silent and music keeps playing. */
+  var AC = null, sl = 0, sk = '';
+  function heard() { try { return localStorage.getItem('orb-sounds') !== 'off'; } catch (e) { return true; } }
+  function ctx() { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; if (!AC) { try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) {} AC = new C(); } if (AC.state === 'suspended') AC.resume(); return AC; }
+  function note(c, f, at, len, vol, type, to) { var o = c.createOscillator(), g = c.createGain(), t = c.currentTime + at; o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0006, t + len); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + len + .03); }
+  var SO = {
+    success: function (c) { note(c, 659.3, 0, .16, .07); note(c, 987.8, .09, .3, .08); },
+    error: function (c) { note(c, 311.1, 0, .16, .09, 'triangle'); note(c, 233.1, .13, .28, .1, 'triangle'); },
+    money: function (c) { note(c, 1318.5, 0, .4, .12); note(c, 1975.5, .075, .5, .13); note(c, 2637, .16, .7, .05); note(c, 3951, .17, .5, .02); },
+    notify: function (c) { note(c, 1046.5, 0, .14, .08); note(c, 1318.5, .12, .14, .08); note(c, 1568, .24, .34, .08); },
+    send: function (c) { note(c, 420, 0, .17, .07, 'sine', 1250); }
+  };
+  window.orbSound = function (k) { var n = Date.now(); if (!SO[k] || !heard() || D.visibilityState === 'hidden' || n - sl < (k === sk ? 500 : 120)) return; sl = n; sk = k; if (window.__sounds) window.__sounds.push(k); try { var c = ctx(); if (c) SO[k](c); } catch (e) {} };
+  /* a phone only lets a page make sound after the first touch: get ready then, silently */
+  D.addEventListener('pointerup', function first() { D.removeEventListener('pointerup', first, true); if (heard()) try { ctx(); } catch (e) {} }, true);
+  /* feel and sound together: one word for one meaning, everywhere */
+  window.orbCue = function (k) { play(k); window.orbSound(k); };
   D.addEventListener('click', function (e) {
     if (!e.isTrusted || !e.target || !e.target.closest) return;
     var h = e.target.closest(HIT); if (!h || h.disabled || h.getAttribute('aria-disabled') === 'true' || h.closest('[data-tap],[data-no-tap]')) return;

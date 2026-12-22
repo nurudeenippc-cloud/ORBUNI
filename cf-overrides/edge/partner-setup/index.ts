@@ -219,13 +219,13 @@ async function moneyReport(acc: string, range: string): Promise<{ status: number
   if (r[1] === "month") { from.setUTCDate(1); from.setUTCHours(0, 0, 0, 0); if (range === "6M") from.setTime(Date.UTC(to.getUTCFullYear(), to.getUTCMonth() - 5, 1)); if (range === "1Y") from.setTime(Date.UTC(to.getUTCFullYear(), to.getUTCMonth() - 11, 1)); } else from.setUTCHours(0, 0, 0, 0);
   const w = await whopCall("GET", "/financial_reports?account_id=" + acc + "&report_type=balance_activity&group_by=" + r[1] + "&in_currency=usd&from=" + from.toISOString() + "&to=" + to.toISOString());
   if (!w.ok) { console.warn("report", whopErr(w)); return { status: 502, body: { error: "The report couldn't be read right now. Try again in a minute." } }; }
-  const per: Record<string, { in: number; out: number }> = {}, cat: Record<string, { k: string; name: string; dir: string; amount: number }> = {};
+  const per: Record<string, { in: number; out: number; c: Record<string, number> }> = {}, cat: Record<string, { k: string; name: string; dir: string; amount: number }> = {};
   for (const x of (w.j?.rows || []) as any[]) {
     const a = Number(x.amount) || 0; if (!a) continue; const d = String(x.period).slice(0, 10), dir = a > 0 ? "in" : "out", line = String(x.line_category || ""), k = FEEISH.test(line) && a < 0 && x.grouping !== "withdrawals" ? "fees" : BUCKET[x.grouping] ? String(x.grouping) : "other";
-    (per[d] = per[d] || { in: 0, out: 0 })[dir as "in" | "out"] += Math.abs(a);
+    const y = per[d] = per[d] || { in: 0, out: 0, c: {} }; y[dir as "in" | "out"] += Math.abs(a); y.c[dir + k] = Math.round(((y.c[dir + k] || 0) + Math.abs(a)) * 100) / 100;
     const c = cat[dir + k] = cat[dir + k] || { k, name: BUCKET[k] || "Other", dir, amount: 0 }; c.amount += Math.abs(a);
   }
-  const days: any[] = []; for (const t = new Date(from); t <= to; r[1] === "day" ? t.setUTCDate(t.getUTCDate() + 1) : t.setUTCMonth(t.getUTCMonth() + 1)) { const d = t.toISOString().slice(0, 10); days.push({ d, in: Math.round((per[d]?.in || 0) * 100) / 100, out: Math.round((per[d]?.out || 0) * 100) / 100 }); }
+  const days: any[] = []; for (const t = new Date(from); t <= to; r[1] === "day" ? t.setUTCDate(t.getUTCDate() + 1) : t.setUTCMonth(t.getUTCMonth() + 1)) { const d = t.toISOString().slice(0, 10); days.push({ d, in: Math.round((per[d]?.in || 0) * 100) / 100, out: Math.round((per[d]?.out || 0) * 100) / 100, c: per[d]?.c }); }
   let bars = days; if (range === "ALL") { const i = days.findIndex((x) => x.in || x.out); bars = i > 0 ? days.slice(Math.min(i, days.length - 6)) : days.slice(-6); }
   const cats = Object.values(cat).map((c) => ({ ...c, amount: Math.round(c.amount * 100) / 100 })).filter((c) => c.amount > 0).sort((a, b) => b.amount - a.amount), sum = (d: string) => Math.round(cats.filter((c) => c.dir === d).reduce((n, c) => n + c.amount, 0) * 100) / 100;
   return { status: 200, body: { ok: true, range, by: r[1], from: from.toISOString(), to: to.toISOString(), start: cash(w.j?.beginning_balance), end: cash(w.j?.ending_balance), in: sum("in"), out: sum("out"), bars, cats } };
@@ -445,14 +445,22 @@ Deno.serve(async (req) => {
   if (action === "pay_check") {
     const code = String(body.code || ""); if (!/^[a-z0-9]{6,20}$/.test(code)) return json(400, { error: "Which bill?" });
     const s0 = createClient(URL_, SERVICE, { auth: { persistSession: false } });
-    const { data: l } = await s0.from("pay_links").select("code, partner_id, paid_at, checked_at, service_id").eq("code", code).maybeSingle(); if (!l) return json(404, { error: "Not found." });
-    if (!l.paid_at && (!l.checked_at || Date.now() - new Date(l.checked_at).getTime() > 8000)) {
+const pay = /^pay_[A-Za-z0-9]{4,40}$/.test(String(body.payment || "")) ? String(body.payment) : "";
+    const { data: l } = await s0.from("pay_links").select("code, kind, partner_id, checked_at, service_id, order_id").eq("code", code).maybeSingle(); if (!l) return json(404, { error: "Not found." });
+    /* a link can be paid by many people, so it is this payment, or one from the last ten minutes, that counts */
+    const arrived = async () => {
+      if (l.service_id) { const { data: o } = await s0.from("market_orders").select("paid_at").eq("id", l.order_id).maybeSingle(); return !!o?.paid_at; }
+      let q = s0.from("pay_sales").select("payment_id").eq("code", code).limit(1); if (pay) q = q.eq("payment_id", pay); else if (l.kind !== "bill") q = q.gte("paid_at", new Date(Date.now() - 6e5).toISOString());
+      return !!((await q).data || []).length;
+    };
+    if (await arrived()) return json(200, { paid: true });
+    if (!l.checked_at || Date.now() - new Date(l.checked_at).getTime() > 8000) {
       await s0.from("pay_links").update({ checked_at: new Date().toISOString() }).eq("code", code);
       const { data: p } = await s0.from("partners").select("id, whop_account_id, whop_product_id").eq("id", l.partner_id).maybeSingle();
       if (l.service_id) { const { data: s } = await s0.from("market_services").select("id, partner_id, product_id").eq("id", l.service_id).maybeSingle(); await serviceSales(s0, s, p?.whop_account_id || ""); } else await paySales(s0, p, 1);
-      const { data: n } = await s0.from("pay_links").select("paid_at").eq("code", code).maybeSingle(); return json(200, { paid: !!n?.paid_at });
+      return json(200, { paid: await arrived() });
     }
-    return json(200, { paid: !!l.paid_at });
+    return json(200, { paid: false });
   }
   const auth = req.headers.get("authorization") || "";
   if (!/^Bearer [A-Za-z0-9._-]{20,}$/.test(auth)) return json(401, { error: "Sign in first." });
