@@ -7,6 +7,8 @@ const {chromium}=require('playwright');const fs=require('fs'),path=require('path
 const ROOT=path.resolve(__dirname,'..','..'),OVR=path.join(ROOT,'cf-overrides');
 const PNG=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mN8sOTAfwAHPwMKr+6x5AAAAABJRU5ErkJggg==','base64');
 const CT={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.svg':'image/svg+xml'};
+/* the live site's script rule: without it a line the real site refuses (code made from text) passed every test and failed on every phone (22 Dec 2026) */
+const CSP="script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://js.paystack.co https://js.whop.com https://*.whop.com https://t.whop.tw https://connect.facebook.net https://cdn.jsdelivr.net https://js.stripe.com https://static.cloudflareinsights.com; object-src 'none'; base-uri 'self'";
 const BLOCK=/(google-analytics|googletagmanager|facebook\.net|facebook\.com\/tr|clarity\.ms|analytics\.tiktok|doubleclick|hotjar|connect\.facebook)/;
 function b64u(o){return Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/,'').replace(/\+/g,'-').replace(/\//g,'_')}
 const ROLES={student:{id:M.IDS.student,role:'student',first_name:'Amara',last_name:'Okafor',email:'amara.okafor@example.com',counsellor_id:M.IDS.staff,partner_id:M.IDS.partner},
@@ -33,7 +35,7 @@ async function open(role,vp,opts){opts=opts||{};
     if(u.hostname.endsWith('myorbuni.com')){let p=decodeURIComponent(u.pathname);
       if(p.startsWith('/assets/claude/')){const fp=local(p.slice('/assets/claude/'.length).replace(/^x\//,''));if(fp)return route.fulfill({status:200,body:fs.readFileSync(fp),contentType:CT[path.extname(fp)]||'text/plain'});}
       if(process.env.ORB_MIRROR){let q=p;if(q==='/app/'||q==='/app/index.html')q='/app_index.html';if(q.startsWith('/app/'))q=q.slice(4);const fp=path.join(M.MIR,q);
-        if(fs.existsSync(fp)&&fs.statSync(fp).isFile()){let body=fs.readFileSync(fp);if(q==='/app_index.html'&&opts.inject)body=Buffer.from(body.toString().replace('</body>',opts.inject+'</body>'));if(q==='/app_index.html'&&opts.headInject)body=Buffer.from(body.toString().replace(/<head[^>]*>/i,m=>m+opts.headInject));return route.fulfill({status:200,body,contentType:CT[path.extname(fp)]||'application/octet-stream'});}
+        if(fs.existsSync(fp)&&fs.statSync(fp).isFile()){let body=fs.readFileSync(fp);if(q==='/app_index.html'&&opts.inject)body=Buffer.from(body.toString().replace('</body>',opts.inject+'</body>'));if(q==='/app_index.html'&&opts.headInject)body=Buffer.from(body.toString().replace(/<head[^>]*>/i,m=>m+opts.headInject));return route.fulfill({status:200,body,headers:Object.assign({'content-type':CT[path.extname(fp)]||'application/octet-stream'},q==='/app_index.html'?{'content-security-policy':CSP}:{})});}
         if(/\.(png|jpe?g|webp|gif|svg|ico)$/i.test(q))return route.fulfill({status:200,body:PNG,contentType:'image/png'});return route.fulfill({status:404,body:''});}
       if(opts.inject&&(p==='/app/'||p==='/app/index.html')){const r=await route.fetch();let body=await r.text();body=body.replace('</body>',opts.inject+'</body>');return route.fulfill({response:r,body});}
       return route.continue();}
