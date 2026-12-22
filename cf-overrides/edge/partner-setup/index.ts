@@ -678,7 +678,7 @@ const pay = /^pay_[A-Za-z0-9]{4,40}$/.test(String(body.payment || "")) ? String(
     }
     if (!tier) return json(502, { error: "Your wallet couldn't open. Try again in a minute." });
     const top = tier === "plus" || tier === "full";
-    const people = top ? await peoplePass(p.whop_account_id, exp) : "";
+    const people = "";   // 22 Dec 2026: sub-accounts are view-only for their own people (owner: nobody signs in there), so this pass is refused; banks, mobile money, crypto and links use the other one
     const caps = { send: top || tier === "send", search: !!people, people: !!people, links: top, convert: top, addMethod: tier !== "core" };
     return json(200, { ready: true, account_id: p.whop_account_id, token: t.j.token, people_token: people || undefined, expires_at: t.j.expires_at || exp, caps });
   }

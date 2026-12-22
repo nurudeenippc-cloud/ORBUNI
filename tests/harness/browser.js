@@ -18,6 +18,7 @@ const ROLES={student:{id:M.IDS.student,role:'student',first_name:'Amara',last_na
 function local(file){const fp=path.join(OVR,file);return fs.existsSync(fp)&&fs.statSync(fp).isFile()?fp:null}
 async function open(role,vp,opts){opts=opts||{};
   const meRow=Object.assign({onboarding_step:9,onboarded_at:new Date().toISOString(),must_change_password:false,ui_seen:{}},ROLES[role]);
+  if(process.env.WORST)Object.assign(meRow,{first_name:'Oluwatobiloba Ayomikunoluwa',last_name:'Adeyemi-Ogunleye-Fashola',email:'oluwatobiloba.adeyemi-ogunleye-fashola@northwind-education-holdings.example.com'});
   const ctx={me:meRow.id,role:meRow.role,meRow};const log={errors:[],rpc:new Set(),fn:new Set(),writes:[]};
   const browser=await chromium.launch();const context=await browser.newContext(Object.assign({viewport:vp||{width:390,height:844},deviceScaleFactor:1},opts.device||{}));
   const exp=Math.floor(Date.now()/1000)+86400*3;

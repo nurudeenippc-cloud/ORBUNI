@@ -129,8 +129,12 @@ Deno.serve(async (req: Request) => {
     const { data: dup } = await db.from("wa_messages").select("id").eq("twilio_sid", sid).maybeSingle();
     if (dup) return twiml();
   }
+  // they answered one exact message (swiped it): keep which one, so the team sees it above their words
+  const oSid = String(params.OriginalRepliedMessageSid || "");
+  const replied = /^[A-Z]{2}[0-9a-f]{32}$/i.test(oSid) ? (await db.from("wa_messages").select("id").eq("twilio_sid", oSid).eq("contact_id", contact.id).maybeSingle()).data : null;
   const { data: saved } = await db.from("wa_messages").insert({
     contact_id: contact.id, direction: "in", author: "student",
+    reply_to: replied?.id || null,
     body: body || (media ? `[${media.map((m) => (m.type || "file").split("/")[0]).join(", ")}]` : ""),
     media, twilio_sid: sid, status: "received",
   }).select("id").single();

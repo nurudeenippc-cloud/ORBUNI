@@ -1852,7 +1852,7 @@ async function suPage(id,into){var c=into&&into.nodeType?into:OX.push('Student',
  if(root.getBoundingClientRect().top<0)root.scrollIntoView({block:'start'});
  root.querySelector('.su-tabs').onclick=function(e){var b=e.target.closest('[data-t]');if(b){c.__tab=b.dataset.t;tab(b.dataset.t)}};if(into&&into.nodeType&&c.__tab)tab(c.__tab);
  root.addEventListener('click',function(e){var b=e.target.closest('[data-su]');if(!b)return;var a=b.dataset.su;
-  if(a==='chat')return OXT.studentSpace(id);if(a==='wa')return window.open('https://wa.me/'+ph,'_blank','noopener');if(a==='mail'){location.href='mailto:'+p.email;return}
+  if(a==='chat')return OXT.studentSpace(id);if(a==='wa')return window.orbWa?orbWa(ph,nm):window.open('https://wa.me/'+ph,'_blank','noopener');if(a==='mail'){location.href='mailto:'+p.email;return}
   if(a==='ai'){OX.go('ai');setTimeout(function(){var i=document.getElementById('ox-ai-in');if(i){i.value='Give me a quick summary of '+nm+'’s file and what is missing.';i.focus()}},450);return}
   if(a.indexOf('tab:')===0){tab(a.slice(4));root.querySelector('.su-tabs').scrollIntoView({behavior:'smooth',block:'start'});return}
   if(a==='cou')suCou(id,p,X.staff)});
@@ -1955,7 +1955,7 @@ function nxRoute(n){var r=OX.role,et=n.entity_type||'',k=n.kind||'',t=String(n.t
  if((r==='team'||r==='partner')&&(p.handoff||p.handoff_out)&&p.channel_id&&OX.R&&OX.R.byId&&OX.R.byId.spaces){OX.go('spaces',p.channel_id);return true}
  if(r==='team'){
   if(k==='lead_overdue'||/leads? (are|is) waiting/i.test(t)){OX.go('leads');setTimeout(function(){var b=[].filter.call(document.querySelectorAll('#ox .om-tabbar button'),function(x){return /overdue/i.test(x.textContent)})[0];if(b)b.click()},500);return true}
-  if(et==='wa_chat'||k==='whatsapp_handoff'){OX.go('m','wa');return true}
+  if(et==='wa_chat'||k==='whatsapp_handoff'){OX.go('wa',et==='wa_chat'&&n.entity_id||'');return true}
   if(et==='enquiry'||k==='enquiry_received'){OX.go('m','enq');return true}
   if((et==='payment'||k==='payment_received')&&!n.subject_id){OX.go('finance');return true}
   if((k==='team_alert'||k==='system_alert')&&!n.entity_id&&!n.subject_id){OX.go('m','ops');return true}
@@ -1967,7 +1967,7 @@ function nxRoute(n){var r=OX.role,et=n.entity_type||'',k=n.kind||'',t=String(n.t
   if(/housing|room|residence/i.test(t+' '+et)){if(OX.R&&OX.R.byId&&OX.R.byId.housing)OX.go('housing');else OX.go('library');return true}}
  return false}
 function hookNxRoute(){try{if(!window.OXN||!OXN.open||OXN.open.__r)return;var o=OXN.open;OXN.open=async function(n){try{if(history.state&&history.state.oxn&&OXN.close){await new Promise(function(res){var done=false,h=function(){if(done)return;done=true;removeEventListener('popstate',h);res()};addEventListener('popstate',h);try{OXN.close()}catch(e){}setTimeout(h,450)})}}catch(e){}try{if(n&&nxRoute(n)){try{sb().from('notification_recipients').update({read_at:new Date().toISOString()}).eq('notification_id',n.id).eq('profile_id',(me()||{}).id).is('read_at',null).then(function(){},function(){})}catch(e){}try{OX.closeSheet(true)}catch(e){}return}}catch(e){}return o.apply(this,arguments)};OXN.open.__r=1;
- if(window.OXT&&OXT.alert&&!OXT.alert.__r){var oa=OXT.alert;OXT.alert=async function(nid,subj,et,eid){if(!eid&&!subj&&!et){OX.go('m','ops');return}if(et==='wa_chat'){OX.go('m','wa');return}if(et==='enquiry'){OX.go('m','enq');return}if(et==='payment'&&!subj){OX.go('finance');return}return oa.apply(this,arguments)};OXT.alert.__r=1}
+ if(window.OXT&&OXT.alert&&!OXT.alert.__r){var oa=OXT.alert;OXT.alert=async function(nid,subj,et,eid){if(!eid&&!subj&&!et){OX.go('m','ops');return}if(et==='wa_chat'){OX.go('wa',eid||'');return}if(et==='enquiry'){OX.go('m','enq');return}if(et==='payment'&&!subj){OX.go('finance');return}return oa.apply(this,arguments)};OXT.alert.__r=1}
  if(window.OXTA&&OXTA.leadDetail&&!OXTA.leadDetail.__r){var ol=OXTA.leadDetail;OXTA.leadDetail=async function(){var r=await ol.apply(this,arguments);try{[].forEach.call(document.querySelectorAll('#ox-stack .om-page:last-child .ox-h h1, #ox-stack .om-page:last-child .ox-h b'),function(h){if(/^\s*Application\s*$/.test(h.textContent))h.textContent='Lead'})}catch(e){}return r};OXTA.leadDetail.__r=1}}catch(e){}}
 var NB={n:0,t:0};
 function nbCount(){try{if(!window.OX||OX.role!=='student'||!sb)return;var m=me();if(!m)return;sb().from('notification_recipients').select('notification_id',{count:'exact',head:true}).eq('profile_id',m.id).is('read_at',null).then(function(r){NB.n=r&&r.count||0;nbPaint()},function(){})}catch(e){}}
@@ -3342,3 +3342,20 @@ window.ocConfetti=ocConfetti;
  addEventListener('resize',set);
  (function hook(){if(!W.OM||!OM.push)return setTimeout(hook,300);var f=OM.push;OM.push=function(){set();return f.apply(this,arguments)};set()})();
 })();
+
+/* ===== WhatsApp inside the team portal (22 Dec 2026): the app itself (whatsapp.js) is only downloaded when somebody opens it.
+   Doors: More tools, every WhatsApp alert, and every WhatsApp button on a lead, a student or an enquiry. ===== */
+(function(){var D=document,P=null;function base(){var s=D.querySelector('script[src*="/x/student.js"]')||D.querySelector('script[src*="/claude/student.js"]');var u=s?s.src:'/assets/claude/x/student.js';return function(f){return u.replace('student.js',f)}}
+ function load(){return P||(P=new Promise(function(ok,no){var b=base(),n=0,done=function(){if(++n===2)window.OXWA?ok():no(new Error('x'))},l=D.createElement('link');l.rel='stylesheet';l.href=b('whatsapp.css');l.onload=l.onerror=done;D.head.appendChild(l);var s=D.createElement('script');s.src=b('whatsapp.js');s.onload=done;s.onerror=function(){P=null;no(new Error('x'))};D.head.appendChild(s)}))}
+ async function page(box,arg){if(!window.OXWA)box.innerHTML=OX.skel(6);try{await load()}catch(e){box.innerHTML=OX.fail(new Error('WhatsApp did not load. Check your internet and try again.'));return}return OXWA.page(box,arg)}
+ window.orbWa=function(ph,name){load().then(function(){OXWA.open(ph,name)},function(){OX.toast('WhatsApp did not load. Try again.',true)})};
+ function hook(){if(!window.OX||!OX.roles)return;var R=OX.roles.team;if(R&&R.byId&&R.sections&&!R.byId.wa){var s={id:'wa',label:'WhatsApp',title:'WhatsApp',icon:'wa',nav:false,hidden:true,noHead:true,wide:true,render:page};R.sections.push(s);R.byId.wa=s}
+  if(window.OXTMX&&OXTMX.open&&!OXTMX.open.__wa){var o=OXTMX.open;OXTMX.open=function(k){if(k==='wa')return OX.go('wa');return o.apply(this,arguments)};OXTMX.open.__wa=1}
+  /* whoever still reaches the old WhatsApp screen (an early tap, an old link) lands in the app */
+  if(window.OXTM&&OXTM.add&&!OXTM.__wa&&window.OXTMX){OXTM.__wa=1;OXTM.add('wa',function(b){b.innerHTML='';location.replace('#x/wa')},'WhatsApp')}
+  if(OX.role==='team'){if(/^#x\/m(\/wa)?$/.test(location.hash)&&D.querySelector('#ox .tw'))location.replace('#x/wa');
+   /* the brand is spelled the same way in every tool */
+   D.querySelectorAll('#ox .tmm-t b,#ox .tmm-t small').forEach(function(n){var t=n.textContent;if(/(^|[^y])orbuni/i.test(t))n.textContent=t.replace(/(^|[^y])orbuni/gi,'$1myORBUNI')})}}
+ D.addEventListener('click',function(e){if(!window.OX||OX.role!=='team')return;var a=e.target.closest&&e.target.closest('a[href^="https://wa.me/"]');if(!a)return;var m=/^https:\/\/wa\.me\/(\d{8,16})/.exec(a.href);if(!m)return;e.preventDefault();e.stopPropagation();
+  var r=a.closest('.ox-row,.ta-card,article,.ox-li'),b=r&&r.querySelector('b');orbWa(m[1],b?b.textContent.trim():'')},true);
+ setInterval(hook,700);window.addEventListener('hashchange',function(){setTimeout(hook,60)});hook()})();
