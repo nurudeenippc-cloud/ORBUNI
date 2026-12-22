@@ -2,7 +2,7 @@
    Usage: node tests/page-on-top.js <student|partner|admin> */
 const { open, waitOn } = require('./harness/browser.js');
 const INJ = '<link rel="stylesheet" href="/assets/claude/partner.css"><script src="/assets/claude/partner.js?v=test"></script><link rel="stylesheet" href="/assets/claude/student.css"><script src="/assets/claude/student.js?v=test"></script>';
-const role = process.argv[2] || 'student'; let bad = 0;
+const role = process.argv[2] || process.env.ONLY || 'student'; let bad = 0;
 const ok = (c, t) => { console.log((c ? '✓ ' : '✗ ') + t); if (!c) bad++; };
 async function one(W, H) {
   const m = W < 1000, n = role + ' ' + W + ': ';
