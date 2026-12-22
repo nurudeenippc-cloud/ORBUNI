@@ -186,3 +186,17 @@
   if (D.body) go(); else D.addEventListener('DOMContentLoaded', go);
   var sweep = 0, sv = setInterval(function () { if (D.body) add(D.body); if (++sweep > 5) { clearInterval(sv); setInterval(function () { if (!D.hidden && D.body) add(D.body); }, 5000); } }, 1200);
 })();
+
+/* 22 Dec 2026: the strip behind the clock follows the page (it stayed black above a white page), and the page reaches under it like an app. */
+(function () {
+  if (window.__orbBar || !/^\/app\/?/.test(location.pathname)) return; window.__orbBar = 1;
+  var H = document.documentElement;
+  function light() { var t = H.getAttribute('data-theme'); return t ? t === 'light' : H.classList.contains('light'); }
+  function set() {
+    var c = light() ? '#ffffff' : '#000000';
+    document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) { if (m.content !== c) m.content = c; });
+    var v = document.querySelector('meta[name="viewport"]');
+    if (v && H.classList.contains('ox-on') && !/viewport-fit/.test(v.content)) v.content = v.content + ',viewport-fit=cover';
+  }
+  set(); new MutationObserver(set).observe(H, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+})();
