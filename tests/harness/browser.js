@@ -39,6 +39,8 @@ async function open(role,vp,opts){opts=opts||{};
         if(/\.(png|jpe?g|webp|gif|svg|ico)$/i.test(q))return route.fulfill({status:200,body:PNG,contentType:'image/png'});return route.fulfill({status:404,body:''});}
       if(opts.inject&&(p==='/app/'||p==='/app/index.html')){const r=await route.fetch();let body=await r.text();body=body.replace('</body>',opts.inject+'</body>');return route.fulfill({response:r,body});}
       return route.continue();}
+    // Cloudflare's robot check: passes by itself after a moment, as it does for most people (robot-check.js tests the hard cases)
+    if(u.hostname==='challenges.cloudflare.com')return route.fulfill({status:200,contentType:'text/javascript',body:"(function(){var n=0,W={},go=function(id){setTimeout(function(){var o=W[id];o&&o.callback&&o.callback('test-pass-'+id)},150)};window.turnstile={render:function(e,o){var id='t'+(++n);W[id]=o;if(o.execution!=='execute')go(id);return id},execute:go,reset:function(){},remove:function(id){delete W[id]}}})();"});
     if(u.hostname==='ytsebzdykfeiiuxbdtvr.supabase.co'){const P=u.pathname;const H={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*','access-control-expose-headers':'content-range'};
       if(req.method()==='OPTIONS')return route.fulfill({status:204,headers:H});
       const J=(o,st,extra)=>route.fulfill({status:st||200,headers:Object.assign({'content-type':'application/json'},H,extra||{}),body:JSON.stringify(o)});

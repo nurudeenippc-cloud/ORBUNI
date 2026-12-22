@@ -2609,7 +2609,7 @@ window.ocConfetti=ocConfetti;
  (function hookCap(){var c=cli();if(!c||!c.auth||!c.auth.signInWithPassword)return setTimeout(hookCap,120);if(c.auth.__ocCap)return;c.auth.__ocCap=1;
   var bad=function(r){return !!(r&&r.error&&/captcha/i.test((r.error.code||'')+' '+(r.error.message||'')))};
   function wrap(name,read){var o=c.auth[name].bind(c.auth);c.auth[name]=async function(x,y){var q=read(x,y),opt=q[0],args=q[1];if(!opt.captchaToken)opt.captchaToken=await cap();
-    if(!opt.captchaToken)return noCheck();TK.used=opt.captchaToken;var r=await o.apply(null,args);
+    if(!opt.captchaToken)delete opt.captchaToken;TK.used=opt.captchaToken||'';var r=await o.apply(null,args);if(bad(r)&&!opt.captchaToken)return noCheck();
     if(bad(r)){TK.tok='';opt.captchaToken=await cap();if(!opt.captchaToken)return noCheck();TK.used=opt.captchaToken;r=await o.apply(null,args);if(bad(r))return noCheck()}
     if(name==='signInWithPassword'&&r&&r.error&&/invalid login|invalid_credentials/i.test((r.error.code||'')+' '+(r.error.message||'')))offerReset(x&&x.email);return r}}
   var one=function(x){x=x||{};x.options=x.options||{};return [x.options,[x]]};
