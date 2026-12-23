@@ -307,6 +307,58 @@ async function walletHome(acc: string, range: string): Promise<{ status: number;
   return { status: 200, body: { ok: true, total: a.j?.total_usd != null ? n(a.j.total_usd) : line ? line.end : 0, hold, line, act: mv.act, fees: mv.fees, next: mv.next, act_ok: mv.ok } };
 }
 
+/* ---------- Team wallets (23 Dec 2026, owner: "like the personal account on Whop … controlled through the API only, and even if they try, only view, but you can
+   know this is operation or this is creative"). One account per team member under ours, opened by the owner with one tap, named after their work. The platform
+   switches (view only for their own people, no emails) cover these accounts too. A member sees and uses only their own wallet; the owner sees the list. ---------- */
+const jobLabel = (t: unknown) => { const j = String(t || ""); return /creative|design/i.test(j) ? "Creative" : /founder|managing|chief|ceo|coo/i.test(j) ? "Leadership" : /media|content|social/i.test(j) ? "Media" : /operat/i.test(j) ? "Operations" : /financ|account/i.test(j) ? "Finance" : /counsel|admission/i.test(j) ? "Admissions" : /market|sales|growth/i.test(j) ? "Marketing" : "Team"; };
+async function walletPass(acc: string): Promise<{ token: string; expires_at: string; tier: string } | null> {
+  const exp = new Date(Date.now() + 3 * 60 * 60 * 1000 - 60 * 1000).toISOString();
+  for (const [name, scopes] of TIERS) { const t = await whop("/access_tokens", { account_id: acc, scoped_actions: scopes, expires_at: exp }); if (t.ok && t.j?.token) return { token: String(t.j.token), expires_at: t.j.expires_at || exp, tier: name }; if (t.status < 400 || t.status >= 500) break; }
+  return null;
+}
+async function teamWallet(svc: any, uid: string, action: string, body: any): Promise<{ status: number; body: any }> {
+  const { data: me } = await svc.from("profiles").select("id, first_name, last_name, email, role, job_title, is_owner").eq("id", uid).maybeSingle();
+  if (!me || !["staff", "admin"].includes(me.role)) return { status: 403, body: { error: "Team only." } };
+  const { data: mine } = await svc.from("team_wallets").select("account_id, label, asked_at").eq("profile_id", uid).maybeSingle();
+  if (action === "tw_ask") {
+    if (mine?.account_id) return { status: 200, body: { ok: true, already: true } };
+    if (mine?.asked_at && Date.now() - new Date(mine.asked_at).getTime() < 24 * 36e5) return { status: 200, body: { ok: true, asked: true } };
+    const { data: o } = await svc.from("profiles").select("id").eq("is_owner", true).limit(3), now = new Date().toISOString();
+    await svc.from("team_wallets").upsert({ profile_id: uid, label: jobLabel(me.job_title), asked_at: now }, { onConflict: "profile_id" });
+    for (const x of o || []) await svc.rpc("notify_one", { p_to: x.id, p_kind: "system_alert", p_title: (me.first_name || "A team member") + " asks for a wallet", p_body: "Open it from More tools, My wallet.", p_entity_type: "team_wallet", p_entity_id: null, p_payload: { go: "team_wallet" } });
+    return { status: 200, body: { ok: true, asked: true } };
+  }
+  if (action === "tw_list" || action === "tw_open") {
+    if (!me.is_owner) return { status: 403, body: { error: "Only the owner can see the team's wallets." } };
+    if (action === "tw_open") {
+      const pid = String(body.profile_id || ""); if (!UUID.test(pid)) return { status: 400, body: { error: "Whose wallet?" } };
+      const { data: p } = await svc.from("profiles").select("id, first_name, last_name, email, role, job_title, archived_at").eq("id", pid).maybeSingle(); if (!p || !["staff", "admin"].includes(p.role) || p.archived_at || !p.email) return { status: 400, body: { error: "Wallets are for the team." } };
+      const { data: h } = await svc.from("team_wallets").select("account_id").eq("profile_id", pid).maybeSingle();
+      if (!h?.account_id) {
+        const label = jobLabel(p.job_title), nm = ((p.first_name || "") + " " + (p.last_name || "")).trim() || p.email;
+        const w = await whop("/accounts", { email: p.email, title: ("myORBUNI " + label + " \u00b7 " + nm).slice(0, 80), external_id: "team_" + pid, metadata: { orbuni_team_id: pid, team: label } }, "orbuni-team-" + pid);
+        if (!w.ok || !/^biz_/.test(String(w.j?.id || ""))) { console.warn("team wallet", whopErr(w)); return { status: 502, body: { error: "The wallet couldn't be opened right now. Try again in a minute." } }; }
+        const { error } = await svc.from("team_wallets").upsert({ profile_id: pid, account_id: String(w.j.id), label, opened_at: new Date().toISOString(), opened_by: uid }, { onConflict: "profile_id" });
+        if (error) { console.error("team wallet save", error.message, w.j.id); return { status: 500, body: { error: "The wallet was made but not saved. Tell support." } }; }
+        if (pid !== uid) await svc.rpc("notify_one", { p_to: pid, p_kind: "system_alert", p_title: "Your wallet is open", p_body: "See your balance, get paid and withdraw. More tools, My wallet.", p_entity_type: "team_wallet", p_entity_id: null, p_payload: { go: "team_wallet" } });
+      }
+    }
+    const [{ data: ppl }, { data: tw }, co] = await Promise.all([svc.from("profiles").select("id, first_name, last_name, photo_path, job_title, is_owner").in("role", ["staff", "admin"]).is("archived_at", null).order("created_at"), svc.from("team_wallets").select("profile_id, account_id, asked_at"), whopCall("GET", "/accounts/" + PLATFORM_BIZ)]);
+    const by: Record<string, any> = {}; for (const x of tw || []) by[x.profile_id] = x;
+    const list = await Promise.all((ppl || []).map(async (p: any) => { const w = by[p.id], a = w?.account_id ? await whopCall("GET", "/accounts/" + w.account_id) : null; return { id: p.id, name: ((p.first_name || "") + " " + (p.last_name || "")).trim(), photo: p.photo_path || null, job: p.job_title || "", label: jobLabel(p.job_title), me: p.id === uid, open: !!w?.account_id, asked: !!w?.asked_at && !w?.account_id, total: a && a.ok ? cash(a.j?.total_usd) : null }; }));
+    return { status: 200, body: { ok: true, company: co.ok ? cash(co.j?.total_usd) : null, list } };
+  }
+  /* the company's own account: the owner looks at it here, moving its money stays with the approval rules */
+  const company = body.of === "company"; if (company && !me.is_owner) return { status: 403, body: { error: "Only the owner can see this." } };
+  const acc = company ? PLATFORM_BIZ : mine?.account_id;
+  if (!acc) return { status: 409, body: { error: "Your wallet isn't open yet.", setup: true, asked: !!mine?.asked_at, owner: !!me.is_owner, label: jobLabel(me.job_title) } };
+  if (action === "wallet") { const r = await walletHome(acc, String(body.range || "1M")); if (r.body?.ok) Object.assign(r.body, { label: company ? "Company" : jobLabel(me.job_title), owner: !!me.is_owner }); return r; }
+  if (action === "wallet_line") { const l = await balanceLine(acc, String(body.range || "1M")); return l ? { status: 200, body: { ok: true, line: l } } : { status: 502, body: { error: "That couldn't be read right now." } }; }
+  if (action === "wallet_moves") { const c = String(body.cursor || ""); if (c.length > 600) return { status: 400, body: { error: "Nothing more to show." } }; const m = await moneyMoves(acc, c, String(body.dir || "")); return m.ok ? { status: 200, body: m } : { status: 502, body: { error: "That couldn't be read right now." } }; }
+  if (action === "token") { if (company) return { status: 403, body: { error: "View only." } }; const t = await walletPass(acc); return t ? { status: 200, body: { ready: true, account_id: acc, token: t.token, expires_at: t.expires_at, caps: { send: ["plus", "full", "send"].includes(t.tier), convert: ["plus", "full"].includes(t.tier) } } } : { status: 502, body: { error: "Your wallet couldn't open. Try again in a minute." } }; }
+  return { status: 400, body: { error: "Unknown action." } };
+}
+
 /* welcome gift (18 Dec 2026): the database gives every approved partner Growth free for 14 days (partner_gifts, on approval);
    here we make their own one-time Whop code, 50% off any partner plan for 3 months, valid 60 days after the free period. */
 const PLATFORM_BIZ = "biz_340OHdZOPCa81N", PARTNER_PRODUCT = "prod_NAI3V7tvDGR7B";
@@ -411,6 +463,13 @@ Deno.serve(async (req) => {
       return json(200, out);
     }
     /* "bill_test": a real bill on a demo agency only, to a mailbox that does not exist outside the email tool; then its report and payments */
+    /* "tw_test": only reads the owner's list and one member's closed wallet; opens nothing */
+    if (b.action === "tw_test") {
+      const { data: o } = await svc0.from("profiles").select("id").eq("is_owner", true).limit(1).maybeSingle(), { data: m } = await svc0.from("profiles").select("id").eq("role", "staff").is("archived_at", null).limit(1).maybeSingle();
+      const l = await teamWallet(svc0, o?.id, "tw_list", {}), c = await teamWallet(svc0, o?.id, "wallet", { of: "company", range: "1M" });
+      return json(200, { list: { status: l.status, company: l.body.company, list: (l.body.list || []).map((x: any) => [x.label, x.open, x.asked, x.total]) }, company: { status: c.status, total: c.body.total, label: c.body.label, pts: c.body.line?.pts?.length, acts: c.body.act?.length },
+        member: { list: (await teamWallet(svc0, m?.id, "tw_list", {})).status, open: (await teamWallet(svc0, m?.id, "tw_open", { profile_id: m?.id })).status, company: (await teamWallet(svc0, m?.id, "wallet", { of: "company" })).status, own: (await teamWallet(svc0, m?.id, "wallet", {})).body } });
+    }
     /* "wallet_test": only reads the balance, the line and the movements of a demo agency */
     if (b.action === "wallet_test" && UUID.test(String(b.partner_id || ""))) {
       const { data: p } = await svc0.from("partners").select("agency_name, whop_account_id").eq("id", b.partner_id).maybeSingle();
@@ -557,6 +616,9 @@ const pay = /^pay_[A-Za-z0-9]{4,40}$/.test(String(body.payment || "")) ? String(
   const svc = createClient(URL_, SERVICE, { auth: { persistSession: false } });
   const { data: me } = await svc.from("profiles").select("id, role, partner_id").eq("id", u.user.id).maybeSingle();
   if (!me) return json(403, { error: "No profile." });
+
+  /* ---------- our own team's personal wallets ---------- */
+  if (["tw_list", "tw_open", "tw_ask"].includes(action) || (["staff", "admin"].includes(me.role) && ["wallet", "wallet_line", "wallet_moves", "token"].includes(action))) { if (!WHOP_KEY) return json(503, { error: "Payments are not connected right now." }); const r = await teamWallet(svc, me.id, action, body); return json(r.status, r.body); }
 
   /* ---------- Team: the agency owner adds up to their level's seats (max 5), sets what each person can do, removes them ---------- */
   const PERMS = ["students", "messages", "links", "money", "ai"];

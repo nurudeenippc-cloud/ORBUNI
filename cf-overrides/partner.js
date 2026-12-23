@@ -246,7 +246,7 @@
       try{ var g = await gift(), e3 = d.querySelector("#p3-dr-plan"); if(e3 && g && !g.paid) e3.textContent = g.trial_on ? "Growth free, " + g.days_left + " day" + (g.days_left === 1 ? "" : "s") + " left" : "Growth at 50% off for 3 months"; }catch(e){}
     })();
   }
-  X.statements = function(){ OX.go("wallet"); var n = 0, t = setInterval(function(){ var b = document.querySelector("#ox [onclick*='OXP3.csv']"); if(b || ++n > 40){ clearInterval(t); if(b) b.click(); } }, 150); };
+  X.statements = function(){ moneyLoad().then(function(){ X.csv(null); }, function(){ OX.toast("Your statement didn\u2019t load. Try again.", true); }); };
   /* ---------- how the menu moves (22 Dec 2026, owner: "so slow to open, not like the team portal or X") ----------
      Before: More first opened a hidden page, then went back to Overview, and every step of the slide made the phone work out the whole portal
      again (about 50 ms each), so it froze and jumped. Now the menu is ready beforehand and the phone's graphics chip slides it by itself:
@@ -550,7 +550,6 @@
       + '<section class="p3-b p3-band"><h2>Balances</h2><div class="p3-b-l"><div class="p3-b-row"><i class="p3-b-sk"></i></div></div></section>'
       + '<section class="p3-b p3-band p3-b-acts"><header><h2>Activity</h2><button type="button" class="p3-b-f" aria-label="Filter activity" aria-expanded="false">' + SV.filt + '</button></header><div class="p3-b-fl" hidden data-noswipe>' + [["", "Everything"], ["in", "Money in"], ["out", "Money out"]].map(function(f){ return '<button type="button" data-d="' + f[0] + '" aria-pressed="' + !f[0] + '">' + f[1] + "</button>"; }).join("") + '</div><div class="p3-b-m">' + [1, 2, 3].map(function(){ return '<div class="p3-skrow"><i></i><span><b></b><small></small></span></div>'; }).join("") + "</div></section>"
       + '<section class="p3-b p3-band" id="p3-w-links" hidden><header><h2>Bills and links</h2><button type="button" class="p3-lnk" onclick="OXP3.request()">New</button></header><div id="p3-w-ll"></div></section>'
-      + '<section class="p3-b p3-band p3-b-com"><h2>Commission</h2><div class="p3-b-c"></div></section>'
       + '<div class="p3-b p3-band p3-b-end"><button type="button" class="p3-card p3-ads p3-rp-open" onclick="OXP3.report()"><span class="p3-ads-l"><span class="p3-ic">' + I("chart") + "</span><span><b>Money report</b><small>What came in, what went out, what was left</small></span></span>" + chev() + "</button>" + adsCard().replace(" p3-r\"", "\"")
       + '<p class="p3-pw">' + I("shield") + '<span>Protected payments. Your bank details are encrypted and never shown to anyone at myORBUNI. <button type="button" class="p3-lnk" onclick="OXP3.info(\'wallet\')">How your wallet works</button></span></p></div>';
   }
@@ -573,8 +572,8 @@
     function head(p){ var d = WH.d; if(!d) return; var v = p ? p.v : d.total; N.textContent = usd2(v); if(!line) { Dl.innerHTML = "&nbsp;"; return; } Dl.innerHTML = delta(v, line.pts[0].v, usd2, p ? ptWhen(p.t, line.by) : rngName(line.range)); }
     function chart(){ if(!line) return; g.classList.remove("wait"); drawLine(g, line.pts, head, "Your balance, " + rngName(line.range).toLowerCase()); }
     function hold(){ var d = WH.d, L = q(".p3-b-l"), l = d.hold && d.hold.length ? d.hold : [{ symbol:"USD", name:"US dollars", units:d.total || 0, usd:d.total || 0, ready:d.total || 0, pending:0, held:0, days:[] }], m = MON;
-      L.innerHTML = l.map(function(b, i){ return '<button type="button" class="p3-b-row" data-h="' + i + '">' + (b.symbol === "USD" ? USF : '<span class="p3-ic">' + SV.coin + "</span>") + "<span><b>" + E(b.symbol) + "</b>" + (b.pending ? "<small>" + E((b.symbol === "USD" ? usd2(b.pending) : b.pending) + " arriving") + "</small>" : "") + "</span><b>" + E(b.usd == null ? String(b.units) : usd2(b.usd)) + "</b>" + chev() + "</button>"; }).join("") + '<button type="button" class="p3-b-row" data-com><span class="p3-ic p3-b-ci">' + GLOBE + "</span><span><b>Commission</b><small>On the way to you</small></span><b>" + (m && !m.err ? E(m.cur === "USD" ? usd2(m.pending) : money(m.pending, m.cur)) : '<i class="p3-b-sk"></i>') + "</b>" + chev() + "</button>";
-      L.onclick = function(e){ var h = e.target.closest("[data-h]"); if(h){ cue("tick"); return holdSheet(l[+h.getAttribute("data-h")]); } if(e.target.closest("[data-com]")) q(".p3-b-com").scrollIntoView({ behavior:reduced() ? "auto" : "smooth", block:"start" }); }; }
+      L.innerHTML = l.map(function(b, i){ return '<button type="button" class="p3-b-row" data-h="' + i + '">' + (b.symbol === "USD" ? USF : '<span class="p3-ic">' + SV.coin + "</span>") + "<span><b>" + E(b.symbol) + "</b>" + (b.pending ? "<small>" + E((b.symbol === "USD" ? usd2(b.pending) : b.pending) + " arriving") + "</small>" : "") + "</span><b>" + E(b.usd == null ? String(b.units) : usd2(b.usd)) + "</b>" + chev() + "</button>"; }).join("") + '<button type="button" class="p3-b-row" data-com><span class="p3-ic p3-b-ci">' + GLOBE + "</span><span><b>Commission</b><small>From your students</small></span><b>" + (m && !m.err ? E(m.cur === "USD" ? usd2(m.pending) : money(m.pending, m.cur)) : '<i class="p3-b-sk"></i>') + "</b>" + chev() + "</button>";
+      L.onclick = function(e){ var h = e.target.closest("[data-h]"); if(h){ cue("tick"); return holdSheet(l[+h.getAttribute("data-h")]); } if(e.target.closest("[data-com]")){ cue("tick"); X.commission(); } }; }
     function acts(){ var d = WH.more[dir]; if(!d) return; rows = moves(d); M.classList.remove("wait"); M.innerHTML = rows.length ? rows.slice(0, shown).map(mvRow).join("") + (rows.length > shown || d.next ? '<button type="button" class="p3-more" data-more>Show more</button>' : "") : '<div class="p3-calm">' + I("money") + "<b>" + (dir === "in" ? "Nothing came in yet" : dir === "out" ? "Nothing went out yet" : "Your money shows up here") + "</b><small>" + (d.bad ? "The list didn\u2019t load. Pull down to try again." : "Every payment, transfer and withdrawal, the moment it happens.") + "</small>" + (d.bad ? "" : '<button type="button" class="p3-btn soft" onclick="OXP3.request()"><span>Request a payment</span></button>') + "</div>"; }
     async function more(cursor){ var d = await setup({ action:"wallet_moves", dir:dir, cursor:cursor || "" }); if(!Array.isArray(d.act)){ OX.toast(d.error || "That didn\u2019t load. Try again.", true); return false; } var o = cursor && WH.more[dir]; WH.more[dir] = o ? { act:o.act.concat(d.act), fees:o.fees.concat(d.fees || []), next:d.next } : d; return true; }
     function paint(){ line = WH.lines[WHR] || null; head(); if(line) chart(); hold(); acts(); }
@@ -599,7 +598,7 @@
     if(WH.d) paint();
     get(!!WH.d); linksCard();
     moneyLoad(true).then(function(){ if(box.isConnected && WH.d) hold(); }, function(){}); plan().then(function(){ var p = q(".p3-b-pl span"); if(p) p.textContent = planName(); }, function(){});
-    commission(q(".p3-b-c")); walletEls(box);
+    walletEls(box);
   }
   /* the wallet's own screens, made ready behind the page: what is still needed (ID check), send, deposit, withdraw */
   async function walletEls(box){
@@ -657,63 +656,30 @@
     /* the card follows the finger or the mouse, then floats on */
     st.onpointermove = function(e){ if(reduced()) return; var r = st.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; c.style.animation = "none"; c.style.transform = "rotateX(" + (14 - y * 46).toFixed(1) + "deg) rotateY(" + (-20 + x * 70).toFixed(1) + "deg) rotateZ(4deg)"; }; st.onpointerleave = st.onpointerup = function(){ c.style.transform = ""; c.style.animation = ""; };
   }
-  async function commission(box){
-    box.innerHTML = skel("list");
-    await load(); if(!approved()) return locked(box);
-    var m = await moneyLoad(true); await plan();
-    if(m.err){ box.innerHTML = OX.fail ? OX.fail(m.err, { title:"Earnings didn’t load" }) : "Earnings didn’t load"; return; }
-    var r = rate(), tot = m.total || 0, pp = tot ? m.paid / tot : 0, ag = C.ag || {};
-    var pend = m.t.filter(function(x){ return x.status !== "paid"; }), oldest = pend.map(function(x){ return x.occurred_on || x.created_at; }).sort()[0];
-    function series(){
-      var now = new Date(), n = RANGE === "1m" ? 30 : RANGE === "3m" ? 13 : 12, out = [];
-      for(var i = n - 1; i >= 0; i--){
-        var a, b, lab, full;
-        if(RANGE === "1m"){ a = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i); b = new Date(a.getTime() + 864e5); lab = i % 5 ? "" : a.getDate(); full = a.toLocaleDateString(undefined, { month:"short", day:"numeric" }); }
-        else if(RANGE === "3m"){ a = new Date(now.getTime() - (i + 1) * 7 * 864e5); b = new Date(a.getTime() + 7 * 864e5); lab = ""; full = "Week of " + a.toLocaleDateString(undefined, { month:"short", day:"numeric" }); }
-        else { a = new Date(now.getFullYear(), now.getMonth() - i, 1); b = new Date(now.getFullYear(), now.getMonth() - i + 1, 1); lab = a.toLocaleDateString(undefined, { month:"short" }).slice(0, 1); full = a.toLocaleDateString(undefined, { month:"long", year:"numeric" }); }
-        var v = m.t.filter(function(x){ var d = new Date((x.occurred_on || x.created_at || "") + (x.occurred_on && x.occurred_on.length === 10 ? "T12:00:00" : "")); return d >= a && d < b; }).reduce(function(s, x){ return s + Number(x.amount || 0); }, 0);
-        out.push({ v:v, lab:lab, full:full });
-      }
-      if(RANGE === "all"){ var by = {}; m.t.forEach(function(x){ var k = String(x.occurred_on || x.created_at || "").slice(0, 7); if(k) by[k] = (by[k] || 0) + Number(x.amount || 0); }); var ks = Object.keys(by).sort(); if(ks.length) out = ks.map(function(k){ return { v:by[k], lab:"", full:new Date(k + "-01T12:00:00").toLocaleDateString(undefined, { month:"long", year:"numeric" }) }; }); }
-      return out;
-    }
-    var S = [];
-    function pick(i){ var x = S[i]; if(!x) return; box.querySelectorAll("#p3-bars span").forEach(function(b, j){ b.classList.toggle("sel", j === i); }); var o = box.querySelector("#p3-pick"); o.innerHTML = "<b>" + E(money(x.v, m.cur)) + "</b><small>" + E(x.full) + "</small>"; }
-    function chart(){
-      S = series(); var mx = Math.max.apply(null, S.map(function(x){ return x.v; }).concat([1])), sum = S.reduce(function(a, x){ return a + x.v; }, 0), last = 0;
-      S.forEach(function(x, i){ if(x.v) last = i; });
-      var bars = box.querySelector("#p3-bars"); bars.style.setProperty("--n", S.length);
-      bars.innerHTML = S.map(function(x, i){ return '<span data-i="' + i + '" style="--h:' + Math.max(x.v ? 8 : 3, Math.round(x.v / mx * 100)) + '%;--i:' + i + '"' + (x.v ? "" : ' class="z"') + "><i></i><small>" + E(x.lab) + "</small></span>"; }).join("");
-      box.querySelector("#p3-csum").textContent = money(sum, m.cur);
-      bars.classList.remove("go"); void bars.offsetWidth; requestAnimationFrame(function(){ bars.classList.add("go"); }); pick(last);
-    }
-    var acts = [["withdraw", SV.down, "Withdraw", "OXP3.withdraw()"], ["share", SV.link, "Share link", "OXP3.share(this)"], ["csv", I("doc"), "Statement", "OXP3.csv(this)"], ["plan", I("star"), planName(), "OXP3.plans()"]];
-    box.innerHTML = '<div class="p3-pg">'
-      + '<p class="p3-deal p3-r">' + (r != null ? "You earn <b>" + E(r) + "%</b> of every service fee your students pay." : "You earn commission on every service fee your students pay.") + ' Commission clears once the university confirms enrolment. <button class="p3-info" aria-label="Getting paid" onclick="OXP3.info(\'payout\')">i</button></p>'
-      + '<section class="p3-wcard p3-r" id="p3-wcard"><div class="p3-wc-mesh" aria-hidden="true"></div><div class="p3-wc-sheen" aria-hidden="true"></div>'
-      + '<div class="p3-wc-head">' + GLOBE + '<b class="p3-wm"><i>my</i>ORBUNI</b><span>Partner</span></div>'
-      + '<div class="p3-wc-mid"><small>Commission balance</small><b data-count="' + tot + '" data-cur="' + E(m.cur) + '">' + E(money(tot, m.cur)) + "</b></div>"
-      + '<div class="p3-wc-foot"><span>' + E(String(ag.agency_name || "").toUpperCase()) + "</span><span>" + E(money(m.paid, m.cur)) + " paid</span></div></section>"
-      + '<div class="p3-wact p3-r">' + acts.map(function(a){ return '<button onclick="' + a[3] + '"><span class="p3-wact-ic' + (a[0] === "withdraw" ? " gold" : "") + '">' + a[1] + (a[0] === "csv" && PLAN.lvl < 2 ? '<em class="p3-mini-lock">' + I("lock") + "</em>" : "") + "</span><small>" + E(a[2]) + "</small></button>"; }).join("") + "</div>"
-      + '<section class="p3-card p3-split p3-r"><header><h2>Where your money is</h2></header><div class="p3-sbar"><i class="paid" style="--w:' + (pp * 100).toFixed(1) + '%"></i><i class="way" style="--w:' + ((1 - pp) * 100).toFixed(1) + '%"></i></div>'
-      + '<div class="p3-leg"><div><span class="dot paid"></span><small>Paid to you</small><b data-count="' + m.paid + '" data-cur="' + E(m.cur) + '">' + E(money(m.paid, m.cur)) + '</b></div><div><span class="dot way"></span><small>On the way</small><b data-count="' + m.pending + '" data-cur="' + E(m.cur) + '">' + E(money(m.pending, m.cur)) + "</b></div></div></section>"
-      + '<section class="p3-card p3-next2 p3-r">' + ring(pp) + '<div><small>Next payout</small><b>' + E(money(m.pending, m.cur)) + " on the way</b><p>" + (pend.length ? pend.length + " commission" + (pend.length > 1 ? "s" : "") + " clearing" + (oldest ? " · oldest from " + E(OX.date(oldest)) : "") + ". Paid out once the university confirms enrolment." : "Nothing waiting. New commission shows up here the moment a student pays.") + '</p><button class="p3-paym" onclick="OXP3.withdraw()"><span class="p3-ic">' + SV.card + "</span><span><b>Payout method</b><small>Your wallet, bank or mobile money</small></span>" + chev() + "</button></div></section>"
-      + '<section class="p3-card p3-chart p3-r"><header><div><small class="p3-dim">Earned</small><h2 id="p3-csum"></h2></div>' + seg("p3-range", [["1m","1M"],["3m","3M"],["1y","1Y"],["all","All"]], RANGE) + '</header><div class="p3-pick" id="p3-pick"></div><div class="p3-bars" id="p3-bars"></div></section>'
-      + '<section class="p3-card p3-tx p3-r"><header><h2>Latest activity</h2></header>'
-      + (m.all.length ? m.all.slice(0, 40).map(function(x){ var paid = x.status === "paid", vd = x.status === "void", nm = who(x) || "Commission";
-          return '<div class="p3-txr">' + OX.face(nm, null, null, null, null) + '<span class="p3-txm"><b>' + E(nm) + "</b><small>" + E((x.description || "Commission").replace(/\s*·.*$/, "")) + " · " + E(x.occurred_on ? OX.date(x.occurred_on) : "") + '</small></span><span class="p3-txa"><b class="' + (vd ? "void" : paid ? "paid" : "way") + '">+' + E(money(x.amount, x.currency || m.cur)) + "</b><small>" + (vd ? "Cancelled" : paid ? "Paid" : "On the way") + "</small></span></div>"; }).join("")
-        : '<div class="p3-calm">' + I("money") + "<b>No commission yet</b><small>It appears here the moment a student you referred pays.</small></div>")
-      + "</section></div>";
-    chart();
-    var rg = box.querySelector("#p3-range"); requestAnimationFrame(function(){ segMove(rg, true); });
-    rg.onclick = function(e){ var b = e.target.closest("button[data-v]"); if(!b) return; RANGE = b.getAttribute("data-v"); rg.querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x === b); }); segMove(rg); chart(); };
-    var bars = box.querySelector("#p3-bars");
-    function scrub(e){ var t = document.elementFromPoint(e.clientX, e.clientY), s = t && t.closest && t.closest("#p3-bars span"); if(s) pick(Number(s.getAttribute("data-i"))); }
-    bars.addEventListener("pointerdown", function(e){ scrub(e); bars.setPointerCapture && bars.setPointerCapture(e.pointerId); }); bars.addEventListener("pointermove", function(e){ if(e.buttons || e.pointerType === "mouse") scrub(e); });
-    tilt(box.querySelector("#p3-wcard"));
-    after(box);
-    setTimeout(function(){ box.querySelectorAll(".p3-sbar i").forEach(function(i){ i.classList.add("go"); }); var fg = box.querySelector(".p3-ring .fg"); if(fg) fg.classList.add("go"); }, 250);
-  }
+  /* ---------- Commission: its own page, like a personal account but for commission only (23 Dec 2026; the gold card and the old board are gone) ---------- */
+  var CMR = "";
+  X.commission = async function(){
+    var c = OX.push("Commission", ""); if(!c) return; c.classList.add("p3-push"); c.innerHTML = '<div class="p3-pg">' + skel("list") + "</div>";
+    var m = await moneyLoad(true); await plan(); if(!c.isConnected) return; if(m.err){ c.innerHTML = OX.fail ? OX.fail(m.err, { title:"Commission didn\u2019t load" }) : ""; return; }
+    var r = rate(), T = function(x){ var v = x.occurred_on || x.created_at || ""; return new Date(v + (String(v).length === 10 ? "T12:00:00" : "")).getTime(); }, f = function(n){ return m.cur === "USD" ? usd2(n) : money(n, m.cur); }, all = m.t.slice().sort(function(a, b){ return T(a) - T(b); }), shown = 12, kind = "", now = Date.now(), first = all.length ? T(all[0]) : now - 30 * 864e5;
+    if(!CMR) CMR = !all.length || now - T(all[all.length - 1]) < 30 * 864e5 ? "1M" : "ALL";
+    c.innerHTML = '<div class="p3-pg p3-mny p3-cmp"><section class="p3-b"><div class="p3-b-h"><div><small>Total commission</small><b class="p3-b-n" aria-live="polite"></b></div><div class="p3-b-r"><span class="p3-b-wm" aria-hidden="true">' + GLOBE + '<b><i>my</i>ORBUNI</b></span></div></div><p class="p3-b-d"></p><div class="p3-b-g" data-noswipe></div>' + rngBar(CMR) + '</section><div class="p3-b-t three"><button type="button" onclick="OXP3.withdraw()">' + SV.down + '<span>Withdraw</span></button><button type="button" onclick="OXP3.share(this)">' + SV.link + '<span>Share link</span></button><button type="button" onclick="OXP3.csv(null)">' + I("doc") + "<span>Statement</span>" + (PLAN && PLAN.lvl < 2 ? "<em>" + I("lock") + "</em>" : "") + "</button></div>"
+      + '<section class="p3-b p3-band"><h2>Balances</h2><div class="p3-b-l"><button type="button" class="p3-b-row" data-f="way"><span class="p3-mv-i way">' + SV.hist + "</span><span><b>On the way</b><small>Clears after enrolment</small></span><b>" + E(f(m.pending)) + "</b>" + chev() + '</button><button type="button" class="p3-b-row" data-f="paid"><span class="p3-mv-i in">' + SV.inn + "</span><span><b>Paid to you</b><small>In your main balance</small></span><b>" + E(f(m.paid)) + "</b>" + chev() + "</button></div></section>"
+      + '<section class="p3-b p3-band p3-b-acts"><header><h2>Activity</h2></header><div class="p3-b-fl" data-noswipe>' + [["", "Everything"], ["way", "On the way"], ["paid", "Paid"]].map(function(x){ return '<button type="button" data-f="' + x[0] + '" aria-pressed="' + !x[0] + '">' + x[1] + "</button>"; }).join("") + '</div><div class="p3-b-m"></div></section>'
+      + '<p class="p3-hint p3-cm-n">' + (r != null ? "You earn <b>" + E(r) + "%</b> of every service fee your students pay." : "You earn commission on every service fee your students pay.") + ' <button type="button" class="p3-lnk" onclick="OXP3.info(\'payout\')">How you get paid</button></p></div>';
+    var g = c.querySelector(".p3-b-g"), M = c.querySelector(".p3-b-m"), L = [];
+    function win(){ var d = (ERNG.filter(function(x){ return x[0] === CMR; })[0] || ERNG[2])[2]; return d ? now - d * 864e5 : Math.min(first, now - 30 * 864e5) - 864e5; }
+    function upTo(t){ return all.reduce(function(s, x){ return T(x) <= t ? s + Number(x.amount || 0) : s; }, 0); }
+    function head(p){ var w = win(); c.querySelector(".p3-b-n").textContent = f(p ? p.v : m.total); c.querySelector(".p3-b-d").innerHTML = delta(p ? p.v : m.total, upTo(w), f, p ? ptWhen(p.t, CMR === "1D" ? "hour" : "day") : rngName(CMR)); }
+    function chart(){ var w = win(), n = CMR === "1D" ? 24 : CMR === "1W" ? 7 : CMR === "1M" ? 30 : 48, l = []; for(var i = 0; i <= n; i++) l.push({ t:w + (now - w) * i / n, v:i === n ? m.total : upTo(w + (now - w) * i / n) }); drawLine(g, l, head, "Your commission, " + rngName(CMR).toLowerCase()); }
+    function list(){ L = m.all.filter(function(x){ return !kind || (kind === "paid" ? x.status === "paid" : x.status !== "paid" && x.status !== "void"); }); M.innerHTML = L.length ? L.slice(0, shown).map(function(x, i){ var pd = x.status === "paid", vd = x.status === "void", nm = who(x) || "Commission"; return '<button type="button" class="p3-mv" data-m="' + i + '"><span class="p3-mv-i ' + (vd ? "out" : pd ? "in" : "way") + '">' + (vd ? SV.outt : pd ? SV.inn : SV.hist) + "</span><span><b>" + E(nm) + "</b><small>" + E((x.description || "Commission").replace(/\s*\u00b7.*$/, "") + (x.occurred_on ? " \u00b7 " + dayWord(x.occurred_on) : "")) + '</small></span><span class="p3-mv-a"><b class="' + (pd ? "in" : "") + '">' + E((vd ? "" : "+") + (x.currency && x.currency !== "USD" ? money(x.amount, x.currency) : usd2(x.amount))) + "</b><small>" + (vd ? "Cancelled" : pd ? "Paid" : "On the way") + "</small></span></button>"; }).join("") + (L.length > shown ? '<button type="button" class="p3-more" data-more>Show more</button>' : "") : '<div class="p3-calm">' + I("money") + "<b>" + (kind === "paid" ? "Nothing paid yet" : "No commission yet") + "</b><small>" + (kind === "paid" ? "When commission clears it moves to your main balance." : "It shows here the moment a student you brought pays.") + "</small></div>"; }
+    c.onclick = function(e){ var rg = e.target.closest("[data-rg]"), k = e.target.closest("[data-f]"), i = e.target.closest("[data-m]"); if(rg){ CMR = rg.getAttribute("data-rg"); rngSet(c, CMR); cue("tick"); head(); return chart(); }
+      if(k){ kind = k.getAttribute("data-f"); shown = 12; c.querySelectorAll(".p3-b-fl [data-f]").forEach(function(b){ b.setAttribute("aria-pressed", String(b.getAttribute("data-f") === kind)); }); cue("tick"); list(); if(k.classList.contains("p3-b-row")) c.querySelector(".p3-b-acts").scrollIntoView({ behavior:reduced() ? "auto" : "smooth", block:"start" }); return; }
+      if(i){ var x = L[+i.getAttribute("data-m")], pd = x.status === "paid", rows = [["Student", who(x) || "\u2014"], ["For", (x.description || "Commission").replace(/\s*\u00b7.*$/, "")], ["Date", x.occurred_on ? dayWord(x.occurred_on, true) : "\u2014"], ["Status", x.status === "void" ? "Cancelled" : pd ? "Paid to your balance" : "On the way"]]; cue("tick"); return OX.sheet('<div class="p3-bd p3-mvs"><div class="p3-bd-h"><b>' + E("+" + (x.currency && x.currency !== "USD" ? money(x.amount, x.currency) : usd2(x.amount))) + '</b></div><div class="p3-gr p3-inf">' + rows.map(function(y){ return '<div class="p3-rw"><span>' + E(y[0]) + "</span><em>" + E(y[1]) + "</em></div>"; }).join("") + "</div>" + (pd || x.status === "void" ? "" : '<p class="p3-hint">Paid out once the university confirms enrolment.</p>') + "</div>", { title:"Commission" }); }
+      if(e.target.closest("[data-more]")){ shown += 30; list(); } };
+    var rz; window.addEventListener("resize", function fr(){ if(!c.isConnected) return window.removeEventListener("resize", fr); clearTimeout(rz); rz = setTimeout(chart, 160); });
+    head(); chart(); list();
+  };
 
   /* ---------- Wallet: Whop's own screens (Whop Elements) for the partner's own myORBUNI Whop account ----------
      Balance with its chart, the action row (Withdraw, Send, Convert), the identity check and every movement, exactly as
@@ -1015,7 +981,7 @@
       ["withdraw", SV.down, "Withdraw", "OXP3.go2('withdrawW')", "#ff9f0a"],
       ["links", SV.bill, "Bills and links", "OXP3.bills()", "#5e5ce6"],
       ["report", I("chart"), "Money report", "OXP3.report()", "#30d158"],
-      ["statements", I("doc"), "Statements", "OX.go('wallet');setTimeout(function(){var b=document.querySelector('[onclick*=\\'OXP3.csv\\']');b&&b.click()},900)", "#64d2ff", "growth"],
+      ["statements", I("doc"), "Statements", "OXP3.statements()", "#64d2ff", "growth"],
       ["deposit", I("plus"), "Deposit", "OXP3.go2('deposit')", "#30d158"]
     ]],
     ["Grow", [
@@ -1064,7 +1030,7 @@
         ["OXP3.go2('request')", SV.link, "Request money", "Send a payment link to anyone"],
         ["OXP3.go2('withdrawW')", SV.down, "Withdraw", "To your bank, mobile money or crypto"],
         ["OXP3.go2('deposit')", I("plus"), "Deposit", "Add money to your wallet"],
-        ["OX.go('wallet');setTimeout(function(){var b=document.querySelector('[onclick*=\\'OXP3.csv\\']');b&&b.click()},900)", I("doc"), "Statements", "Download your history", lock]
+        ["OXP3.statements()", I("doc"), "Statements", "Download your history", lock]
       ]],
       ["Students", [
         ["OX.go('students')", I("users"), "Students", "Everyone you brought, by stage"],

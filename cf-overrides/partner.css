@@ -1193,7 +1193,7 @@ button.p3-rp-open{width:100%}
 #p3-w-act{margin-bottom:12px}#p3-w-act:empty{display:none}
 .p3-band{border-top:8px solid var(--p3-card)}html[data-theme=light] .p3-band{border-top-color:#e7e7ec}
 .p3-b-row{all:unset;box-sizing:border-box;cursor:pointer;width:calc(100% + 20px);margin-inline:-10px;padding:10px;min-height:60px;display:flex;align-items:center;gap:13px;border-radius:14px}
-.p3-b-l{margin-top:8px}.p3-b-row>span:not(.p3-ic){flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.p3-b-row b{font:600 16.5px/1.25 system-ui;font-variant-numeric:tabular-nums}.p3-b-row small{font:400 13.5px/1.3 system-ui;color:var(--p3-dim)}
+.p3-b-l{margin-top:8px}.p3-b-row>span:not(.p3-ic):not(.p3-mv-i){flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.p3-b-row b{font:600 16.5px/1.25 system-ui;font-variant-numeric:tabular-nums}.p3-b-row small{font:400 13.5px/1.3 system-ui;color:var(--p3-dim)}
 .p3-usf{width:38px;height:26px;border-radius:5px;flex:none;box-shadow:0 0 0 1px rgba(127,127,127,.2)}.p3-b-row .p3-ic{width:38px;height:38px;flex:none}.p3-b-ci img{width:22px;height:22px}.p3-b-row .p3-chev{width:17px;height:17px;color:var(--p3-dim);margin-inline-start:-4px}
 .p3-b-f{all:unset;cursor:pointer;width:44px;height:44px;border-radius:12px;display:grid;place-items:center}.p3-b-f .oxi{width:20px;height:20px}.p3-b-f::before{content:"";grid-area:1/1;width:36px;height:36px;border-radius:10px;background:var(--p3-card);border:1px solid var(--p3-line)}.p3-b-f .oxi{grid-area:1/1;position:relative}.p3-b-f.on{color:var(--p3-up)}
 .p3-b-fl{display:flex;gap:8px;margin:8px 0 4px;animation:p3fd .2s both}.p3-b-fl[hidden]{display:none}.p3-b-fl button{all:unset;cursor:pointer;height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--p3-line);background:var(--p3-card);font:600 13.5px/36px system-ui;position:relative}.p3-b-fl button::after{content:"";position:absolute;inset:-5px 0}.p3-b-fl [aria-pressed=true]{background:var(--p3-tx);color:var(--p3-bg);border-color:transparent}
@@ -1229,3 +1229,9 @@ button.p3-rp-open{width:100%}
 .p3-cd-f button[disabled]{pointer-events:none}.p3-a-g[hidden]{display:none}.p3-a-o h2{margin-bottom:12px}
 @media (max-width:899px){.p3-mny{min-height:calc(100dvh - 190px)}}
 @media (max-width:899px){#ox.p3 .p3-mny{padding-bottom:110px;margin-bottom:-110px}}
+/* Commission has its own page; nothing at the edges is cut any more (23 Dec 2026) */
+#ox.p3 .ox-c:has(>.p3-mny),#ox.p3 :has(>.p3-mny){overflow-x:visible!important}
+.p3-mtabs{margin-inline:-6px}
+.p3-b-t.three{grid-template-columns:repeat(3,minmax(0,1fr))}.p3-b-t.three em{background:none;color:var(--p3-dim);top:8px;right:8px;padding:0}.p3-b-t.three em .oxi{width:14px;height:14px}
+.p3-mv-i.way{background:#8a6416}html[data-theme=light] .p3-mv-i.way{background:#b8791a}.p3-cmp .p3-b-row .p3-mv-i{width:38px;height:38px}.p3-cmp .p3-b-row small{line-height:1.35}
+.p3-cm-n{margin:26px 0 0;line-height:1.5}

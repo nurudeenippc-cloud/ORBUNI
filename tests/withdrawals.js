@@ -16,7 +16,7 @@ async function run(role){const {browser,context,page,log}=await open(role,{width
  await context.route(/rest\/v1\/payout_approvals/,r=>r.fulfill({status:200,headers:H,body:JSON.stringify([{request_id:'00000000-0000-4000-8000-0000000000a2',approver_id:'00000000-0000-4000-8000-0000000000e1',who:{first_name:'Godfrey'}},{request_id:'00000000-0000-4000-8000-0000000000a2',approver_id:'00000000-0000-4000-8000-0000000000e2',who:{first_name:'Nurudeen'}}])}));
  await context.route(/functions\/v1\/payout-whop/,r=>{if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:H});calls.push('payout-whop '+r.request().postData());return r.fulfill({status:200,headers:H,body:JSON.stringify({ok:true,transfer:'tr_test'})})});
  await page.goto('https://myorbuni.com/app/',{waitUntil:'domcontentloaded'});await waitOn(page,25000);await page.waitForTimeout(2500);
- if(role==='admin'){await page.evaluate(()=>OX.go('m'));await page.waitForSelector('#ox .pw-more',{timeout:15000});ok(true,'team: "Withdrawals" is in More');await page.click('#ox .pw-more')}
+ if(role==='admin'){await page.evaluate(()=>OX.go('m'));await page.waitForSelector('#ox [data-mw=p]',{timeout:15000});ok(true,'team: "Withdrawals" is in More');await page.click('#ox [data-mw=p]')}
  else await page.evaluate(()=>payoutsX());
  await page.waitForSelector('.pw-card .pw-n',{timeout:15000});const n=await page.$eval('.pw-card .pw-n',e=>e.textContent);ok(/500/.test(n),role+': shows what is owed ('+n+')');
  await page.click('.pw-go');await page.waitForSelector('.pw-form');const txt=await page.$eval('.pw-form',e=>e.textContent);ok(!/whop/i.test(txt),role+': the form never mentions Whop');
