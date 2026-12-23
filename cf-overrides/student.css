@@ -3265,3 +3265,6 @@ html[data-theme=light] #oc-pn{background:#fff;color:#0f1419;box-shadow:0 0 0 200
 #ox .nx-t{color:inherit}#ox .nx-row .nx-ic{padding-top:1px}
 /* search page: the settings wheel stays on the screen */
 #ox .xp-top>*{flex-shrink:0}#ox .xp-top>:has(input),#ox .xp-top>input,#ox .xp-top>label,#ox .xp-top>.xp-q{flex:1 1 0!important;min-width:0!important;width:auto!important}
+/* Journey, counsellor card: two buttons side by side only when both words fit, else one under the other */
+#ox .np-coun-b{grid-template-columns:repeat(auto-fit,minmax(min(100%,196px),1fr))!important}
+#ox .np-coun-b>*{min-width:0}
