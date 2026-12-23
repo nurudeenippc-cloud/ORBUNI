@@ -2,7 +2,7 @@
 const {open,waitOn}=require('./harness/browser.js');
 const INJ='<link rel="stylesheet" href="/assets/claude/partner.css"><script src="/assets/claude/partner.js?v=test"></script><link rel="stylesheet" href="/assets/claude/student.css"><script src="/assets/claude/student.js?v=test"></script>';
 function ok(c,m){console.log((c?'✓ ':'✗ ')+m);if(!c)process.exitCode=1}
-const W=+(process.argv[2]||393),TH=process.argv[3]||'dark';
+const W=+(process.argv[2]||process.env.W||393),TH=process.argv[3]||process.env.THEME||(W>700?'light':'dark');
 (async()=>{await Promise.all(['admin','partner','student'].map(async role=>{const t=role+' '+W+' '+TH+': ';const {browser,context,page:p,log}=await open(role,{width:W,height:W<900?852:850},{inject:INJ,device:W<900?{isMobile:true,hasTouch:true}:{}});
  await context.addInitScript(()=>{for(const k of['orb-push-asked','orb-tour-done','p3-tour-v1'])localStorage.setItem(k,'1');localStorage.setItem('oc-push-ask',String(Date.now()));localStorage.setItem('oc-app-later',String(Date.now()))});
  await p.goto('https://myorbuni.com/app/#x/home',{waitUntil:'domcontentloaded'});await waitOn(p,25000);await p.waitForTimeout(2500);await p.evaluate(x=>th7Set(x),TH);await p.evaluate(()=>{document.querySelectorAll('#oc-push,.oc-tip').forEach(x=>x.remove());OXN.close()});await p.waitForTimeout(500);
