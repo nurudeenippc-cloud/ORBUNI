@@ -655,7 +655,7 @@ const PROPOSE_DEFS: Record<string, { def: any; perm?: PermKey }> = {
     input_schema: { type: "object", properties: {
       student_name: { type: "string", description: "When it is for one of our students" }, to_name: { type: "string" }, to_email: { type: "string", description: "Only an address the staff member typed in this conversation" },
       amount: { type: "number", description: "US dollars" }, title: { type: "string", description: "What it is for, e.g. Document translation" }, pay_by: { type: "string", description: "YYYY-MM-DD" }, note: { type: "string" },
-      monthly: { type: "boolean", description: "true = they pay this every month" },
+      monthly: { type: "boolean", description: "true = they pay this every month" }, they_pay_the_fee: { type: "boolean", description: "true only when asked: adds 5% for processing on top" }, auto_remind: { type: "boolean", description: "Reminders by itself 3, 7 and 14 days after the pay-by day until it is paid. Default true" },
     }, required: ["amount", "title"] } } },
 };
 const dollars = (n: number) => "$" + n.toLocaleString("en-US", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
@@ -663,11 +663,11 @@ const MAIL = /^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i;
 // the same checks for a bill from us and a bill from an agency; the server that sends it checks again
 function billParts(c: Ctx, input: any): { error?: string; v?: any } {
   const amount = Math.round(Number(input.amount) * 100) / 100;
-  if(!(amount >= 1 && amount <= 2500)) return { error: "One bill can be between $1 and $2,500. For more, make two bills." };
+  if(!(amount >= 1 && amount * (input.they_pay_the_fee === true ? 1.05 : 1) <= 2500)) return { error: "One bill can be between $1 and $2,500. For more, make two bills." };
   const title = String(input.title || "").replace(/\s+/g, " ").trim().slice(0, 80); if(!title) return { error: "What is the bill for?" };
   const far = new Date(Date.now() + 365 * 864e5).toISOString().slice(0, 10), due = /^\d{4}-\d{2}-\d{2}$/.test(input.pay_by || "") ? input.pay_by : null;
   if(due && (due < today() || due > far)) return { error: "The pay-by day must be from today up to one year ahead." };
-  return { v: { amount, title, due, note: input.note ? String(input.note).slice(0, 300) : null, billing: input.monthly === true ? "monthly" : "one_time" } };
+  return { v: { amount, title, due, note: input.note ? String(input.note).slice(0, 300) : null, billing: input.monthly === true ? "monthly" : "one_time", pay_fee: input.they_pay_the_fee === true, auto_remind: input.auto_remind !== false } };
 }
 
 // One student, by id or by name; returns an error text when it isn't exactly one.
@@ -1155,7 +1155,7 @@ PARTNER_TOOLS.my_money = { label: "your wallet",
 const PARTNER_PROPOSE: Record<string, any> = {
   send_bill: { name: "send_bill", description: "Prepare a bill (invoice) from this agency. The person gets it by email with a Pay button; the money lands in the agency's wallet. $1 to $2,500 for one bill.", input_schema: { type: "object", properties: {
     student_name: { type: "string", description: "When it is for one of their students" }, to_name: { type: "string" }, to_email: { type: "string", description: "Only an address they typed in this conversation" },
-    amount: { type: "number", description: "US dollars" }, title: { type: "string", description: "What it is for" }, pay_by: { type: "string", description: "YYYY-MM-DD" }, note: { type: "string" }, monthly: { type: "boolean" } }, required: ["amount", "title"] } },
+    amount: { type: "number", description: "US dollars" }, title: { type: "string", description: "What it is for" }, pay_by: { type: "string", description: "YYYY-MM-DD" }, note: { type: "string" }, monthly: { type: "boolean" }, they_pay_the_fee: { type: "boolean", description: "true only when asked: adds 5% for processing on top" }, auto_remind: { type: "boolean", description: "Reminders by itself 3, 7 and 14 days after the pay-by day until it is paid. Default true" }, }, required: ["amount", "title"] } },
   make_payment_link: { name: "make_payment_link", description: "Prepare a payment link anyone can pay, to share on WhatsApp or anywhere.", input_schema: { type: "object", properties: { amount: { type: "number" }, title: { type: "string" }, monthly: { type: "boolean" } }, required: ["amount", "title"] } },
   remind_bill: { name: "remind_bill", description: "Prepare a polite email reminder for a bill that was not paid yet. Use my_bills first and give its code.", input_schema: { type: "object", properties: { code: { type: "string" } }, required: ["code"] } },
   message_student: { name: "message_student", description: "Prepare a message to one of this agency's students. It arrives in the student's portal and by email. No web addresses.", input_schema: { type: "object", properties: { student_name: { type: "string" }, title: { type: "string" }, body: { type: "string", description: "The whole message, ready to send" } }, required: ["student_name", "title", "body"] } },

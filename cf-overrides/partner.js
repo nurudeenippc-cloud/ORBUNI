@@ -1295,7 +1295,7 @@
   try{ localStorage.setItem("p3-own", "1"); }catch(e){} /* looking at your own bill never counts as "Opened" */
   X.request = function(pre){
     pre = pre || {}; if(!approved()) return OX.toast("Your agency is still being checked. This opens once you are approved.", true);
-    RQ = { v:"", billing:"one_time", title:"", ways:WAYS.map(function(w){ return w[0]; }), bill:!!pre.student, sid:pre.student || null, name:"", email:"", due:pre.student ? isoDay(7) : "", note:"" };
+    RQ = { v:"", billing:"one_time", title:"", ways:WAYS.map(function(w){ return w[0]; }), bill:!!pre.student, sid:pre.student || null, name:"", email:"", due:pre.student ? isoDay(7) : "", note:"", fee:false, auto:true };
     if(pre.student && C && C.by[pre.student]){ var s0 = C.by[pre.student]; RQ.name = OX.name(s0); RQ.email = s0.email || ""; }
     var F = flow(pre.student ? "Bill for " + (RQ.name.split(" ")[0] || "student") : "Request payment");
     var p = F.page(pre.student ? "Bill for " + (RQ.name.split(" ")[0] || "student") : "Request payment", amount() + '<div class="p3-am-o"><button type="button" class="p3-am-p" data-b aria-live="polite">One-time</button><span class="p3-am-p">USD</span></div>'
@@ -1317,13 +1317,15 @@
       + '<div class="p3-ex"><div><div class="p3-gr">'
       + '<button type="button" class="p3-rw" data-w="who">' + I("user") + '<span>Who pays</span><em class="p3-rq-who"></em>' + chev() + "</button>"
       + '<div class="p3-rw p3-rw-d">' + SV.cal + '<span>Pay by</span><div class="p3-due">' + [["7", "1 week"], ["14", "2 weeks"], ["30", "1 month"], ["", "Any time"]].map(function(d){ return '<button type="button" data-d="' + d[0] + '">' + d[1] + "</button>"; }).join("") + '<label class="p3-due-p"><span>Pick a day</span><input type="date" min="' + isoDay(0) + '" max="' + isoDay(365) + '" aria-label="Pick a day"></label></div></div>'
-      + '<label class="p3-rw p3-rw-n">' + SV.edit + '<textarea class="p3-rq-n" maxlength="300" rows="1" placeholder="Add a note (optional)">' + E(RQ.note) + "</textarea></label></div></div></div>"
+      + '<label class="p3-rw p3-rw-n">' + SV.edit + '<textarea class="p3-rq-n" maxlength="300" rows="1" placeholder="Add a note (optional)">' + E(RQ.note) + '</textarea></label>'
+      + '<div class="p3-rw" data-w="fee">' + SV.card + '<span>They pay the fee<small class="p3-rq-f"></small></span>' + sw(RQ.fee, "fee", "They pay the fee") + '</div><div class="p3-rw" data-w="auto">' + I("bell") + '<span>Remind them by itself<small>3, 7 and 14 days after the pay-by day</small></span>' + sw(RQ.auto, "auto", "Remind them by itself") + "</div></div></div></div>"
       + '<div class="p3-fw-ft"><button type="button" class="p3-btn p3-blue full p3-rq-ok"></button></div>', { cls:"p3-fw-more" });
     roll(p.querySelector(".p3-am"), RQ.v);
     var ex = p.querySelector(".p3-ex"), ok = p.querySelector(".p3-rq-ok");
     function draw(){
       var n = RQ.ways.length; p.querySelector(".p3-rq-ws").textContent = n === WAYS.length ? "All" : n === 1 ? WAYS.filter(function(w){ return w[0] === RQ.ways[0]; })[0][2] : n + " of " + WAYS.length;
       var w = p.querySelector(".p3-rq-who"); w.textContent = RQ.name || "Choose"; w.classList.toggle("ask", !RQ.name);
+      p.querySelector(".p3-rq-f").textContent = RQ.fee ? "They pay " + usd2(Math.round(Number(RQ.v) * 105) / 100) + " in total" : "Adds 5% for processing";
       ex.classList.toggle("on", RQ.bill); ex.inert = !RQ.bill; var pick = true; p.querySelectorAll("[data-d]").forEach(function(b){ var d = b.getAttribute("data-d"), on = d ? RQ.due === isoDay(+d) : !RQ.due; if(on) pick = false; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
       var dp = p.querySelector(".p3-due-p"); dp.classList.toggle("on", pick); dp.querySelector("span").textContent = pick ? dayWord(RQ.due) : "Pick a day";
       ok.innerHTML = "<span>" + (RQ.bill ? "Send bill" + (RQ.name ? " to " + E(RQ.name.split(" ")[0]) : "") : "Create payment link") + "</span>";
@@ -1336,13 +1338,14 @@
       var s = e.target.closest("[data-sw]"), d = e.target.closest("[data-d]"), w = e.target.closest("[data-w]");
       if(d){ RQ.due = d.getAttribute("data-d") ? isoDay(+d.getAttribute("data-d")) : ""; return draw(); }
       if(w && w.getAttribute("data-w") === "bill"){ RQ.bill = !RQ.bill; if(RQ.bill && !RQ.due) RQ.due = isoDay(7); flip(p.querySelector("[data-sw]"), RQ.bill); if(s) cue("tick"); draw(); if(RQ.bill) setTimeout(function(){ try{ ex.scrollIntoView({ block:"nearest", behavior:"smooth" }); }catch(_){} }, 300); return; }
+      if(w && /^(fee|auto)$/.test(w.getAttribute("data-w"))){ var fk = w.getAttribute("data-w"); RQ[fk] = !RQ[fk]; flip(w.querySelector("[data-sw]"), RQ[fk]); cue("tick"); return draw(); }
       if(w && w.getAttribute("data-w") === "ways") return rqWays(F);
       if(w && w.getAttribute("data-w") === "who") return rqWho(F);
     };
     ok.onclick = async function(){
       if(RQ.bill && !RQ.name) return rqWho(F);
       busy(ok, true, RQ.bill ? "Sending\u2026" : "Creating\u2026");
-      var d = await setup({ action:"request", amount:Number(RQ.v), billing:RQ.billing, title:RQ.title.trim(), methods:RQ.ways, bill:RQ.bill ? { student_id:RQ.sid || undefined, name:RQ.name, email:RQ.email, due:RQ.due || undefined, note:RQ.note.trim() } : undefined });
+      var d = await setup({ action:"request", amount:Number(RQ.v), billing:RQ.billing, title:RQ.title.trim(), methods:RQ.ways, pay_fee:RQ.bill && RQ.fee || undefined, auto_remind:RQ.bill && RQ.auto || undefined, bill:RQ.bill ? { student_id:RQ.sid || undefined, name:RQ.name, email:RQ.email, due:RQ.due || undefined, note:RQ.note.trim() } : undefined });
       if(!d.ok){ busy(ok, false); return OX.toast(d.error || "That couldn\u2019t be made. Try again.", true); }
       BL = null; rqEnd(F, d); linksCard();
     };
@@ -1354,10 +1357,12 @@
   function rqWho(F){
     var list = (C && C.students || []).filter(function(s){ return s.email; });
     var p = F.page("Who pays", '<div class="p3-gr p3-who-n"><label class="p3-rw">' + I("user") + '<input class="p3-wn" maxlength="60" autocomplete="off" placeholder="Name" value="' + E(RQ.sid ? "" : RQ.name) + '"></label><label class="p3-rw">' + '<svg class="oxi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="m4.5 7.5 7.5 6 7.5-6"/></svg>' + '<input class="p3-we" type="email" inputmode="email" autocomplete="off" autocapitalize="none" maxlength="120" placeholder="Email" value="' + E(RQ.sid ? "" : RQ.email) + '"></label></div>'
+      + '<div class="p3-who-b" hidden><h4 class="p3-hd">Billed before</h4><div class="p3-chips" data-noswipe></div></div>'
       + (list.length ? '<h4 class="p3-hd">Your students</h4>' + (list.length > 6 ? '<div class="p3-search p3-who-q">' + I("search") + '<input type="search" placeholder="Search your students"></div>' : "") + '<div class="p3-gr p3-who-l"></div>' : "") + '<div class="p3-fw-ft"><button type="button" class="p3-btn p3-blue full p3-who-ok"><span>Done</span></button></div>');
     function draw(q){ var b = p.querySelector(".p3-who-l"); if(!b) return; b.innerHTML = list.filter(function(s){ return !q || (OX.name(s) + " " + s.email).toLowerCase().indexOf(q) > -1; }).slice(0, 60).map(function(s){ return '<button type="button" class="p3-rw p3-rw-2" data-s="' + E(s.id) + '">' + face(s) + "<span>" + E(OX.name(s) || s.email) + "<small>" + E(s.email) + "</small></span>" + (RQ.sid === s.id ? I("check", "p3-tk") : "") + "</button>"; }).join("") || '<p class="p3-hint">Nobody with that name.</p>'; }
     draw(""); var q = p.querySelector(".p3-who-q input"); if(q) q.oninput = function(){ draw(this.value.trim().toLowerCase()); };
     p.addEventListener("click", function(e){ var b = e.target.closest("[data-s]"); if(!b) return; var s = C.by[b.getAttribute("data-s")]; RQ.sid = s.id; RQ.name = OX.name(s) || s.email; RQ.email = s.email; F.back(); });
+    bills().then(function(l){ var seen = {}, L = []; l.forEach(function(x){ if(x.kind !== "bill" || !x.to_email || x.to_profile && C && C.by[x.to_profile]) return; var k = x.to_email; if(seen[k]) return void seen[k].n++; seen[k] = { n:1, m:k, t:x.to_name }; L.push(seen[k]); }); if(!L.length || !p.isConnected) return; L = L.sort(function(a, b){ return b.n - a.n; }).slice(0, 8); var h = p.querySelector(".p3-who-b"); h.hidden = false; h.querySelector(".p3-chips").innerHTML = L.map(function(x, i){ return '<button type="button" data-was="' + i + '">' + E(x.t) + "</button>"; }).join(""); h.onclick = function(e){ var b = e.target.closest("[data-was]"); if(!b) return; var x = L[+b.getAttribute("data-was")]; cue("tick"); RQ.sid = null; RQ.name = x.t; RQ.email = x.m; F.back(); }; }, function(){});
     p.querySelector(".p3-who-ok").onclick = function(){ var n = p.querySelector(".p3-wn").value.trim(), m = p.querySelector(".p3-we").value.trim().toLowerCase(); if(!n && !m && RQ.sid) return F.back();
       var bad = !n ? ".p3-wn" : !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(m) ? ".p3-we" : ""; if(bad){ var i = p.querySelector(bad), r = i.closest(".p3-rw"); r.classList.remove("shake"); void r.offsetWidth; r.classList.add("shake"); i.focus(); return cue("error"); }
       RQ.sid = null; RQ.name = n; RQ.email = m; F.back(); };
@@ -1405,19 +1410,19 @@
     var d = await setup({ action:"bill_act", code:code, do:"check" }); if(!el.isConnected) return; if(d.link){ var was = l && l.paid_at; l = d.link; draw(l); blFresh(l); if(!was && l.paid_at && BL) cue("money"); } else if(!l) el.innerHTML = '<div class="p3-calm">' + SV.bill + "<b>That didn\u2019t open</b><small>" + E(d.error || "Try again in a minute.") + "</small></div>";
     function draw(l){
       var s = bst(l), bill = l.kind === "bill", open = !l.disabled_at && !(bill && l.paid_at), step = function(on, t, w){ return '<li class="' + (on ? "on" : "") + '"><i>' + (on ? I("check") : "") + "</i><b>" + t + "</b><small>" + (w || "") + "</small></li>"; }, tm = function(x){ return x ? E(OX.ago(x)) : ""; };
-      var info = []; if(bill){ info.push(["To", E(l.to_name) + "<small>" + E(l.to_email) + "</small>"]); if(l.due_on) info.push(["Pay by", E(dayWord(l.due_on, true))]); if(l.bill_no) info.push(["Bill number", String(l.bill_no).padStart(4, "0")]); } else info.push(["Payments", String(l.payments)]); if(l.received) info.push(["Received", E(usd(l.received))]);
+      var info = []; if(bill){ info.push(["To", E(l.to_name) + "<small>" + E(l.to_email) + "</small>"]); if(l.due_on) info.push(["Pay by", E(dayWord(l.due_on, true))]); if(l.bill_no) info.push(["Bill number", String(l.bill_no).padStart(4, "0")]); } else info.push(["Payments", String(l.payments)]); if(l.received) info.push(["Received", E(usd(l.received))]); if(Number(l.buyer_fee)) info.push(["Fee they pay", E(usd2(l.buyer_fee))]); if(open && bill) info.push(["Reminders", l.auto_remind ? "By itself" + (l.reminders ? ", " + l.reminders + " sent" : "") : "Only when you send one"]);
       info.push(["Ways to pay", l.methods ? E(WAYS.filter(function(w){ return l.methods.indexOf(w[0]) > -1; }).map(function(w){ return w[2]; }).join(", ")) : "All"]);
       el.innerHTML = '<div class="p3-bd-h"><small>' + E(l.title) + "</small><b>" + E(usd(l.amount)) + (l.billing === "monthly" ? "<i> a month</i>" : "") + "</b>" + pill(s[0], s[1]) + "</div>"
         + (bill && !l.disabled_at ? '<ol class="p3-tl3">' + step(l.sent_at, l.sent_at ? "Sent" : "Not emailed", l.sent_at ? tm(l.sent_at) : "Share the link") + step(l.opened_at, "Opened", l.opened_at ? tm(l.opened_at) : "Not yet") + step(l.paid_at, "Paid", l.paid_at ? tm(l.paid_at) : "Not yet") + "</ol>" : "")
         + (open ? acts(l) : "") + '<div class="p3-gr p3-inf">' + info.map(function(x){ return '<div class="p3-rw"><span>' + x[0] + "</span><em>" + x[1] + "</em></div>"; }).join("") + "</div>" + (l.note ? '<p class="p3-hint p3-bd-n">' + E(l.note) + "</p>" : "") + '<div class="p3-rcs"></div>'
-        + (open ? '<div class="p3-fw-ft">' + (bill ? '<button type="button" class="p3-btn p3-blue full" data-a="remind">' + I("bell") + "<span>Send a reminder</span></button>" : "") + '<button type="button" class="p3-btn soft full p3-redtx" data-a="cancel"><span>' + (bill ? "Cancel this bill" : "Close this link") + "</span></button></div>" : "");
+        + (open ? '<div class="p3-fw-ft">' + (bill ? '<button type="button" class="p3-btn p3-blue full" data-a="remind">' + I("bell") + "<span>Send a reminder</span></button>" : "") + (bill ? '<button type="button" class="p3-btn soft full" data-a="auto"><span>' + (l.auto_remind ? "Stop the automatic reminders" : "Remind them by itself") + "</span></button>" : "") + '<button type="button" class="p3-btn soft full p3-redtx" data-a="cancel"><span>' + (bill ? "Cancel this bill" : "Close this link") + "</span></button></div>" : "");
       if(l.payments) sb().from("pay_sales").select("payment_id,amount,refunded,paid_at").eq("code", l.code).order("paid_at", { ascending:false }).limit(30).then(function(r){ var h = el.querySelector(".p3-rcs"), R = r.data || []; if(!h || !R.length) return;
         h.innerHTML = R.map(function(x, i){ return '<button type="button" class="p3-btn soft full" data-rc="' + i + '">' + SV.bill + "<span>" + (R.length > 1 ? "Receipt, " + E(dayWord(x.paid_at)) + ", " + E(usd2(x.amount)) : "Get the receipt") + "</span></button>"; }).join("");
         h.onclick = function(e){ var b = e.target.closest("[data-rc]"); if(!b) return; var x = R[+b.getAttribute("data-rc")], back = Number(x.refunded) || 0; orbSlip({ status:back >= Number(x.amount) ? "Sent back" : "Paid", due:back >= Number(x.amount), amount:usd2(x.amount - back), sub:"Paid on " + longDay(x.paid_at), lines:[[l.title, usd2(x.amount)]].concat(back ? [["Sent back", "\u2212" + usd2(back)]] : []), total:["Total", usd2(x.amount - back)], facts:[["Paid to", agencyName()], ["Billed to", bill ? l.to_name : ""], ["Email", bill ? l.to_email : ""], ["Bill number", l.bill_no ? String(l.bill_no).padStart(4, "0") : ""]], ref:String(x.payment_id).slice(-10).toUpperCase(), note:"Paid through myORBUNI for " + agencyName() + "." }); }; }, function(){});
       el.querySelectorAll("[data-a]").forEach(function(b){ b.onclick = async function(){ var a = b.getAttribute("data-a");
         if(a === "cancel" && !b.dataset.sure){ b.dataset.sure = "1"; b.firstChild.textContent = bill ? "Tap again to cancel it" : "Tap again to close it"; setTimeout(function(){ if(b.isConnected && b.dataset.sure && !b.disabled){ delete b.dataset.sure; b.firstChild.textContent = bill ? "Cancel this bill" : "Close this link"; } }, 3500); return; }
-        busy(b, true, a === "remind" ? "Sending\u2026" : "One moment\u2026"); var r = await setup({ action:"bill_act", code:l.code, do:a }); if(r.link){ l = r.link; draw(l); blFresh(l); } if(!r.ok){ if(b.isConnected) busy(b, false); return OX.toast(r.error || "That didn\u2019t work. Try again.", true); }
-        OX.toast(a === "remind" ? "Reminder sent" : bill ? "Bill cancelled" : "Link closed"); }; });
+        busy(b, true, a === "remind" ? "Sending\u2026" : "One moment\u2026"); var r = await setup({ action:"bill_act", code:l.code, do:a, on:a === "auto" ? !l.auto_remind : undefined }); if(r.link){ l = r.link; draw(l); blFresh(l); } if(!r.ok){ if(b.isConnected) busy(b, false); return OX.toast(r.error || "That didn\u2019t work. Try again.", true); }
+        OX.toast(a === "auto" ? (l.auto_remind ? "Reminders go by themselves now" : "Automatic reminders are off") : a === "remind" ? "Reminder sent" : bill ? "Bill cancelled" : "Link closed"); }; });
     }
   };
 

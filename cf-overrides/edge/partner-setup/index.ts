@@ -146,7 +146,7 @@ async function billMail(l: any, agency: string, replyTo: string | null, kind: "n
 <div style="font:800 18px/1 ${F};color:#0F1419"><i style="font-family:Georgia,serif;font-weight:400;color:#B8791A">my</i>ORBUNI</div>
 <p style="margin:26px 0 6px;font:400 16px/1.5 ${F};color:#374151">Hi ${esc(first)}, ${kind === "remind" ? `a reminder from <b>${esc(agency)}</b>:` : `<b>${esc(agency)}</b> sent you a bill.`}</p>
 <div style="margin:0 0 4px;font:800 40px/1.15 ${F};letter-spacing:-1px;color:#0F1419">${amt}<span style="font-size:17px;font-weight:500;letter-spacing:0;color:#6B7280">${per}</span></div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0 0">${row("For", esc(l.title))}${l.due_on ? row(late ? "Was due" : "Pay by", dayText(l.due_on)) : ""}${row("Bill number", String(l.bill_no).padStart(4, "0"))}</table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0 0">${row("For", esc(l.title))}${Number(l.buyer_fee) ? row("Price", usd(Number(l.amount) - Number(l.buyer_fee))) + row("Processing fee", usd(Number(l.buyer_fee))) : ""}${l.due_on ? row(late ? "Was due" : "Pay by", dayText(l.due_on)) : ""}${row("Bill number", String(l.bill_no).padStart(4, "0"))}</table>
 ${l.note ? `<p style="margin:14px 0 0;padding:14px 16px;border-radius:14px;background:#F4F5F7;font:400 15px/1.55 ${F};color:#374151">${esc(l.note)}</p>` : ""}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:22px 0 0"><tr><td align="center" bgcolor="#1D4ED8" style="border-radius:14px"><a href="${url}" style="display:block;padding:17px 20px;font:700 17px/1 ${F};color:#fff;text-decoration:none">Pay ${amt}</a></td></tr></table>
 <p style="margin:18px 0 0;font:400 13px/1.6 ${F};color:#6B7280">The page opens on myorbuni.com, and nowhere else. Not expecting this bill? Ignore this email, nothing is charged.</p>
@@ -172,8 +172,9 @@ async function makePay(svc: any, p: any, by: string | null, body: any): Promise<
   const no = (s: number, m: string) => ({ status: s, body: { error: m } });
   if (!p.whop_account_id) return no(409, "Your wallet is still being set up.");
   if (!WHOP_KEY) return no(503, "Payments are not connected right now.");
-  const amount = Math.round(Number(body.amount) * 100) / 100;
-  if (!(amount >= 1 && amount <= MAX_ONE)) return no(400, "One payment can be between $1 and $2,500. Ask for the rest in a second bill.");
+  /* 23 Dec 2026, owner's third video: the person who pays can also pay the processing fee: 5% on top, the same rate the payment company uses for this */
+  const base = Math.round(Number(body.amount) * 100) / 100, fee = body.bill && body.pay_fee === true ? Math.round(base * 5) / 100 : 0, amount = Math.round((base + fee) * 100) / 100;
+  if (!(base >= 1 && amount <= MAX_ONE)) return no(400, "One payment can be between $1 and $2,500" + (fee ? ", with the fee" : "") + ". Ask for the rest in a second bill.");
   const title = plain(body.title, 80) || "Payment to " + (p.agency_name || "your agent"), billing = body.billing === "monthly" ? "monthly" : "one_time";
   const want = Array.isArray(body.methods) ? [...new Set(body.methods.map(String).filter((m: string) => METHODS[m]))] as string[] : Object.keys(METHODS);
   if (!want.length) return no(400, "Leave at least one way to pay switched on.");
@@ -196,7 +197,7 @@ async function makePay(svc: any, p: any, by: string | null, body: any): Promise<
     if ((count || 0) >= 40) return no(429, "You sent 40 bills today. Send more tomorrow.");
     const { count: same } = await svc.from("pay_links").select("code", { count: "exact", head: true }).eq("kind", "bill").eq("to_email", email).gte("created_at", day);
     if ((same || 0) >= 5) return no(429, "This person got 5 bills today already. Try again tomorrow.");
-    Object.assign(row, { to_name: name, to_email: email, to_profile: who, note: note || null, due_on: due });
+    Object.assign(row, { to_name: name, to_email: email, to_profile: who, note: note || null, due_on: due, buyer_fee: fee, auto_remind: body.auto_remind === true });
   }
   const prod = await payProduct(svc, p); if (!prod) return no(502, "That couldn't be made. Try again in a minute.");
   const variant: any = { account_id: p.whop_account_id, product_id: prod, currency: "usd", description: title, force_create_new_plan: true };
@@ -218,7 +219,22 @@ async function makePay(svc: any, p: any, by: string | null, body: any): Promise<
     if (mailed) await svc.from("pay_links").update({ sent_at: new Date().toISOString() }).eq("code", code);
     if (row.to_profile) await svc.rpc("notify_one", { p_to: row.to_profile, p_kind: "system_alert", p_title: "Bill from " + (p.agency_name || "your agent") + ": " + usd(amount), p_body: title + (row.due_on ? " · pay by " + dayText(row.due_on) : ""), p_entity_type: "bill", p_entity_id: null, p_payload: { go: "bill", code } });
   }
-  return { status: 200, body: { ok: true, code, url: SITE + "/pay/" + code, title, amount, billing, kind: row.kind, no: row.bill_no || null, to: row.to_name || null, due: row.due_on || null, mailed } };
+  return { status: 200, body: { ok: true, code, url: SITE + "/pay/" + code, title, amount, fee, billing, kind: row.kind, no: row.bill_no || null, to: row.to_name || null, due: row.due_on || null, mailed } };
+}
+/* reminders that go by themselves: 3, 7 and 14 days after the pay-by day (or after the bill was sent, when there is none), by day only, never on top of a fresh one. The payments were read just before this. */
+const AUTO = [3, 7, 14];
+async function autoRemind(svc: any): Promise<number> {
+  const now = new Date(), h = now.getUTCHours(); if (h < 8 || h >= 17) return 0; const today = Date.parse(now.toISOString().slice(0, 10)); let n = 0;
+  const { data: l } = await svc.from("pay_links").select("*").eq("kind", "bill").eq("auto_remind", true).is("paid_at", null).is("disabled_at", null).lt("auto_sent", AUTO.length).gte("created_at", new Date(now.getTime() - 400 * 864e5).toISOString()).limit(300);
+  for (const x of (l || []) as any[]) {
+    const day = Math.round((today - Date.parse(x.due_on || String(x.sent_at || x.created_at).slice(0, 10))) / 864e5), step = AUTO.filter((d) => day >= d).length, last = Date.parse(x.reminded_at || x.sent_at || x.created_at);
+    if (step <= x.auto_sent || x.reminders >= 5 || now.getTime() - last < 20 * 36e5 || day > 60 || n >= 40) continue;
+    /* take it first, so two runs at the same moment can never send two */
+    const { data: mine } = await svc.from("pay_links").update({ auto_sent: step, reminded_at: now.toISOString(), reminders: x.reminders + 1 }).eq("code", x.code).eq("auto_sent", x.auto_sent).is("paid_at", null).select("code"); if (!mine?.length) continue;
+    const { data: p } = x.company ? { data: COMPANY as any } : await svc.from("partners").select("agency_name, email, status").eq("id", x.partner_id).maybeSingle(); if (!p || p.status !== "approved") continue;
+    if (await billMail(x, p.agency_name || "Your agent", p.email || null, "remind")) n++; else console.warn("auto remind mail", x.code);
+  }
+  return n;
 }
 /* reads the paid payments of the agency's payments product; pay_record keeps each one once and tells the agency */
 async function paySales(svc: any, p: any, pages = 3): Promise<{ ok: boolean; seen: number; paid: string[] }> {
@@ -487,6 +503,7 @@ Deno.serve(async (req) => {
       if (new Date().getUTCMinutes() < 10) { const { data: got } = await svc0.from("pay_sales").select("partner_id").gte("paid_at", since).limit(500); (got || []).forEach((x: any) => agencies.add(x.partner_id || "company")); }
       out.agencies = agencies.size; out.payouts = (await payCron(svc0)).checked;
       for (const id of [...agencies].slice(0, 40)) { const { data: p } = id === "company" ? { data: COMPANY as any } : await svc0.from("partners").select("id, whop_account_id, whop_product_id").eq("id", id).maybeSingle(); if (!p?.whop_product_id) continue; const r = await paySales(svc0, p); out.paid += r.paid.length; if (!r.ok) out.failed++; }
+      out.reminded = await autoRemind(svc0);
       return json(200, out);
     }
     /* "bill_test": a real bill on a demo agency only, to a mailbox that does not exist outside the email tool; then its report and payments */
@@ -804,7 +821,7 @@ const pay = /^pay_[A-Za-z0-9]{4,40}$/.test(String(body.payment || "")) ? String(
     else if (me.role !== "partner" || !me.partner_id) return json(403, { error: "Partners only." });
     const { data: p } = co ? { data: COMPANY as any } : await svc.from("partners").select("id, status, agency_name, email, whop_account_id, whop_product_id, whop_created_at").eq("id", me.partner_id).maybeSingle();
     if (!p || p.status !== "approved") return json(409, { error: "Your agency is not approved yet." });
-    const COLS = "code, kind, bill_no, title, amount, currency, billing, to_name, to_email, to_profile, due_on, note, methods, created_at, sent_at, reminded_at, reminders, opened_at, paid_at, disabled_at";
+    const COLS = "code, kind, bill_no, title, amount, currency, billing, to_name, to_email, to_profile, due_on, note, methods, created_at, sent_at, reminded_at, reminders, opened_at, paid_at, disabled_at, buyer_fee, auto_remind, auto_sent";
     const full = async (l: any[]) => { const codes = l.map((x) => x.code), { data: s } = codes.length ? await svc.from("pay_sales").select("code, amount, refunded, paid_at").in("code", codes) : { data: [] };
       return l.map((x) => { const m = (s || []).filter((y: any) => y.code === x.code); return { ...x, url: SITE + "/pay/" + x.code, payments: m.length, received: cash(m.reduce((n: number, y: any) => n + Number(y.amount) - Number(y.refunded), 0)), refunded: cash(m.reduce((n: number, y: any) => n + Number(y.refunded), 0)) }; }); };
     if (MONEYX.includes(action)) { if (!p.whop_account_id) return json(409, { error: "Your wallet is still being set up.", setup: true }); const r = await moneyX(p.whop_account_id, action, body, XD, null); return json(r.status, r.body); }
@@ -839,6 +856,7 @@ const pay = /^pay_[A-Za-z0-9]{4,40}$/.test(String(body.payment || "")) ? String(
         if (p.whop_product_id) await paySales(svc, p, 1); const n: any = await get(); if (n.kind === "bill" && n.paid_at) return json(409, { error: "It was paid just now, so it can't be cancelled.", link: (await full([n]))[0] });
         await svc.from("pay_links").update({ disabled_at: new Date().toISOString() }).eq("code", code); return json(200, { ok: true, link: (await full([await get()]))[0] });
       }
+      if (what === "auto") { if (l.kind !== "bill") return json(400, { error: "Only bills can be reminded." }); await svc.from("pay_links").update({ auto_remind: body.on === true }).eq("code", code); return json(200, { ok: true, link: (await full([await get()]))[0] }); }
       if (what === "remind") {
         if (l.kind !== "bill" || !l.to_email) return json(400, { error: "Only bills can be reminded." });
         if (l.disabled_at) return json(409, { error: "This bill was cancelled." }); if (l.paid_at) return json(409, { error: "This bill is paid already." });

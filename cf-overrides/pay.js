@@ -17,7 +17,7 @@
   function feel(k) { try { window.orbCue && orbCue(k); } catch (e) {} }
   function head() { return '<header class="py-h"><a href="/"><i>my</i>ORBUNI</a><span>' + LOCK + 'Secure payment</span></header>'; }
   function rows(paid) {
-    var r = [['For', E(P.title)]]; if (P.to && bill) r.push(['To', E(P.to)]);
+    var r = [['For', E(P.title)]]; if (Number(P.fee)) { r.push(['Price', '$' + num(P.amount - P.fee)]); r.push(['Processing fee', '$' + num(P.fee)]); } if (P.to && bill) r.push(['To', E(P.to)]);
     if (P.due && !paid) { var late = P.due < new Date().toISOString().slice(0, 10); r.push([late ? 'Was due' : 'Pay by', '<span' + (late ? ' class="late"' : '') + '>' + day(P.due) + '</span>']); }
     if (paid) r.push(['Paid to', E(P.agency)]); if (no) r.push(['Bill number', no]);
     return '<dl class="py-r">' + r.map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + x[1] + '</dd></div>'; }).join('') + '</dl>';
