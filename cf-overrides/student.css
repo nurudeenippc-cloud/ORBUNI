@@ -3067,3 +3067,13 @@ html[data-theme="light"] #ox.role-team .osv-s,html[data-theme="light"] #ox.role-
 @media (prefers-reduced-motion:reduce){.ptr.ptr-m{transition-duration:.12s}}
 /* the Reserve bar of a residence stays inside the middle column: on a laptop the right column lay over its button */
 @media (min-width:900px){#ox.role-team .hx-bar{left:auto;right:calc(100vw - var(--sk-l,0px) - var(--sk-w,100vw) + 20px)}}
+/* ===== Every button feels like an app, not like a website (23 Dec 2026, skill mobile-native): no grey flash on a tap, no waiting for a possible second tap, a long press never selects the text of a button.
+   :where() keeps these weaker than any rule a part has of its own (swipe rows keep their touch-action, buttons keep their own press effect). ===== */
+html{-webkit-tap-highlight-color:transparent}
+:where(button,[role=button],[role=tab],summary,label,a[onclick],a[href^="#x/"],#ox a,.ox-sheetwrap a,.ox-drawer a){-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:where(button,[role=tab],summary,a[onclick],a[href^="#x/"]){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+@media (pointer:coarse){:where(button,a[onclick],a[href^="#x/"],[role=button],[role=tab]):where(:active:not(:disabled):not(:has(button:active,a:active,input:active))){opacity:.72}}
+/* many buttons start with all:unset, which also wipes the two rules above; these hold for them too (send, microphone and the glass bar are drawn with the finger and keep theirs) */
+button:not(.oxm-send,.oxm-mic,.oc-sw,.hxv-track,[style*="touch-action"]){touch-action:manipulation!important}
+button{-webkit-user-select:none!important;user-select:none!important}
+a.ta-wa{touch-action:manipulation!important}

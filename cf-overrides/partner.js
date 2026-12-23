@@ -1584,7 +1584,7 @@
     OX.el.classList.add("no-fab", "p3"); H.classList.add("p3-on");
     /* iPhone zooms the whole page when a small text box inside the wallet gets focus, and the page is left zoomed and
        sliding sideways. Keep the page at its own width: no auto-zoom (pinch zoom on iPhone still works). */
-    try{ var vm = document.querySelector('meta[name="viewport"]'); if(vm && !/maximum-scale/.test(vm.content)) vm.setAttribute("content", "width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"); }catch(e){}
+    try{ var vm = document.querySelector('meta[name="viewport"]'); /* only iPhones zoom into a field by themselves (and still allow pinching); Android keeps pinch to zoom */ if(vm && !/maximum-scale/.test(vm.content) && /iP(hone|ad|od)/.test(navigator.userAgent)) vm.setAttribute("content", "width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"); }catch(e){}
     var p = P(), nm = OX.name(p);
     var top = document.createElement("header"); top.className = "p3-top";
     top.innerHTML = '<button class="p3-ib p3-fl p3-bk" aria-label="Back" onclick="OXP3.fromBack()">' + I("back", "ox-flip") + '</button><button class="p3-ib p3-fl p3-plus" aria-label="Create" onclick="OXP3.create()">' + I("plus") + '</button>'

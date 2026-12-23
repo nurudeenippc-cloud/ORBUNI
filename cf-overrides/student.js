@@ -1891,6 +1891,10 @@ function hookFaces(){try{if(!window.OX||!OX.photo||OX.photo.__av)return;
  OX.photo.__av=1;var ob=OX.photoBust;OX.photoBust=function(p){if(p)delete AVP[p];return ob?ob.apply(OX,arguments):undefined};
  var of=OX.face;OX.face=function(name,path,size,grp,pid){if(!path&&!grp&&LF.map){var lk=lfKey(name);if(LF.map[lk])path=LF.map[lk]}if(grp==='hash'){avNames();var k=String(name||'').trim().toLowerCase();if(path||(AVN.set&&AVN.set[k]))grp=null}if(grp&&!path)path=grpPic(name,grp);return of.call(OX,name,path,size,grp,pid)};OX.face.__av=1}catch(e){}}
 
+/* A pop-up that is closing lets go of the page at once. It used to swallow every tap on the page behind for almost half a second (found 23 Dec 2026).
+   The first 0.14 s stay covered, so a double tap on the X does not open something underneath. */
+(function hook(){if(!window.OM||!OM.sheetClose)return setTimeout(hook,300);if(OM.sheetClose.__free)return;var o=OM.sheetClose;OM.sheetClose=function(w){if(w)setTimeout(function(){if(!w.classList.contains('on'))w.style.pointerEvents='none'},140);return o.apply(this,arguments)};OM.sheetClose.__free=1})();
+
 /* The old portal used to stamp its own address (#portal=admin:today) while the new one was starting. Someone who had already tapped something lost it,
    or was moved by "something" (found 23 Dec 2026). The new portal owns the address. */
 (function(){try{var m=window.markView;if(typeof m!=='function'||m.__x)return;window.markView=function(){var H=document.documentElement;if(H.classList.contains('ox-on')||H.classList.contains('ox-restoring')||/^#x\//.test(location.hash))return;return m.apply(this,arguments)};window.markView.__x=1}catch(e){}})();
