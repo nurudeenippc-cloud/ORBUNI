@@ -4001,9 +4001,11 @@ window.ocConfetti=ocConfetti;
   /* no slow slide to the top while the page changes: a new page starts at its top, an old one at its place */H.style.setProperty('scroll-behavior','auto','important');clearTimeout(leave.t);leave.t=setTimeout(function(){H.style.removeProperty('scroll-behavior')},1500);
   /* leaving: keep the place, and the pages on top (their own scroll too) */
   if(s){var c=s.querySelector('#ox-col>.ox-c'),k=[].slice.call(s.children,1).filter(function(x){return !x.classList.contains('om-leave')});if(k.length&&!/^#x\/c\b/.test(t.h)){t.p=k.map(function(x){var q=[[x,x.scrollTop]];x.querySelectorAll('*').forEach(function(y){if(y.scrollTop>0||y.scrollLeft>0)q.push([y,y.scrollTop,y.scrollLeft])});return{n:x,q:q}});t.d=OX.depth;k.forEach(function(x){x.remove()})}
-   if(c&&!/\bfx-|<iframe/.test(c.className)){t.g=c;t.gh=c.offsetHeight;c.remove()}}
+   if(c&&!c.querySelector('.wz,iframe,video')){t.g=c;t.gh=c.offsetHeight;c.remove()}}
   var i=-1;if(!window.__plSwap){if(J.length>1&&J[J.length-2].h===h)i=J.length-2;else if(trav)for(var j=J.length-2;j>=0;j--)if(J[j].h===h){i=j;break}}
   if(window.__plSwap){window.__plSwap=0;J[J.length-1]={h:h,y:0}}else if(i>=0){J.length=i+1;var b=J[i];wait=b}else{J.push({h:h,y:0});if(J.length>14)J.shift()}trav=false}
+ /* some pages change the address themselves without leaving (WhatsApp on a laptop, a tab inside a page): the page is still the same page, only its name changed */
+ ['replaceState','pushState'].forEach(function(k){var f=history[k];if(!f||f.__pl)return;var w=function(){var r=f.apply(this,arguments),t=top(),h=location.hash;if(t&&/^#x\//.test(h)&&t.h!==h){if(k==='replaceState')t.h=h;else{t.y=t.y||sc();J.push({h:h,y:0});if(J.length>14)J.shift()}}return r};w.__pl=1;history[k]=w});
  window.addEventListener('hashchange',function(){var b=wait;wait=0;if(b)setTimeout(function(){back(b)},0)});
  function ld(e){return [].some.call(e.querySelectorAll('.ox-skel,.ox-ld,.orb-loader,.p3-skel,.fx-spin'),function(q){return q.getClientRects().length})}
  function back(b){if(!ok()||location.hash!==b.h)return;var s=st(),col=D.getElementById('ox-col');if(!s||!col)return;var my=run=++seq,y=b.y||0,g=null,end=false;
