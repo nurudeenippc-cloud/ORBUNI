@@ -2,6 +2,31 @@
  "updated": "2026-12-23",
  "items": [
   {
+   "slug": "back-to-your-place",
+   "date": "2026-12-23",
+   "who": "Everyone",
+   "title": "Back takes you to where you were",
+   "short": "Press Back and you are on the page you left, at the same spot.",
+   "what": [
+    "You read down a long list, open something and press Back. You land on the same page at the same line, on a phone, a tablet and a laptop.",
+    "Notifications are calmer too: one slim line with the person's face, and one quiet switch on the Notifications page to turn them on."
+   ],
+   "can": [
+    "Go back with the arrow, with your finger or with the phone's own Back",
+    "Close every pop-up the same way",
+    "Turn notifications on or off with one switch"
+   ],
+   "steps": [
+    "Open anything from a list.",
+    "Press Back.",
+    "You are where you left off."
+   ],
+   "know": [
+    "If you hide the notifications card, it stays away for two weeks."
+   ],
+   "qa": []
+  },
+  {
    "slug": "automations",
    "date": "2026-12-23",
    "who": "Partners",
