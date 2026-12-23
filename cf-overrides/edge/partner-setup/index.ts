@@ -53,10 +53,18 @@ async function whopCall(method: string, path: string, body?: unknown) {
   return { ok: r.ok, status: r.status, j };
 }
 const cash = (v: any): number => { const n = Number(v && typeof v === "object" ? v.amount : v); return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0; };
+/* who sells it and where the money lands: a partner's own wallet, a team member's own wallet, or (company) our own account */
+async function sellerOf(svc: any, x: any): Promise<{ id: string; team: boolean; company: boolean; name: string; ok: boolean; whop_account_id: string | null } | null> {
+  if (x?.partner_id) { const { data: p } = await svc.from("partners").select("id, status, agency_name, whop_account_id").eq("id", x.partner_id).maybeSingle(); return p ? { id: p.id, team: false, company: false, name: p.agency_name || "", ok: p.status === "approved", whop_account_id: p.whop_account_id || null } : null; }
+  if (!x?.seller_id) return null;
+  const { data: m } = await svc.from("profiles").select("id, first_name, last_name, role, archived_at").eq("id", x.seller_id).maybeSingle(); if (!m) return null;
+  const { data: w } = x.company ? { data: { account_id: PLATFORM_BIZ } } : await svc.from("team_wallets").select("account_id").eq("profile_id", m.id).maybeSingle();
+  return { id: m.id, team: true, company: !!x.company, name: x.company ? "myORBUNI" : ((m.first_name || "") + " " + (m.last_name || "")).trim(), ok: ["staff", "admin"].includes(m.role) && !m.archived_at, whop_account_id: w?.account_id || null };
+}
 async function serviceProduct(svc: any, s: any, acc: string): Promise<{ id?: string; error?: string }> {
   const about = { title: String(s.title || "Service").slice(0, 80), headline: String(s.summary || "").slice(0, 80) || null, description: String(s.details || s.summary || "").slice(0, 1500) || null };
   if (s.product_id) { await whopCall("PATCH", "/products/" + s.product_id, about).catch(() => null); return { id: s.product_id }; }
-  const pr = await whop("/products", { account_id: acc, ...about, visibility: "hidden", metadata: { orbuni_service_id: s.id, orbuni_partner_id: s.partner_id, kind: "service", category: s.category || "" } }, "orbuni-svc-" + s.id);
+  const pr = await whop("/products", { account_id: acc, ...about, visibility: "hidden", metadata: { orbuni_service_id: s.id, ...(s.partner_id ? { orbuni_partner_id: s.partner_id } : { orbuni_team_id: s.seller_id }), kind: "service", category: s.category || "" } }, "orbuni-svc-" + s.id);
   if (!pr.ok || !/^prod_/.test(String(pr.j?.id || ""))) { const e = whopErr(pr); await svc.from("market_services").update({ product_error: e.slice(0, 300) }).eq("id", s.id); return { error: e }; }
   await svc.from("market_services").update({ product_id: String(pr.j.id), product_error: null }).eq("id", s.id);
   return { id: String(pr.j.id) };
@@ -81,7 +89,7 @@ async function serviceSales(svc: any, s: any, acc: string): Promise<{ ok: boolea
 }
 /* the payment link of one request: its own product, its own amount, never typed by hand. A second tap gives the same link. */
 async function serviceLink(svc: any, p: any, o: any, s: any, by: string | null): Promise<{ status: number; body: any }> {
-  if (!p.whop_account_id) return { status: 409, body: { error: "Your wallet is still being set up." } };
+  if (!p.whop_account_id) return { status: 409, body: { error: p.team ? "Your wallet isn't open yet. Open My wallet and ask for it." : "Your wallet is still being set up.", wallet: true } };
   if (!WHOP_KEY) return { status: 503, body: { error: "Payments are not connected right now." } };
   const amount = Math.round(Number(o.price) * 100) / 100;
   if (!(amount >= 1 && amount <= 50000)) return { status: 400, body: { error: "This service needs a price between $1 and $50,000 first." } };
@@ -91,10 +99,10 @@ async function serviceLink(svc: any, p: any, o: any, s: any, by: string | null):
   if (!pr.id) return { status: 502, body: { error: "The payment link couldn't be made. Try again in a minute." } };
   const code = crypto.randomUUID().replace(/-/g, "").slice(0, 10), title = String(o.title || s.title).slice(0, 80);
   const ck = await whop("/checkout_configurations", { account_id: p.whop_account_id, variant: { account_id: p.whop_account_id, product_id: pr.id, currency: "usd", description: title, force_create_new_plan: true, billing_type: "one_time", initial_price: amount },
-    redirect_url: SITE + "/paid/", metadata: { orbuni_partner_id: p.id, orbuni_service_id: s.id, orbuni_order_id: o.id, pay_code: code } }, "orbuni-pay-" + code);
+    redirect_url: SITE + "/paid/", metadata: { ...(p.team ? { orbuni_team_id: p.id } : { orbuni_partner_id: p.id }), orbuni_service_id: s.id, orbuni_order_id: o.id, pay_code: code } }, "orbuni-pay-" + code);
   const url = String(ck.j?.purchase_url || "");
   if (!ck.ok || !/^https:\/\/(www\.)?whop\.com\//.test(url)) return { status: 502, body: { error: "The payment link couldn't be made. Try again in a minute." } };
-  const { error } = await svc.from("pay_links").insert({ code, partner_id: p.id, created_by: by, title, amount, billing: "one_time", target_url: url, checkout_id: String(ck.j?.id || ""), service_id: s.id, order_id: o.id });
+  const { error } = await svc.from("pay_links").insert({ code, ...(p.team ? { seller_id: p.id } : { partner_id: p.id }), created_by: by, title, amount, billing: "one_time", target_url: url, checkout_id: String(ck.j?.id || ""), service_id: s.id, order_id: o.id });
   if (error) return { status: 500, body: { error: "The link was made but couldn't be saved. Try again." } };
   return { status: 200, body: { ok: true, code, url: SITE + "/pay/" + code, amount, product: pr.id } };
 }
@@ -449,8 +457,8 @@ Deno.serve(async (req) => {
       if (new Date().getUTCMinutes() < 10) (late || []).forEach((x: any) => ids.add(x.service_id)); /* refunds: once an hour */
       const out: any = { services: ids.size, paid: 0, failed: 0 };
       for (const id of [...ids].slice(0, 40)) {
-        const { data: s } = await svc0.from("market_services").select("id, partner_id, product_id").eq("id", id).maybeSingle(); if (!s?.product_id) continue;
-        const { data: p } = await svc0.from("partners").select("whop_account_id").eq("id", s.partner_id).maybeSingle();
+        const { data: s } = await svc0.from("market_services").select("id, partner_id, seller_id, company, product_id").eq("id", id).maybeSingle(); if (!s?.product_id) continue;
+        const p = await sellerOf(svc0, s);
         const r = await serviceSales(svc0, s, p?.whop_account_id || ""); out.paid += r.paid.length; if (!r.ok) out.failed++;
       }
       /* bills and payment links: agencies with something still open (or paid lately, once an hour, for refunds) */
@@ -487,9 +495,9 @@ Deno.serve(async (req) => {
     /* "service_test": the whole path on a demo agency only: product, same product again, payment link, reading its payments */
     if (b.action === "service_test" && UUID.test(String(b.service_id || "")) && UUID.test(String(b.order_id || ""))) {
       const { data: s } = await svc0.from("market_services").select("*").eq("id", b.service_id).maybeSingle();
-      const { data: p } = s ? await svc0.from("partners").select("id, agency_name, whop_account_id").eq("id", s.partner_id).maybeSingle() : { data: null };
+      const p = s ? await sellerOf(svc0, s) : null;
       const { data: o } = await svc0.from("market_orders").select("*").eq("id", b.order_id).maybeSingle();
-      if (!s || !p || !o || o.service_id !== s.id || !/not real|demo/i.test(String(p.agency_name || ""))) return json(403, { error: "demo agencies only" });
+      if (!s || !p || !o || o.service_id !== s.id || p.team || !p.whop_account_id || !/not real|demo/i.test(p.name)) return json(403, { error: "demo agencies only" });
       const a1 = await serviceProduct(svc0, s, p.whop_account_id), { data: s2 } = await svc0.from("market_services").select("*").eq("id", s.id).single(), a2 = await serviceProduct(svc0, s2, p.whop_account_id);
       const l1 = await serviceLink(svc0, p, o, s2, null), l2 = await serviceLink(svc0, p, o, s2, null), sales = await serviceSales(svc0, s2, p.whop_account_id);
       return json(200, { product: a1, same: a1.id === a2.id, link: l1.body, again: l2.body, sales });
@@ -602,8 +610,8 @@ const pay = /^pay_[A-Za-z0-9]{4,40}$/.test(String(body.payment || "")) ? String(
     if (await arrived()) return json(200, { paid: true });
     if (!l.checked_at || Date.now() - new Date(l.checked_at).getTime() > 8000) {
       await s0.from("pay_links").update({ checked_at: new Date().toISOString() }).eq("code", code);
-      const { data: p } = await s0.from("partners").select("id, whop_account_id, whop_product_id").eq("id", l.partner_id).maybeSingle();
-      if (l.service_id) { const { data: s } = await s0.from("market_services").select("id, partner_id, product_id").eq("id", l.service_id).maybeSingle(); await serviceSales(s0, s, p?.whop_account_id || ""); } else await paySales(s0, p, 1);
+      if (l.service_id) { const { data: s } = await s0.from("market_services").select("id, partner_id, seller_id, company, product_id").eq("id", l.service_id).maybeSingle(); await serviceSales(s0, s, (await sellerOf(s0, s))?.whop_account_id || ""); }
+      else { const { data: p } = await s0.from("partners").select("id, whop_account_id, whop_product_id").eq("id", l.partner_id).maybeSingle(); await paySales(s0, p, 1); }
       return json(200, { paid: await arrived() });
     }
     return json(200, { paid: false });
@@ -697,18 +705,18 @@ const pay = /^pay_[A-Za-z0-9]{4,40}$/.test(String(body.payment || "")) ? String(
     if (action === "service_product") {
       const { data: can } = await asUser.rpc("staff_can", { p_section: "partners" }); if (!can) return json(403, { error: "Admins only." });
       const { data: s } = await svc.from("market_services").select("*").eq("id", id).maybeSingle(); if (!s || s.status !== "live") return json(409, { error: "Approve the service first." });
-      const { data: p } = await svc.from("partners").select("whop_account_id").eq("id", s.partner_id).maybeSingle(); if (!p?.whop_account_id) return json(409, { error: "This agency's wallet is not set up yet." });
+      const p = await sellerOf(svc, s); if (!p?.whop_account_id) return json(200, { ok: true, no_wallet: true, team: !!p?.team, who: p?.team ? { id: p.id, name: p.name } : null });
       const r = await serviceProduct(svc, s, p.whop_account_id); return json(r.id ? 200 : 502, r.id ? { ok: true } : { error: "The product couldn't be made. It is made again with the first payment link." });
     }
     const { data: o } = await svc.from("market_orders").select("*").eq("id", id).maybeSingle(); if (!o) return json(404, { error: "That request was not found." });
-    const seller = me.role === "partner" && !!me.partner_id && me.partner_id === o.partner_id;
+    const { data: mine } = await asUser.rpc("market_mine", { p_partner: o.partner_id, p_seller: o.seller_id, p_company: !!o.company }), seller = !!mine;
     const { data: s } = await svc.from("market_services").select("*").eq("id", o.service_id).maybeSingle();
-    const { data: p } = await svc.from("partners").select("id, status, agency_name, whop_account_id").eq("id", o.partner_id).maybeSingle();
+    const p = await sellerOf(svc, o);
     if (!s || !p) return json(404, { error: "That request was not found." });
     if (action === "service_pay") {
       if (!seller) return json(403, { error: "Only the seller can send the payment link." });
-      const { data: a } = await asUser.rpc("partner_can", { p_perm: "money" }), { data: l } = a ? { data: true } : await asUser.rpc("partner_can", { p_perm: "links" }); if (!a && !l) return json(403, { error: "Ask your agency owner for money access." });
-      if (p.status !== "approved") return json(409, { error: "Your agency is not approved yet." });
+      if (!p.team) { const { data: a } = await asUser.rpc("partner_can", { p_perm: "money" }), { data: l } = a ? { data: true } : await asUser.rpc("partner_can", { p_perm: "links" }); if (!a && !l) return json(403, { error: "Ask your agency owner for money access." }); }
+      if (!p.ok) return json(409, { error: p.team ? "This seller is not on the team anymore." : "Your agency is not approved yet." });
       if (!["asked", "accepted", "to_pay"].includes(o.status)) return json(409, { error: "This request is past the payment step." });
       const r = await serviceLink(svc, p, o, s, me.id); return json(r.status, r.body);
     }
