@@ -1,54 +1,342 @@
-{"updated":"2026-12-23","items":[
-{"slug":"ai-that-does-the-work","date":"2026-12-23","who":"Partners","title":"An AI that does the work","short":"Tell it what you need in one sentence. It prepares everything, you press one button.","img":"ai","alt":"The myORBUNI AI with a finished bill of $1,500, ready to send",
-"what":["Write it the way you would write to a colleague: \u201csend Jonah a $150 bill for translation, due next Friday\u201d. The AI fills in the whole thing and shows it as a finished card. Read it, press the button, done.","It knows your own students, your bills and your wallet, so you can also just ask: who has not paid yet, who still needs a passport, how much came in this month."],
-"can":["Send a bill by email, make a payment link, remind someone who has not paid","Write to one of your students, in their portal and by email","Add a new student and invite them","Write to the myORBUNI team for you","Find programmes and scholarship places that fit a budget"],
-"steps":["Open your partner portal and choose myORBUNI AI.","Say what you need. Names and amounts are enough.","Check the card. The pencil lets you change the words.","Press the button on the card. It tells you what was sent and to whom."],
-"know":["Nothing is sent before you press the button.","It only sees your own agency: your students, your bills, your wallet.","It comes with the Growth plan and higher."],
-"qa":[["Can the AI move my money?","No. It can ask others to pay you. Sending and withdrawing money is always done by you."],["What if it misunderstands me?","The card shows every detail first. Change it, or press Not now and nothing happens."]]},
-{"slug":"bills-that-follow-up","date":"2026-12-23","who":"Partners","title":"Bills that follow up by themselves","short":"Send a bill by email, see when it is opened, and let it remind them until it is paid.","img":"bills","alt":"A bill of $150 with the switches They pay the fee and Remind them by itself",
-"what":["A bill goes to one person, by email, with a Pay button. You see three steps for each one: sent, opened, paid.","You can let it remind them by itself: 3, 7 and 14 days after the pay-by day. The reminders stop when the bill is paid. You can also let the person who pays cover the processing fee."],
-"can":["One-time or every month","Choose the ways to pay: card, bank, phone, pay later, crypto","Pick a pay-by day and add a note","People you billed before are one press away"],
-"steps":["Open Wallet and press Request.","Type the amount and press Next.","Switch on Make it a bill and choose who pays.","Pick a pay-by day, and switch on They pay the fee or Remind them by itself if you want.","Press Send bill."],
-"know":["One bill can be $1 to $2,500.","With the fee on top, 5% is added and shown on the bill as its own line.","The page to pay is always on myorbuni.com."],
-"qa":[["How do I know it was paid?","You get a message at once, the bill turns green and the money shows in your wallet."],["Can I stop the reminders?","Yes, open the bill and press Stop the automatic reminders."]]},
-{"slug":"balance-summary","date":"2026-12-23","who":"Partners","title":"Balance summary","short":"What you started with, what came in, what it cost, what went out, and what is left.","img":"balance","alt":"A balance summary with payments, refunds, fees and withdrawals",
-"what":["One page that explains your balance line by line. Every kind of movement has its own line, with how often it happened and what it cost.","Choose any dates, one currency or all of them, and your own time zone. The numbers always add up to your balance."],
-"steps":["Open the menu and choose Balance summary.","Pick the dates at the top: this month, last month, or your own days.","Change the currency or the time zone if you need to.","Press the arrow to save it as a PDF or a spreadsheet."],
-"know":["Reports go back three years.","Downloads come with the Growth plan. Looking is free."],"qa":[]},
-{"slug":"money-reports","date":"2026-12-23","who":"Partners","title":"Money reports and statements","short":"See the month in one picture, and take a statement for your bank or accountant.","img":"money-report","alt":"A money report with green bars for money in and red bars for money out",
-"what":["The money report shows what came in, what went out and what was left, for a month, half a year, a year or everything. Tap a bar or a line to look closer.","For every finished month there is an account statement as a PDF, and a spreadsheet with every single movement."],
-"steps":["Open the menu and choose Money report.","Pick the time: 1M, 6M, 1Y or All.","Tap a kind of money, for example Payments, to see who it came from.","Press Statements and activity to download a month."],
-"know":["A month\u2019s statement is ready on the first day of the next month."],"qa":[]},
-{"slug":"bitcoin-and-gold","date":"2026-12-23","who":"Partners","title":"Turn dollars into Bitcoin or gold","short":"Move part of your balance into Bitcoin or gold, and back, inside your wallet.","img":"dollars","alt":"The US dollar page in the wallet with Deposit, Send, Convert and Withdraw",
-"what":["Your wallet holds dollars. With Convert you can change some of them into Bitcoin or gold and change them back whenever you like. You see the rate before you agree."],
-"steps":["Open Wallet and tap Bitcoin or Gold, or press Convert.","Type how much you want to change.","Check the rate and confirm.","To go back, open the same page and convert to dollars."],
-"know":["Prices go up and down. You can get back less than you put in. This is not advice.","You need to have verified your identity once.","It is not available in every country."],"qa":[]},
-{"slug":"payment-rules","date":"2026-12-23","who":"Partners","title":"Payment rules","short":"Stop or check risky payments before they reach you.","img":"rules","alt":"Four payment rules, each with its own switch",
-"what":["A rule looks at every payment before it is taken. It can block it, hold it for you to decide, or ask the bank to check the card holder.","Start with the three recommended rules in one press, or write your own: by amount, card country, email address or risk."],
-"steps":["Open the menu and choose Payment rules.","Press Turn on to use the recommended ones.","Press Add rule to write your own.","A payment that waits for you appears at the top. Take it or refuse it."],
-"know":["You can switch a rule off at any time.","We do not suggest blocking whole countries: good customers live everywhere."],"qa":[]},
-{"slug":"your-wallet","date":"2026-12-23","who":"Partners","title":"Your own wallet","short":"Get paid, pay others and withdraw, all in the portal.","img":"wallet","alt":"The wallet with the total balance, a chart and the buttons Send, Request, Deposit and Withdraw",
-"what":["Every approved agency gets a wallet. What your clients pay you lands there. You see what is ready and what is still on its way, and the numbers move by themselves when something arrives.","From the wallet you pay your team, a bank account, mobile money or a crypto address, or withdraw to yourself."],
-"steps":["Open Earnings to see your balance.","Press Request to be paid, Send to pay someone, Withdraw to take money out.","Tap any movement to see its details and its receipt."],
-"know":["You verify your identity once before the first withdrawal.","New payments need a few days before they are ready to withdraw."],"qa":[["Which countries can I withdraw to?","The list opens when you press Withdraw and choose your country. It shows banks, mobile money and crypto where they are available."]]},
-{"slug":"marketplace","date":"2026-12-23","who":"Everyone","beta":true,"title":"Marketplace","short":"Services for students from people we have checked: translation, bank account, airport pickup and more.",
-"what":["Partners and our own team offer services. Students find them, ask, agree and pay in one place.","Every service is looked at by the myORBUNI team before it appears."],
-"steps":["Students: open Marketplace, choose a service and press Ask.","Partners: open Marketplace, press Sell a service, describe it and set a price.","We check it and tell you when it is live."],
-"know":["The marketplace is in beta: it works, and we are still improving it."],"qa":[]},
-{"slug":"your-link-stays-yours","date":"2026-12-22","who":"Partners","title":"Your link stays yours","short":"A student who comes through your link is your student, for good.",
-"what":["Share your own link on WhatsApp, on social media or on your website. Everybody who starts through it is recorded as yours, by email and phone number. It stays that way, even when they come back months later on another phone."],
-"steps":["Open the menu and choose Share your link.","Send it, print the QR code, or put it on your website.","New students appear in your list by themselves."],
-"know":["For your website there is a ready button: one line to paste."],"qa":[]},
-{"slug":"student-portal","date":"2026-12-22","who":"Students","title":"Your student portal","short":"Every step from choosing a programme to arriving, in one place on your phone.",
-"what":["Your Journey shows the next step first, so you never wonder what to do. Upload documents, follow each application, talk to your counsellor and see your offer letters.","You can put the portal on your home screen like an app. Nothing to download from a store."],
-"steps":["Create a free account.","Choose up to three programmes. We show which are open now.","Upload your documents in Library. We check each one and tell you if something has to change.","Follow your applications in Journey."],
-"know":["Applying is free.","If a university needs a file again, you see which one and why, and you get a message."],"qa":[]},
-{"slug":"pay-in-parts","date":"2026-12-22","who":"Students","title":"Pay in parts","short":"Split the service fee into smaller payments.",
-"what":["You pay our service fee only after your offer letter has arrived. You can pay it at once or in parts. Your offer letter opens after the first part."],
-"steps":["Open the payment page in your portal.","Choose your package and how many parts.","Pay the first part. We show the date of the next one."],
-"know":["Tuition is paid straight to the university, never to us."],"qa":[]},
-{"slug":"straight-answers","date":"2026-12-22","who":"Students","title":"Straight answers","short":"Real fees and what is open now, answered from our live list of programmes.",
-"what":["Which degree in English costs under a certain amount? What is open for spring? The answers page counts from the same list we use every day, so the numbers are real.","A new answer is added every day."],
-"steps":["Open Straight answers at the bottom of any page.","Pick a question, or search all programmes."],
-"know":["Fees can change. Each answer says when it was last checked."],"qa":[],"link":["Open Straight answers","/answers/"]}
-]}
+{
+ "updated": "2026-12-23",
+ "items": [
+  {
+   "slug": "one-way-back",
+   "date": "2026-12-23",
+   "who": "Partners",
+   "title": "A calmer Space and one way back",
+   "short": "Your chats have a new look, and every page closes the same way: with your finger or the arrow.",
+   "img": "space",
+   "alt": "Space in the partner portal: chats with the myORBUNI team and your students",
+   "what": [
+    "Space opens on your chats straight away. The myORBUNI team is there, and so are the students you have not written to yet, one tap away.",
+    "When you go into a page or a chat, the bar at the bottom steps aside so the whole screen is yours. Pull the page to the right and the one before it is right there underneath."
+   ],
+   "can": [
+    "Write to the myORBUNI team or to any of your students from one button",
+    "Show only unread chats, only people or only groups",
+    "Go back from any page with a slow pull, a quick flick or the arrow"
+   ],
+   "steps": [
+    "Open Space.",
+    "Press the round button to start a new message, or press Write next to a student.",
+    "To go back, pull the page to the right from the left edge."
+   ],
+   "know": [
+    "The page before is exactly where you left it.",
+    "It works the same on iPhone, Android and tablets."
+   ],
+   "qa": []
+  },
+  {
+   "slug": "ai-that-does-the-work",
+   "date": "2026-12-23",
+   "who": "Partners",
+   "title": "An AI that does the work",
+   "short": "Tell it what you need in one sentence. It prepares everything, you press one button.",
+   "img": "ai",
+   "alt": "The myORBUNI AI with a finished bill of $1,500, ready to send",
+   "what": [
+    "Write it the way you would write to a colleague: “send Jonah a $150 bill for translation, due next Friday”. The AI fills in the whole thing and shows it as a finished card. Read it, press the button, done.",
+    "It knows your own students, your bills and your wallet, so you can also just ask: who has not paid yet, who still needs a passport, how much came in this month."
+   ],
+   "can": [
+    "Send a bill by email, make a payment link, remind someone who has not paid",
+    "Write to one of your students, in their portal and by email",
+    "Add a new student and invite them",
+    "Write to the myORBUNI team for you",
+    "Find programmes and scholarship places that fit a budget"
+   ],
+   "steps": [
+    "Open your partner portal and choose myORBUNI AI.",
+    "Say what you need. Names and amounts are enough.",
+    "Check the card. The pencil lets you change the words.",
+    "Press the button on the card. It tells you what was sent and to whom."
+   ],
+   "know": [
+    "Nothing is sent before you press the button.",
+    "It only sees your own agency: your students, your bills, your wallet.",
+    "It comes with the Growth plan and higher."
+   ],
+   "qa": [
+    [
+     "Can the AI move my money?",
+     "No. It can ask others to pay you. Sending and withdrawing money is always done by you."
+    ],
+    [
+     "What if it misunderstands me?",
+     "The card shows every detail first. Change it, or press Not now and nothing happens."
+    ]
+   ]
+  },
+  {
+   "slug": "bills-that-follow-up",
+   "date": "2026-12-23",
+   "who": "Partners",
+   "title": "Bills that follow up by themselves",
+   "short": "Send a bill by email, see when it is opened, and let it remind them until it is paid.",
+   "img": "bills",
+   "alt": "A bill of $150 with the switches They pay the fee and Remind them by itself",
+   "what": [
+    "A bill goes to one person, by email, with a Pay button. You see three steps for each one: sent, opened, paid.",
+    "You can let it remind them by itself: 3, 7 and 14 days after the pay-by day. The reminders stop when the bill is paid. You can also let the person who pays cover the processing fee."
+   ],
+   "can": [
+    "One-time or every month",
+    "Choose the ways to pay: card, bank, phone, pay later, crypto",
+    "Pick a pay-by day and add a note",
+    "People you billed before are one press away"
+   ],
+   "steps": [
+    "Open Wallet and press Request.",
+    "Type the amount and press Next.",
+    "Switch on Make it a bill and choose who pays.",
+    "Pick a pay-by day, and switch on They pay the fee or Remind them by itself if you want.",
+    "Press Send bill."
+   ],
+   "know": [
+    "One bill can be $1 to $2,500.",
+    "With the fee on top, 5% is added and shown on the bill as its own line.",
+    "The page to pay is always on myorbuni.com."
+   ],
+   "qa": [
+    [
+     "How do I know it was paid?",
+     "You get a message at once, the bill turns green and the money shows in your wallet."
+    ],
+    [
+     "Can I stop the reminders?",
+     "Yes, open the bill and press Stop the automatic reminders."
+    ]
+   ]
+  },
+  {
+   "slug": "balance-summary",
+   "date": "2026-12-23",
+   "who": "Partners",
+   "title": "Balance summary",
+   "short": "What you started with, what came in, what it cost, what went out, and what is left.",
+   "img": "balance",
+   "alt": "A balance summary with payments, refunds, fees and withdrawals",
+   "what": [
+    "One page that explains your balance line by line. Every kind of movement has its own line, with how often it happened and what it cost.",
+    "Choose any dates, one currency or all of them, and your own time zone. The numbers always add up to your balance."
+   ],
+   "steps": [
+    "Open the menu and choose Balance summary.",
+    "Pick the dates at the top: this month, last month, or your own days.",
+    "Change the currency or the time zone if you need to.",
+    "Press the arrow to save it as a PDF or a spreadsheet."
+   ],
+   "know": [
+    "Reports go back three years.",
+    "Downloads come with the Growth plan. Looking is free."
+   ],
+   "qa": []
+  },
+  {
+   "slug": "money-reports",
+   "date": "2026-12-23",
+   "who": "Partners",
+   "title": "Money reports and statements",
+   "short": "See the month in one picture, and take a statement for your bank or accountant.",
+   "img": "money-report",
+   "alt": "A money report with green bars for money in and red bars for money out",
+   "what": [
+    "The money report shows what came in, what went out and what was left, for a month, half a year, a year or everything. Tap a bar or a line to look closer.",
+    "For every finished month there is an account statement as a PDF, and a spreadsheet with every single movement."
+   ],
+   "steps": [
+    "Open the menu and choose Money report.",
+    "Pick the time: 1M, 6M, 1Y or All.",
+    "Tap a kind of money, for example Payments, to see who it came from.",
+    "Press Statements and activity to download a month."
+   ],
+   "know": [
+    "A month’s statement is ready on the first day of the next month."
+   ],
+   "qa": []
+  },
+  {
+   "slug": "bitcoin-and-gold",
+   "date": "2026-12-23",
+   "who": "Partners",
+   "title": "Turn dollars into Bitcoin or gold",
+   "short": "Move part of your balance into Bitcoin or gold, and back, inside your wallet.",
+   "img": "dollars",
+   "alt": "The US dollar page in the wallet with Deposit, Send, Convert and Withdraw",
+   "what": [
+    "Your wallet holds dollars. With Convert you can change some of them into Bitcoin or gold and change them back whenever you like. You see the rate before you agree."
+   ],
+   "steps": [
+    "Open Wallet and tap Bitcoin or Gold, or press Convert.",
+    "Type how much you want to change.",
+    "Check the rate and confirm.",
+    "To go back, open the same page and convert to dollars."
+   ],
+   "know": [
+    "Prices go up and down. You can get back less than you put in. This is not advice.",
+    "You need to have verified your identity once.",
+    "It is not available in every country."
+   ],
+   "qa": []
+  },
+  {
+   "slug": "payment-rules",
+   "date": "2026-12-23",
+   "who": "Partners",
+   "title": "Payment rules",
+   "short": "Stop or check risky payments before they reach you.",
+   "img": "rules",
+   "alt": "Four payment rules, each with its own switch",
+   "what": [
+    "A rule looks at every payment before it is taken. It can block it, hold it for you to decide, or ask the bank to check the card holder.",
+    "Start with the three recommended rules in one press, or write your own: by amount, card country, email address or risk."
+   ],
+   "steps": [
+    "Open the menu and choose Payment rules.",
+    "Press Turn on to use the recommended ones.",
+    "Press Add rule to write your own.",
+    "A payment that waits for you appears at the top. Take it or refuse it."
+   ],
+   "know": [
+    "You can switch a rule off at any time.",
+    "We do not suggest blocking whole countries: good customers live everywhere."
+   ],
+   "qa": []
+  },
+  {
+   "slug": "your-wallet",
+   "date": "2026-12-23",
+   "who": "Partners",
+   "title": "Your own wallet",
+   "short": "Get paid, pay others and withdraw, all in the portal.",
+   "img": "wallet",
+   "alt": "The wallet with the total balance, a chart and the buttons Send, Request, Deposit and Withdraw",
+   "what": [
+    "Every approved agency gets a wallet. What your clients pay you lands there. You see what is ready and what is still on its way, and the numbers move by themselves when something arrives.",
+    "From the wallet you pay your team, a bank account, mobile money or a crypto address, or withdraw to yourself."
+   ],
+   "steps": [
+    "Open Earnings to see your balance.",
+    "Press Request to be paid, Send to pay someone, Withdraw to take money out.",
+    "Tap any movement to see its details and its receipt."
+   ],
+   "know": [
+    "You verify your identity once before the first withdrawal.",
+    "New payments need a few days before they are ready to withdraw."
+   ],
+   "qa": [
+    [
+     "Which countries can I withdraw to?",
+     "The list opens when you press Withdraw and choose your country. It shows banks, mobile money and crypto where they are available."
+    ]
+   ]
+  },
+  {
+   "slug": "marketplace",
+   "date": "2026-12-23",
+   "who": "Everyone",
+   "beta": true,
+   "title": "Marketplace",
+   "short": "Services for students from people we have checked: translation, bank account, airport pickup and more.",
+   "what": [
+    "Partners and our own team offer services. Students find them, ask, agree and pay in one place.",
+    "Every service is looked at by the myORBUNI team before it appears."
+   ],
+   "steps": [
+    "Students: open Marketplace, choose a service and press Ask.",
+    "Partners: open Marketplace, press Sell a service, describe it and set a price.",
+    "We check it and tell you when it is live."
+   ],
+   "know": [
+    "The marketplace is in beta: it works, and we are still improving it."
+   ],
+   "qa": []
+  },
+  {
+   "slug": "your-link-stays-yours",
+   "date": "2026-12-22",
+   "who": "Partners",
+   "title": "Your link stays yours",
+   "short": "A student who comes through your link is your student, for good.",
+   "what": [
+    "Share your own link on WhatsApp, on social media or on your website. Everybody who starts through it is recorded as yours, by email and phone number. It stays that way, even when they come back months later on another phone."
+   ],
+   "steps": [
+    "Open the menu and choose Share your link.",
+    "Send it, print the QR code, or put it on your website.",
+    "New students appear in your list by themselves."
+   ],
+   "know": [
+    "For your website there is a ready button: one line to paste."
+   ],
+   "qa": []
+  },
+  {
+   "slug": "student-portal",
+   "date": "2026-12-22",
+   "who": "Students",
+   "title": "Your student portal",
+   "short": "Every step from choosing a programme to arriving, in one place on your phone.",
+   "what": [
+    "Your Journey shows the next step first, so you never wonder what to do. Upload documents, follow each application, talk to your counsellor and see your offer letters.",
+    "You can put the portal on your home screen like an app. Nothing to download from a store."
+   ],
+   "steps": [
+    "Create a free account.",
+    "Choose up to three programmes. We show which are open now.",
+    "Upload your documents in Library. We check each one and tell you if something has to change.",
+    "Follow your applications in Journey."
+   ],
+   "know": [
+    "Applying is free.",
+    "If a university needs a file again, you see which one and why, and you get a message."
+   ],
+   "qa": []
+  },
+  {
+   "slug": "pay-in-parts",
+   "date": "2026-12-22",
+   "who": "Students",
+   "title": "Pay in parts",
+   "short": "Split the service fee into smaller payments.",
+   "what": [
+    "You pay our service fee only after your offer letter has arrived. You can pay it at once or in parts. Your offer letter opens after the first part."
+   ],
+   "steps": [
+    "Open the payment page in your portal.",
+    "Choose your package and how many parts.",
+    "Pay the first part. We show the date of the next one."
+   ],
+   "know": [
+    "Tuition is paid straight to the university, never to us."
+   ],
+   "qa": []
+  },
+  {
+   "slug": "straight-answers",
+   "date": "2026-12-22",
+   "who": "Students",
+   "title": "Straight answers",
+   "short": "Real fees and what is open now, answered from our live list of programmes.",
+   "what": [
+    "Which degree in English costs under a certain amount? What is open for spring? The answers page counts from the same list we use every day, so the numbers are real.",
+    "A new answer is added every day."
+   ],
+   "steps": [
+    "Open Straight answers at the bottom of any page.",
+    "Pick a question, or search all programmes."
+   ],
+   "know": [
+    "Fees can change. Each answer says when it was last checked."
+   ],
+   "qa": [],
+   "link": [
+    "Open Straight answers",
+    "/answers/"
+   ]
+  }
+ ]
+}

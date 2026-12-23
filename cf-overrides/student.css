@@ -3143,6 +3143,6 @@ html.tmx-nt #ox.role-team .ox-rail,html.tmx-nt #ox.role-team .ox-rail *{transiti
 .bk-u *{animation-duration:.001s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}
 html.bk-on #ox #ox-stack{position:relative;z-index:50;overflow:visible!important;background:none!important}html.bk-on.bk-land #ox #ox-stack{z-index:1}
 html.bk-on #ox #ox-stack>#ox-col{transition:none!important;animation:none!important}
-html.bk-on:not(.bk-chat) #ox #ox-stack>#ox-col{background:var(--ox-bg,#000);min-height:100dvh;box-shadow:-12px 0 34px rgba(0,0,0,.3)}
+html.bk-on:not(.bk-chat) body #ox.ox.ox.ox #ox-stack>#ox-col{background:var(--ox-bg,#000)!important;min-height:100dvh;box-shadow:-12px 0 34px rgba(0,0,0,.3)}
 html.bk-on.bk-chat #ox #ox-stack{z-index:120}html.bk-on.bk-chat #ox #ox-stack>#ox-col{background:none!important}html.bk-on.bk-chat #oxm{animation:none!important;transition:none!important;box-shadow:-12px 0 34px rgba(0,0,0,.3)}
 html[data-theme=light].bk-on #ox #ox-stack>#ox-col,html[data-theme=light].bk-on.bk-chat #oxm{box-shadow:-10px 0 30px rgba(0,0,0,.12)}
