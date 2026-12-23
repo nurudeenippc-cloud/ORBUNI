@@ -5,6 +5,11 @@
 (function(){try{
  if(/[?&]classic=1/.test(location.search))return;
  var T0=Date.now(),K='orb-boot-retry',H=document.documentElement;
+ /* The old public pages inside /app/ can never be drawn, not even for a blink (owner, 23 Dec 2026). Their addresses have new pages; a payment
+    coming back is left alone. Coming back from Google counts as signing in: the portal is on its way, not a visitor's home page. */
+ try{var h=location.hash,q=location.search;if(/[#&]access_token=/.test(h)||(/[?&]code=/.test(q)&&localStorage.getItem('oc-gdoor')))H.classList.add('ox-auth','ox-restoring','orb-back');
+  if(!/[?&](payment|payment_id|receipt_id|whop|paystack|reference|trxref|reset|token_hash|error|error_description)=/.test(q)){H.classList.add('orb-new');var O=':is(#pg-home,#pg-progs,#pg-unis,#pg-schol,#pg-about,#pg-team,#pg-careers,#pg-fairs,#pg-privacy,#pg-terms,#pg-legal,#pg-agreement)',c=document.createElement('style');
+   c.textContent='html.orb-new '+O+'{display:none!important}html.orb-new:has('+O+'.on):not(.ox-on) :is(body>nav,body>footer,body>.tick,#nscrim){display:none!important}html.orb-new:has('+O+'.on):not(.ox-on),html.orb-new:has('+O+'.on):not(.ox-on) body{background:#000!important}';(document.head||H).appendChild(c)}}catch(e){}
  function signed(){try{for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i)))return true}}catch(e){}return false}
  function authScreen(){if(H.classList.contains('ox-restoring'))return false;var a=document.getElementById('acard');return !!(a&&a.hasAttribute('data-screen')&&a.childElementCount&&!document.querySelector('#portal .shell.on'))}
  function cleanup(){try{sessionStorage.removeItem(K)}catch(e){}var s=document.getElementById('orb-stall');if(s)s.remove();H.classList.remove('orb-stall')}

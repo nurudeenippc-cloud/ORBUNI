@@ -15,6 +15,9 @@ const ROLES={student:{id:M.IDS.student,role:'student',first_name:'Amara',last_na
  partner:{id:M.IDS.partnerUser,role:'partner',first_name:'Lagos',last_name:'Study Hub',email:'hub@example.com',partner_id:M.IDS.partner},
  staff:{id:M.IDS.staff,role:'staff',first_name:'Godfrey',last_name:'Emmanuel',email:'godfrey@example.com',job_title:'Counsellor',takes_leads:true,accepts_students:true},
  admin:{id:M.IDS.admin,role:'admin',first_name:'Test',last_name:'Owner',email:'owner@example.com',job_title:'CEO',is_owner:true}};
+/* the live site serves the big inline parts of /app/ as files a phone keeps (cf-overrides/app, made by tools-build-app.js); SLIM=0 = the old way */
+let PLAN=null;function slim(h){if(PLAN===null)try{PLAN=JSON.parse(fs.readFileSync(path.join(OVR,'app','plan.json'),'utf8'))}catch(e){PLAN=[]}if(!PLAN.length)return h;let si=-1,ti=-1;
+ return h.replace(/<(script|style)\b([^>]*)>([\s\S]*?)<\/\1>/g,(m,k,a)=>{const i=k==='script'?++si:++ti,f=PLAN.find(x=>x.k===k&&x.i===i);return !f?m:k==='script'?'<script'+a+' src="/assets/claude/x/app/'+f.f+'?v=test"></script>':'<link rel="stylesheet"'+a+' href="/assets/claude/x/app/'+f.f+'?v=test">'})}
 function local(file){const fp=path.join(OVR,file);return fs.existsSync(fp)&&fs.statSync(fp).isFile()?fp:null}
 async function open(role,vp,opts){
   /* IPHONE=1: every button carries the invisible tap label a real iPhone gets (brand.js); layouts and taps must survive it */
@@ -39,7 +42,7 @@ opts=opts||{};
     if(u.hostname.endsWith('myorbuni.com')){let p=decodeURIComponent(u.pathname);
       if(p.startsWith('/assets/claude/')){const fp=local(p.slice('/assets/claude/'.length).replace(/^x\//,''));if(fp)return route.fulfill({status:200,body:fs.readFileSync(fp),contentType:CT[path.extname(fp)]||'text/plain'});}
       if(process.env.ORB_MIRROR){let q=p;if(q==='/app/'||q==='/app/index.html')q='/app_index.html';if(q.startsWith('/app/'))q=q.slice(4);const fp=path.join(M.MIR,q);
-        if(fs.existsSync(fp)&&fs.statSync(fp).isFile()){let body=fs.readFileSync(fp);if(q==='/app_index.html'&&opts.inject)body=Buffer.from(body.toString().replace('</body>',opts.inject+'</body>'));if(q==='/app_index.html'&&opts.headInject)body=Buffer.from(body.toString().replace(/<head[^>]*>/i,m=>m+opts.headInject));return route.fulfill({status:200,body,headers:Object.assign({'content-type':CT[path.extname(fp)]||'application/octet-stream'},q==='/app_index.html'?{'content-security-policy':CSP}:{})});}
+        if(fs.existsSync(fp)&&fs.statSync(fp).isFile()){let body=fs.readFileSync(fp);if(q==='/app_index.html'&&process.env.SLIM!=='0')body=Buffer.from(slim(body.toString()));if(q==='/app_index.html'&&opts.inject)body=Buffer.from(body.toString().replace('</body>',opts.inject+'</body>'));if(q==='/app_index.html'&&opts.headInject)body=Buffer.from(body.toString().replace(/<head[^>]*>/i,m=>m+opts.headInject));return route.fulfill({status:200,body,headers:Object.assign({'content-type':CT[path.extname(fp)]||'application/octet-stream'},q==='/app_index.html'?{'content-security-policy':CSP}:{})});}
         if(/\.(png|jpe?g|webp|gif|svg|ico)$/i.test(q))return route.fulfill({status:200,body:PNG,contentType:'image/png'});return route.fulfill({status:404,body:''});}
       if(opts.inject&&(p==='/app/'||p==='/app/index.html')){const r=await route.fetch();let body=await r.text();body=body.replace('</body>',opts.inject+'</body>');return route.fulfill({response:r,body});}
       return route.continue();}

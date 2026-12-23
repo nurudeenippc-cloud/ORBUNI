@@ -1889,6 +1889,9 @@ function hookFaces(){try{if(!window.OX||!OX.photo||OX.photo.__av)return;
  OX.photo.__av=1;var ob=OX.photoBust;OX.photoBust=function(p){if(p)delete AVP[p];return ob?ob.apply(OX,arguments):undefined};
  var of=OX.face;OX.face=function(name,path,size,grp,pid){if(!path&&!grp&&LF.map){var lk=lfKey(name);if(LF.map[lk])path=LF.map[lk]}if(grp==='hash'){avNames();var k=String(name||'').trim().toLowerCase();if(path||(AVN.set&&AVN.set[k]))grp=null}if(grp&&!path)path=grpPic(name,grp);return of.call(OX,name,path,size,grp,pid)};OX.face.__av=1}catch(e){}}
 
+/* The old portal used to stamp its own address (#portal=admin:today) while the new one was starting. Someone who had already tapped something lost it,
+   or was moved by "something" (found 23 Dec 2026). The new portal owns the address. */
+(function(){try{var m=window.markView;if(typeof m!=='function'||m.__x)return;window.markView=function(){var H=document.documentElement;if(H.classList.contains('ox-on')||H.classList.contains('ox-restoring')||/^#x\//.test(location.hash))return;return m.apply(this,arguments)};window.markView.__x=1}catch(e){}})();
 /* ===== Never fall back to the old portal. If the new one hasn't started after a few seconds (slow network, an expired sign-in),
    retry it; past 9s show a clear "Still connecting" screen with Try again / Sign in again, never the old sidebar. The stall is
    logged (no personal data) so we can see why it happened. ===== */
@@ -2022,7 +2025,7 @@ window.__ofxPlay=function openFx(force){try{var H=document.documentElement;var p
  if(pre&&!force)w.classList.add('draw');(document.body||H).appendChild(w);H.classList.remove('ofx-pre','ofx-r-st','ofx-r-pt','ofx-r-tm');var t0=Date.now(),done=false;requestAnimationFrame(function(){w.classList.add('draw')});
  function bye(){if(done)return;done=true;mo.disconnect();clearInterval(iv);if(w.parentNode)w.remove();['ofx-st','ofx-pt','ofx-tm'].forEach(function(c){H.classList.remove(c)})}
  function go(){if(done||w.classList.contains('go'))return;var role=(window.OX&&OX.role)||'student',k=role==='partner'?'pt':(role==='team'||role==='admin'||role==='staff')?'tm':'st';try{localStorage.setItem('orb-ofx-role',k)}catch(e){}
-  var wait=Math.max(0,(k==='pt'?420:520)-(Date.now()-t0));setTimeout(function(){if(done)return;w.classList.add('go',k);H.classList.add('ofx-'+k);setTimeout(bye,900)},wait)}
+  var wait=Math.max(0,240-(Date.now()-t0));setTimeout(function(){if(done)return;w.classList.add('go',k);H.classList.add('ofx-'+k);setTimeout(bye,620)},wait)}
  var mo=new MutationObserver(function(){if(H.classList.contains('ox-on'))go();else if(!force&&!H.classList.contains('ox-restoring')){var a=document.getElementById('acard');if(a&&a.hasAttribute('data-screen'))bye()}});
  mo.observe(H,{attributes:true,attributeFilter:['class']});var iv=setInterval(function(){if(H.classList.contains('ox-on'))go()},200);setTimeout(bye,force?10000:4000);
  if(H.classList.contains('ox-on'))go()}catch(e){}};window.__ofxPlay(false);
@@ -2217,8 +2220,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 function noHold(){try{var F=window.OFEEL;if(F&&!F.__noHold){F.hold=function(){};F.__noHold=1}
  document.querySelectorAll('.of-hold-cap').forEach(function(c){c.remove()});document.querySelectorAll('.of-holdable').forEach(function(b){b.classList.remove('of-holdable','of-holding');b.style.removeProperty('--of-p')})}catch(e){}}
 /* also silences the 'this computer's clock is N minutes ahead' warning (owner, 9 Dec): the sign-in timing is still corrected quietly */
-function quietTs(){try{var te=document.getElementById('toast');if(te&&/clock is about \d+ minutes/i.test(te.textContent||'')){te.className='toast';te.textContent=''}}catch(e){}try{var t=window.toast;if(typeof t!=='function'||t.__q)return;var w=function(m){if(/^\s*Security check (problem|timed out)|computer's clock is about|clock is about \d+ minutes/i.test(String(m||'')))return;return t.apply(this,arguments)};w.__q=1;window.toast=w;if(window.orbToast===t)window.orbToast=w}catch(e){}}
-var DONE_RE=/^(saved|uploaded|sent|added|done|updated|confirmed|reserved|copied|changed|deleted|removed|cancelled|renamed|posted|published|submitted|paid|booked|approved|created|invited|shared|marked|signed|moved|restored|archived)\b|\b(saved|uploaded|sent|added|confirmed|reserved|has been told)\.?$/i,NOTDONE_RE=/\b(not|no|nothing|couldn|can't|cannot|failed|error|wrong|try again|unable)\b/i;
+function quietTs(){try{var te=document.getElementById('toast');if(te&&/clock is about \d+ minutes/i.test(te.textContent||'')){te.className='toast';te.textContent=''}}catch(e){}try{var t=window.toast;if(typeof t!=='function'||t.__q)return;var w=function(m){if(/^\s*Security check (problem|timed out)|computer's clock is about|clock is about \d+ minutes/i.test(String(m||'')))return;/* the old portal's own pop-up; the banner on top already says what happened (23 Dec 2026) */if(/^New activity on the website/i.test(String(m||''))&&document.documentElement.classList.contains('ox-on'))return;return t.apply(this,arguments)};w.__q=1;window.toast=w;if(window.orbToast===t)window.orbToast=w}catch(e){}}
+var DONE_RE=/^(saved|verified|checked|claimed|logged|uploaded|sent|added|done|updated|confirmed|reserved|copied|changed|deleted|removed|cancelled|renamed|posted|published|submitted|paid|booked|approved|created|invited|shared|marked|signed|moved|restored|archived)\b|\b(saved|uploaded|sent|added|confirmed|reserved|has been told)\.?$/i,NOTDONE_RE=/\b(not|no|nothing|couldn|can't|cannot|failed|error|wrong|try again|unable)\b/i;
 function island(msg){try{if(PEAK_RE.test(String(msg||'')))setTimeout(function(){ocConfetti(document.getElementById('oc-isl'))},180)}catch(e){}return island0(msg)}
 function island0(msg){try{var red=OX.reduced&&OX.reduced();var o=document.getElementById('oc-isl');if(o)o.remove();o=document.createElement('div');o.id='oc-isl';o.setAttribute('role','status');o.setAttribute('aria-live','polite');
  o.innerHTML='<span class="oc-isl-ck"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5"/><path d="M7 12.4l3.3 3.3L17.2 8.6"/></svg></span><span class="oc-isl-t"></span>';
@@ -2536,7 +2539,11 @@ function oldOut(){try{if(OLDSKIP.test(location.search)||window.__ocOldGone)retur
  window.__ocOldGone=1;location.replace(oldBack(u))}catch(e){}}
 function oldBack(u){try{if(u!=='/')return u;var r=document.referrer?new URL(document.referrer):null;if(r&&r.origin===location.origin&&!/^\/app\//.test(r.pathname))return r.pathname+r.search}catch(e){}return u}
 (function wrapGo(){if(typeof window.go!=='function')return setTimeout(wrapGo,40);if(window.go.__oc)return;var g=window.go;
- var w=function(p){var r=g.apply(this,arguments);setTimeout(oldOut,0);return r};w.__oc=1;window.go=w})();
+ /* a tap on a link to an old page (the logo in the quiz, for one) goes straight to the new page, also for someone who is signed in: the old
+    page is never opened first (owner, 23 Dec) */
+ var w=function(p){var H=document.documentElement,u=typeof p==='string'&&OLDPG[p];
+  if(u&&!OLDSKIP.test(location.search)&&!H.classList.contains('ox-on')&&!H.classList.contains('ox-restoring')&&document.querySelector('.page.on')&&!document.querySelector('#portal.on')&&!/^#x\//.test(location.hash)&&Date.now()-w.t0>1500){if(!window.__ocOldGone){window.__ocOldGone=1;setTimeout(function(){window.__ocOldGone=0},3000);location.href=u}return}
+  var r=g.apply(this,arguments);setTimeout(oldOut,0);return r};w.t0=Date.now();w.__oc=1;window.go=w})();
 (function watchPages(){var ps=document.querySelectorAll('.page');if(!ps.length)return setTimeout(watchPages,60);
  var mo=new MutationObserver(function(){setTimeout(oldOut,0)});ps.forEach(function(x){mo.observe(x,{attributes:true,attributeFilter:['class']})});
  var pt=document.getElementById('portal');if(pt)mo.observe(pt,{attributes:true,attributeFilter:['class','style']});
@@ -2695,7 +2702,12 @@ window.ocConfetti=ocConfetti;
   var nmEl=o.querySelector('.oc-in-n');var iv=setInterval(function(){if(!name){var n2=nameNow();if(n2){name=n2;nmEl.textContent='Welcome back, '+n2}}var ready=H.classList.contains('ox-on')&&!H.classList.contains('ox-restoring'),dt=Date.now()-t0;if((ready&&dt>1500)||dt>9000){clearInterval(iv);done()}},120)}
  function nameNow(){try{var p=(window.OX&&OX.prof&&OX.prof())||window.PROFILE||{};return p.first_name||''}catch(e){return ''}}
  (function hookAuth(){var c=cli();if(!c||!c.auth||!c.auth.onAuthStateChange)return setTimeout(hookAuth,120);
-  c.auth.onAuthStateChange(function(ev,s){if(ev!=='SIGNED_IN'||!/-in$/.test(scr())||Date.now()-(OK.tap||0)>45000)return;try{window.__ofxPlay&&window.__ofxPlay(true)}catch(e){}buzz('ok')})})();
+  c.auth.onAuthStateChange(function(ev,s){if(ev!=='SIGNED_IN'||!/-in$/.test(scr())||Date.now()-(OK.tap||0)>45000)return;try{window.__ofxPlay&&window.__ofxPlay(true)}catch(e){}buzz('ok');soon()})})();
+ /* an older greeting made everybody wait before the portal could even start to load; our own opening already plays. Only a brand-new account still gets it */
+ (function greet(){var g=window.orbGreet;if(typeof g!=='function')return setTimeout(greet,60);if(g.__q)return;window.orbGreet=function(p,fresh){return fresh||!document.getElementById('ofx')?g.apply(this,arguments):Promise.resolve()};window.orbGreet.__q=1})();
+ /* the new portal looked only every 0.3 s whether somebody had signed in (23 Dec 2026, owner: sign-in is super slow): now it opens the moment the account is known */
+ function soon(){var t0=Date.now(),iv=setInterval(function(){if(H.classList.contains('ox-on')||Date.now()-t0>9000)return clearInterval(iv);try{var r=D.querySelector('#sh-admin.on')?'team':D.querySelector('#sh-partner.on')?'partner':D.querySelector('#sh-student.on')?'student':null,m=window.OX&&OX.me&&OX.me();
+  if(r&&m&&!OX.el&&(window.ORB_X||{})[r]&&OX.roles&&OX.roles[r]&&OX.mountedFor!==m.id+r&&(!OX.prof||OX.prof())){clearInterval(iv);OX.mountedFor=m.id+r;OX.mount(r)}}catch(e){clearInterval(iv)}},25)}
  /* 18 Dec: the 'You're in' overlay is switched off (owner prefers the original openings: X for the team, Threads for partners, the student one) */
  /* the Sign in button shows it is working, and shakes on a wrong password (the existing code already writes the reason) */
  D.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#acard button');if(!b||!/^sign in$/i.test((b.textContent||'').trim()))return;OK.tap=Date.now();b.classList.add('oc-going');setTimeout(function(){b.classList.remove('oc-going')},12000)},true);
@@ -2998,6 +3010,8 @@ window.ocConfetti=ocConfetti;
  function fresh(){var pg=top();if(pg){var c=pg.querySelector('.ox-c');if(c&&c.__su&&!typing(pg)){dirty=0;fresh.under=true;var y=pg.scrollTop,box=c;cover(box,pg,function(){return ORBX.student(c.__su,c)},function(){pg.scrollTo({top:y,behavior:'instant'})})}else{dirty=0;fresh.under=true}return}
   /* WhatsApp keeps itself up to date: drawing it again under the person's fingers closed chats and lost words (22 Dec 2026) */
   if(OX.cur==='wa'){dirty=0;try{window.OXWA&&OXWA.again&&OXWA.again()}catch(e){}return}
+  if(OX.cur==='docs'&&!OX.depth&&window.OXD&&D.querySelector('#ox .dv')){dirty=0;OXD.again();return}
+  if(D.querySelector('#ox .dv-go,#ox .dv-s.draw')&&!fresh.wt){fresh.wt=setTimeout(function(){fresh.wt=0;D.querySelectorAll('#ox .dv-s.draw').forEach(function(x){x.classList.remove('draw')});fresh()},1600);return}
   fresh.under=false;var col=D.getElementById('ox-col');if(!col||/^(ai|spaces|space|settings|messages|c)$/.test(OX.cur||'')||typing(col)||(window.scrollY||0)>2400){if(col&&!typing(col))dirty=0;return}
   dirty=0;var sy=window.scrollY||0;cover(col,col.parentNode.parentNode,function(){OX.refresh()},function(){window.scrollTo({top:sy,left:0,behavior:'instant'})})}
  /* keep the old picture on the screen until the new one is ready */
@@ -3388,7 +3402,9 @@ window.ocConfetti=ocConfetti;
   el.querySelector('.oxv-x').onclick=function(){V.close()};el.querySelector('.oxv-d').onclick=save;el.querySelector('.p').onclick=function(){step(-1)};el.querySelector('.n').onclick=function(){step(1)};
   el.querySelector('.oxv-b').addEventListener('click',function(e){if(e.target.classList.contains('oxv-b')&&matchMedia('(hover:hover)').matches)V.close()});hands();D.body.appendChild(el)}
  function step(d){var n=at+d;if(n<0||n>=L.length)return;at=n;tap('tick');show(d)}
+ V.go=function(n){if(n===at||n<0||n>=L.length)return;var d=n>at?1:-1;at=n;show(d)};
  async function show(dir){var it=L[at],me=++run,b=el.querySelector('.oxv-b');el.querySelector('.oxv-t b').textContent=title(it);var sm=el.querySelector('.oxv-t small');sm.textContent=L.length>1?(at+1)+' of '+L.length:'';el.querySelector('.p').hidden=!at;el.querySelector('.n').hidden=at>=L.length-1;el.dataset.k='';Z.reset();
+  try{V.bar&&V.bar(it,el,L,at)}catch(e){}
   b.innerHTML='<span class="oxv-l"></span>';var k=kind(it);
   try{var u=await url(it);if(me!==run)return;
    if(k==='?'){var bb=await blob(it);if(me!==run)return;k=/^image/.test(bb.type)?'img':/pdf/.test(bb.type)?'pdf':/^video/.test(bb.type)?'vid':/^audio/.test(bb.type)?'aud':'?'}
@@ -3438,7 +3454,7 @@ window.ocConfetti=ocConfetti;
  /* Back closes only the viewer, never the page under it */
  window.addEventListener('popstate',function(e){if(V.on()||V.pop){V.pop=0;e.stopImmediatePropagation();if(V.on())shut()}},true);
  D.addEventListener('keydown',function(e){if(!V.on())return;if(e.key==='Escape'){e.stopImmediatePropagation();e.preventDefault();V.close()}else if(e.key==='ArrowLeft')step(-1);else if(e.key==='ArrowRight')step(1);else if(e.key==='Tab'){var f=[].filter.call(el.querySelectorAll('button:not([hidden]),video,audio,iframe'),function(x){return x.offsetParent!==null}),i=f.indexOf(D.activeElement);e.preventDefault();(f[(i+(e.shiftKey?-1:1)+f.length)%f.length]||f[0]).focus()}},true);
- function hook(){if(typeof window.lbOpen==='function'&&!window.lbOpen.__v){window.lbOpen=function(items,i){V.open(items,i)};window.lbOpen.__v=window.lbOpen.__lb=1;window.lbClose=function(){V.close()}}if(window.OX&&OX.file&&!OX.file.__v){OX.file=function(p,n,b){if(!p){OX.toast('This file never arrived. Ask the student to upload it again.',true);return}V.open([{path:p,name:n||'Document',bucket:b||'documents'}],0)};OX.file.__v=1}}
+ function hook(){if(typeof window.lbOpen==='function'&&!window.lbOpen.__v){window.lbOpen=function(items,i){V.open(items,i)};window.lbOpen.__v=window.lbOpen.__lb=1;window.lbClose=function(){V.close()}}if(window.OX&&OX.file&&!OX.file.__v){OX.file=function(p,n,b){if(!p){OX.toast('This file never arrived. Ask the student to upload it again.',true);return}if(window.OXD&&OXD.open(p))return;V.open([{path:p,name:n||'Document',bucket:b||'documents'}],0)};OX.file.__v=1}}
  var t=setInterval(hook,500);hook()})();
 /* ---------- One picker for every dropdown (22 Dec 2026, owner: "the way option open to change from review to something" is bad) ----------
    Every <select> inside the portals opens our own list: a sheet from the bottom on a phone, a small menu beside the field on a laptop.
@@ -3515,3 +3531,77 @@ window.ocConfetti=ocConfetti;
   if(X.role!=='team')return;var c=el.querySelector('.ox-compose>span:not(.ox-av)');if(c&&/ORBUNI AI or share/.test(c.textContent))c.textContent='Ask myORBUNI AI or post';
   [].forEach.call(el.querySelectorAll('.pf-h'),function(h){var n=h.querySelector('span'),p=h.parentElement;if(n&&p)p.classList.toggle('pf-none',n.textContent.trim()==='0')})}
  addEventListener('hashchange',function(){went++;bar();setTimeout(bar,60)});new MutationObserver(function(){if(!bar.q){bar.q=1;requestAnimationFrame(function(){bar.q=0;bar()})}}).observe(document.documentElement,{childList:true,subtree:true})})();
+/* ===== Documents for the team: every tap answers at once (23 Dec 2026, owner: "if I verify something it should show, a small motion, done") =====
+   The person and what the file IS come first (the file's own name is small print). Verify: a tick draws itself, the line slides away and the numbers go
+   down straight away; the server is told in the background and the line only comes back if it refuses. Open a file and you can verify it or ask for a new
+   one right there; the next one to check comes by itself. */
+(function(){if(window.OXD)return;var D=document,X=window.OXD={st:{},own:{}},all=[],nm={},tabs=null,box=null,busy={};
+ var E=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+ var K={passport:'Passport',passport_photo:'Passport photo',profile_photo:'Profile photo',photo:'Photo',transcript:'Transcript',certificate:'Certificate',diploma:'Diploma',waec:'WAEC / WASSCE',birth_certificate:'Birth certificate',english_test:'English test',english:'English test',cv:'CV',recommendation:'Recommendation letter',motivation:'Motivation letter',motivation_letter:'Motivation letter',offer_letter:'Offer letter',acceptance_letter:'Acceptance letter',visa_document:'Visa document',payment_receipt:'Payment receipt',receipt:'Payment receipt',other:'Document'};
+ function kind(d){var k=d.kind||'';return K[k]||(k?k.charAt(0).toUpperCase()+k.slice(1).replace(/_/g,' '):'Document')}
+ function sb(){return window.orbSB||OX.sb()}function cue(k){try{window.orbCue&&orbCue(k)}catch(e){}}
+ var TK='<svg class="dv-tk" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.300 12.400 3.200 3.200 6.300-6.700"/></svg>',RE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2.300 6.200M4 5.500V11h5.500"/></svg>',FI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.500 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.500zM13.500 3v5.500H19M9 13h6M9 16.500h4"/></svg>';
+ X.list=function(){return all};
+ function by(id){for(var i=0;i<all.length;i++)if(all[i].id===id)return all[i];return null}
+ function cnt(s){return all.filter(function(d){return d.status===s}).length}
+ function who(d){return nm[d.profile_id]||null}
+ async function load(){var q=await sb().from('documents').select('id,profile_id,kind,original_name,storage_path,uploaded_at,status,reject_reason,verified_at').order('uploaded_at',{ascending:false}).limit(400);if(q.error)throw q.error;all=q.data||[];
+  all.forEach(function(d){var s=X.st[d.id];if(!s)return;if(d.status===s.s&&!busy[d.id])delete X.st[d.id];else if(busy[d.id]||d.status==='uploaded'&&Date.now()-s.t<6e4)d.status=s.s});
+  var ids=all.map(function(d){return d.profile_id}).filter(function(v,i,a){return v&&!nm[v]&&a.indexOf(v)===i});for(var i=0;i<ids.length;i+=150){var r=await sb().from('profiles').select('id,first_name,last_name,photo_path').in('id',ids.slice(i,i+150));(r.data||[]).forEach(function(p){nm[p.id]=p})}}
+ /* ---- the page ---- */
+ function line(d,tab){var n=d.original_name||'',miss=!d.storage_path;return '<div class="dv-l" data-doc="'+E(d.id)+'"><button type="button" class="dv-o" data-a="open"><span class="dv-f">'+FI+'</span><span class="dv-n"><b>'+E(kind(d))+'</b><small>'+(miss?'The file never arrived':tab==='rejected'?E(d.reject_reason||'Asked for a new file'):E(n&&n.toLowerCase()!==kind(d).toLowerCase()?n:'Tap to look'))+'</small></span></button>'
+  +(tab==='verified'?'<span class="dv-s ok">'+TK+'Verified</span>':tab==='rejected'?'<span class="dv-s">'+E(OX.ago(d.verified_at||d.uploaded_at))+'</span>':'<button type="button" class="dv-b" data-a="again" aria-label="Ask for a new '+E(kind(d).toLowerCase())+'">'+RE+'</button>'+(miss?'':'<button type="button" class="dv-b ok" data-a="ok" aria-label="Verify '+E(kind(d).toLowerCase())+'">'+TK+'</button>'))+'</div>'}
+ function pane(k,p){var L=all.filter(function(d){return d.status===k});if(!L.length){p.innerHTML=k==='uploaded'?done():OX.empty('Nothing here',k==='rejected'?'Files you ask a student to send again wait here.':'');return}
+  var G=[],ix={};L.forEach(function(d){var g=ix[d.profile_id];if(!g){g=ix[d.profile_id]={p:d.profile_id,l:[]};G.push(g)}g.l.push(d)});
+  p.innerHTML=(k==='uploaded'?'<div class="dv-top"><div><b class="dv-c">'+L.length+'</b><span>to check from <i class="dv-g">'+G.length+'</i> '+(G.length===1?'student':'students')+'</span></div>'+(L.some(function(d){return d.storage_path})?'<button type="button" class="ox-btn sm" data-a="start">Start checking</button>':'')+'</div>':'')
+   +G.map(function(g){var w=nm[g.p],n=OX.name(w);return '<section class="dv-p" data-p="'+E(g.p)+'"><button type="button" class="dv-h" data-a="who">'+OX.face(n,w&&w.photo_path)+'<span><b>'+E(n)+'</b><small>'+(k==='uploaded'?'<i class="dv-pc">'+g.l.length+'</i> to check':g.l.length+(g.l.length===1?' document':' documents'))+' · '+E(OX.ago(g.l[0].uploaded_at))+'</small></span></button>'+g.l.map(function(d){return line(d,k)}).join('')+'</section>'}).join('')}
+ function done(){return '<div class="dv-0">'+TK+'<b>All checked</b><p>New uploads appear here first.</p></div>'}
+ X.render=async function(c){box=c;if(!all.length)c.innerHTML=OX.skel(5);var cur=OX.tab&&/^(uploaded|rejected|verified)$/.test(OX.tab)&&X.seen?OX.tab:'uploaded';X.seen=1;await load();if(!c.isConnected)return;
+  tabs=OX.tabs(c,[['uploaded','To check',cnt('uploaded')||''],['rejected','Asked again',cnt('rejected')||''],['verified','Verified']],cur,function(k,p){p.classList.add('dv');pane(k,p)})};
+ function badge(){if(!box||!box.isConnected)return;var n=cnt('uploaded');[['uploaded',n],['rejected',cnt('rejected')]].forEach(function(t){var b=box.querySelector('[role=tab][data-k='+t[0]+']');if(!b)return;var e=b.querySelector('em');if(!e&&t[1]){e=D.createElement('em');b.insertBefore(e,b.querySelector('span')?b.querySelector('span').nextSibling:null)}if(e){e.textContent=t[1]||'';if(!t[1])e.remove()}});
+  var c=box.querySelector('.dv-c');if(c){c.textContent=n;c.classList.remove('hop');void c.offsetWidth;c.classList.add('hop')}var s=box.querySelector('.dv-g');if(s){var u={};all.forEach(function(d){if(d.status==='uploaded')u[d.profile_id]=1});s.textContent=Object.keys(u).length}}
+ /* something changed elsewhere: read again without covering or redrawing what is moving or open */
+ X.again=async function(){if(!box||!box.isConnected||!tabs)return;if(Object.keys(busy).length||D.querySelector('.dv-go,.dv-ok,.dv-re')||window.OXV&&OXV.on()||D.querySelector('#ox-sheet')){clearTimeout(X.at);X.at=setTimeout(X.again,1500);return}
+  var was=all.map(function(d){return d.id+d.status}).join();try{await load()}catch(e){return}if(!box.isConnected||was===all.map(function(d){return d.id+d.status}).join())return;badge();['uploaded','rejected','verified'].forEach(function(k){var p=box.querySelector('.ox-pane[data-k='+k+']');if(p&&!p.querySelector('.ox-sk,[class*=skel]'))pane(k,p)})};
+ /* ---- lines leaving ---- */
+ function gone(el,after){if(!el||el.__g)return;el.__g=1;var h=el.offsetHeight;el.style.height=h+'px';el.classList.add('dv-go');void el.offsetWidth;el.style.height='0px';setTimeout(function(){el.remove();after&&after()},300)}
+ function leave(id,s){D.querySelectorAll('.dv-l[data-doc="'+id+'"]').forEach(function(l){if(l.closest('.ox-pane')&&l.closest('.ox-pane').dataset.k!=='uploaded')return;l.classList.add(s==='verified'?'dv-ok':'dv-re');var b=l.querySelector('.dv-n small');if(b)b.textContent=s==='verified'?'Verified':'Asked for a new file';
+   var sec=l.closest('.dv-p');setTimeout(function(){gone(l,function(){if(!sec||!sec.isConnected)return;var n=sec.querySelectorAll('.dv-l:not(.dv-go)').length,c=sec.querySelector('.dv-pc');if(c)c.textContent=n;if(!n)gone(sec,function(){var p=box&&box.querySelector('.ox-pane[data-k=uploaded]');if(p&&!p.querySelector('.dv-p'))p.innerHTML=done()})})},s==='verified'?620:480)});
+  /* the same document in other lists: Home and the student's page */
+  D.querySelectorAll('[onclick*="OXT.verify(\''+id+'\'"]').forEach(function(b){var a=b.closest('.ox-acts,.su-da')||b.parentElement,r=b.closest('.ox-row,.ta-card');if(!a||a.__dv)return;a.__dv=1;var k=D.createElement('div');k.className='dv-s '+(s==='verified'?'ok draw':'');k.innerHTML=s==='verified'?TK+'Verified':'Asked for a new file';a.innerHTML='';a.appendChild(k);if(r&&!r.closest('.su,.om-page+.om-page')&&/^(home|docs)$/.test(OX.cur||''))setTimeout(function(){gone(r)},900)});
+  /* "3 Docs to check" on Home */
+  D.querySelectorAll('#ox button,#ox a').forEach(function(b){if(!/Docs? to check/.test(b.textContent)||b.children.length>4)return;var n=b.querySelector('b');if(n&&/^\d+$/.test(n.textContent.trim()))n.textContent=Math.max(0,+n.textContent-1)})}
+ function put(id,s,reason){var d=by(id);if(d){d.status=s;d.reject_reason=reason||null;d.verified_at=new Date().toISOString()}if(tabs&&box&&box.isConnected){badge();tabs.refresh(s)}}
+ /* ---- the action itself ---- */
+ X.act=async function(id,s,reason){if(!id||busy[id])return;var d=by(id),was=d?d.status:'uploaded';busy[id]=1;X.st[id]={s:s,t:Date.now()};if(d)X.own[d.profile_id]=Date.now();else X.ownAll=Date.now();
+  cue('success');put(id,s,reason);leave(id,s);
+  var r;try{r=await sb().from('documents').update({status:s,reject_reason:s==='rejected'?reason:null,verified_by:(OX.me()||{}).id,verified_at:new Date().toISOString()}).eq('id',id).select('id')}catch(e){r={error:e}}
+  delete busy[id];if(r.error||r.data&&!r.data.length){delete X.st[id];if(d)d.status=was;cue('error');OX.toast(r.error?OX.err(r.error):'You can\u2019t check this student\u2019s documents.',true);if(box&&box.isConnected)X.render(box);else if(OX.refresh&&!OX.depth)OX.refresh();return false}return true};
+ var WHY=[['Blurry','It is blurry or too dark. Please take a clear photo in good light.'],['Cut off','Part of it is cut off. Please show the whole page.'],['Wrong file','This is a different document. Please upload your %k.'],['Not the original','Please upload the original, not a screenshot or a copy.'],['Expired','It has expired. Please upload a valid one.']];
+ function ask(host,d,send){host.innerHTML='<div class="dv-why">'+WHY.map(function(w,i){return '<button type="button" data-w="'+i+'">'+w[0]+'</button>'}).join('')+'</div><textarea class="ox-in" rows="3" placeholder="Tell the student what to change. They see this sentence."></textarea><button type="button" class="ox-btn wide dv-send">Send to the student</button>';
+  var t=host.querySelector('textarea');host.querySelector('.dv-why').onclick=function(e){var b=e.target.closest('[data-w]');if(!b)return;cue('tick');[].forEach.call(this.children,function(x){x.classList.toggle('on',x===b)});t.value=WHY[+b.dataset.w][1].replace('%k',(d?kind(d):'document').toLowerCase())};
+  host.querySelector('.dv-send').onclick=function(){var v=t.value.trim();if(!v){t.focus();t.classList.remove('dv-shake');void t.offsetWidth;t.classList.add('dv-shake');cue('error');return}send(v)}}
+ X.ask=function(id){var d=by(id),w=d&&who(d),b=OX.sheet('<div class="dv-ask"></div>',{title:'Ask for a new '+(d?kind(d).toLowerCase():'file')});ask(b.querySelector('.dv-ask'),d,function(v){OX.closeSheet();setTimeout(function(){X.act(id,'rejected',v)},260)})};
+ /* ---- open a file and check it there ---- */
+ function item(d){return {path:d.storage_path,name:kind(d),bucket:'documents',doc:d.id,who:OX.name(who(d))}}
+ X.start=function(id){var q=all.filter(function(d){return d.status==='uploaded'&&d.storage_path}),g={},o=[];q.forEach(function(d){(g[d.profile_id]=g[d.profile_id]||(o.push(d.profile_id),[])).push(d)});q=[].concat.apply([],o.map(function(p){return g[p]}));
+  var i=q.map(function(d){return d.id}).indexOf(id);if(id&&i<0){var d=by(id);if(!d)return false;q=[d];i=0}if(!q.length)return false;OXV.open(q.map(item),Math.max(0,i));return true};
+ /* Review on Home or on a student's page: the lists there know the document's number, so the same bar appears */
+ X.open=function(path){if(!window.OX||OX.role!=='team')return false;var hit=null,q=[];D.querySelectorAll('[onclick*="OXT.verify("]').forEach(function(v){if(!v.offsetWidth)return;var m=/OXT\.verify\('([^']+)'/.exec(v.getAttribute('onclick')),r=v.closest('.ox-row,.ta-card')||v.parentElement.parentElement,f=r&&r.querySelector('[onclick*="OX.file("]'),pm=f&&/OX\.file\('((?:[^'\\]|\\.)*)'/.exec(f.getAttribute('onclick'));if(!m||!pm||!pm[1])return;var t=r.querySelector('.ox-row-h b,b'),bd=(r.querySelector('.ox-row-t')||r).textContent.split('\u00b7').pop().trim();
+   var it={path:pm[1].replace(/\\(.)/g,'$1'),name:bd&&bd.length<40&&!/^Uploaded/.test(bd)?bd:'Document',bucket:'documents',doc:m[1],who:t?t.textContent.trim():''};if(it.path===path)hit=q.length;q.push(it)});if(hit===null)return false;OXV.open(q,hit);return true};
+ function hookV(){if(!window.OXV||OXV.__d)return;OXV.__d=1;OXV.bar=function(it,el,L,at){var a=el.querySelector('.oxv-a');if(!it.doc){if(a)a.remove();el.classList.remove('act');return}
+   if(!a){a=D.createElement('div');a.className='oxv-a';el.appendChild(a)}el.classList.add('act');var s=X.st[it.doc]&&X.st[it.doc].s||(by(it.doc)||{}).status||'uploaded',sm=el.querySelector('.oxv-t small');sm.textContent=(it.who?it.who:'')+(L.length>1?(it.who?' \u00b7 ':'')+(at+1)+' of '+L.length:'');
+   if(s!=='uploaded'){a.innerHTML='<span class="dv-s '+(s==='verified'?'ok':'')+'">'+(s==='verified'?TK+'Verified':'Asked for a new file')+'</span>';return}
+   a.innerHTML='<button type="button" class="oxv-no">'+RE+'Ask again</button><button type="button" class="oxv-ok">'+TK+'Verify</button>';
+   function on(st,why){a.classList.remove('up');var c=D.createElement('div');c.className='oxv-ck '+(st==='verified'?'ok':'re');c.innerHTML=st==='verified'?TK:RE;el.appendChild(c);X.act(it.doc,st,why).then(function(ok){if(ok===false)c.remove()});a.innerHTML='<span class="dv-s '+(st==='verified'?'ok':'')+'">'+(st==='verified'?'Verified':'Asked for a new file')+'</span>';
+    setTimeout(function(){c.classList.add('off');setTimeout(function(){c.remove()},200);if(!OXV.on())return;var n=-1;for(var i=1;i<=L.length;i++){var j=(at+i)%L.length,x=L[j];if(x.doc&&!(X.st[x.doc]||by(x.doc)&&by(x.doc).status!=='uploaded')){n=j;break}}if(n>=0)OXV.go(n);else{OXV.close();setTimeout(function(){OX.toast(cnt('uploaded')?'That was the last file here':'All checked')},320)}},760)}
+   a.querySelector('.oxv-ok').onclick=function(){on('verified')};
+   a.querySelector('.oxv-no').onclick=function(){cue('tap');a.classList.add('up');a.innerHTML='<div class="oxv-w"><div class="oxv-wh"><b>What should they change?</b><button type="button" aria-label="Cancel">Cancel</button></div><div class="dv-ask"></div></div>';a.querySelector('.oxv-wh button').onclick=function(){a.classList.remove('up');OXV.bar(it,el,L,at)};ask(a.querySelector('.dv-ask'),by(it.doc)||{kind:''},function(v){on('rejected',v)})}}}
+ /* ---- taps on the page ---- */
+ D.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.dv [data-a]');if(!b)return;var l=b.closest('.dv-l'),id=l&&l.dataset.doc,a=b.dataset.a;if(l&&l.classList.contains('dv-ok'))return;if(a==='start')X.start();else if(a==='who')OXT.student(b.closest('.dv-p').dataset.p);else if(a==='ok')X.act(id,'verified');else if(a==='again')X.ask(id);else if(a==='open'){var d=by(id);if(!d.storage_path)return X.ask(id);X.start(id)}});
+ /* ---- take over ---- */
+ function hook(){try{hookV();if(!window.OX||OX.role!=='team'||!window.OXT)return;if(OXT.verify&&!OXT.verify.__d){OXT.verify=function(id){return X.act(id,'verified')};OXT.verify.__d=1;OXT.reject=function(id){X.ask(id)}}
+   var s=OX.R&&OX.R.byId&&OX.R.byId.docs;if(s&&!s.__d){s.__d=1;var o=s.render;s.render=function(c){var p=(OX.prof&&OX.prof())||{},ok=true;try{ok=!!p.is_owner||typeof canOpenSec!=='function'||!!canOpenSec('docs')}catch(e){}return ok?X.render(c):o.apply(this,arguments)};if(OX.cur==='docs')OX.refresh()}
+   /* news about something I did myself a moment ago needs no pop-up; it is still in Alerts */
+   if(window.OXN&&OXN.show&&!OXN.show.__d){var f=OXN.show;OXN.show=function(n){try{var t=n&&(X.own[n.subject_id]||X.ownAll);if(t&&Date.now()-t<25e3&&!/message|channel/.test(String(n.kind)+n.entity_type))return}catch(e){}return f.apply(this,arguments)};OXN.show.__d=1}}catch(e){}}
+ setInterval(hook,500);hook()})();
