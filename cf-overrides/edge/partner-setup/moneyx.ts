@@ -2,7 +2,7 @@
 // Every call works on ONE account: the caller's own, decided by index.ts. The answer never names the payment company.
 const env = (k: string) => Deno.env.get(k) ?? "";
 const KEY = env("WHOP_API_KEY").replace(/\s+/g, ""), API = "https://api.whop.com/api/v1";
-export const MONEYX = ["money_now", "money_level", "statement", "rules", "rule_add", "rule_set", "rule_del", "held_act"];
+export const MONEYX = ["money_now", "money_level", "statement", "rules", "rule_add", "rule_set", "rule_del", "held_act", "customers"];
 export type Res = { status: number; body: any };
 export type Deps = { report: (acc: string, from: Date, to: Date) => Promise<Res>; moves: (acc: string, cursor: string, dir: string, after?: string, before?: string) => Promise<{ ok: boolean; act: any[]; fees: any[]; next: string }> };
 
@@ -82,6 +82,20 @@ export async function moneyX(acc: string, action: string, body: any, d: Deps, si
     const r = await own(acc, String(body.id || "")); if (!r) return bad(404, "That rule was not found.");
     const w = action === "rule_del" ? await call("DELETE", "/payment_rules/" + r.id) : await call("POST", "/payment_rules/" + r.id + (body.on ? "/activate" : "/deactivate")); if (!w.ok) { console.warn(action, why(w)); return bad(502, "That didn't work. Try again in a minute."); }
     return { status: 200, body: { ok: true, id: r.id, on: action === "rule_set" ? !!body.on : undefined } };
+  }
+  /* everyone who paid this account: the payments themselves, trimmed; the screen adds them up per person. Never an email: the payment company doesn't hand it over in this list */
+  if (action === "customers") {
+    let after = String(body.cursor || ""); if (after.length > 600) return bad(400, "Nothing more to show."); const all: any[] = []; let more = false;
+    const goods = after ? Promise.resolve(null) : call("GET", "/products?account_id=" + acc + "&first=100");
+    for (let i = 0; i < 4; i++) {
+      const w = await call("GET", "/payments?account_id=" + acc + "&status=paid&first=100" + (after ? "&after=" + encodeURIComponent(after) : "")); if (!w.ok || !Array.isArray(w.j?.data)) { console.warn("customers", why(w)); return bad(502, "Your customers couldn't be read right now. Try again in a minute."); }
+      all.push(...w.j.data); more = !!w.j.page_info?.has_next_page && !!w.j.page_info?.end_cursor; if (!more) break; after = String(w.j.page_info.end_cursor);
+    }
+    const g = await goods, name: Record<string, string> = {}; if (g?.ok) for (const x of (g.j?.data || []) as any[]) name[x.id] = words(x.title, 80);
+    return { status: 200, body: { ok: true, names: name, next: more ? after : "", list: all.filter((p) => /^pay_/.test(String(p.id))).map((p) => {
+      const t = num(p.total), sum = num(p.usd_total ?? p.total), back = t ? Math.min(sum, Math.round(sum * num(p.refunded_amount) / t * 100) / 100) : 0, who = words(p.user?.name || p.user?.username || p.billing_address?.name, 60);
+      return { id: p.id, u: String(p.user?.id || p.member_id || p.member?.id || p.id), who: who || "A customer", sum, back, at: p.paid_at || p.created_at, of: String(p.product_id || p.product?.id || ""), asked: !!p.dispute_created_at };
+    }).filter((p) => p.sum > 0) } };
   }
   if (action === "held_act") {
     const id = String(body.id || ""), take = body.do === "take"; if (!/^pay_[A-Za-z0-9]{6,40}$/.test(id) || !["take", "refuse"].includes(String(body.do))) return bad(400, "Which payment?");

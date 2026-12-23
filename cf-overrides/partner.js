@@ -227,7 +227,7 @@
       + "<h4>Money</h4>" + sec("wallet", I("chart"), "Earnings", { k:"commission" }) + row("", "OX.go(\'wallet\',\'wallet\')", I("wallet"), "Wallet", { k:"balance payments" }) + row("", "OXP3.go2pay()", I("send"), "Pay", { k:"send money bank mobile crypto" }) + row("", "OXP3.go2(\'request\')", SV.link, "Request money", { k:"payment link invoice" }) + row("", "OXP3.go2(\'withdrawW\')", SV.down, "Withdraw", { k:"bank payout cash out" }) + row("", "OXP3.go2(\'deposit\')", I("plus"), "Deposit", { k:"add money" }) + row("", "OXP3.statements()", I("doc"), "Statements", { pill:lock, k:"download history" })
       + "<h4>For students</h4>" + row("", "OXP3.add()", I("plus"), "Add a student") + sec("apps", I("doc"), "Applications", { k:"offers" }) + sec("progs", I("cap"), "Programmes", { k:"courses fees scholarships" }) + row("", "OXP3.housing()", I("home"), "Student housing", { k:"residence room" })
       + "<h4>Grow</h4>" + sec("market", I("grid"), "Marketplace", { pill:pill("Beta", "beta"), k:"sell services" }) + row("", "OXP3.share()", SV.link, "Share your link", { k:"refer invite", stay:1 }) + row("", "OXP3.site()", I("globe"), "On your website", { pill:pill("New"), k:"widget button code embed site" }) + row("", "OXP3.ads()", SV.ads, "Ads", { pill:pill("Beta", "beta") }) + row("", "OXP3.planOrGift()", I("star"), "Your plan", { sub:E(planName()), id:"p3-dr-plan", k:"blue tick upgrade" })
-      + "<h4>Agency</h4>" + row("", "OXP3.team()", I("users"), "Your team", { k:"people permissions" }) + row("", "OXP3.report()", I("wallet"), "Money report", { k:"income money in out statement" }) + row("", "OXP3.rules()", I("shield"), "Payment rules", { k:"fraud risk block card check protection" }) + row("", "OXP3.etab(\'analytics\')", I("chart"), "Analytics", { k:"numbers students sign-ups offers earnings chart" }) + row("", "OXP3.bills()", SV.bill, "Bills and links", { k:"invoice payment link request" }) + row("", "OXP3.soon(\'Customers\',\'Everyone who paid one of your payment links, with their history.\',\'customers\')", I("users"), "Customers", { pill:pill("Soon") })
+      + "<h4>Agency</h4>" + row("", "OXP3.team()", I("users"), "Your team", { k:"people permissions" }) + row("", "OXP3.report()", I("wallet"), "Money report", { k:"income money in out statement" }) + row("", "OXP3.rules()", I("shield"), "Payment rules", { k:"fraud risk block card check protection" }) + row("", "OXP3.etab(\'analytics\')", I("chart"), "Analytics", { k:"numbers students sign-ups offers earnings chart" }) + row("", "OXP3.bills()", SV.bill, "Bills and links", { k:"invoice payment link request" }) + row("", "OXP3.customers()", I("users"), "Customers", { pill:pill("Soon") })
       + "<h4>Support</h4>" + row("", "OXP3.coun()", I("chat"), "myORBUNI team", { sub:"Message us any time", k:"counsellor help chat message" }) + row("", "orbHelp()", I("help"), "Help and support", { k:"report problem contact", stay:1 }) + row("", "OXP3.tour(true)", I("play"), "Replay the welcome tour")
       + "<h4>Account</h4>" + sec("alerts", I("bell"), "Notifications", { pill:'<em id="p3-dr-un"></em>' }) + (app ? row("", "OXAPP.open()", I("phone"), "Get the app", { k:"home screen install" }) : "") + row("", "OXP3.settings()", I("gear"), "Settings", { k:"profile password appearance language" }) + row("", "OX.signOut()", I("out"), "Sign out", { bad:1 }) + "</div>";
   };
@@ -1023,7 +1023,7 @@
       ["apps", I("chart"), "Applications", "OX.go('apps')", "#ff9f0a"],
       ["space", I("chat"), "Space", "OX.go('spaces')", "#2f7bff"],
       ["analytics", I("chart"), "Analytics", "OXP3.etab('analytics')", "#64d2ff"],
-      ["customers", I("users"), "Customers", "OXP3.soon('Customers','Everyone who paid one of your payment links, with their history.','customers')", "#bf5af2", "soon"]
+      ["customers", I("users"), "Customers", "OXP3.customers()", "#bf5af2"]
     ]]
   ];
   X.go2 = function(fn){ OX.go("wallet", "wallet"); var n = 0, t = setInterval(function(){ if(WL.w || ++n > 40){ clearInterval(t); if(WL.w) X[fn](); } }, 150); };
@@ -1046,7 +1046,7 @@
      chevron on every row. No coloured tiles, no cards. The profile row at the top changes the photo. */
   var PILL = function(t, tone){ return '<span class="oc-more-pill' + (tone ? " " + tone : "") + '">' + t + "</span>"; };
   function hubGroups(lvl){
-    var lock = lvl < 2 ? PILL(I("lock") + "Growth") : "", beta = PILL("Beta", "beta"), soon = PILL("Soon");
+    var lock = lvl < 2 ? PILL(I("lock") + "Growth") : "", beta = PILL("Beta", "beta");
     var app = window.OXAPP && !OXAPP.standalone();
     return [
       ["Money", [
@@ -1077,7 +1077,7 @@
         ["OXP3.team()", I("users"), "Your team", "Up to 5 people, each with their own permissions"],
         ["OX.go('spaces')", I("chat"), "Space", "Your chats with the myORBUNI team and your people"],
         ["OXP3.etab('analytics')", I("chart"), "Analytics", "Your earnings and students in numbers"],
-        ["OXP3.soon('Customers','Everyone who paid one of your payment links, with their history.','customers')", I("users"), "Customers", "Everyone who paid your links", soon]
+        ["OXP3.customers()", I("users"), "Customers", "Everyone who paid you"]
       ]],
       ["Support", [
         ["OXP3.coun(this)", I("chat"), "Message the myORBUNI team", "Students, documents or payments"],
@@ -1244,9 +1244,10 @@
   }
   X.deposit = function(){ wsheet("Add money", "deposit"); };
   X.convert = function(){ if(WL.caps && WL.caps.convert === false) return OX.toast("Convert isn\u2019t open for your wallet yet.", true); wsheet("Convert", "convert"); };
-  function MX(o){ return Object.assign({ ask:setup, key:"p", name:agencyName(), cls:"p3-push", go:{ cards:function(){ X.etab("cards"); }, ads:function(){ X.ads(); } } }, o || {}); }
+  function MX(o){ return Object.assign({ ask:setup, key:"p", name:agencyName(), cls:"p3-push", go:{ cards:function(){ X.etab("cards"); }, ads:function(){ X.ads(); }, request:function(){ X.request(); } } }, o || {}); }
   X.rules = function(){ if(!approved()) return OX.toast("Your agency is still being checked. This opens once you are approved.", true); orbMoneyGo("rules", MX()); };
   X.level = function(){ orbMoneyGo("level", MX()); };
+  X.customers = function(){ if(!approved()) return OX.toast("Your agency is still being checked. This opens once you are approved.", true); orbMoneyGo("customers", MX()); };
   X.withdrawW = function(){ wsheet("Withdraw", "withdraw"); };
   /* ---------- Request money (22 Dec 2026, after the owner's recordings): amount on a keypad, then what it is for, ways to pay and
      "Make it a bill"; a bill goes to one person by our own email and says Sent, Opened, Paid by itself. ---------- */
