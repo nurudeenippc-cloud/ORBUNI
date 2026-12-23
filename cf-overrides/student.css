@@ -3084,3 +3084,39 @@ a.ta-wa{touch-action:manipulation!important}
 /* ===== "Beta" tag: the marketplace (owner, 23 Dec 2026: "put the marketplace on beta") ===== */
 .orb-beta{display:inline-block;vertical-align:.12em;margin-inline-start:6px;padding:2px 8px;border-radius:999px;font:700 11.5px/1.45 var(--ox-font,system-ui);letter-spacing:0;color:#ff5c7c;background:rgba(255,55,95,.16);white-space:nowrap}
 html[data-theme=light] .orb-beta{color:#b80f3a;background:rgba(255,55,95,.13)}.sm-t .orb-beta,html[data-theme=light] .sm-t .orb-beta{color:#fff;background:rgba(0,0,0,.5)}
+.pw-sum{margin:2px 0 16px;padding:2px 16px;border-radius:16px;background:var(--ox-p1);font:400 15px/1.4 var(--ox-font)}.pw-sum div{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:.5px solid var(--ox-line)}.pw-sum div:last-child{border:0}.pw-sum dt{color:var(--ox-dim)}.pw-sum dd{margin:0;color:var(--ox-tx);font-variant-numeric:tabular-nums}.pw-sum .t :is(dt,dd){color:var(--ox-tx);font-weight:700}
+/* Laptop side menu of the team: icons never move, names fade beside them (small, open, hidden). See the end of student.js */
+@media (min-width:1000px){
+html.tmx #ox.role-team .ox-rail{padding:6px 12px 14px!important;align-items:flex-start!important;transition:width .32s cubic-bezier(.32,.72,0,1),transform .32s cubic-bezier(.32,.72,0,1),padding .32s cubic-bezier(.32,.72,0,1)}
+html.tmx #ox.role-team .ox-nav{width:100%;margin:0!important;padding:0!important;overflow-x:hidden}
+html.tmx #ox.role-team .ox-nav-i{width:100%!important;max-width:none;height:50px;padding:0 14px!important;gap:16px;justify-content:flex-start;border-radius:999px}
+html.tmx #ox.role-team .ox-nav-i .ox-nav-ic{flex:none}
+html.tmx #ox.role-team :is(.ox-nav-l,.ox-primary span){display:inline!important;white-space:nowrap}
+html.tmx #ox.role-team .ox-nav-l{font-size:17px!important;line-height:1.2}
+html.tmx #ox.role-team .ox-me-t{display:flex!important}
+html.tmx #ox.role-team .ox-me>.oxi:last-child{display:block!important}
+html.tmx #ox.role-team :is(.ox-nav-l,.ox-me-t,.ox-me>.oxi:last-child,.ox-primary span,.ox-primary .ox-only-s,.tmx-hide){transition:opacity .16s ease}
+html.tmx-c #ox.role-team :is(.ox-nav-l,.ox-me-t,.ox-me>.oxi:last-child,.ox-primary span,.tmx-hide){opacity:0;pointer-events:none}
+html.tmx-e #ox.role-team :is(.ox-nav-l,.ox-me-t,.ox-me>.oxi:last-child,.ox-primary span,.tmx-hide){transition-delay:.09s}
+html.tmx #ox.role-team .tmx-hd{position:relative;flex-direction:row;justify-content:flex-start;width:100%;padding:0 6px;overflow:hidden;flex:none}
+html.tmx #ox.role-team .tmx-hide{display:grid;margin-left:auto;flex:none}html.tmx-c #ox.role-team .tmx-hide{visibility:hidden}
+html.tmx #ox.role-team .tmx-tog{flex:none}
+html.tmx #ox.role-team .ox-nav-i.on{background:color-mix(in srgb,var(--ox-tx,#e7e9ea) 9%,transparent)}
+html.tmx #ox.role-team .ox-nav-i.on .ox-nav-ic::after{display:none}
+html.tmx #ox.role-team .ox-primary{position:relative;display:flex!important;align-items:center;justify-content:center;width:100%!important;height:52px!important;min-width:0;margin:10px 0!important;padding:0!important;border-radius:999px;overflow:hidden;flex:none}
+html.tmx #ox.role-team .ox-primary .ox-only-s{display:block!important;position:absolute;left:50%;top:50%;translate:-50% -50%;opacity:0}
+html.tmx-c #ox.role-team .ox-primary .ox-only-s{opacity:1}
+html.tmx #ox.role-team .ox-me{width:100%!important;padding:6px!important;overflow:hidden}
+/* hidden: the open menu waits just outside the left edge */
+html.tmx-hs #ox.role-team .ox-rail{position:fixed!important;left:0;top:0;bottom:0;width:248px!important;padding:6px 12px 14px!important;transform:translateX(-104%);z-index:75}
+html.tmx-hs.tmx-peek #ox.role-team .ox-rail{transform:none;box-shadow:0 0 0 .5px var(--ox-line),18px 0 50px rgba(0,0,0,.45)}
+html.tmx-h0 #ox.role-team .ox-rail{width:0!important;padding:0!important;transform:translateX(-100%)}
+html.tmx-nt #ox.role-team .ox-rail,html.tmx-nt #ox.role-team .ox-rail *{transition:none!important}
+#tmx-edge{display:none;position:fixed;left:0;top:0;bottom:0;width:8px;z-index:74}
+#tmx-show{transition:opacity .15s ease}html.tmx-peek #tmx-show{opacity:0;pointer-events:none}
+.tmx-hide .oxi{transition:rotate .25s ease}html.tmx-hs .tmx-hide .oxi{rotate:180deg}
+}
+@media (min-width:1000px) and (hover:hover){html.tmx-hs #tmx-edge{display:block}}
+@media (min-width:1000px) and (max-height:820px){html.tmx #ox.role-team .ox-nav-i{height:46px;font-size:17px}html.tmx #ox.role-team .ox-nav{gap:0}}
+@media (prefers-reduced-motion:reduce){html.tmx #ox.role-team :is(.ox-nav-l,.ox-me-t,.ox-me>.oxi,.ox-primary span,.ox-primary .ox-only-s,.tmx-hide,.tmx-hide .oxi){transition:none!important}}
+

@@ -94,17 +94,26 @@ async function serviceLink(svc: any, p: any, o: any, s: any, by: string | null):
   if (!WHOP_KEY) return { status: 503, body: { error: "Payments are not connected right now." } };
   const amount = Math.round(Number(o.price) * 100) / 100;
   if (!(amount >= 1 && amount <= 50000)) return { status: 400, body: { error: "This service needs a price between $1 and $50,000 first." } };
-  const { data: old } = await svc.from("pay_links").select("code, amount").eq("order_id", o.id).is("disabled_at", null).order("created_at", { ascending: false }).limit(1).maybeSingle();
-  if (old && Number(old.amount) === amount) return { status: 200, body: { ok: true, code: old.code, url: SITE + "/pay/" + old.code, amount, again: true } };
+  /* our 5% (23 Dec 2026, owner): taken at the checkout itself, so the seller gets the rest straight away. Never on our own services. The number lives in the database (orb_fee_pct). */
+  let fee: number | null = null;
+  if (!p.company) { const { data: f, error: fe } = await svc.rpc("orb_fee", { p_what: "market", p_amount: amount }); const n = Number(f); if (fe || f == null || !(n >= 0 && n < amount)) return { status: 503, body: { error: "The payment link couldn't be made. Try again in a minute." } }; fee = n || null; }
+  const { data: old } = await svc.from("pay_links").select("code, amount, fee").eq("order_id", o.id).is("disabled_at", null).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (old && Number(old.amount) === amount && (old.fee == null ? null : Number(old.fee)) === fee) return { status: 200, body: { ok: true, code: old.code, url: SITE + "/pay/" + old.code, amount, again: true } };
   const pr = await serviceProduct(svc, s, p.whop_account_id);
   if (!pr.id) return { status: 502, body: { error: "The payment link couldn't be made. Try again in a minute." } };
   const code = crypto.randomUUID().replace(/-/g, "").slice(0, 10), title = String(o.title || s.title).slice(0, 80);
-  const ck = await whop("/checkout_configurations", { account_id: p.whop_account_id, variant: { account_id: p.whop_account_id, product_id: pr.id, currency: "usd", description: title, force_create_new_plan: true, billing_type: "one_time", initial_price: amount },
+  const ck = await whop("/checkout_configurations", { account_id: p.whop_account_id, variant: { account_id: p.whop_account_id, product_id: pr.id, currency: "usd", description: title, force_create_new_plan: true, billing_type: "one_time", initial_price: amount, ...(fee ? { application_fee_amount: fee } : {}) },
     redirect_url: SITE + "/paid/", metadata: { ...(p.team ? { orbuni_team_id: p.id } : { orbuni_partner_id: p.id }), orbuni_service_id: s.id, orbuni_order_id: o.id, pay_code: code } }, "orbuni-pay-" + code);
   const url = String(ck.j?.purchase_url || "");
   if (!ck.ok || !/^https:\/\/(www\.)?whop\.com\//.test(url)) return { status: 502, body: { error: "The payment link couldn't be made. Try again in a minute." } };
-  const { error } = await svc.from("pay_links").insert({ code, ...(p.team ? { seller_id: p.id } : { partner_id: p.id }), created_by: by, title, amount, billing: "one_time", target_url: url, checkout_id: String(ck.j?.id || ""), service_id: s.id, order_id: o.id });
+  const { data: made, error } = await svc.from("pay_links").insert({ code, ...(p.team ? { seller_id: p.id } : { partner_id: p.id }), created_by: by, title, amount, billing: "one_time", target_url: url, checkout_id: String(ck.j?.id || ""), service_id: s.id, order_id: o.id, fee }).select("created_at").single();
   if (error) return { status: 500, body: { error: "The link was made but couldn't be saved. Try again." } };
+  /* only the newest link of a request can be paid (another price, or one from before the 5%): the older ones close here and at the payment company, and a buyer
+     who is already asked to pay gets the new one */
+  const { data: gone, error: ge } = await svc.from("pay_links").update({ disabled_at: new Date().toISOString() }).eq("order_id", o.id).is("disabled_at", null).neq("code", code).lt("created_at", made.created_at).select("checkout_id");
+  if (ge) console.error("old link not closed", o.id, ge.message);
+  for (const g of gone || []) if (/^[a-zA-Z]+_[A-Za-z0-9]+$/.test(String(g.checkout_id || ""))) await whopCall("DELETE", "/checkout_configurations/" + g.checkout_id).catch(() => null);
+  if (gone?.length) await svc.from("market_orders").update({ pay_url: SITE + "/pay/" + code }).eq("id", o.id).eq("status", "to_pay");
   return { status: 200, body: { ok: true, code, url: SITE + "/pay/" + code, amount, product: pr.id } };
 }
 
@@ -426,7 +435,7 @@ async function welcomeLogin(svc0: any, pw: any, CRON: string, send = true) {
   if (send && uid) {
     try {
       const { data: n } = await svc0.from("notifications").insert({ kind: "system_alert", title: "Welcome to myORBUNI partners",
-        body: "You're approved. Start with the 1-minute tour, share your link or add your first student. You get the full university commission for every student you bring.",
+        body: "You're approved. Start with the 1-minute tour, share your link or add your first student. You get the university commission for every student you bring, minus 1% for processing.",
         entity_type: "partner", entity_id: pw.id, payload: { go: "overview", welcome: true } }).select("id").single();
       if (n?.id) await svc0.from("notification_recipients").insert({ notification_id: n.id, profile_id: uid });
       out.steps.notice = "added";

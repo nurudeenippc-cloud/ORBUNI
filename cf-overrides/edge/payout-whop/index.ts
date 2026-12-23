@@ -57,6 +57,10 @@ Deno.serve(async (req) => {
   if (r.status !== "approved" && r.status !== "paid") return json(409, { error: "Approve the request first." });
   if (r.method !== "whop") return json(409, { error: "This request is not a Whop payout. Pay it, then mark it paid." });
   if (String(r.currency || "USD").toUpperCase() !== "USD") return json(409, { error: "Whop payouts here are in USD only." });
+  // v8 (23 Dec 2026, owner): 1% processing on a partner's commission. The database set it when the request was made (payout_requests.fee) and never changes it.
+  // Checked before the request is claimed, so a wrong amount never leaves it locked.
+  const net = r.fee == null ? NaN : Math.round((Number(r.amount) - Number(r.fee)) * 100) / 100;
+  if (!(net > 0 && net <= Number(r.amount))) return json(409, { error: "The amount of this withdrawal is not right." });
   // two-person rule, check 2 (database, row locked): status, approvals, caller; claims the request unless dry run
   const { data: cl, error: ce } = await svc.rpc("payout_whop_claim", { p_id: id, p_actor: u.user.id, p_dry: dry });
   if (ce || !cl) return json(409, { error: (ce?.message || "This withdrawal cannot be paid now.").slice(0, 300) });
@@ -69,7 +73,7 @@ Deno.serve(async (req) => {
     const { data: pp } = await svc.from("partners").select("whop_account_id").eq("id", rq.partner_id).maybeSingle();
     if (pp?.whop_account_id && /^biz_/.test(pp.whop_account_id)) dest = pp.whop_account_id;
   }
-  if (dry) return json(200, { ok: true, dry_run: true, would_pay: { amount: Number(r.amount), currency: "USD", to: /^biz_/.test(dest) ? "partner wallet" : "whop user" }, approvals: cl.approvals });
+  if (dry) return json(200, { ok: true, dry_run: true, would_pay: { amount: net, commission: Number(r.amount), processing: Number(r.fee || 0), currency: "USD", to: /^biz_/.test(dest) ? "partner wallet" : "whop user" }, approvals: cl.approvals });
   if (cl.state === "already_sent") { // Whop already took it: only finish the paid marking, never call Whop again
     const { error: pe0 } = await asUser.rpc("mark_payout_paid", { p_id: id, p_ref: String(cl.transfer) });
     return json(200, pe0 ? { ok: true, transfer: cl.transfer, warning: "Paid on Whop, but marking it paid failed: " + pe0.message } : { ok: true, transfer: cl.transfer });
@@ -90,7 +94,7 @@ Deno.serve(async (req) => {
 
   const tr = await fetch(API + "/transfers", { method: "POST",
     headers: { Authorization: "Bearer " + WHOP_KEY, "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({ type: "balance", amount: Number(r.amount), currency: "usd", origin_id: ACC, destination_id: dest,
+    body: JSON.stringify({ type: "balance", amount: net, currency: "usd", origin_id: ACC, destination_id: dest,
       idempotence_key: "orbuni-payout-" + id, notes: "myORBUNI commission", metadata: { payout_request: id } }) });
   const tj: any = await tr.json().catch(() => ({}));
   if (!tr.ok || !tj.id) return fail("Whop said " + tr.status + ": " + scrub(tj.message || tj.error?.message || JSON.stringify(tj)).slice(0, 200));
