@@ -3027,30 +3027,31 @@ window.ocConfetti=ocConfetti;
 /* ===== Team: draw the page down to refresh it, like the Whop app (23 Dec 2026, owner: "the feel is parallel to you drawing it ... you release it, you go back").
    The bar and the tabs stay; the page opens under them, the spokes appear one by one, and every step of the way is one tick (orbDraw in brand.js). Only the team. */
 (function(){var D=document,H=D.documentElement,g=null,run=false,STEP=5,FULL=56,HOLD=50,SP='';for(var s=0;s<8;s++)SP+='<i style="--a:'+s*45+'deg;--n:'+s+'"></i>';
- function here(){return window.OX&&OX.role==='team'&&OX.el&&innerWidth<1000&&!run&&!OX.depth&&!/^(ai|wa|settings)$/.test(OX.cur||'')&&window.ORBLIVE&&ORBLIVE.state().calm&&!ORBLIVE.state().busy&&!H.classList.contains('aix-on')&&!D.querySelector('.has-thread,.oxv.on,.lb-ov,#orb-lb,#orb-ask')}
+ function here(){return window.OX&&OX.role==='team'&&OX.el&&innerWidth<1000&&!run&&(!OX.depth||!!purse())&&!/^(ai|wa|settings)$/.test(OX.cur||'')&&window.ORBLIVE&&ORBLIVE.state().calm&&!ORBLIVE.state().busy&&!H.classList.contains('aix-on')&&!D.querySelector('.has-thread,.oxv.on,.lb-ov,#orb-lb,#orb-ask')}
+ /* My wallet is a page on top of the others: it reads its own balance again */
+ function purse(){var s=D.getElementById('ox-stack'),p=s&&s.children.length>1?s.lastElementChild:null;return p&&p.querySelector('.mw-g')&&window.ORBW&&ORBW.fresh?p:null}
  function bar(){var L=D.querySelectorAll('#ox .ox-top,#ox .ox-h,#ox .oxm-lh'),i,r;for(i=0;i<L.length;i++){r=L[i].getBoundingClientRect();if(r.width>200&&r.height>30&&r.top<20&&r.bottom>30)return L[i]}return null}
  function scroller(el,c){for(;el&&el!==c&&el.nodeType===1;el=el.parentElement){if(el.scrollHeight>el.clientHeight+2&&/auto|scroll/.test(getComputedStyle(el).overflowY))return el}return null}
  /* where the page opens: under the tabs when they stand right under the bar, else at the very top */
- function spot(c,sc){var b=sc||c,t=[].filter.call(b.querySelectorAll('.fx-tabs,.ox-tabs,[role=tablist]'),function(x){return x.getClientRects().length&&!x.closest('[hidden]')})[0],r=b.getBoundingClientRect();
+ function spot(c,sc){var rw=OX.cur==='spaces'&&D.querySelector('#ox .oxm-side .oxm-row');if(rw)return [rw.parentElement,rw];var b=sc&&c.contains(sc)?sc:c,t=[].filter.call(b.querySelectorAll('.fx-tabs,.ox-tabs,[role=tablist]'),function(x){return x.getClientRects().length&&!x.closest('[hidden]')})[0],r=b.getBoundingClientRect();
   if(t){var q=t.getBoundingClientRect(),p=t.parentElement,d=getComputedStyle(p),ph=getComputedStyle(t).position;if(q.top-r.top<70&&t.nextElementSibling&&(d.display==='block'||d.display==='flow-root'||d.display==='flex'&&d.flexDirection==='column')&&ph!=='fixed'&&ph!=='absolute')return [p,t.nextElementSibling]}return [b,b.firstChild]}
  function gap(c,sc,h){var w=spot(c,sc),e=D.createElement('div');e.className='ptr';e.setAttribute('aria-hidden','true');e.innerHTML='<b>'+SP+'</b>';e.style.height=(h||0)+'px';w[0].insertBefore(e,w[1]);return e}
  function draw(px){var k=Math.min(1,px/FULL),b=g.el.firstChild;g.el.style.height=px+'px';b.style.setProperty('--k',(k*8.4).toFixed(2));b.style.transform='scale('+(.72+.28*k).toFixed(3)+')';
   var n=Math.floor(px/STEP),far=px>=FULL;if(far!==g.far){g.far=far;g.n=n;if(far){try{orbDraw(true)}catch(e){}}else try{orbDraw()}catch(e){}}else if(n!==g.n){g.n=n;try{orbDraw()}catch(e){}}}
- function shut(e,then){if(!e||!e.isConnected)return then&&then();e.classList.remove('spin');e.classList.add('mv');void e.offsetHeight;e.style.height='0px';setTimeout(function(){e.remove();then&&then()},330)}
- D.addEventListener('touchstart',function(e){g=null;if(e.touches.length!==1||!here())return;var c=D.getElementById('ox-c'),t=e.target,z=t.nodeName==='ORB-DRAW';if(!c||!z&&!c.contains(t)&&!(t.closest&&t.closest('.ox-top,.ox-h,.oxm-lh')))return;
-  if(!z&&t.closest('input,textarea,select,[contenteditable],video,canvas,.ox-fab,.fx-fab,.osv-fab,.leaflet-container,[data-noptr]'))return;var sc=c.contains(t)?scroller(t,c):null;if((sc?sc.scrollTop:0)>0||(window.scrollY||0)>0)return;
-  if(!sc&&OX.cur==='spaces')sc=scroller(D.querySelector('#ox .oxm-side .oxm-row'),c);g={x:e.touches[0].clientX,y:e.touches[0].clientY,c:c,sc:sc,z:z,n:0}},{capture:true,passive:true});
+ function shut(e,then){if(!e||!e.isConnected)return then&&then();e.classList.remove('ptr-s');e.classList.add('ptr-m');void e.offsetHeight;e.style.height='0px';setTimeout(function(){e.remove();then&&then()},330)}
+ D.addEventListener('touchstart',function(e){g=null;if(e.touches.length!==1||!here())return;var pw=purse(),c=pw?pw.querySelector('.ox-c'):D.getElementById('ox-c'),t=e.target,z=t.nodeName==='ORB-DRAW';if(!c||!z&&!c.contains(t)&&!(t.closest&&t.closest('.ox-top,.ox-h,.oxm-lh')))return;
+  if(!z&&t.closest('input,textarea,select,[contenteditable],video,canvas,.ox-fab,.fx-fab,.osv-fab,.leaflet-container,[data-noptr]'))return;var sc=pw||(c.contains(t)?scroller(t,c):null);if((sc?sc.scrollTop:0)>0||!pw&&(window.scrollY||0)>0)return;g={pw:pw,x:e.touches[0].clientX,y:e.touches[0].clientY,c:c,sc:sc,z:z,n:0}},{capture:true,passive:true});
  D.addEventListener('touchmove',function(e){if(!g)return;if(e.touches.length>1){end();return}var t=e.touches[0],dx=t.clientX-g.x,dy=t.clientY-g.y;
   if(!g.el){if(dy<=0&&Math.abs(dy)>3||Math.abs(dx)>6&&Math.abs(dx)>=dy){g=null;return}if(dy<=0)return;if(!g.z&&e.cancelable)e.preventDefault();if(dy<7)return;if(H.classList.contains('sb-drag')){g=null;return}g.el=gap(g.c,g.sc);H.classList.add('ptr-on');g.y+=6;dy-=6}
   /* never cancelled on the switch: the phone would stop ticking */
   if(!g.z&&e.cancelable)e.preventDefault();dy=Math.max(0,dy);draw(150*(1-1/(dy*.7/150+1)))},{capture:true,passive:false});
  function end(e){if(!g)return;var q=g;g=null;if(!q.el)return;H.classList.remove('ptr-on');if(!q.far||e&&e.type==='touchcancel')return shut(q.el);go(q)}
  D.addEventListener('touchend',end,{capture:true,passive:true});D.addEventListener('touchcancel',end,{capture:true,passive:true});
- function go(q){run=true;var el=q.el,t0=Date.now(),over=false;el.classList.add('mv','spin');el.firstChild.style.transform='';void el.offsetHeight;el.style.height=HOLD+'px';
-  function fin(x){if(over)return;over=true;ORBLIVE.after=null;setTimeout(function(){shut(x&&x.isConnected?x:el,function(){run=false})},Math.max(0,700-(Date.now()-t0)))}
-  setTimeout(function(){if(OX.cur==='spaces'){try{OX.refresh()}catch(e){}var n=0;(function w(){var c=D.getElementById('ox-c');if(++n>30||c&&c.querySelector('.oxm-row'))return fin();setTimeout(w,90)})();return}
+ function go(q){run=true;var el=q.el,t0=Date.now(),over=false;el.classList.add('ptr-m','ptr-s');el.firstChild.style.transform='';void el.offsetHeight;el.style.height=HOLD+'px';
+  function fin(x){if(over)return;over=true;ORBLIVE.after=null;setTimeout(function(){shut(x&&x.isConnected?x:el,function(){run=false})},Math.max(0,950-(Date.now()-t0)))}
+  setTimeout(function(){if(q.pw){try{ORBW.fresh()}catch(e){}return fin()}if(OX.cur==='spaces'){try{OX.refresh()}catch(e){}var n=0;(function w(){var c=D.getElementById('ox-c');if(++n>30||c&&c.querySelector('.oxm-row'))return fin();setTimeout(w,90)})();return}
    /* the new page arrives under the old picture; the opening is put into it before the picture goes, so nothing jumps */
-   ORBLIVE.after=function(){var c=D.getElementById('ox-c');if(!c)return fin();var x=el.isConnected?el:gap(c,null,HOLD);x.classList.add('spin');fin(x)};ORBLIVE.fresh();var m=0;(function w(){if(over)return;var s=ORBLIVE.state();if(++m>70||m>12&&!s.dirty&&!s.busy)return fin();setTimeout(w,90)})()},360)}
+   ORBLIVE.after=function(){var c=D.getElementById('ox-c');if(!c)return fin();var x=el.isConnected?el:gap(c,null,HOLD);x.classList.add('ptr-s');fin(x)};ORBLIVE.fresh();var m=0;(function w(){if(over)return;var s=ORBLIVE.state();if(++m>70||m>12&&!s.dirty&&!s.busy)return fin();setTimeout(w,90)})()},360)}
  setInterval(function(){if(window.orbDrawBar&&window.OX&&OX.role==='team'&&innerWidth<1000&&!D.hidden)orbDrawBar(bar())},700);
  window.ORBPTR={gap:function(){return D.querySelector('.ptr')},busy:function(){return run}}})();
 
