@@ -1,0 +1,5 @@
+-- 23 Dec 2026, found with the Strix / Supabase security checklists the owner sent. Live in the database already; kept here to read.
+-- 1. documents.storage_path decides which stored file opens, so a student or partner can only register a file in that student's own folder (before: any path).
+-- 2. Changing the file or the kind of a verified document puts it back to "uploaded"; a verified file cannot be overwritten in storage by the student.
+-- 3. The two public photo buckets only take photos and videos. 4. anon/authenticated lost truncate/references/trigger on every table (never needed).
+-- guard_document_write(), doc_file_checked(path), policy "a checked document file stays as it is" on storage.objects.

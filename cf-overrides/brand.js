@@ -259,6 +259,16 @@
     '@media (max-width:820px){.wbub{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}' +
     '[data-rv]{transition-duration:.35s,.45s!important;transition-delay:calc(var(--i,0)*35ms)!important}.rv.in{transition-duration:.35s,.45s!important;transition-delay:calc(var(--rv,0)*30ms)!important}' +
     '.mm.orb-drag{transition:none!important}' +
+    /* readable everywhere (23 Dec 2026, measured by tests/public-measure.js): grey text, gold words on white and footer links reach 4.5:1 and 24px; the step numbers on How it works were black on black in dark mode; small headings in normal letters */
+    '[data-theme=light]{--t2:#5c5c61!important;--t3:#66666b!important;--dim:#5c5c61!important}:root:not([data-theme=light]){--t3:#98989d!important}' +
+    '[data-theme=light] .eyebrow:not(.hero *,.v6h *,.ws *,.ws-dark *),[data-theme=light] .kick,[data-theme=light] .lnk,[data-theme=light] main p a:not(.btn,[class*=btn],.hero *),[data-theme=light] main li>a:not([class]),[data-theme=light] .prose a,[data-theme=light] .note a,[data-theme=light] .nbmuted a,[data-theme=light] .v6note a,[data-theme=light] .vr a,[data-theme=light] .nbrole-go,[data-theme=light] .pcard .pf .off,[data-theme=light] .v6more,[data-theme=light] .v6f.lk>span{color:#855600!important}' +
+    ':root:not([data-theme=light]) .v6more,:root:not([data-theme=light]) .v6f.lk>span{color:#f2b544!important}' +
+    '.v6more,.crumb a,.hx-credit,.lnk{display:inline-flex;align-items:center;min-height:26px}' +
+    '.fbar .legal{gap:6px 18px}.fbar .legal a,.fbar .langs button,.langs button{min-height:28px;display:inline-flex;align-items:center}' +
+    '.nbmuted{opacity:.78!important}[data-theme=light] .nbmuted:has(a){opacity:1!important}.nbp-f s{opacity:.72!important}.nbp-f b small{opacity:.8!important}.nbp-f em{color:#3fd49a!important}[data-theme=light] .nbp-f em{color:#00664a!important}[data-theme=light] .an-s.open{color:#0d6a38!important}' +
+    '.ws-note{color:#98989d!important}.orb-wa span{color:#04331a!important}.orb-wa svg{color:#04331a}.v6note{opacity:.85!important}.an-t th{opacity:1!important;color:var(--t2)}[data-theme=light] .mq-track span{color:#4f4f54}.hx-pills span,.hx-seg button i{color:currentColor!important;opacity:.9}' +
+    '.v6ph li i{background:var(--tx,#111)!important;color:var(--bg,#fff)!important}' +
+    '.v6eb{letter-spacing:0!important;text-transform:none!important;font-size:15px!important}.toc b,.tl b,.nbfacts small{letter-spacing:0!important;text-transform:none!important;font-size:13px!important}.nbfacts small,.nbchips button small,.nbp-t small{opacity:.75!important}' +
     '@media (prefers-reduced-motion:reduce){.wseg .wbub{transition:none}.igc,.ig-dots i,.igs .ring,[data-rv],.rv.in{transition:none!important}.igc{transform:none!important;opacity:1!important}}';
   D.head.appendChild(st);
   /* ---- next page ready before it is asked for (kept by the phone for a minute) ---- */

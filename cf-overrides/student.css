@@ -3184,3 +3184,20 @@ html:not([data-theme=light]) #pg-start .lpq-tag.higher{background:rgba(31,169,11
 .au-a{font-size:13px;font-weight:600;opacity:.6;align-self:center;white-space:nowrap}.au-n{margin:16px 4px 0;font-size:13.5px;line-height:1.45;opacity:.62}
 @media (max-width:350px){.au-r{grid-template-columns:34px minmax(0,1fr) auto;gap:10px;padding:14px 12px}.au-i{width:34px;height:34px}.au-a{font-size:12px}}
 @media (prefers-reduced-motion:reduce){.au-s,.au-s i,.au-i{transition:none}}
+/* Readable everywhere (contrast rules of the design skills, 23 Dec 2026; measured by tests/measure.js): small numbers, times, hints and colours reach 4.5:1 in dark and light */
+#ox#ox .ox-nb,.ox-drawer .ox-nb,#ox#ox.role-team .ox-tabs .ox-nb,#ox#ox .oxm-n,.oxm .oxm-n,#ox#ox .tv-space-n,#ox#ox .nx-bell-n,.oc-more-pill.red.red{background:#d9262f!important;color:#fff!important}
+#ox .fx-av,.fx-vp .fx-av,.fx-cp .fx-av,.fx-cpx .fx-av,.fx-pf .fx-av{background:hsl(var(--h,210) 45% 34%)}
+#ox .ox-pill.red{color:#ff6b75}#ox .oc-count{background:rgba(0,0,0,.62)}html[data-theme=light] #ox .np-top em{color:#fff;background:#5c5c61}#ox .xp-set{min-width:34px;display:inline-grid;place-items:center}
+.rf-fine{opacity:1!important}
+html:not([data-theme=light]) #ox .nx-s,html:not([data-theme=light]) #ox .nx-t time{color:#868b90}html:not([data-theme=light]) #ox .tmm-t small,html:not([data-theme=light]) .tmm-t small{color:#8b9096}
+html[data-theme=light] #ox:not(.role-team),html[data-theme=light] .ox-sheetwrap,html[data-theme=light] body:has(#ox:not(.role-team)) #ox-sheet{--ox-dim:#5f6166!important;--x-dim:#5f6166!important}
+html[data-theme=light] #ox{--xp-dim:#62676c!important}
+html[data-theme=light] #ox .ox-pill.red,html[data-theme=light] #ox#ox .ta-pill.bad,html[data-theme=light] #ox .down,html[data-theme=light] #ox .bad b,html[data-theme=light] #ox em.down{color:#c4182a!important}
+html[data-theme=light] #ox#ox .ta-pill.ok,html[data-theme=light] #ox em.up,html[data-theme=light] #ox .oc-tx-a.in{color:#00754c!important}
+html[data-theme=light] #ox#ox .oxn-hint,html[data-theme=light] .oxn-hint,html[data-theme=light] #ox .tx-more{color:#0b6cb0!important}
+html[data-theme=light] .rf-more{color:#8a5a00!important}html[data-theme=light] #ox .rf-card small{opacity:1;color:#6b5a33}
+html[data-theme=light] #ox .orb-beta{color:#a50c33}
+#ox .oxm-row time,#ox .oxm-r1 time,#ox .oxm-r2 p,.oxm .oxm-r1 time,.oxm .oxm-r2 p{color:#9298a0!important}html[data-theme=light] #ox .oxm-r1 time,html[data-theme=light] #ox .oxm-r2 p,html[data-theme=light] .oxm .oxm-r1 time,html[data-theme=light] .oxm .oxm-r2 p{color:#5c636a!important}
+#ox .ox-side .ox-foot{color:#858d95!important}html[data-theme=light] #ox .ox-side .ox-foot{color:#5f6b75!important}#ox .wz-pick{color:#525c64}
+#ox .ox-side a{min-height:24px;display:inline-flex;align-items:center}
+html[data-theme=light] #ox .tv-space-t p{opacity:1;color:#5f6166}
