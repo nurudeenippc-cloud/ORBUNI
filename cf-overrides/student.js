@@ -3931,3 +3931,29 @@ window.ocConfetti=ocConfetti;
  function once(){var a=D.querySelector('#acard[data-screen="student-up"] #np1'),b=D.getElementById('np2');if(!a||!b||b.__lq)return;b.__lq=1;var l=b.closest('.fld');l.classList.add('lq-hid');b.tabIndex=-1;var s=function(){b.value=a.value};a.addEventListener('input',s);a.addEventListener('change',s);D.getElementById('acard').addEventListener('click',s,true);s()}
  var q=0;function look(){q=0;try{landing();last();account();once();mail()}catch(e){console.warn('calm',e)}}new MutationObserver(function(){if(!q){q=1;requestAnimationFrame(look)}}).observe(D.body||D.documentElement,{childList:true,subtree:true});look();
  window.ORBCALM={state:function(){return JSON.parse(JSON.stringify(Q))}}})();
+
+/* ===== Automations (owner, 18 Dec 2026: "take control of that and automate everything ... the partner have access to it") =====
+   What works by itself, how often it did so in the last 30 days, and a switch where switching off makes sense. Partners see their own students, the owner and Godfrey
+   everything. The server decides who may switch (set_automation) and really stops the messages (gates on email_outbox and wa_followups). */
+(function(){if(window.ORBAUTO)return;var D=document;
+ function E(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+ function S(p){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>'}
+ var IC={docs:S('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 14l2 2 4-4"/>'),quiz:S('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>'),news:S('<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/>'),pay:S('<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10.5h18M7 15h4"/>'),bills:S('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>')};
+ var T={docs:['Ask for missing documents','A student who has not finished gets a friendly reminder: by email every 3 days, on WhatsApp once a week.'],
+  quiz:['Follow up after the assessment','Someone who did the assessment but did not start gets one WhatsApp and up to three emails, days apart.'],
+  news:['Tell students the news','A document checked, an application sent, an offer received: they hear it at once.'],
+  pay:['Help with an unfinished payment','Someone who stopped halfway through paying gets the link again by email.'],
+  bills:['Remind about unpaid bills','Bills you send remind by themselves until they are paid. You choose it on each bill.']};
+ function count(x){if(x.key==='bills')return x.open?x.open+(x.open===1?' open bill':' open bills')+' on it now':'No open bills now';var a=[];if(x.email)a.push(x.email+(x.email===1?' email':' emails'));if(x.wa)a.push(x.wa+' on WhatsApp');return a.length?a.join(', '):'Nothing needed yet'}
+ function row(x,can){var t=T[x.key];if(!t)return '';return '<div class="au-r'+(x.on?'':' off')+'" data-k="'+x.key+'"><span class="au-i">'+IC[x.key]+'</span><div class="au-t"><b>'+t[0]+'</b><small>'+t[1]+'</small><em>'+E(count(x))+'</em></div>'+(x.switch&&can?'<button type="button" class="au-s" role="switch" aria-checked="'+!!x.on+'" aria-label="'+t[0]+'"><i></i></button>':'<span class="au-a">'+(x.on?'Always on':'Off')+'</span>')+'</div>'}
+ function draw(box,d){var n=0;d.items.forEach(function(x){n+=(x.email||0)+(x.wa||0)});
+  box.innerHTML='<div class="au"><div class="au-h"><strong>'+n.toLocaleString()+'</strong><span>'+(n===1?'message':'messages')+' sent for you in 30 days, without anybody lifting a finger</span></div><div class="au-c">'+d.items.map(function(x){return row(x,d.can)}).join('')+'</div><p class="au-n">'+(d.all?'These numbers are for the whole company. A partner sees only their own students and can switch the first two off for them.':'This is only about your own students. WhatsApp never goes out at night and never more than once a day to one person.')+'</p></div>';
+  box.querySelectorAll('.au-s').forEach(function(b){b.onclick=async function(){if(b.__w)return;b.__w=1;var r=b.closest('.au-r'),on=b.getAttribute('aria-checked')!=='true',k=r.dataset.k;set(on);
+   function set(v){b.setAttribute('aria-checked',String(v));r.classList.toggle('off',!v)}
+   try{var q=await OX.sb().rpc('set_automation',{p_key:k,p_on:on});if(q.error)throw q.error;OX.toast(on?'On again':'Switched off. Nobody gets this one now')}catch(e){set(!on);OX.toast(OX.err?OX.err(e):'That did not save. Try again.',true)}b.__w=0}})}
+ async function load(box){box.innerHTML=OX.skel(5);try{var q=await OX.sb().rpc('my_automations');if(q.error)throw q.error;if(box.isConnected)draw(box,q.data)}catch(e){box.innerHTML=OX.fail(e);var b=box.querySelector('button');if(b)b.onclick=function(){load(box)}}}
+ window.ORBAUTO={open:function(){var c=OX.push('Automations','');if(c)load(c)}};
+ /* the door in the team's More tools, right after Reach (owner and Godfrey) */
+ function door(){try{if(!window.OX||OX.role!=='team'||!/^#x\/(m|manage)/.test(location.hash)||D.querySelector('#ox .au-door'))return;var me=null;try{me=window.orbX&&orbX.prof()}catch(e){}if(!me||me.role!=='admin')return;var a=[].filter.call(D.querySelectorAll('#ox .tmm-row'),function(x){return /^\s*(Reach|Marketing)\b/.test(x.innerText||'')})[0];if(!a)return;
+  var b=D.createElement('button');b.type='button';b.className='tmm-row oc-more-row au-door';b.innerHTML='<span class="tmm-ic">'+S('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>')+'</span><span class="tmm-t"><b>Automations</b><small>What works by itself, on or off</small></span>'+OX.i('chev','ox-chev');b.onclick=function(){ORBAUTO.open()};a.parentNode.insertBefore(b,a.nextSibling)}catch(e){}}
+ setInterval(door,500)})();

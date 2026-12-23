@@ -2,6 +2,34 @@
  "updated": "2026-12-23",
  "items": [
   {
+   "slug": "automations",
+   "date": "2026-12-23",
+   "who": "Partners",
+   "title": "Automations",
+   "short": "Reminders and follow-ups that work by themselves, now on one page with a switch and a count.",
+   "img": "automations",
+   "alt": "The Automations page: what myORBUNI sends for you, how often, and a switch for each",
+   "what": [
+    "Students forget things. For a long time myORBUNI has reminded them for you, but you could not see it. Now you can.",
+    "The page shows each automation in plain words, how many messages it sent in the last 30 days for your own students, and a switch where switching off makes sense."
+   ],
+   "can": [
+    "See how often students were reminded about missing documents",
+    "Switch the document reminders or the assessment follow-ups off, and on again",
+    "See how many of your open bills are reminding by themselves"
+   ],
+   "steps": [
+    "Open More, or pull the menu from the left.",
+    "Press Automations.",
+    "Press a switch to turn one off. It stops straight away for your students."
+   ],
+   "know": [
+    "News about an application and help with an unfinished payment always stay on, so no student misses something important.",
+    "WhatsApp never goes out at night and never more than once a day to one person."
+   ],
+   "qa": []
+  },
+  {
    "slug": "one-way-back",
    "date": "2026-12-23",
    "who": "Partners",

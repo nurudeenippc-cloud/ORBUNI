@@ -1,0 +1,5 @@
+-- 23 Dec 2026, live already (migration automations_page). Owner, 18 Dec: "take control of that and automate everything ... the partner have access to it".
+-- automation_off(scope,key): scope = partner id, or all zeros for the whole company; key = docs | quiz. RLS on, no direct access.
+-- my_automations(): partner = own students, owner/Godfrey = everything; set_automation(key,on): a partner with the students permission, or the owner.
+-- Gates that really stop the message: automation_email_gate (before insert on email_outbox: chase:* and nurture:*),
+-- automation_wa_gate (before insert on wa_followups: documents and quiz; it raises, because wa-followups claims the row before it sends).
