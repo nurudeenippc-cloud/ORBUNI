@@ -40,6 +40,7 @@ async function run(name,vp){const {browser,context,page,log}=await open('admin',
  ok(/Cihangir/.test(await page.$eval('.th-page .hx-addr',e=>e.textContent)),name+': the team sees the full address');
  ok(/Ayşe/.test(await page.$eval('.th-page .th-ci',e=>e.textContent)),name+': the residence contact is shown');
  await page.screenshot({path:path.join(OUT,'housing-team-'+name+'-home.png')});
+ {const g=await page.evaluate(()=>{const b=document.querySelector('.th-page .hx-reserve'),r=b.getBoundingClientRect(),h=b.closest('.om-page').querySelector('.ox-h').getBoundingClientRect(),q=document.querySelector('.th-page .hx-gal').getBoundingClientRect();return {free:b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)),gap:Math.round(q.top-h.bottom),op:getComputedStyle(document.querySelector('.th-page .hx-gal')).opacity}});ok(g.free,name+': nothing lies over Reserve');ok(g.gap<14&&g.op==='1',name+': the photo is where it belongs '+JSON.stringify(g))}
  await page.click('.th-page .hx-track img');await page.waitForSelector('.hxv.on',{timeout:5000});ok(true,name+': tapping a photo opens it full screen');await page.keyboard.press('Escape');await page.waitForTimeout(600);
  await page.click('.th-page .th-edit');await page.waitForSelector('.th-form');await page.fill('.th-form [data-k=phone]','+90 212 000 0000');await page.click('.th-form [data-a=save]');await page.waitForTimeout(900);
  ok(calls.some(c=>/housing_set_contact .*"p_phone":"\+90 212 000 0000"/.test(c)),name+': edits the residence contact');
@@ -49,4 +50,4 @@ async function run(name,vp){const {browser,context,page,log}=await open('admin',
  ok(calls.some(c=>/housing_team_reserve .*"p_listing":/.test(c)),name+': swipes to reserve a room for a student'+(sr?'':' (no student in the list)'));
  const errs=log.errors.filter(e=>!/Failed to load|WebSocket|net::|turnstile|ERR_/i.test(e));ok(!errs.length,name+': no JS errors'+(errs.length?': '+errs[0]:''));
  await browser.close()}
-(async()=>{await run('phone',{width:390,height:844});await run('laptop',{width:1366,height:850})})().catch(e=>{console.error(e);process.exit(1)});
+(async()=>{if(process.env.ONLY!=='laptop')await run('phone',{width:390,height:844});if(process.env.ONLY!=='phone')await run('laptop',{width:1366,height:850})})().catch(e=>{console.error(e);process.exit(1)});

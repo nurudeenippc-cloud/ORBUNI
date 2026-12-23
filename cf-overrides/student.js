@@ -330,7 +330,8 @@ function hxView(gal,idx){if(!gal)return;var L=[].map.call(gal.querySelectorAll('
 document.addEventListener('click',function(e){var im=e.target.closest&&e.target.closest('.hx-track img');if(!im)return;var g=im.closest('.hx-gal');if(!g)return;e.preventDefault();e.stopPropagation();hxView(g,[].indexOf.call(g.querySelectorAll('.hx-track img'),im))},true);
 function hxMotion(c){if(!c)return;var red=OX.reduced&&OX.reduced();c.classList.add('hx-in');if(red)return;
  var gal=c.querySelector('.hx-gal');if(!gal||window.matchMedia('(min-width:900px)').matches)return;var raf=0;
- function y(){var pg=document.querySelector('#ox-col');return Math.max(window.scrollY||0,pg&&pg.scrollTop||0,c.scrollTop||0)}
+ /* how far THIS page has moved, whoever scrolls it: the page underneath may still be scrolled (23 Dec 2026) */
+ function y(){var r=0,e=c,pg=c.closest('.om-page');for(;e&&e!==pg;e=e.offsetParent)r+=e.offsetTop;return Math.max(0,r-c.getBoundingClientRect().top)}
  function f(){raf=0;if(!c.isConnected){window.removeEventListener('scroll',on,true);return}var v=y();gal.style.transform=v>0&&v<700?'translate3d(0,'+(v*.32).toFixed(1)+'px,0)':'';gal.style.opacity=v>0?String(Math.max(.35,1-v/900)):''}
  function on(){if(!raf)raf=requestAnimationFrame(f)}window.addEventListener('scroll',on,{passive:true,capture:true})}
 
