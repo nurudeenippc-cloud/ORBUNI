@@ -3059,3 +3059,4 @@ html[data-theme="light"] #ox.role-team .osv-s,html[data-theme="light"] #ox.role-
 /* the small company badge beside a team member's name, like the affiliate badge on X (23 Dec 2026) */
 #ox .px-aff{width:21px;height:21px;border-radius:5px;flex:none;object-fit:cover;margin-left:1px;box-shadow:0 0 0 .5px rgba(255,255,255,.22)}#ox .px-role .px-aff{width:18px;height:18px;border-radius:4px;margin:0}
 #ox .px-nm{display:block}#ox .px-nm :is(svg,.px-aff){display:inline-block;vertical-align:-4px;margin-left:5px}#ox .px-cov-img img[src*="/brand/"]{object-position:right center}
+#ox .px-role{align-items:flex-start}#ox .px-role :is(svg,.px-aff){margin-top:2px}
