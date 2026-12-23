@@ -36,8 +36,10 @@
   async function call(b){ var r; try{ r = await sb().functions.invoke("wa-send", { body:b }); }catch(e){ return { error:"No connection. Try again." }; }
     if(r.error){ var m = ""; try{ m = (await r.error.context.json()).error; }catch(e){} return { error:m || "That didn\u2019t go through. Try again." }; }
     return r.data && r.data.error ? { error:r.data.error } : { data:r.data || {} }; }
+  /* a slow phone line must never leave grey boxes for ever: after 15 seconds it says so and offers Try again */
+  function soon(p){ return Promise.race([p, new Promise(function(_, no){ setTimeout(function(){ no(new Error("The connection is slow right now.")); }, 15000); })]); }
   async function load(){
-    var q = await Promise.all([sb().from("wa_contacts").select("*").order("last_message_at", { ascending:false, nullsFirst:false }).limit(400), sb().from("wa_guard_state").select("sender_status,all_paused,manual_pause,marketing_paused").limit(1), Object.keys(S.team).length ? null : sb().from("profiles").select("id,first_name,last_name,photo_path,job_title").in("role", ["admin", "staff"])]);
+    var q = await soon( Promise.all([sb().from("wa_contacts").select("*").order("last_message_at", { ascending:false, nullsFirst:false }).limit(400), sb().from("wa_guard_state").select("sender_status,all_paused,manual_pause,marketing_paused").limit(1), Object.keys(S.team).length ? null : sb().from("profiles").select("id,first_name,last_name,photo_path,job_title").in("role", ["admin", "staff"])]));
     if(q[0].error) throw q[0].error; S.rows = q[0].data || []; S.guard = ((q[1] && q[1].data) || [])[0] || null;
     if(q[2]) (q[2].data || []).forEach(function(p){ S.team[p.id] = p; });
     var pi = S.rows.map(function(c){ return c.profile_id; }).filter(function(x){ return x && !S.ppl[x]; }), li = S.rows.map(function(c){ return c.lead_id; }).filter(function(x){ return x && !S.leads[x]; });
@@ -181,7 +183,7 @@
       Object.keys(old).forEach(function(k){ old[k].remove(); }); [].slice.call(mi.childNodes).forEach(function(n){ if(!n.__h) n.remove(); }); mi.__on = 1; if(stick) end(); if(my.unrId && !my.jumped){ my.jumped = 1; var ue = nodes.unread; if(ue && ms.scrollHeight - ue.offsetTop > ms.clientHeight){ stick = false; ms.scrollTop = ue.offsetTop - (parseFloat(getComputedStyle(C).getPropertyValue("--hh")) || 60) - 8; } } }
     my.keys = {};
     async function pics(){ var need = []; (S.msgs[id] || []).slice(-shown).forEach(function(m){ (m.media || []).forEach(function(x){ if(x.path && !S.url[x.path]) need.push(x.path); }); }); if(!need.length) return; var u = await sb().storage.from("wa-media").createSignedUrls(need, 3600); ((u && u.data) || []).forEach(function(x){ if(x && x.signedUrl && x.path) S.url[x.path] = x.signedUrl; }); if(CUR === my) draw(); }
-    my.pull = function(){ pull(); }; async function pull(){ var r = await sb().from("wa_messages").select(MC).eq("contact_id", id).order("created_at", { ascending:false }).limit(400); my.wait = false; if(r.error){ if(CUR === my && !S.msgs[id]) mi.innerHTML = OX.fail(r.error); return; } S.msgs[id] = (r.data || []).reverse(); if(CUR !== my) return; draw(); pics(); read(); }
+    my.pull = function(){ pull(); }; async function pull(){ var r; try{ r = await soon(sb().from("wa_messages").select(MC).eq("contact_id", id).order("created_at", { ascending:false }).limit(400)); }catch(e){ r = { error:e }; } my.wait = false; if(r.error){ if(CUR === my && !S.msgs[id]) mi.innerHTML = OX.fail(r.error); return; } S.msgs[id] = (r.data || []).reverse(); if(CUR !== my) return; draw(); pics(); read(); }
     function read(){ var x = get(); if(x.unread && !D.hidden){ x.unread = 0; paint(); K.badge(); call({ action:"read", contact_id:id }); } }
     my.got = function(m, ev){ if(ev === "INSERT" && m.direction === "in"){ if(!stick){ miss++; dn.hidden = false; var e = dn.querySelector("em"); e.hidden = false; e.textContent = miss; } tap("notify"); } draw(); if(m.media) pics(); read(); };
 

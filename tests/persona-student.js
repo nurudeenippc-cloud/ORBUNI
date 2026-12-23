@@ -1,0 +1,31 @@
+/* A person with a goal (method: web-agent-testers skill). Ada, student, small iPhone, on the bus: see where the application is, send the missing paper,
+   write to the counsellor, look at a university, and find the way back every time. Only real taps on what is visible. SHOT=1 keeps every screen. */
+process.env.TAPFORCE = '1';
+const { open, waitOn } = require('./harness/browser.js');
+const INJ = '<link rel="stylesheet" href="/assets/claude/partner.css"><script src="/assets/claude/partner.js?v=test"></script><link rel="stylesheet" href="/assets/claude/student.css"><script src="/assets/claude/student.js?v=test"></script>';
+let bad = 0, n = 0; const ok = (c, t) => { console.log((c ? '✓ ' : '✗ ') + t); if (!c) bad++; };
+(async () => {
+  const { browser, context, page: p, log } = await open('student', { width: +(process.env.W || 375), height: 667 }, { inject: INJ, device: { hasTouch: true, isMobile: true } });
+  await context.addInitScript(t => { localStorage.setItem('oc-app-later', String(Date.now())); localStorage.setItem('orb-push-asked', '1'); localStorage.setItem('orb-tour-done', '1'); localStorage.setItem('orb-theme', t); }, process.env.THEME || 'dark');
+  const shot = async s => { n++; if (process.env.SHOT) await p.screenshot({ path: __dirname + '/out/ps-' + String(n).padStart(2, '0') + '-' + s + '.png' }); };
+  /* a real finger: the middle of the thing, and whatever is on top there gets it */
+  const tap = async (sel, o) => { const l = p.locator(sel, o).filter({ visible: true }).first(); try { await l.scrollIntoViewIfNeeded({ timeout: 3000 }); await l.evaluate(e => e.scrollIntoView({ block: 'center' })); await p.waitForTimeout(250); const b = await l.boundingBox(); await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await p.waitForTimeout(1000); return true; } catch (e) { return false; } };
+  const tab = async id => { for (let i = 0; i < 3; i++) { await p.mouse.wheel(0, -160); await p.waitForTimeout(200); } await p.waitForTimeout(400); const b = await p.locator('#ox .ox-tabs a[data-id=' + id + ']').boundingBox(); if (!b || b.y > 660) return false; await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await p.waitForTimeout(1200); return true; }; /* the bar hides while reading down and comes back on the way up */
+  const cur = () => p.evaluate(() => OX.cur), back = async () => { await p.goBack(); await p.waitForTimeout(900); }, sheet = () => p.evaluate(() => !!document.querySelector('#ox-sheet .ox-sheet,.ox-sheet'));
+  await p.goto('https://myorbuni.com/app/#x/home', { waitUntil: 'domcontentloaded' }); await waitOn(p, 25000); await p.waitForTimeout(1500); await shot('home');
+  ok(await tap('#ox button', { hasText: /See your journey/ }) && await cur() === 'journey', 'Home: "See your journey" opens Journey'); await shot('journey');
+  await tap('#ox button,#ox a', { hasText: /^\s*Upload again\s*$/ }); await shot('upload'); const u = await p.evaluate(() => ({ cur: OX.cur, t: (document.querySelector('#ox-sheet,.ox-sheet') || document.querySelector('#ox-col')).innerText.slice(0, 400) })); ok(/upload|choose|photo|file/i.test(u.t), 'the missing paper: a clear way to send it (' + u.cur + ')');
+  if (await sheet()) { await back(); ok(!await sheet(), 'Back closes the upload window'); }
+  ok(await tab('space'), 'taps Space'); ok(await p.evaluate(() => !/Your journey, step/.test((document.querySelector('#oc-tip') || {}).innerText || '')), 'the Journey tip stayed on Journey'); await shot('space');
+  ok(await tap('#ox-col a,#ox-col button', { hasText: /Godfrey/ }), 'opens the counsellor'); await p.waitForTimeout(700); await shot('chat');
+  await tap('[placeholder="Message"]'); const typed = await p.evaluate(() => (document.activeElement || {}).placeholder === 'Message'); if (typed) await p.keyboard.type('Good evening, my transcript is ready', { delay: 15 }); else console.log(await p.evaluate(() => { const e = [...document.querySelectorAll('[placeholder="Message"]')].map(x => { const r = x.getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return x.outerHTML.slice(0, 160) + ' on top: ' + (t && t.outerHTML.slice(0, 160)); }); return e.join('\n') + ' active ' + document.activeElement.outerHTML.slice(0, 200); })); ok(typed, 'writes a message'); await p.waitForTimeout(300); await shot('typed');
+  const send = await tap('button[aria-label*="Send" i]'); await p.waitForTimeout(700); await shot('sent'); ok(send && await p.evaluate(() => /my transcript is ready/.test(document.body.innerText) && ![...document.querySelectorAll('[placeholder="Message"]')].some(t => /transcript/.test(t.value))), 'sends it: the message shows, the box is empty');
+  await back(); ok(await cur() === 'space' && await p.evaluate(() => !!document.querySelector('.oxm-search')), 'Back: the list of chats'); await shot('list');
+  ok(await tab('more'), 'taps More'); await shot('more');
+  ok(await tap('#ox a,#ox button,.sm-more a,.sm-more button', { hasText: /Universities/ }) && await cur() === 'unis', 'More: opens Universities'); ok(await p.evaluate(() => !/Your counsellor is here/.test((document.querySelector('#oc-tip') || {}).innerText || '')), 'the Space tip did not follow'); await shot('unis');
+  ok(await tap('#ox .np-uni', { hasText: /Medipol/ }), 'opens a university'); await p.waitForTimeout(600); await shot('uni');
+  ok(await p.evaluate(() => /Medipol/.test((document.querySelector('#ox-stack>.om-page:last-child') || document.body).innerText)), 'the university page is there');
+  await back(); ok(await cur() === 'unis' && await p.evaluate(() => document.querySelectorAll('#ox-stack>.om-page').length === 1), 'Back: the list of universities'); await back(); await shot('backmore');
+  ok(await p.evaluate(() => !!document.querySelector('.sm-more') || OX.cur === 'more'), 'Back: More, where I came from'); ok(await tap('#ox .sm-bk,#ox .ox-top button[aria-label="Back"],.sm-more ~ * button[aria-label="Back"],button[aria-label="Back"]') && !/more|unis/.test(await cur()), 'the arrow leaves More (' + await cur() + ')'); await shot('end');
+  const er = log.errors.filter(e => /PAGEERR/.test(e)); ok(!er.length, 'no errors ' + er.slice(0, 2).join(' ')); await browser.close(); process.exit(bad ? 1 : 0);
+})().catch(e => { console.log('✗ ' + e.message.slice(0, 300)); process.exit(1); });

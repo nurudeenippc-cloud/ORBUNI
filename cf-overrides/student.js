@@ -527,9 +527,11 @@ function confetti(cv,count){try{if(!cv||(OX.reduced&&OX.reduced())||matchMedia('
 function hookOXN(){if(!window.OXN||OXN.__oc)return;OXN.__oc=1;loadCN();if(OX.role==='student'){try{localStorage.setItem('orb-push-asked','1')}catch(e){}document.querySelectorAll('.pushbar').forEach(function(b){b.remove()});}var orig=OXN.show;OXN.show=function(n){try{if(OX.role==='student'&&n&&OXN.stage(n)&&STORY[OXN.stage(n)]){var done=LS.get('oc-stories',{});if(done[n.id])return orig.call(OXN,n);if(ST||document.querySelector('.ox-sheetwrap.on')){setTimeout(function(){OXN.show(n)},2500);return;}if(story(n))return;}}catch(e){}return orig.call(OXN,n);};}
 /* first-time tips: one small card per section, once */
 var TIPS={journey:['flag','Your journey, step by step','Each step shows what is next. Tap a step to see what you need.'],space:['chat','Your counsellor is here','Message {c} any time. Replies usually come within a few hours.'],library:['doc','Your documents in one place','Upload a photo or PDF. {c} checks each one within a working day.'],unis:['cap','Find your university','Tap a university for programmes, fees and scholarships. Apply here adds it to your choices.']};
-function tip(k){var T=TIPS[k];if(!T||OX.role!=='student')return;var seen=LS.get('oc-tips',{});if(seen[k])return;setTimeout(function(){if(ST||document.querySelector('.ox-sheetwrap.on,.oxn-pop,#oc-tip,#oc-push,.ob-ov,[class*=onboard][class*=on]'))return;var cur=(location.hash.match(/#x\/([a-z]+)/)||[])[1];if(k!=='housing'&&cur!==k)return;if(k==='housing'&&!document.querySelector('#ox .oc-hgrid'))return;
+function tip(k){var T=TIPS[k];if(!T||OX.role!=='student')return;var seen=LS.get('oc-tips',{});if(seen[k])return;setTimeout(function(){if(ST||document.querySelector('.ox-sheetwrap.on,.oxn-pop,#oc-tip,#oc-push,.ob-ov,[class*=onboard][class*=on]'))return;var cur=(location.hash.match(/#x\/([a-z]+)/)||[])[1];if(k!=='housing'&&cur!==k)return;if(k!=='housing'&&(OX.depth||document.querySelectorAll('#ox-stack>.om-page').length>1))return;if(k==='housing'&&!document.querySelector('#ox .oc-hgrid'))return;
  seen[k]=Date.now();LS.set('oc-tips',seen);var el=document.createElement('div');el.id='oc-tip';el.className='oc-tip';el.setAttribute('role','status');
  el.innerHTML='<span class="oc-tip-ic">'+(IC[T[0]]||IC.flag)+'</span><div><b>'+fill(T[1])+'</b><p>'+fill(T[2])+'</p></div><button type="button">Got it</button>';document.body.appendChild(el);
+  /* the tip belongs to this page: it leaves when the student moves on, opens something, or has not needed it for a while */
+  var at=location.hash,dep=OX.depth||0,t0=Date.now(),wt=setInterval(function(){if(!el.isConnected){clearInterval(wt);return}if(location.hash!==at||(OX.depth||0)!==dep||document.querySelector('.ox-sheetwrap.on,#oxpk')||document.querySelectorAll('#ox-stack>.om-page').length>1&&!dep||Date.now()-t0>14000){clearInterval(wt);el.classList.remove('on');setTimeout(function(){el.remove()},260)}},200);
  var close=function(){el.classList.remove('on');setTimeout(function(){el.remove()},380);setTimeout(askPush,600)};el.querySelector('button').onclick=close;setTimeout(close,9000);requestAnimationFrame(function(){requestAnimationFrame(function(){el.classList.add('on')})});},1400);}
 function tipRoute(){var k=(location.hash.match(/#x\/([a-z]+)/)||[])[1];if(k)tip(k);}
 /* notifications prompt: after the first story or tip, once a week at most, only while permission is still "default" */
@@ -1893,7 +1895,7 @@ function hookFaces(){try{if(!window.OX||!OX.photo||OX.photo.__av)return;
 (function(){try{if(/[?&]classic=1/.test(location.search)||!/^\/app\/?/.test(location.pathname))return}catch(e){return}
  var t0=Date.now(),shown=null,tries=0,logged=false;
  function role(){return document.querySelector('#sh-admin.on')?'team':document.querySelector('#sh-partner.on')?'partner':document.querySelector('#sh-student.on')?'student':null}
- function diag(r){var o={role:r,ox:!!window.OX,el:!!(window.OX&&OX.el),me:false,prof:false,roles:'',flag:!!((window.ORB_X||{})[r]),online:navigator.onLine,w:innerWidth,t:Math.round((Date.now()-t0)/1000)};
+ function diag(r){var o={role:r,ox:!!window.OX,el:!!(window.OX&&OX.el),me:false,prof:false,roles:'',flag:!!((window.ORB_X||{})[r]),online:navigator.onLine,w:innerWidth,t:Math.round((Date.now()-t0)/1000),wait:miss?Math.round((Date.now()-miss)/1000):0};
   try{o.me=!!OX.me()}catch(e){}try{o.prof=!!(window.orbX&&orbX.prof())}catch(e){}try{o.roles=Object.keys(OX.roles||{}).join('|')}catch(e){}return o}
  function log(r){if(logged)return;logged=true;try{var sb=window.orbSB||(window.OX&&OX.sb&&OX.sb());if(sb)sb.from('client_errors').insert({page:'/app/',message:'portal stall '+JSON.stringify(diag(r)),source:'student.js watchdog',line:0,ua:String(navigator.userAgent).slice(0,300)}).then(function(){},function(){})}catch(e){}}
  function hide(){if(!shown)return;shown.classList.remove('on');document.documentElement.classList.remove('orb-stall');var s=shown;shown=null;setTimeout(function(){s.remove()},300)}
@@ -1904,8 +1906,12 @@ function hookFaces(){try{if(!window.OX||!OX.photo||OX.photo.__av)return;
   w.querySelector('.sl-go').onclick=function(){location.reload()};
   w.querySelector('.sl-out').onclick=async function(){this.disabled=true;try{var sb=window.orbSB||(OX.sb&&OX.sb());if(sb)await Promise.race([sb.auth.signOut({scope:'local'}),new Promise(function(r){setTimeout(r,2500)})])}catch(e){}
    try{Object.keys(localStorage).forEach(function(k){if(/^sb-.*-auth-token/.test(k))localStorage.removeItem(k)})}catch(e){}location.href='/app/'}}
- function check(){var H=document.documentElement;if(H.classList.contains('ox-on')){hide();return}var r=role();if(!r){hide();return}if(!(window.ORB_X||{})[r])return;
-  var el=Date.now()-t0;
+ /* the wait is counted from the moment the portal is missing, not from when the page was opened: signing in or changing portal on a page
+    that was open for a while used to flash "Still connecting" at once */
+ var miss=0,last=0;
+ function check(){var H=document.documentElement,now=Date.now();if(H.classList.contains('ox-on')){miss=0;tries=0;hide();return}var r=role();if(!r){miss=0;hide();return}if(!(window.ORB_X||{})[r])return;
+  if(document.hidden||(last&&now-last>4000))miss=0;last=now;if(!miss)miss=now; /* the phone was asleep: that time does not count */
+  var el=now-miss;
   if(el>3500&&tries<3){try{if(window.OX&&!OX.el&&OX.me&&OX.me()&&OX.mountedFor){OX.mountedFor=null;tries++}}catch(e){}}
   if(el>9000&&!shown)show(r)}
  setInterval(check,700)})();
@@ -3505,6 +3511,7 @@ window.ocConfetti=ocConfetti;
   var tp=el.querySelector('.ox-top');if(!tp)return;var b=tp.querySelector('.sm-bk');if(!b){b=document.createElement('button');b.type='button';b.className='ox-ib sm-bk';b.setAttribute('aria-label','Back');b.innerHTML=X.i('back','ox-flip');tp.insertBefore(b,tp.firstChild)}if(!b.__one){b.__one=1;b.onclick=back}
   var t=tp.querySelector('#ox-top-t');if(t&&X.role==='team'&&N[s]&&t.textContent!==N[s]&&(s!=='m'||/^More$/.test(t.textContent)))t.textContent=N[s];
   var z=X.role==='student'&&el.querySelector('.np-prog-line small');if(z&&/^Step 0 of/.test(z.textContent))z.textContent='Not sent yet';
+  [].forEach.call(el.querySelectorAll('.np-facts>span:first-child'),function(x){if(x.textContent==='1 programmes')x.textContent='1 programme'});
   if(X.role!=='team')return;var c=el.querySelector('.ox-compose>span:not(.ox-av)');if(c&&/ORBUNI AI or share/.test(c.textContent))c.textContent='Ask myORBUNI AI or post';
   [].forEach.call(el.querySelectorAll('.pf-h'),function(h){var n=h.querySelector('span'),p=h.parentElement;if(n&&p)p.classList.toggle('pf-none',n.textContent.trim()==='0')})}
  addEventListener('hashchange',function(){went++;bar();setTimeout(bar,60)});new MutationObserver(function(){if(!bar.q){bar.q=1;requestAnimationFrame(function(){bar.q=0;bar()})}}).observe(document.documentElement,{childList:true,subtree:true})})();

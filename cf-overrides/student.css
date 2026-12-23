@@ -2987,3 +2987,30 @@ html .oxm .oxm-in{min-width:0}html .oxm .oxm-in textarea{min-width:0}
 @media (max-width:699px){#ox .np-meta span:first-child{flex:0 0 100%}#ox .np-meta span:nth-child(2):before{display:none}}
 @media (max-width:379px){#ox .ox-stat{padding:12px 14px 10px!important}#ox.role-team .ox-row .ox-acts,#ox.role-team .ta-acts{column-gap:11px!important}}
 @media (max-width:399px){#ox .su-tabs{overflow-x:auto;scrollbar-width:none}#ox .su-tabs::-webkit-scrollbar{display:none}#ox .su-tabs button{flex:0 0 auto!important;padding-left:12px!important;padding-right:12px!important}#ox .su-tabs em{position:static;display:inline-grid;margin-inline-start:5px;vertical-align:1px}}
+/* ---------- One look for team and student (22 Dec 2026). Measured with tests/one-look.js. Phones and small tablets; the partner portal keeps its own.
+   main button 48 high, 16px · small button 36, 14px · filter 36, 14px · search box 44, round, 16px · all pills ---------- */
+@media (max-width:899px){
+#ox.role-student .rf-b,#ox.role-student .np-pill,#ox.role-student .ox-btn.np-msg,#ox.role-student .ox-btn.wide,#ox.role-student .sm-go,#ox.role-student .np-msg+.ox-btn.ghost{min-height:48px!important;height:auto;font-size:16px!important;font-weight:650!important;border-radius:999px!important;letter-spacing:-.01em}
+#ox.role-student .ox-btn.sm:not(.wide){min-height:36px!important;height:36px;font-size:14px!important;font-weight:650!important;border-radius:999px!important;padding-inline:16px!important}
+#ox.role-student .oxm-cta{border-radius:14px!important;min-height:44px;font-size:14px!important}
+#ox.role-student .xb-chips button,#ox.role-student [class*="chip"]>button,#ox.role-student .np-cities button{min-height:36px;height:36px}
+#ox.role-student .np-sbar,#ox.role-student .oxm-search,#ox.role-student .osv-s{height:44px!important;min-height:44px!important;border-radius:999px!important}
+#ox.role-student .np-fbtn{height:44px!important;min-height:44px!important;font-size:14px!important;font-weight:650!important;border-radius:999px!important}
+#ox.role-student #ox-col h2:not(.osv-x),#ox.role-student #ox-col h3{letter-spacing:-.02em}
+#ox.role-student #ox-col h2:not(.osv-x):not([class*="hero"]),#ox.role-student #ox-col h3{letter-spacing:-.02em}
+#ox.role-student .oxm-cta{margin-top:10px!important}
+#ox.role-student .rf-card .rf-fine,#ox.role-student .rf-card .rf-none{text-align:start;margin-inline:0}
+#ox.role-team .osv-s,#ox.role-team .cset-s,#ox.role-team .oxm-search,#ox.role-team .tmm-search,#ox.role-team .ox-searchbox{background:var(--ox-field,#202327)!important;border:0!important;padding-inline:14px!important;gap:10px}
+html[data-theme="light"] #ox.role-team .osv-s,html[data-theme="light"] #ox.role-team .cset-s,html[data-theme="light"] #ox.role-team .oxm-search,html[data-theme="light"] #ox.role-team .tmm-search,html[data-theme="light"] #ox.role-team .ox-searchbox{background:#eff3f4!important}
+#ox.role-team .osv-s svg,#ox.role-team .cset-s svg,#ox.role-team .oxm-search svg,#ox.role-team .tmm-search svg,#ox.role-team .ox-searchbox svg{width:18px!important;height:18px!important;flex:none}
+/* titles: page 30 · the main thing on the page 24 · section 20 · card 17 */
+#ox.role-student .sm-top h1,#ox.role-student .np-sh h2{font-size:26px!important;font-weight:750!important;letter-spacing:-.025em}
+#ox.role-student .sm-tx h2,#ox.role-student .rf-card h2{font-size:22px!important;font-weight:700!important}
+#ox.role-student .np-rail h2,#ox.role-student .osv-sec h2{font-size:20px!important;font-weight:750!important}
+#ox.role-student .np-card2 h3{font-size:17px!important;font-weight:700!important}
+#ox.role-team .ox-searchbox,#ox.role-team .tmm-search,#ox.role-team .cset-s,#ox.role-team .oxm-search,#ox.role-team .osv-s,#ox.role-team .xp-q{height:44px!important;min-height:44px!important;border-radius:999px!important}
+#ox.role-team .ox-row .ox-acts .ox-btn:first-child:not(.ghost),#ox.role-team .ta-acts>.ox-btn:not(.ghost):first-child,#ox.role-team .ox-compose .ox-btn{min-height:36px!important;height:36px;font-size:14px!important}
+}
+/* An open chat is fixed over the whole screen, but the page under it is shorter and clips sideways: some browsers then drop every tap on the lowest strip,
+   exactly where the message box is. While a chat is open the page does not clip. Guarded by tests/dead-strip.js */
+#ox .om-page:has(.oxm),#ox.lay-tv:has(.oxm) .ox-c,#ox.lay-tv:has(.oxm) .ox-col,#ox.lay-tv:has(.oxm) .ox-main{overflow-x:visible!important}

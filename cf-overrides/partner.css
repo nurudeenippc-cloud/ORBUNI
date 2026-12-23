@@ -1132,3 +1132,21 @@ button.p3-rp-open{width:100%}
 .bp-tl li.on{color:var(--p3-tx,#fff)}.bp-tl li.on b{font-weight:650}.bp-tl li.on i{background:var(--p3-blue);border-color:var(--p3-blue);opacity:1}.bp-tl li.on:has(+li.on)::before{background:var(--p3-blue)}.bp-tl li.now i::after{content:"";position:absolute;inset:-7px;border-radius:50%;background:var(--p3-blue);opacity:.3;animation:bpp 1.8s ease-out infinite}.bp-tl li.on:last-child i{background:#00ba7c;border-color:#00ba7c}.bp-tl.bad li:last-child i{background:#f4212e;border-color:#f4212e}@keyframes bpp{from{transform:scale(.4);opacity:.45}to{transform:scale(1.25);opacity:0}}
 .bp-why{margin:-4px 6px 16px}.p3-btn.bp-stop,.p3-btn.bp-stop *{color:#f4212e!important}
 @media(prefers-reduced-motion:reduce){.bp-sk,.bp-tl li.now i::after{animation:none}}
+/* ---------- small slips, seen while walking through like a partner on a small and a normal phone (22 Dec 2026). The design itself stays. ---------- */
+#p3-chips{flex-wrap:nowrap;gap:8px;margin:0 -10px!important;padding:12px 10px 8px!important;scroll-padding:10px;overscroll-behavior-x:contain}
+#ox.role-partner .nx-tabs button{display:inline-flex!important;align-items:center;justify-content:center;padding:0 18px!important}
+#ox.role-partner .nx-tabs button span{padding:0!important;border:0!important;line-height:1}
+@media (max-width:899px){
+  #ox.p3 .p3-hero-cr{bottom:60px;font-weight:400;color:rgba(255,255,255,.42)!important}
+  #ox.role-partner .ox-pp-s input,#ox.role-partner #ox-pp-q{width:100%;min-width:0;text-overflow:ellipsis}
+}
+@media (max-width:379px){
+  /* the status goes under the name, so the name is always readable */
+  #p3-rows .p3-row{flex-wrap:wrap;row-gap:4px}#p3-rows .p3-row .ox-av{width:40px;height:40px}
+  #p3-rows .p3-row-r{order:3;flex:0 0 100%;flex-direction:row;align-items:center;gap:8px;padding-inline-start:50px;box-sizing:border-box}
+  .p3-hero-in .p3-acts .p3-btn{padding-inline:12px!important;font-size:14px!important}.p3-hero-in .p3-acts .p3-btn .oxi{display:none}
+}
+#ox.role-partner .ox-tabs a .ox-nb{top:2px!important;right:auto!important;left:calc(50% + 2px)!important;width:max-content;white-space:nowrap;box-sizing:border-box;min-width:17px;height:17px;line-height:17px;padding:0 4px;font-size:10px}
+/* a long agency name wraps instead of pushing the profile off the screen */
+#ox.role-partner .th-prof{grid-template-columns:minmax(0,1fr) auto}#ox.role-partner .th-prof>*{min-width:0;overflow-wrap:anywhere}#ox.role-partner .th-prof-acts{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:379px){.p3-dr .oc-more-pill{padding:5px 8px;font-size:12px}.p3-dr .oc-more-pill:not(.beta):not(.red) .oxi{display:none}.p3-dr .p3-dr-r{gap:11px;font-size:16px}}

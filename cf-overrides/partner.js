@@ -156,7 +156,7 @@
       + '<div class="p3-acts"><button class="p3-btn gold" onclick="OXP3.add()">' + I("plus") + '<span>Add a student</span></button><button class="p3-btn glass" onclick="OXP3.share(this)">' + SV.link + '<span>Share link</span></button><button class="p3-btn glass p3-wide" onclick="OX.go(\'wallet\')">' + SV.card + "<span>Earnings</span></button></div>"
       + "</div></section>"
       + '<div class="p3-tiles">'
-      + '<button class="p3-tile p3-r" onclick="OX.go(\'students\')"><small>Active students</small><b data-count="' + active + '">' + active + "</b><span>" + need.length + " need your action</span></button>"
+      + '<button class="p3-tile p3-r" onclick="OX.go(\'students\')"><small>Active students</small><b data-count="' + active + '">' + active + "</b><span>" + need.length + (need.length === 1 ? " needs" : " need") + " your action</span></button>"
       + '<button class="p3-tile p3-r" onclick="OX.go(\'students\',\'~offers\')"><small>Offers received</small><b data-count="' + offers.length + '">' + offers.length + "</b><span>" + waiting + " awaiting a decision</span></button>"
       + '<button class="p3-tile p3-r" onclick="OX.go(\'more\',\'apps\')"><small>Applications</small><b data-count="' + C.apps.length + '">' + C.apps.length + "</b><span>Across " + Object.keys(withApps).length + " students</span></button>"
       + '<button class="p3-tile p3-ai p3-r' + (PLAN.lvl < 2 ? " locked" : "") + '" onclick="OX.go(\'ai\')"><small><i>my</i>ORBUNI AI' + (PLAN.lvl < 2 ? lockChip() : "") + "</small><b>" + SV.spark + 'Ask</b><span class="p3-rot">' + (PLAN.lvl < 2 ? "Unlock with the Growth plan" : E(asks[new Date().getMinutes() % asks.length])) + "</span></button></div>"
