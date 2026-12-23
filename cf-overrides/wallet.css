@@ -27,3 +27,8 @@
 @media (hover:hover){.mw-br:hover,.mw-mv:hover,.mw-t button:hover{background:rgba(127,127,127,.07)}}@media (min-width:900px){.mw-g{height:210px}}@media (max-width:359px){.mw-n{font-size:36px}.mw-wm{display:none}.mw-rg button{min-width:44px}.mw-op{padding:0 12px!important;font-size:13px!important}}
 @media (prefers-reduced-motion:reduce){.mw-g .hl,.mw-w,.mw-no{animation:none}}
 .mw-t.one{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+.mw-lv{margin-inline-start:auto}.mw-lb+.mw-lv:empty{display:none}.mw-top .lv-p{border-color:var(--mw-l)}.mw-tl .mw-br .oxi{flex:none}
+.mw-ch .mb-c{width:26px;height:26px}.mw-br>span.mb-c{flex:none!important;display:block!important}
+@media (max-width:359px){.mw-top .mw-lb{display:none}}
+.mw-top .lv-p{height:44px;padding:0 13px 0 9px}

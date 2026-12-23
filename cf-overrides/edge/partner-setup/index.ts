@@ -326,7 +326,7 @@ async function walletHome(acc: string, range: string): Promise<{ status: number;
   const [a, line, mv] = await Promise.all([whopCall("GET", "/accounts/" + acc), balanceLine(acc, range), moneyMoves(acc, "", "")]);
   if (!a.ok && !line) return { status: 502, body: { error: "Your balance couldn't be read right now. Try again in a minute." } };
   const n = (v: unknown) => Math.round((Number(v) || 0) * 100) / 100, hold = ((a.j?.balances || []) as any[]).map((b) => ({ symbol: plain(b.symbol, 12), name: clean(b.name, 40) || plain(b.symbol, 12), units: Number(b.balance) || 0, usd: b.value_usd == null ? null : n(b.value_usd), ready: Number(b.breakdown?.available) || 0, pending: Number(b.breakdown?.pending) || 0, held: Number(b.breakdown?.reserve) || 0, days: ((b.breakdown?.pending_settlements || []) as any[]).slice(0, 5).map((d) => ({ date: String(d.date).slice(0, 10), amount: Number(d.amount) || 0 })) })).filter((b) => b.units || b.symbol === "USD");
-  return { status: 200, body: { ok: true, total: a.j?.total_usd != null ? n(a.j.total_usd) : line ? line.end : 0, hold, line, act: mv.act, fees: mv.fees, next: mv.next, act_ok: mv.ok } };
+  return { status: 200, body: { ok: true, total: a.j?.total_usd != null ? n(a.j.total_usd) : line ? line.end : 0, hold, line, act: mv.act, fees: mv.fees, next: mv.next, act_ok: mv.ok, since: a.j?.created_at || null } };
 }
 
 /* ---------- Team wallets (23 Dec 2026, owner: "like the personal account on Whop … controlled through the API only, and even if they try, only view, but you can
