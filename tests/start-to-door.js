@@ -1,0 +1,7 @@
+/* From the start page (or the masterclass) to every sign-in door by address: it must open, never throw the person back to the homepage (found 23 Dec 2026). */
+const {open}=require('./harness/browser.js');
+const INJ='<script src="/assets/claude/x/brand.js?v=1"></script><link rel="stylesheet" href="/assets/claude/student.css"><script src="/assets/claude/student.js?v=test"></script>';
+(async()=>{await Promise.all([[['#start','#login/student',/Sign in/],['#start','#signup',/Create your account/]],[['#start','#login/partner',/Partner sign-in/],['#webinar','#login',/Sign in/]]].map(async L=>{for(const [a,b,re] of L){const {browser,context,page:p}=await open('student',{width:393,height:852},{inject:INJ,device:{isMobile:true,hasTouch:true}});
+ await context.addInitScript(()=>localStorage.removeItem('sb-ytsebzdykfeiiuxbdtvr-auth-token'));await context.route(/auth\/v1\/(user|token)/,x=>x.fulfill({status:401,body:'{}'}));
+ await p.goto('https://myorbuni.com/app/'+a,{waitUntil:'domcontentloaded'});await p.waitForTimeout(3500);await p.evaluate(h=>{location.hash=h},b);await p.waitForTimeout(2500);
+ const r=await p.evaluate(()=>[location.pathname,document.body.innerText.slice(0,300)]);const ok=r[0]==='/app/'&&re.test(r[1]);console.log((ok?'✓ ':'✗ ')+a+' -> '+b+(ok?' opens':' goes to '+r[0]));if(!ok)process.exitCode=1;await browser.close()}}))})().catch(e=>{console.error('✗ '+String(e).slice(0,300));process.exit(1)});
