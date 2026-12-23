@@ -3249,7 +3249,8 @@ html[data-theme=light] #oc-pn{background:#fff;color:#0f1419;box-shadow:0 0 0 200
 /* ===== Laptop chat list (23 Dec 2026, owner's photo): with many chats the search and the All / Unread / People / Groups row were squeezed and cut off.
    The parts above a list never shrink, only the list scrolls. Scroll bars on Windows are thin and quiet instead of a white block. ===== */
 .oxm-side>:not(.oxm-rows),.ox-rail .ox-logo{flex-shrink:0}
-.oxm-side>.oxm-rows{flex:1 1 0;min-height:0}
+/* auto, not 0: on a phone the side has no height of its own, the list would fold to nothing and "Your students" would lie on top of the chats */
+.oxm-side>.oxm-rows{flex:1 1 auto;min-height:0}
 @media(hover:hover) and (pointer:fine){html.ox-on,html.ox-on *{scrollbar-width:thin;scrollbar-color:rgba(127,135,142,.38) transparent}}
 
 /* Notifications page like X (23 Dec 2026, owner's screenshot): bell on the first tab, white line, the switch card, face above the sentence */
