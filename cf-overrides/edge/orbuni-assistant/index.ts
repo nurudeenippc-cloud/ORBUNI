@@ -164,7 +164,15 @@ async function findStudents(c: Ctx, q: string, limit = 8){
   if(parts.length >= 2) qb = qb.ilike("first_name", parts[0] + "%").ilike("last_name", parts.slice(1).join(" ") + "%");
   else qb = qb.or(`first_name.ilike.%${s}%,last_name.ilike.%${s}%,email.ilike.%${s}%`);
   const { data } = await qb.limit(limit);
-  return data || [];
+  if(data && data.length || parts.length < 2) return data || [];
+  // people write names in any order and leave parts out ("Nsikakabasi Emmanuel Ikot" is saved as "Nsikakabasi Ikot"): the person who shares the most words wins
+  let q2 = c.sb.from("profiles").select("id,first_name,last_name,email,counsellor_id,onboarding_step,created_at").eq("role", "student");
+  if(ownStudentsOnly(c)) q2 = q2.eq("counsellor_id", c.uid);
+  const long = parts.filter((w) => w.length > 2).slice(0, 5); if(!long.length) return [];
+  const { data: any } = await q2.or(long.flatMap((w) => [`first_name.ilike.%${w}%`, `last_name.ilike.%${w}%`]).join(",")).limit(40);
+  const n = (p: any) => long.filter((w) => (" " + (p.first_name || "") + " " + (p.last_name || "")).toLowerCase().includes(" " + w.toLowerCase())).length;
+  const best = Math.max(0, ...(any || []).map(n));
+  return best < 2 ? [] : (any || []).filter((p: any) => n(p) === best).slice(0, limit);
 }
 
 // ------------------------------------------------------------ read tools
