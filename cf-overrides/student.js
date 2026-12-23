@@ -3150,7 +3150,7 @@ window.ocConfetti=ocConfetti;
 
 /* ===== One small hint the first time a main place is opened (22 Dec 2026, owner). Once per person, kept on the account, never repeated. ===== */
 (function(){if(window.__ocHint)return;window.__ocHint=1;var D=document,cur='',since=0;
- var H={partner:{students:['users','Your students live here','Tap one to see every step: documents, application, offer, visa. The + adds a new student in 30 seconds.'],spaces:['chat','Write to the myORBUNI team','One chat for students, documents and payments. We answer here first.'],wallet:['wallet','Your money, in two parts','<b>Commission</b> is what you earn. <b>Wallet</b> is what you can withdraw or send.'],market:['grid','Sell your own services','Airport pickup, rooms, translation: add it once, and students can order it.']},
+ var H={partner:{students:['users','Your students live here','Tap one to see every step: documents, application, offer, visa. The + adds a new student in 30 seconds.'],spaces:['chat','Write to the myORBUNI team','One chat for students, documents and payments. We answer here first.'],wallet:['wallet','Your money in one place','Balances is what you have now, Analytics is how you grow. Swipe sideways to change.'],market:['grid','Sell your own services','Airport pickup, rooms, translation: add it once, and students can order it.']},
   team:{leads:['users','Newest first','Tap a name to call, write or move them to the next step. The coloured word shows where they are.'],manage:['grid','Every tool in one list','Type in the box at the top to jump straight to a tool.']}};
  function ls(){try{return JSON.parse(localStorage.getItem('oc-tips')||'{}')||{}}catch(e){return {}}}
  /* never on top of the round button, also when that button arrives later */

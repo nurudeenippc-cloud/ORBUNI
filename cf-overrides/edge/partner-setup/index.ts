@@ -233,6 +233,64 @@ async function moneyReport(acc: string, range: string): Promise<{ status: number
   return { status: 200, body: { ok: true, range, by: r[1], from: from.toISOString(), to: to.toISOString(), start: cash(w.j?.beginning_balance), end: cash(w.j?.ending_balance), in: sum("in"), out: sum("out"), bars, cats } };
 }
 
+/* Earnings > Balances (23 Dec 2026): the total, what is held, the line over time and every movement, in our own words.
+   Fees of a payment or a withdrawal come back beside it (fees), never as rows of their own. */
+const MOVE: [RegExp, string, string][] = [[/^payment_gross$|^legacy.*payment$|^platform_balance_payment$/, "payment", "Payment received"], [/refund/, "refund", "Refund"], [/dispute/, "dispute", "Dispute"], [/^withdrawal|^internal_withdrawal/, "withdrawal", "Withdrawal"], [/transfer_(platform_)?incoming|transfer_incoming/, "transfer", "Transfer received"], [/transfer_outgoing/, "transfer", "Transfer sent"],
+  [/^topup|^onchain_deposit|^treasury_payin$|^deposit$|load_deposit/, "deposit", "Money added"], [/^card_spend/, "card", "Card payment"], [/conversion|swap/, "exchange", "Currency exchange"], [/^ad_/, "ads", "Ads"], [/referral|affiliate|revshare/, "referral", "Referral earnings"], [/^airdrop/, "transfer", "Payment link"]];
+const clean = (v: unknown, n = 60) => plain(String(v || "").replace(/whop/gi, "").replace(/\s+/g, " ").trim(), n);
+async function moneyMoves(acc: string, cursor: string, dir: string): Promise<{ ok: boolean; act: any[]; fees: any[]; next: string }> {
+  const w = await whopCall("GET", "/financial_activity?account_id=" + acc + "&limit=60&exclude_internal_movements=true" + (dir === "in" ? "&direction=money_in" : dir === "out" ? "&direction=money_out" : "") + (cursor ? "&cursor=" + encodeURIComponent(cursor) : ""));
+  if (!w.ok) { console.warn("moves", whopErr(w)); return { ok: false, act: [], fees: [], next: "" }; }
+  const act: any[] = [], fees: any[] = [];
+  for (const x of (w.j?.data || []) as any[]) {
+    const line = String(x.line_type || ""), native = Number(x.amount) / (Number(x.currency?.precision) || 1e8), a = x.usd_amount != null ? Number(x.usd_amount) : native; if (!isFinite(a) || !a) continue;
+    const s = x.source || {}, r = x.resource || {}, of = String(x.payment_id || s.id || "");
+    if (FEEISH.test(line) && a < 0) { fees.push({ of, amount: Math.abs(a), at: x.posted_at }); continue; }
+    const m = MOVE.find((y) => y[0].test(line)), kind = m ? m[1] : "other", what = m ? m[2] : a > 0 && FEEISH.test(line) ? "Fee returned" : "Other", cc = String(x.currency?.code || "usd").toLowerCase();
+    const who = kind === "withdrawal" ? clean(r.nickname || r.institution_name || s.payout_token_nickname) : r.id === PLATFORM_BIZ ? "myORBUNI" : clean(x.user_name || r.title || r.name || r.username || r.merchant_name);
+    act.push({ id: String(x.id).slice(-28), of, kind, what, name: who || what, amount: Math.round(a * 100) / 100, at: x.posted_at, ready: x.available_at || null, note: clean(x.plan_name || x.product_name || s.notes, 120), status: kind === "withdrawal" ? clean(s.status, 20) : "", local: cc !== "usd" ? { amount: native, currency: cc } : null });
+  }
+  return { ok: true, act, fees, next: w.j?.page_info?.has_next_page ? String(w.j.page_info.end_cursor || "") : "" };
+}
+async function balanceLine(acc: string, range: string): Promise<any | null> {
+  const H = 36e5, D = 864e5, now = Date.now(), R: Record<string, [string, number]> = { "1D": ["hour", now - D], "1W": ["day", now - 7 * D], "1M": ["day", now - 30 * D], "1Y": ["week", now - 364 * D], ALL: ["month", now - 1095 * D] }, r = R[range] || R["1M"], by = r[0], f = new Date(r[1]);
+  if (by === "hour") f.setUTCMinutes(0, 0, 0); else f.setUTCHours(0, 0, 0, 0);
+  if (by === "week") f.setUTCDate(f.getUTCDate() - (f.getUTCDay() + 6) % 7); if (by === "month") f.setUTCDate(1);
+  const w = await whopCall("GET", "/financial_reports?account_id=" + acc + "&report_type=balance_activity&group_by=" + by + "&in_currency=usd&from=" + f.toISOString() + "&to=" + new Date(now).toISOString());
+  if (!w.ok) { console.warn("line", whopErr(w)); return null; }
+  const sum: Record<string, number> = {}; for (const x of (w.j?.rows || []) as any[]) { const t = Date.parse(String(x.period).slice(0, 19).replace(" ", "T") + (String(x.period).length > 10 ? "Z" : "T00:00:00Z")); if (isFinite(t)) sum[t] = (sum[t] || 0) + (Number(x.amount) || 0); }
+  let v = Number(w.j?.beginning_balance) || 0; const start = v, pts: any[] = [{ t: f.getTime(), v: Math.round(v * 100) / 100 }], c = new Date(f);
+  while (c.getTime() < now) { const a = c.getTime(); if (by === "month") c.setUTCMonth(c.getUTCMonth() + 1); else c.setTime(a + (by === "hour" ? H : by === "day" ? D : 7 * D)); for (const k in sum) if (+k >= a && +k < c.getTime()) { v += sum[k]; delete sum[k]; } pts.push({ t: Math.min(c.getTime(), now), v: Math.round(v * 100) / 100 }); }
+  const end = Number(w.j?.ending_balance ?? v) || 0; pts[pts.length - 1].v = Math.round(end * 100) / 100;
+  let out = pts; if (range === "ALL") { const i = pts.findIndex((x) => x.v); out = pts.slice(Math.max(0, Math.min(i < 0 ? pts.length : i - 1, pts.length - 4))); }
+  return { range, by, start: Math.round(start * 100) / 100, end: Math.round(end * 100) / 100, pts: out };
+}
+/* Earnings > Analytics: the same six numbers the payment company's own dashboard shows for this account, with the same window (today and the 30 days before it),
+   next to the window before. One call per number covers both windows. Empty periods are left out by the source: they are zero. */
+async function walletStats(acc: string, range: string): Promise<any | null> {
+  const D = 864e5, now = new Date(), day0 = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()), R: Record<string, [string, number]> = { "1D": ["hour", 1], "1W": ["day", 7], "1M": ["day", 30], "1Y": ["month", 365], ALL: ["month", 1095] }, r = R[range] || R["1M"], by = r[0], hour0 = Math.floor(now.getTime() / 36e5) * 36e5;
+  const start = by === "hour" ? hour0 - 24 * 36e5 : by === "day" ? day0 - r[1] * D : range === "1Y" ? Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 11, 1) : Date.UTC(now.getUTCFullYear() - 2, now.getUTCMonth(), 1);
+  const back = range === "ALL" ? start : by === "month" ? Date.UTC(new Date(start).getUTCFullYear() - 1, new Date(start).getUTCMonth(), 1) : start - (by === "hour" ? D : (r[1] + 1) * D);
+  const steps: number[] = []; for (const c = new Date(start); c.getTime() <= now.getTime(); by === "hour" ? c.setTime(c.getTime() + 36e5) : by === "day" ? c.setTime(c.getTime() + D) : c.setUTCMonth(c.getUTCMonth() + 1)) steps.push(c.getTime());
+  const M: [string, string, boolean][] = [["gross", "gross_revenue", true], ["net", "net_revenue", true], ["mrr", "monthly_recurring_revenue", true], ["new", "new_users", false], ["seen", "people", false]];
+  const got = await Promise.all(M.map(async ([k, m, money]) => {
+    const w = await whopCall("GET", "/stats/time_series/" + m + "?account_id=" + acc + "&interval=" + by + "&from=" + new Date(k === "mrr" ? start : back).toISOString() + "&to=" + now.toISOString() + (money ? "&convert_to=usd" : "") + (m === "people" ? "&breakdown_by=metric" : ""));
+    if (!w.ok) { console.warn("stats " + m, whopErr(w)); return null; }
+    const v: Record<number, number> = {}; let prev = 0; for (const p of (w.j?.data?.points || []) as any[]) { const t = Number(p.timestamp) * 1000, x = m === "people" ? Number((p.breakdown || []).find((b: any) => b.name === "people")?.value) || 0 : Number(p.value) || 0; if (t < start) prev += x; else v[t] = (v[t] || 0) + x; }
+    const n = (x: number) => money ? Math.round(x * 100) / 100 : Math.round(x); let last = 0; const pts = steps.map((t) => { if (k === "mrr") { if (t in v) last = v[t]; return { t, v: n(last) }; } return { t, v: n(v[t] || 0) }; });
+    return { k, money, total: k === "mrr" ? pts[pts.length - 1].v : n(pts.reduce((a, b) => a + b.v, 0)), prev: k === "mrr" ? pts[0].v : range === "ALL" ? null : n(prev), pts };
+  }));
+  const l = got.filter(Boolean) as any[]; if (!l.length) return null;
+  const m = l.find((x) => x.k === "mrr"); if (m) l.splice(l.indexOf(m) + 1, 0, { ...m, k: "arr", total: Math.round(m.total * 1200) / 100, prev: Math.round(m.prev * 1200) / 100, pts: m.pts.map((p: any) => ({ t: p.t, v: Math.round(p.v * 1200) / 100 })) });
+  return { range, by, list: l };
+}
+async function walletHome(acc: string, range: string): Promise<{ status: number; body: any }> {
+  const [a, line, mv] = await Promise.all([whopCall("GET", "/accounts/" + acc), balanceLine(acc, range), moneyMoves(acc, "", "")]);
+  if (!a.ok && !line) return { status: 502, body: { error: "Your balance couldn't be read right now. Try again in a minute." } };
+  const n = (v: unknown) => Math.round((Number(v) || 0) * 100) / 100, hold = ((a.j?.balances || []) as any[]).map((b) => ({ symbol: plain(b.symbol, 12), name: clean(b.name, 40) || plain(b.symbol, 12), units: Number(b.balance) || 0, usd: b.value_usd == null ? null : n(b.value_usd), ready: Number(b.breakdown?.available) || 0, pending: Number(b.breakdown?.pending) || 0, held: Number(b.breakdown?.reserve) || 0, days: ((b.breakdown?.pending_settlements || []) as any[]).slice(0, 5).map((d) => ({ date: String(d.date).slice(0, 10), amount: Number(d.amount) || 0 })) })).filter((b) => b.units || b.symbol === "USD");
+  return { status: 200, body: { ok: true, total: a.j?.total_usd != null ? n(a.j.total_usd) : line ? line.end : 0, hold, line, act: mv.act, fees: mv.fees, next: mv.next, act_ok: mv.ok } };
+}
+
 /* welcome gift (18 Dec 2026): the database gives every approved partner Growth free for 14 days (partner_gifts, on approval);
    here we make their own one-time Whop code, 50% off any partner plan for 3 months, valid 60 days after the free period. */
 const PLATFORM_BIZ = "biz_340OHdZOPCa81N", PARTNER_PRODUCT = "prod_NAI3V7tvDGR7B";
@@ -337,6 +395,14 @@ Deno.serve(async (req) => {
       return json(200, out);
     }
     /* "bill_test": a real bill on a demo agency only, to a mailbox that does not exist outside the email tool; then its report and payments */
+    /* "wallet_test": only reads the balance, the line and the movements of a demo agency */
+    if (b.action === "wallet_test" && UUID.test(String(b.partner_id || ""))) {
+      const { data: p } = await svc0.from("partners").select("agency_name, whop_account_id").eq("id", b.partner_id).maybeSingle();
+      if (!p?.whop_account_id || !/not real|demo/i.test(String(p.agency_name))) return json(403, { error: "demo agencies only" });
+      const lines: any = {}; for (const r of ["1D", "1W", "1Y", "ALL"]) lines[r] = await balanceLine(p.whop_account_id, r);
+      const stats: any = {}; for (const r of ["1D", "1W", "1M", "1Y", "ALL"]) stats[r] = ((await walletStats(b.own === true ? PLATFORM_BIZ : p.whop_account_id, r))?.list || []).map((x: any) => [x.k, x.total, x.prev, x.pts.length]);
+      return json(200, { home: (await walletHome(p.whop_account_id, "1M")).body, lines, stats });
+    }
     if (b.action === "bill_test" && UUID.test(String(b.partner_id || ""))) {
       const { data: p } = await svc0.from("partners").select("id, agency_name, email, whop_account_id, whop_product_id").eq("id", b.partner_id).maybeSingle();
       if (!p || !/not real|demo/i.test(String(p.agency_name || ""))) return json(403, { error: "demo agencies only" });
@@ -586,8 +652,8 @@ const pay = /^pay_[A-Za-z0-9]{4,40}$/.test(String(body.payment || "")) ? String(
     return json(200, { ok: true, found: alive, tier: pp?.tier || "", price: cash(m.j?.renewal_price ?? w?.[0]?.amount), until: m.j?.current_period_end || m.j?.renewal_period_end || null, stopping: !!m.j?.cancel_at_period_end || m.j?.status === "canceling" });
   }
   /* money screens: only the owner and members with "money" (links also allow "links") */
-  if ([...PAY_ACTIONS, "token", "request", "links", "claim_link", "bill_act", "report", "report_more"].includes(action) && me.role === "partner") {
-    const need = PAY_ACTIONS.includes(action) || ["token", "claim_link", "report", "report_more"].includes(action) ? ["money"] : ["money", "links"];
+  if ([...PAY_ACTIONS, "token", "request", "links", "claim_link", "bill_act", "report", "report_more", "wallet", "wallet_line", "wallet_moves", "wallet_stats"].includes(action) && me.role === "partner") {
+    const need = PAY_ACTIONS.includes(action) || ["token", "claim_link", "report", "report_more", "wallet", "wallet_line", "wallet_moves", "wallet_stats"].includes(action) ? ["money"] : ["money", "links"];
     let ok = false;
     for (const n of need) { const { data } = await asUser.rpc("partner_can", { p_perm: n }); if (data) { ok = true; break; } }
     if (!ok) return json(403, { error: "Ask your agency owner for money access." });
@@ -597,7 +663,7 @@ const pay = /^pay_[A-Za-z0-9]{4,40}$/.test(String(body.payment || "")) ? String(
   if (PAY_ACTIONS.includes(action)) { if (me.role !== "partner" || !me.partner_id) return json(403, { error: "Partners only." }); const r = await payAction(svc, me, body); return json(r.status, r.body); }
 
   /* ---------- Request payment: a payment link on the partner's own account (myorbuni.com/pay/<code>) ---------- */
-  if (["request", "links", "bill_act", "report", "report_more"].includes(action)) {
+  if (["request", "links", "bill_act", "report", "report_more", "wallet", "wallet_line", "wallet_moves", "wallet_stats"].includes(action)) {
     if (me.role !== "partner" || !me.partner_id) return json(403, { error: "Partners only." });
     const { data: p } = await svc.from("partners").select("id, status, agency_name, email, whop_account_id, whop_product_id").eq("id", me.partner_id).maybeSingle();
     if (!p || p.status !== "approved") return json(409, { error: "Your agency is not approved yet." });
@@ -607,6 +673,14 @@ const pay = /^pay_[A-Za-z0-9]{4,40}$/.test(String(body.payment || "")) ? String(
     if (action === "links") {
       const { data: l } = await svc.from("pay_links").select(COLS).eq("partner_id", p.id).is("service_id", null).order("created_at", { ascending: false }).limit(200);
       return json(200, { links: await full(l || []) });
+    }
+    if (["wallet", "wallet_line", "wallet_moves", "wallet_stats"].includes(action)) {
+      if (!p.whop_account_id) return json(409, { error: "Your wallet is still being set up.", setup: true });
+      if (action === "wallet") { const r = await walletHome(p.whop_account_id, String(body.range || "1M")); return json(r.status, r.body); }
+      if (action === "wallet_line") { const l = await balanceLine(p.whop_account_id, String(body.range || "1M")); return l ? json(200, { ok: true, line: l }) : json(502, { error: "That couldn't be read right now." }); }
+      if (action === "wallet_stats") { const l = await walletStats(p.whop_account_id, String(body.range || "1M")); return l ? json(200, { ok: true, stats: l }) : json(502, { error: "Those numbers couldn't be read right now." }); }
+      const cur = String(body.cursor || ""); if (cur.length > 600) return json(400, { error: "Nothing more to show." });
+      const m = await moneyMoves(p.whop_account_id, cur, String(body.dir || "")); return m.ok ? json(200, m) : json(502, { error: "That couldn't be read right now." });
     }
     if (action === "report") { if (!p.whop_account_id) return json(409, { error: "Your wallet is still being set up." }); const r = await moneyReport(p.whop_account_id, String(body.range || "6M")); return json(r.status, r.body); }
     if (action === "report_more") {
