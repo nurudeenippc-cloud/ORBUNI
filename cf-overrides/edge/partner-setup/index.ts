@@ -272,15 +272,31 @@ async function walletStats(acc: string, range: string): Promise<any | null> {
   const start = by === "hour" ? hour0 - 24 * 36e5 : by === "day" ? day0 - r[1] * D : range === "1Y" ? Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 11, 1) : Date.UTC(now.getUTCFullYear() - 2, now.getUTCMonth(), 1);
   const back = range === "ALL" ? start : by === "month" ? Date.UTC(new Date(start).getUTCFullYear() - 1, new Date(start).getUTCMonth(), 1) : start - (by === "hour" ? D : (r[1] + 1) * D);
   const steps: number[] = []; for (const c = new Date(start); c.getTime() <= now.getTime(); by === "hour" ? c.setTime(c.getTime() + 36e5) : by === "day" ? c.setTime(c.getTime() + D) : c.setUTCMonth(c.getUTCMonth() + 1)) steps.push(c.getTime());
-  const M: [string, string, boolean][] = [["gross", "gross_revenue", true], ["net", "net_revenue", true], ["mrr", "monthly_recurring_revenue", true], ["new", "new_users", false], ["seen", "people", false]];
+  const M: [string, string, boolean][] = [["gross", "gross_revenue", true], ["net", "net_revenue", true], ["mrr", "monthly_recurring_revenue", true], ["new", "new_users", false]];
   const got = await Promise.all(M.map(async ([k, m, money]) => {
-    const w = await whopCall("GET", "/stats/time_series/" + m + "?account_id=" + acc + "&interval=" + by + "&from=" + new Date(k === "mrr" ? start : back).toISOString() + "&to=" + now.toISOString() + (money ? "&convert_to=usd" : "") + (m === "people" ? "&breakdown_by=metric" : ""));
+    const w = await whopCall("GET", "/stats/time_series/" + m + "?account_id=" + acc + "&interval=" + by + "&from=" + new Date(k === "mrr" ? start : back).toISOString() + "&to=" + now.toISOString() + (money ? "&convert_to=usd" : ""));
     if (!w.ok) { console.warn("stats " + m, whopErr(w)); return null; }
-    const v: Record<number, number> = {}; let prev = 0; for (const p of (w.j?.data?.points || []) as any[]) { const t = Number(p.timestamp) * 1000, x = m === "people" ? Number((p.breakdown || []).find((b: any) => b.name === "people")?.value) || 0 : Number(p.value) || 0; if (t < start) prev += x; else v[t] = (v[t] || 0) + x; }
+    const v: Record<number, number> = {}; let prev = 0; for (const p of (w.j?.data?.points || []) as any[]) { const t = Number(p.timestamp) * 1000, x = Number(p.value) || 0; if (t < start) prev += x; else v[t] = (v[t] || 0) + x; }
     const n = (x: number) => money ? Math.round(x * 100) / 100 : Math.round(x); let last = 0; const pts = steps.map((t) => { if (k === "mrr") { if (t in v) last = v[t]; return { t, v: n(last) }; } return { t, v: n(v[t] || 0) }; });
     return { k, money, total: k === "mrr" ? pts[pts.length - 1].v : n(pts.reduce((a, b) => a + b.v, 0)), prev: k === "mrr" ? pts[0].v : range === "ALL" ? null : n(prev), pts };
   }));
+  /* visitors: every person counted once for the whole window, as the dashboard does. Days alone would count someone who came twice, twice. */
+  const iso = (t: number) => new Date(t).toISOString(), stat = (m: string, f: number, t: number, i: string, x = "") => whopCall("GET", "/stats/time_series/" + m + "?account_id=" + acc + "&interval=" + i + "&from=" + iso(f) + "&to=" + iso(t) + x), PB = "&breakdown_by=metric";
+  const seen = async (): Promise<any | null> => {
+    const v: Record<number, number> = {}; let total = 0, prev: number | null = null;
+    if (by !== "month") {
+      const f = Math.max(start, now.getTime() - 30 * D + 6e4), len = now.getTime() - f, [a, b, c] = await Promise.all([stat("traffic_people", f, now.getTime(), by), stat("traffic_people", f, now.getTime(), "year"), stat("traffic_people", f - len, f, "year")]); if (!a.ok || !b.ok) return null;
+      const add = (w: any) => ((w.j?.data?.points || []) as any[]).reduce((n, p) => n + (Number(p.value) || 0), 0); for (const p of (a.j?.data?.points || []) as any[]) v[Number(p.timestamp) * 1000] = Number(p.value) || 0; total = add(b); prev = c.ok ? add(c) : null;
+    } else {
+      const tot = (w: any) => Number(((w.j?.data?.totals || []) as any[]).find((x) => x.name === "people")?.value) || 0, wins: number[] = []; for (let t = start; t < now.getTime(); t += 360 * D) wins.push(t);
+      const r = await Promise.all(wins.map((t) => stat("people", t, Math.min(t + 360 * D, now.getTime()), "month", PB))); if (r.every((x) => !x.ok)) return null;
+      for (const w of r) { total += tot(w); for (const p of (w.j?.data?.points || []) as any[]) { const t = Number(p.timestamp) * 1000; v[t] = (v[t] || 0) + (Number((p.breakdown || []).find((b: any) => b.name === "people")?.value) || 0); } }
+      if (range === "1Y") { const c = await stat("people", start - 360 * D, start, "month", PB); prev = c.ok ? tot(c) : null; }
+    }
+    return { k: "seen", money: false, total, prev, pts: steps.map((t) => ({ t, v: v[t] || 0 })) };
+  };
   const l = got.filter(Boolean) as any[]; if (!l.length) return null;
+  const sn = await seen().catch(() => null); if (sn) l.push(sn);
   const m = l.find((x) => x.k === "mrr"); if (m) l.splice(l.indexOf(m) + 1, 0, { ...m, k: "arr", total: Math.round(m.total * 1200) / 100, prev: Math.round(m.prev * 1200) / 100, pts: m.pts.map((p: any) => ({ t: p.t, v: Math.round(p.v * 1200) / 100 })) });
   return { range, by, list: l };
 }

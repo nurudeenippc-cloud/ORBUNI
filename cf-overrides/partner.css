@@ -1228,3 +1228,4 @@ button.p3-rp-open{width:100%}
 @media (prefers-reduced-motion:reduce){.p3-cd-c,.p3-cd-c .f::after,.p3-b-g .hl,.p3-b-sk{animation:none!important}}
 .p3-cd-f button[disabled]{pointer-events:none}.p3-a-g[hidden]{display:none}.p3-a-o h2{margin-bottom:12px}
 @media (max-width:899px){.p3-mny{min-height:calc(100dvh - 190px)}}
+@media (max-width:899px){#ox.p3 .p3-mny{padding-bottom:110px;margin-bottom:-110px}}
