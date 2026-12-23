@@ -1252,3 +1252,16 @@ button.p3-rp-open{width:100%}
 .p3-cur-h .mb-c{width:26px;height:26px}.p3-cur .p3-b-d+.p3-b-t{margin-top:18px}.p3-b-row>span.mb-c{flex:none!important;display:block!important}
 .p3-rp-sk{all:unset;box-sizing:border-box;cursor:pointer;display:none;align-items:center;gap:7px;height:36px;padding:0 12px;border-radius:10px;font:600 14px/1 system-ui;color:var(--p3-tx);transition:background .2s}.p3-rp-sk .oxi{width:17px;height:17px}.p3-rp-sk:hover{background:var(--p3-card2)}.p3-rp-sk:focus-visible{outline:2px solid var(--p3-blue);outline-offset:2px}@media (min-width:760px){.p3-rp-k{align-items:center}.p3-rp-sk{display:flex;margin-inline-start:auto}}
 .p3-rw[data-w=fee]>span,.p3-rw[data-w=auto]>span{flex:1 1 auto;min-width:0}
+
+/* ===== Inside a page: an arrow, and no bar at the bottom (owner, 23 Dec 2026: "the below bar is not supposed to be in some places") ===== */
+@media(max-width:899px){
+ html.bk-in #ox.p3 .ox-tabs{transform:translateY(150%)!important;opacity:0!important;pointer-events:none!important}
+ html.bk-in #ox.p3 .p3-top .p3-bk{display:grid}html.bk-in #ox.p3 .p3-top .p3-plus{display:none}
+ html.bk-in #ox.p3 #ox-col{padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))!important}
+ html.bk-chat #ox.p3 .p3-top,html.bk-chat #ox.p3 .ox-tabs,html.bk-land #ox.p3 .p3-top,html.bk-land #ox.p3 .ox-tabs{display:flex!important;opacity:1!important;transform:none!important;transition:none!important}
+ html.bk-chat #ox.p3 .p3-top .p3-bk,html.bk-land #ox.p3 .p3-top .p3-bk{display:none!important}html.bk-chat #ox.p3 .p3-top .p3-plus,html.bk-land #ox.p3 .p3-top .p3-plus{display:grid!important}
+}
+/* a page on the stack slides over the round buttons and the tabs, and uncovers them again; they do not drop in afterwards */
+@media(max-width:899px){html.sb-drag #ox.p3 #ox-stack{position:relative;z-index:120}
+ html.sb-drag #ox.p3 .p3-top,html.sb-drag:not(.bk-in) #ox.p3 .ox-tabs{transform:none!important;opacity:1!important;transition:none!important}
+ html.p3-deep #ox.p3 .p3-top,html.p3-deep #ox.p3 .ox-tabs{transition:none!important}}

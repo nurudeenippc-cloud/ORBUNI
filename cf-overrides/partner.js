@@ -197,7 +197,7 @@
   var FM = null, LASTH = "";
   function hs(){ return history.state || {}; }
   function unmark(){ var s = Object.assign({}, hs()); if(!s.pm) return; delete s.pm; try{ history.replaceState(Object.keys(s).length ? s : null, "", location.href); }catch(e){} }
-  function arrow(){ if(!OX.el) return; OX.el.classList.toggle("p3-from", !!(FM && FM.h && location.hash === FM.h && mdPhone())); }
+  function arrow(){ if(!OX.el) return; OX.el.classList.toggle("p3-from", !!(FM && FM.h && location.hash === FM.h && mdPhone())); if(window.ORBBACK) ORBBACK.mark(); }
   function fromMenu(f, y){
     if(!mdPhone()) return f();
     var h0 = location.hash; FM = { h:"", h0:h0, y:y }; LASTH = h0; try{ history.replaceState(Object.assign({}, hs(), { pm:1 }), "", location.href); }catch(e){}
@@ -206,7 +206,7 @@
     /* nothing opened (they chose the page they were already on): no mark, so Back does not surprise */
     (function look(){ if(FM !== me) return; if(location.hash !== h0){ if(!me.h){ me.h = location.hash; window.__ocPush = 0; } arrow(); return; } if(OX.depth || document.getElementById("ox-sheet")) return; if(++n < 22) return setTimeout(look, 60); unmark(); FM = null; })();
   }
-  X.fromBack = function(){ history.back(); };
+  X.fromBack = function(){ if(window.ORBBACK && ORBBACK.go()) return; history.back(); };
   addEventListener("hashchange", function(){ LASTH = location.hash; if(FM && !FM.h && location.hash !== FM.h0) FM.h = location.hash; arrow(); });
   addEventListener("popstate", function(){ var last = LASTH; if(!window.OX || !OX.el || OX.role !== "partner") return; setTimeout(function(){ if(!hs().pm || MD.on || !mdPhone()) return; var fm = FM, n = 0;
     if(fm && fm.h && last !== fm.h && last !== fm.h0){ unmark(); FM = null; return; }
@@ -280,10 +280,13 @@
     window.addEventListener("resize", function(){ if(MD.on && innerWidth >= 700){ MD.hist = false; MD.target = 0; mdFree(); } });
     /* a finger from the left edge opens it, a finger on the page or the menu closes it; it sits under the finger the whole way */
     window.addEventListener("touchstart", function(e){ g = null; if(e.touches.length > 1 || !window.OX || !mdPhone()) return; var t = e.touches[0], strip = e.target && e.target.id === "ox-edge", free = !document.getElementById("ox-sheet") && !H.classList.contains("ox-deep") && !document.querySelector(".fx-lb,.oxc,#lb.on,#wsx.on");
-      if(!MD.on && (t.clientX >= 24 || !free)) return; if(!MD.on && !strip) e.stopPropagation(); g = { x:t.clientX, y:t.clientY, p:MD.on ? mdAt() : 0, was:MD.on, ax:"", lx:t.clientX, lt:performance.now(), v:0 }; if(!MD.on) mdFill(); }, { capture:true, passive:true });
+      var from = OX.el.classList.contains("p3-from"); if(!MD.on && !from && window.ORBBACK && ORBBACK.inner()) return; /* there the finger goes back one page */
+      if(!MD.on && (!free || t.clientX >= 24 && (!from || !fromHere(e.target)))) return; if(!MD.on && !strip) e.stopPropagation(); g = { x:t.clientX, y:t.clientY, p:MD.on ? mdAt() : 0, was:MD.on, ax:"", lx:t.clientX, lt:performance.now(), v:0 }; if(!MD.on) mdFill(); }, { capture:true, passive:true });
     window.addEventListener("touchmove", function(e){ if(!g) return; var t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
       if(!g.ax){ if(Math.abs(dx) < 8 && Math.abs(dy) < 8) return; g.ax = Math.abs(dx) > Math.abs(dy) ? "x" : "y"; if(g.ax === "y"){ g = null; return; } if(!g.was && dx < 0){ g = null; return; } mdLock(); g.x = t.clientX; g.p = mdAt(); MD.key = null; MD.target = -1; H.classList.remove("pth-feeds-on"); mdRun(0, 1, { duration:1000, easing:"linear", fill:"both" }); MD.an.forEach(function(a){ a.pause(); }); dx = 0; }
       if(e.cancelable) e.preventDefault(); var n = performance.now(), dt = Math.max(1, n - g.lt); g.v = .8 * ((t.clientX - g.lx) / dt) + .2 * g.v; g.lx = t.clientX; g.lt = n; var p = Math.max(0, Math.min(1, g.p + dx / mdW())); g.at = p; MD.an.forEach(function(a){ a.currentTime = p * 1000; }); }, { capture:true, passive:false });
+    /* a page opened from More: the finger may start anywhere, except where something else moves sideways */
+    function fromHere(el){ if(!el.closest || el.closest("input,textarea,select,iframe,canvas,[data-noswipe],.p3-pstrip,.p3-chips,.ox-tabs")) return false; if(el.closest(".p3-mp") && location.hash.indexOf("#x/wallet") === 0 && ETAB !== ETABS[0][0]) return false; for(; el && el !== OX.el; el = el.parentElement) if(el.scrollWidth > el.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return false; return true; }
     function lift(e){ var k = g; g = null; if(!k || k.ax !== "x") return; if(performance.now() - k.lt > 90) k.v = 0; var open = e.type === "touchcancel" ? k.was : k.at + k.v * 120 / mdW() > .5; if(open){ mdGo(1, k.v); mdHist(); if(!k.was) drawerLive(mdBox()); } else { mdGo(0, k.v); if(MD.hist){ MD.hist = false; if(history.state && history.state.pth === "feeds"){ OX._skipPop = true; history.back(); } } } }
     window.addEventListener("touchend", lift, { capture:true, passive:true }); window.addEventListener("touchcancel", lift, { capture:true, passive:true });
     /* the More tab is not a page any more: the bar's own drag never sees it */

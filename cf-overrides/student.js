@@ -2024,9 +2024,9 @@ function swipeBack(){if(swipeBack.on||!('ontouchstart' in window))return;swipeBa
   if(!S.lock){if(Math.abs(dx)<10&&Math.abs(dy)<10)return;if(dx>0&&Math.abs(dx)>Math.abs(dy)*1.3){S.lock=1;S.pg.style.transition='none';if(S.under)S.under.style.transition='none';document.documentElement.classList.add('sb-drag')}else{S=null;return}}
   if(e.cancelable)e.preventDefault();var now=Date.now();dx=Math.max(0,dx);S.v=(dx-S.px)/Math.max(1,now-S.pt);S.px=dx;S.pt=now;S.dx=dx;var k=Math.min(1,dx/S.w);
   S.pg.style.transform='translateX('+(S.r?-dx:dx)+'px)';if(S.under){S.under.style.transform='translateX('+((S.r?30:-30)*(1-k))+'%)';S.under.style.filter='brightness('+(.7+.3*k)+')'}},{capture:true,passive:false});
- function end(e){if(!S)return;var s=S;S=null;if(!s.lock)return;document.documentElement.classList.remove('sb-drag');
+ function end(e){if(!S)return;var s=S;S=null;if(!s.lock)return;setTimeout(function(){document.documentElement.classList.remove('sb-drag')},620);
   /* the phone took the finger over (its own back swipe): it goes back by itself, going back here too would be two steps */
-  var go=e.type!=='touchcancel'&&(s.dx>s.w*.33||(s.v>.5&&s.dx>40)),ease='transform .26s cubic-bezier(.2,.8,.2,1),filter .26s cubic-bezier(.2,.8,.2,1)';s.pg.style.transition=ease;if(s.under)s.under.style.transition=ease;
+  var go=e.type!=='touchcancel'&&s.v>-.25&&(s.dx>s.w*.36||(s.v>.4&&s.dx>30)),ease='transform .26s cubic-bezier(.2,.8,.2,1),filter .26s cubic-bezier(.2,.8,.2,1)';s.pg.style.transition=ease;if(s.under)s.under.style.transition=ease;
   if(go){s.pg.style.transform='translateX('+(s.r?-100:100)+'%)';if(s.under){s.under.style.transform='translateX(0)';s.under.style.filter='brightness(1)'}
    setTimeout(function(){history.back();setTimeout(function(){reset(s)},380)},240)}
   else{s.pg.style.transform='translateX(0)';if(s.under){s.under.style.transform='';s.under.style.filter=''}setTimeout(function(){reset(s)},280)}}
@@ -3192,11 +3192,11 @@ window.ocConfetti=ocConfetti;
  if(!ios)return;
  var ed=null,g=null;
  function strip(){var on=ready()&&!D.querySelector('#wsx.on,.oc-story,.vx.on');if(on&&!ed){ed=D.createElement('div');ed.id='ox-edge';ed.setAttribute('aria-hidden','true');ed.setAttribute('data-no-tap','');
-   ed.addEventListener('touchstart',function(e){if(e.cancelable)e.preventDefault();var t=e.touches[0];g={x:t.clientX,y:t.clientY,m:0,on:0}},{passive:false});
-   ed.addEventListener('touchmove',function(e){if(e.cancelable)e.preventDefault();if(!g)return;var t=e.touches[0],dx=Math.abs(t.clientX-g.x),dy=Math.abs(t.clientY-g.y);if(dx>8||dy>8)g.m=1;
-    if(!g.on&&dx>26&&dx>dy*1.3){g.on=1;var st=D.querySelector('#ox #ox-stack');if(st&&st.children.length<2&&!D.getElementById('ox-sheet')&&!menu()&&OX.role==='team'&&innerWidth<700&&OX.drawer)OX.drawer()}
+   ed.addEventListener('touchstart',function(e){if(e.cancelable)e.preventDefault();e.stopPropagation();/* the first, older menu of the partner portal listened too: two menus moved at once (found 23 Dec 2026) */var t=e.touches[0];g={x:t.clientX,y:t.clientY,m:0,on:0}},{passive:false});
+   ed.addEventListener('touchmove',function(e){if(e.cancelable)e.preventDefault();e.stopPropagation();if(!g)return;var t=e.touches[0],dx=Math.abs(t.clientX-g.x),dy=Math.abs(t.clientY-g.y);if(dx>8||dy>8)g.m=1;
+    if(!g.on&&dx>26&&dx>dy*1.3){g.on=1;var st=D.querySelector('#ox #ox-stack');if(st&&st.children.length<2&&!D.getElementById('ox-sheet')&&!menu()&&OX.role==='team'&&innerWidth<700&&OX.drawer&&!(window.ORBBACK&&ORBBACK.inner()))OX.drawer()}
     else if(!g.on&&dy>10){window.scrollBy(0,(g.ly||g.y)-t.clientY)}g.ly=t.clientY},{passive:false});
-   ed.addEventListener('touchend',function(e){var k=g;g=null;if(!k||k.m)return;ed.style.display='none';var t=D.elementFromPoint(k.x,k.y);ed.style.display='';if(t)t.click&&t.click()},{passive:true});D.body.appendChild(ed)}
+   ed.addEventListener('touchend',function(e){e.stopPropagation();var k=g;g=null;if(!k||k.m)return;ed.style.display='none';var t=D.elementFromPoint(k.x,k.y);ed.style.display='';if(t)t.click&&t.click()},{passive:true});D.body.appendChild(ed)}
   if(ed)ed.style.display=on?'':'none'}
  setInterval(strip,800);strip()})();
 
@@ -3810,3 +3810,63 @@ window.ocConfetti=ocConfetti;
   flips(f);var i=f.querySelector('input'),t=f.querySelector('textarea'),s=f.querySelector('.do-s');s.onclick=async function(){var l=P.filter(function(x,n){return on(f,'p'+n)}).map(function(x){return x[0]});if(!l.length){cue('error');return OX.toast('Choose who gets it.',true)}if(!i.value.trim())return shake(i);if(t.value.trim().length<3)return shake(t);s.disabled=true;s.textContent='Sending\u2026';
    try{sent(f,'Sent',plain(await sb().rpc('tell_people',{p_people:l,p_title:i.value.trim(),p_body:t.value.trim(),p_channels:[].concat(on(f,'email')?['email']:[],on(f,'whatsapp')?['whatsapp']:[]),p_about:sid})))}catch(x){fail(f,s,x,'Send it')}}};
 })();
+
+/* ===== One way back, everywhere (23 Dec 2026, owner: "for me to go back I can swipe right or the arrow, and swiping looks ridiculous") =====
+   A page you went into (a chat, Programmes, Marketplace, Settings ...) lies on top of the page you came from. The finger moves it one to one and the
+   real page before it is underneath; the arrow does the same without a finger; going in slides the new page over the old one. The page before stays
+   on the screen until the live one is ready, so nothing blinks. Pages pushed on the stack keep swipeBack; pages opened from the partner's More
+   uncover the menu (partner.js). html.bk-in = you are inside: no bar at the bottom, an arrow instead of the plus. */
+(function(){if(window.ORBBACK)return;var D=document,H=D.documentElement,SN={},TR=[],U=null,M=null,busy=0,g=null,T=0,OVER='#ox-sheet,#om-menu-ov,.lb-ov,#orb-lb,#orb-ask,.oxv.on,.fx-lb,.vx.on,.ox-drawer.on,#wsx.on,.oc-story,dialog[open],.cxh,.fx-cpx,.oxc';
+ function ok(){return !!(window.OX&&OX.el&&OX.R&&H.classList.contains('ox-on')&&innerWidth<900)}
+ function st(){return D.getElementById('ox-stack')}function col(){return D.getElementById('ox-col')}
+ function sec(h){var m=/^#x\/([^\/?]+)(?:\/([^?]+))?/.exec(h||'');return m?{id:m[1],arg:m[2]||''}:null}
+ function chat(h){var s=sec(h);return !!(s&&s.arg&&/^spaces?$/.test(s.id))}
+ function inner(h){var s=sec(h||location.hash);if(!s||!ok())return false;if(chat(h||location.hash))return true;if(s.id==='more')return !!s.arg;if(s.id===OX.R.home||D.querySelector('#ox .ox-tabs a[data-id="'+s.id+'"]'))return false;var x=OX.R.byId[s.id];return !!x&&(OX.role!=='team'||!!x.back)}
+ function menu(){return !!(OX.el&&OX.el.classList.contains('p3-from'))}
+ function calm(){try{return matchMedia('(prefers-reduced-motion:reduce)').matches}catch(e){return false}}
+ function rtl(){try{return !!(window.OM&&OM.rtl&&OM.rtl())}catch(e){return false}}
+ function mark(){var on=ok()&&(inner()||menu());H.classList.toggle('bk-in',on);var s=st();if(s&&s.children.length<2&&H.classList.contains('ox-deep')){H.classList.remove('ox-deep');OX.depth=0}}
+ /* a still picture of the page, taken when it is left */
+ function snap(){var c=col(),r;if(!c||!c.firstElementChild)return null;r=c.getBoundingClientRect();var k=c.cloneNode(true),cs=getComputedStyle(c),a=c.querySelectorAll('canvas'),b=k.querySelectorAll('canvas');[].forEach.call(a,function(x,i){try{b[i].getContext('2d').drawImage(x,0,0)}catch(e){}});
+  k.querySelectorAll('iframe,video').forEach(function(x){var e=D.createElement('div');e.style.cssText='width:100%;aspect-ratio:16/9';if(x.poster)e.style.background='center/cover url("'+x.poster+'")';x.replaceWith(e)});k.querySelectorAll('.ptr').forEach(function(x){x.remove()});k.classList.remove('om-xf','om-under');k.style.cssText='position:absolute;left:0;margin:0;width:'+r.width+'px;padding:'+cs.padding+';top:'+r.top+'px;transform:none';return {k:k,y:window.scrollY||0}}
+ function under(h,top){drop();U=D.createElement('div');U.className='bk-u'+(top?' bk-top':'');U.inert=true;U.setAttribute('aria-hidden','true');U.innerHTML='<div class="bk-w"></div><i></i>';var s=SN[h];if(s)U.firstChild.appendChild(s.k.cloneNode(true));var x=st();x.parentNode.insertBefore(U,x.nextSibling);H.classList.add('bk-on');return U}
+ function drop(){clearTimeout(T);if(U){U.remove();U=null}if(M){M.style.transform='';M=null}H.classList.remove('bk-on','bk-chat','bk-land')}
+ function take(){var c=H.classList.contains('oxm-on')&&D.getElementById('oxm');M=c||col();H.classList.toggle('bk-chat',!!c);return M}
+ function X(k){return 'translate3d('+(rtl()?-k:k)*100+'%,0,0)'}function Y(k){return 'translate3d('+(rtl()?30:-30)*(1-k)+'%,0,0)'}
+ function paint(k){M.style.transform=X(k);if(U){U.firstChild.style.transform=Y(k);U.lastChild.style.opacity=.34*(1-k)}}
+ function run(a,b,ms,then){var o={duration:ms,easing:'cubic-bezier(.32,.72,0,1)',fill:'both'},A=[M.animate([{transform:X(a)},{transform:X(b)}],o)];if(U){A.push(U.firstChild.animate([{transform:Y(a)},{transform:Y(b)}],o));A.push(U.lastChild.animate([{opacity:.34*(1-a)},{opacity:.34*(1-b)}],o))}
+  var f=0,end=function(){if(f++)return;clearTimeout(t);if(M)paint(b);A.forEach(function(x){try{x.cancel()}catch(e){}});then()},t=setTimeout(end,ms+120);A[0].onfinish=end;return end}
+ function prev(){return TR.length>1?TR[TR.length-2]:null}
+ /* leave: from where the finger is, at the speed of the finger */
+ function leave(k,v){busy=1;var w=innerWidth,ms=calm()?1:Math.max(150,Math.min(360,v>.3?(1-k)*w/v*1.6:140+230*(1-k)));if(OX.role==='partner')H.classList.remove('bk-in');run(k,1,ms,land)}
+ function land(){var p=prev(),y=p&&SN[p]?SN[p].y:0,c=M,n=0,good=0,t0=Date.now(),was=location.hash;if(U){U.classList.add('bk-top');U.firstChild.style.transform='';U.lastChild.style.opacity=0}H.classList.add('bk-land');if(c)c.style.visibility='hidden';
+  if(p)history.back();else OX.go(OX.R.home);
+  (function w(){n++;var here=location.hash!==was,e=col();if(here&&c){c.style.transform='';c.style.visibility='';M=null}var ld=!here||!e||[].some.call(e.querySelectorAll('.ox-skel,.ox-ld,.orb-loader,.p3-skel,.fx-spin'),function(q){return q.getClientRects().length});good=ld?0:good+1;
+   if(here&&y&&Math.abs((window.scrollY||0)-y)>2&&H.scrollHeight>=y+innerHeight-4)window.scrollTo({top:y,left:0,behavior:'instant'});
+   if(good>2||Date.now()-t0>1600){if(c){c.style.transform='';c.style.visibility=''}drop();busy=0;mark();return}setTimeout(w,40)})()}
+ function go(){if(!ok()||busy||menu()||!inner()||!st()||st().children.length>1)return false;if(U)drop();under(prev());take();paint(0);leave(0,0);return true}
+ /* the finger */
+ function hs(el,top){for(;el&&el!==top&&el.nodeType===1;el=el.parentElement)if(el.scrollWidth>el.clientWidth+4&&/auto|scroll/.test(getComputedStyle(el).overflowX))return true;return false}
+ D.addEventListener('touchstart',function(e){g=null;if(e.touches.length!==1||busy||!ok()||!inner()||menu()||!st()||st().children.length>1||D.querySelector(OVER))return;var t=e.touches[0],r=rtl(),x=r?innerWidth-t.clientX:t.clientX,strip=e.target.id==='ox-edge';
+  if(!strip&&!(OX.el.contains(e.target)))return;if(x>24&&(e.target.closest('input,textarea,select,[contenteditable],video,audio,canvas,iframe,.om-tabbar,.om-panes,.fx-media,.ox-rec,[data-noswipe],.oxm-r,.oxm-f,.ox-tabs,.leaflet-container')||hs(e.target,OX.el)))return;if(x<=24&&!strip)e.stopPropagation();g={x:t.clientX,y:t.clientY,r:r,l:0,k:0,v:0,lx:t.clientX,lt:performance.now()}},{capture:true,passive:true});
+ D.addEventListener('touchmove',function(e){if(!g)return;var t=e.touches[0],s=g.r?-1:1,dx=(t.clientX-g.x)*s,dy=t.clientY-g.y;if(!g.l){if(Math.abs(dx)<9&&Math.abs(dy)<9)return;if(dx<=0||Math.abs(dx)<Math.abs(dy)*1.25){g=null;return}g.l=1;g.x=t.clientX;dx=0;if(D.activeElement&&/^(INPUT|TEXTAREA)$/.test(D.activeElement.tagName))D.activeElement.blur();under(prev());take()}
+  if(e.cancelable)e.preventDefault();var n=performance.now();g.v=.75*((t.clientX-g.lx)*s/Math.max(1,n-g.lt))+.25*g.v;g.lx=t.clientX;g.lt=n;g.k=Math.max(0,Math.min(1,dx/innerWidth));paint(g.k)},{capture:true,passive:false});
+ function lift(e){var q=g;g=null;if(!q||!q.l)return;if(performance.now()-q.lt>90)q.v=0;if(e.type!=='touchcancel'&&q.v>-.25&&(q.k>.36||q.k+q.v*150/innerWidth>.4))return leave(q.k,q.v);busy=1;run(q.k,0,calm()?1:120+200*q.k,function(){drop();busy=0;mark()})}
+ D.addEventListener('touchend',lift,{capture:true,passive:true});D.addEventListener('touchcancel',lift,{capture:true,passive:true});
+ /* the arrow inside a chat and on a section page */
+ D.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#ox .oxm-back,#ox #ox-col .ox-back');if(b&&go()){e.preventDefault();e.stopImmediatePropagation();try{orbTap('tap')}catch(x){}}},true);
+ /* going in. The phone reports the new address (popstate) before the core draws the new page (hashchange): then the old one is still there to be kept. */
+ var K=null;function keep(){var h=location.hash,old=TR[TR.length-1],s=st();if(!old||h===old||!ok()||!inner(h)||TR.length>1&&TR[TR.length-2]===h||!s||s.children.length>1){K=null;return}if(K&&K.h===h)return;var p=snap();K=p&&{h:h,old:old,p:p};
+  /* the picture is on the screen before the core empties the page */if(K&&!window.__ocPush&&!calm()&&!busy&&!g&&!D.querySelector('#ox.p3-md,.ox-drawer.on,#ox-sheet')&&!(chat(old)&&chat(h))){SN[old]=p;busy=1;under(old,1);K.go=1;K.t=setTimeout(function(){if(K&&K.go){K=null;busy=0;drop()}},900)}}
+ window.addEventListener('popstate',keep,true);
+ window.addEventListener('hashchange',function(){if(!window.OX||!OX.el)return;var h=location.hash,old=TR[TR.length-1];if(h===old)return mark();if(TR.length>1&&TR[TR.length-2]===h){TR.pop();setTimeout(mark,0);return}
+  var into=ok()&&inner(h);if(!into){TR=[h];SN={};if(!busy)drop();setTimeout(mark,0);return}
+  var q=K&&K.h===h&&K.old===old?K:null;K=null;if(q){SN[old]=q.p;clearTimeout(q.t)}TR.push(h);if(TR.length>12)TR.shift();setTimeout(mark,0);if(!q||!q.go){return}
+  var c=chat(h),t0=Date.now();
+  (function w(){if(location.hash!==h){busy=0;return drop()}var m=c?H.classList.contains('oxm-on')&&D.getElementById('oxm'):col();if(!m){if(Date.now()-t0>2500){busy=0;return drop()}return requestAnimationFrame(w)}if(!c&&!w.n){w.n=1;return setTimeout(w,0)}
+   if(!U){busy=0;return}take();paint(1);U.classList.remove('bk-top');run(1,0,340,function(){drop();busy=0;mark()})})()},true);
+ /* pages on the stack: the bar on top and the tabs belong to the page underneath, so the new page slides over them and uncovers them again */
+ function cover(ms){if(!ok()||calm())return;H.classList.add('sb-drag');clearTimeout(cover.t);cover.t=setTimeout(function(){H.classList.remove('sb-drag')},ms)}
+ (function hook(){if(!window.OX||!OX.push||!OX.popTop)return setTimeout(hook,300);if(OX.push.__bk)return;var p=OX.push,q=OX.popTop;OX.push=function(){var s=st();if(s&&s.children.length<2)cover(420);return p.apply(this,arguments)};OX.push.__bk=1;OX.popTop=function(){var s=st();if(s&&s.children.length===2)cover(420);return q.apply(this,arguments)}})();
+ window.ORBBACK={go:go,inner:function(){return !!(ok()&&inner())},mark:mark,state:function(){return{tr:TR.slice(),busy:busy,sn:Object.keys(SN)}}};
+ function boot(){if(ok()&&!TR.length&&/^#x\//.test(location.hash))TR=[location.hash];mark()}setInterval(boot,600);window.addEventListener('resize',mark)})();

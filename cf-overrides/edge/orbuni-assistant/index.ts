@@ -1021,7 +1021,24 @@ async function readStream(r: Response, onText: (t: string) => void): Promise<{ c
 // Calls Anthropic, walking down the model list until one is accepted; drops
 // to a simpler thinking setting if the model doesn't take the richer one.
 // With onText the reply is streamed and each bit of text is handed on live.
-async function callClaude(payload: Record<string, unknown>, think: boolean, onText?: (t: string) => void, fast = false): Promise<{ ok: boolean; status: number; data?: any; detail?: string; model?: string }> {
+// When Claude itself cannot answer (credit empty, key refused, busy, down), our free backup on Cloudflare does (23 Dec 2026).
+const BACKUP_URL = "https://orbuni-ai.orbuni.workers.dev/";
+let DOWN_UNTIL = 0;
+async function callClaude(payload: Record<string, unknown>, think: boolean, onText?: (t: string) => void, fast = false): Promise<{ ok: boolean; status: number; data?: any; detail?: string; model?: string; claude?: string }> {
+  let r: any = null;
+  if(Date.now() > DOWN_UNTIL){ r = await askClaude(payload, think, onText, fast); if(r.ok || r.status === 502 && /stream broke/.test(r.detail || "")) return r; }
+  const dead = !r || r.status === 401 || r.status === 403 || r.status === 429 || r.status === 529 || r.status >= 500 || /credit balance|billing/i.test(r.detail || "");
+  if(!dead || !CRON_SECRET) return r;
+  if(r && /credit balance|billing/i.test(r.detail || "")) DOWN_UNTIL = Date.now() + 5 * 60000;
+  if(r) console.warn("claude is down, using the backup", r.status, String(r.detail || "").slice(0, 200));
+  try{
+    const b = await fetch(BACKUP_URL, { method: "POST", headers: { "content-type": "application/json", "x-orb-secret": CRON_SECRET, "x-orb-size": "big" }, body: JSON.stringify(payload) });
+    if(b.ok){ const d = await b.json(); if(onText) for(const c of d.content || []) if(c.type === "text") onText(c.text); return { ok: true, status: 200, data: d, model: d.model, claude: r ? r.detail : "paused" }; }
+    console.warn("backup", b.status, (await b.text()).slice(0, 300));
+  }catch(e){ console.warn("backup", String(e)); }
+  return r || { ok: false, status: 503, detail: "backup did not answer" };
+}
+async function askClaude(payload: Record<string, unknown>, think: boolean, onText?: (t: string) => void, fast = false): Promise<{ ok: boolean; status: number; data?: any; detail?: string; model?: string }> {
   const main = GOOD_MODEL ? [GOOD_MODEL, ...MODELS.filter((m) => m !== GOOD_MODEL)] : MODELS;
   const order = fast ? [...FAST_MODELS, ...main].filter((m, i, a) => a.indexOf(m) === i) : main;
   let last = { ok: false, status: 0, detail: "no model tried" } as any;
@@ -1337,7 +1354,7 @@ Deno.serve(async (req: Request) => {
     if(!ANTHROPIC_KEY) return json(200, { ok: false, error: "ANTHROPIC_API_KEY missing" });
     if(body.section === "__ping"){
       const r = await callClaude({ max_tokens: 5, messages: [{ role: "user", content: "Say ok." }] }, false);
-      return json(200, { ok: r.ok, status: r.status, model: r.model, detail: r.ok ? undefined : r.detail });
+      return json(200, { ok: r.ok, status: r.status, model: r.model, detail: r.ok ? undefined : r.detail, claude: r.claude ? r.claude : r.ok ? "ok" : r.detail });
     }
     // self-test as a partner agency (service client, scoped by partner id in the tools)
     if(body.as_partner){

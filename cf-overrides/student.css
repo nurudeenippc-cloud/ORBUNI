@@ -3137,3 +3137,12 @@ html.tmx-nt #ox.role-team .ox-rail,html.tmx-nt #ox.role-team .ox-rail *{transiti
 .oxv-w .do-w button{border-color:rgba(255,255,255,.25);color:#fff}.oxv-w .do-w{margin:12px 0 0}
 @media (max-width:360px){.do .do-ft button{padding:0 13px;font-size:15px}.do-l button{font-size:14.500px}}@media (max-width:700px){.su-acts{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}#ox .do-m{padding-inline-start:0}}@media (hover:hover){.do .do-ft button.g:hover,.do-l button:hover,.do-c button:hover,.do-w button:hover{background-color:rgba(127,127,127,.12)}.do-c [aria-pressed=true]:hover{background:var(--x-blue,#1d9bf0)}}
 :is(.do,.do-f) button:focus-visible{outline:2px solid #1d9bf0!important;outline-offset:2px}@media (prefers-reduced-motion:reduce){.do,.do.do-ok .do-i,.do-ck{animation:none}}
+
+/* ===== One way back (23 Dec 2026): the page before lies under the one you leave; see ORBBACK in student.js ===== */
+.bk-u{position:fixed;inset:0;overflow:hidden;z-index:0;background:var(--ox-bg,#000);pointer-events:none;contain:strict}.bk-u.bk-top{z-index:55}.bk-w{position:absolute;inset:0;will-change:transform}.bk-u>i{position:absolute;inset:0;background:#000;opacity:0;will-change:opacity}
+.bk-u *{animation-duration:.001s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}
+html.bk-on #ox #ox-stack{position:relative;z-index:50;overflow:visible!important;background:none!important}html.bk-on.bk-land #ox #ox-stack{z-index:1}
+html.bk-on #ox #ox-stack>#ox-col{transition:none!important;animation:none!important}
+html.bk-on:not(.bk-chat) #ox #ox-stack>#ox-col{background:var(--ox-bg,#000);min-height:100dvh;box-shadow:-12px 0 34px rgba(0,0,0,.3)}
+html.bk-on.bk-chat #ox #ox-stack{z-index:120}html.bk-on.bk-chat #ox #ox-stack>#ox-col{background:none!important}html.bk-on.bk-chat #oxm{animation:none!important;transition:none!important;box-shadow:-12px 0 34px rgba(0,0,0,.3)}
+html[data-theme=light].bk-on #ox #ox-stack>#ox-col,html[data-theme=light].bk-on.bk-chat #oxm{box-shadow:-10px 0 30px rgba(0,0,0,.12)}

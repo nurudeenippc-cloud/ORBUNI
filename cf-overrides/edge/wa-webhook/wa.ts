@@ -12,6 +12,7 @@ const TW_SID = env("TWILIO_ACCOUNT_SID");
 const TW_TOKEN = env("TWILIO_AUTH_TOKEN");
 export const WA_FROM = env("TWILIO_WHATSAPP_FROM") || "whatsapp:+14437025942";
 const ANTHROPIC_KEY = env("ANTHROPIC_API_KEY");
+const BACKUP = "backup", BACKUP_URL = "https://orbuni-ai.orbuni.workers.dev/", BACKUP_KEY = env("ORB_CRON_SECRET");
 export const WEBHOOK_URL = "https://ytsebzdykfeiiuxbdtvr.supabase.co/functions/v1/wa-webhook";
 const PORTAL = "https://myorbuni.com";
 
@@ -369,7 +370,7 @@ export type LibItem = { key: string; kind: string; title: string; use_when: stri
 export async function runAgent(history: { role: "user" | "assistant"; content: string }[], file: unknown, contactName: string,
   extra: { library?: LibItem[]; webinar?: unknown; sentMedia?: string[]; overview?: string; find?: (q: Record<string, unknown>) => Promise<unknown>; trace?: unknown[] } = {}): Promise<AgentOut | null> {
   const lib = extra.library || [];
-  if (!ANTHROPIC_KEY) return null;
+  if (!ANTHROPIC_KEY && !BACKUP_KEY) return null;
   // The rules never change, so they are cached (a cache read costs a tenth of normal
   // input). The student's file and today's date change, so they come after the marker.
   const system = [
@@ -419,8 +420,13 @@ export async function runAgent(history: { role: "user" | "assistant"; content: s
       required: ["subjects"],
     },
   });
-  const order = GOOD_MODEL ? [GOOD_MODEL, ...MODELS.filter((m) => m !== GOOD_MODEL)] : MODELS;
+  // the free backup (Cloudflare) comes last: only when Claude cannot answer, e.g. the credit is empty (23 Dec 2026)
+  const order = [...(GOOD_MODEL ? [GOOD_MODEL, ...MODELS.filter((m) => m !== GOOD_MODEL)] : MODELS), BACKUP];
+  let down = false;
   for (const model of order) {
+    if (down && model !== BACKUP) continue;
+    const spare = model === BACKUP;
+    if (spare && !BACKUP_KEY) return null;
     try {
       // Newer models choose the tool themselves (forcing it is refused) and take an
       // effort level; "low" suits short chat replies and keeps thinking cheap.
@@ -432,16 +438,17 @@ export async function runAgent(history: { role: "user" | "assistant"; content: s
         const body: Record<string, unknown> = { model, max_tokens: newer ? 4000 : 900, system, messages: msgs, tools,
           tool_choice: newer ? { type: "auto" } : extra.find && round < 4 ? { type: "any" } : { type: "tool", name: "respond" } };
         if (newer) body.output_config = { effort: "low" };
-        const r = await fetch("https://api.anthropic.com/v1/messages", {
+        const r = await fetch(spare ? BACKUP_URL : "https://api.anthropic.com/v1/messages", {
           method: "POST",
-          headers: { "content-type": "application/json", "x-api-key": ANTHROPIC_KEY, "anthropic-version": "2023-06-01" },
+          headers: spare ? { "content-type": "application/json", "x-orb-secret": BACKUP_KEY } : { "content-type": "application/json", "x-api-key": ANTHROPIC_KEY, "anthropic-version": "2023-06-01" },
           body: JSON.stringify(body),
         });
         if (!r.ok) {
           const t = await r.text();
           console.error("anthropic", model, r.status, t.slice(0, 300));
-          if (r.status === 404 || r.status === 400) { skip = true; break; }   // model not available here: try the next one
-          return null;
+          if (spare) return null;
+          if (!(r.status === 404 || r.status === 400) || /credit balance|billing/i.test(t)) down = true;   // not this model but Claude itself: straight to the backup
+          skip = true; break;
         }
         j = await r.json();
         if (j.stop_reason === "refusal") { console.warn("anthropic refusal", model); skip = true; break; }
@@ -469,13 +476,14 @@ export async function runAgent(history: { role: "user" | "assistant"; content: s
         if (txt) out = { reply: txt, handoff: false, reason: "", buttons: [], link: "none", media: "none", action: "none" };
       }
       if (!out) return null;
-      GOOD_MODEL = model;
+      if (!spare) GOOD_MODEL = model;
       const u = j.usage || {};
       console.log("ai", model, "in", u.input_tokens, "cached", u.cache_read_input_tokens || 0, "written", u.cache_creation_input_tokens || 0, "out", u.output_tokens);
       return { ...out, model, usage: u };
     } catch (e) {
       console.error("anthropic fetch", String(e));
-      return null;
+      if (spare) return null;
+      down = true;
     }
   }
   return null;
