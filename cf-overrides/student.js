@@ -3381,7 +3381,10 @@ window.ocConfetti=ocConfetti;
    D.querySelectorAll('#ox .tmm-t b,#ox .tmm-t small').forEach(function(n){var t=n.textContent;if(/(^|[^y])orbuni/i.test(t))n.textContent=t.replace(/(^|[^y])orbuni/gi,'$1myORBUNI')})}}
  D.addEventListener('click',function(e){if(!window.OX||OX.role!=='team')return;var a=e.target.closest&&e.target.closest('a[href^="https://wa.me/"]');if(!a)return;var m=/^https:\/\/wa\.me\/(\d{8,16})/.exec(a.href);if(!m)return;e.preventDefault();e.stopPropagation();
   var r=a.closest('.ox-row,.ta-card,article,.ox-li'),b=r&&r.querySelector('b');orbWa(m[1],b?b.textContent.trim():'')},true);
- setInterval(hook,700);window.addEventListener('hashchange',function(){setTimeout(hook,60)});hook()})();
+ /* the row in More tools is ours from the first moment, however early the finger is */
+ D.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.tmm-row[onclick*="\'wa\'"]');if(!b||b.classList.contains('lock')||!window.OX||OX.role!=='team')return;hook();if(!(OX.R&&OX.R.byId&&OX.R.byId.wa))return;e.preventDefault();e.stopImmediatePropagation();OX.go('wa')},true);
+ var lost=0;function there(){if(!window.OX||OX.role!=='team'||!OX.el||!OX.R||!OX.R.byId||!OX.R.byId.wa)return;if(/^#x\/(m\/)?wa(\/|$)/.test(location.hash)&&!D.getElementById('wx-app')&&!OX.depth){if(!lost)lost=Date.now();else if(Date.now()-lost>900){lost=Date.now()+4000;OX.go('wa',(/^#x\/wa\/([\w-]+)/.exec(location.hash)||[])[1])}}else lost=0}
+ var fast=setInterval(hook,90);setTimeout(function(){clearInterval(fast)},12000);setInterval(function(){hook();there()},700);window.addEventListener('hashchange',function(){setTimeout(hook,60)});hook()})();
 
 /* ===== One viewer for every document and photo, in every portal (22 Dec 2026, owner: "if I want to click on X or download it, I cannot").
    The old one put its X and Download under the iPhone's clock, showed only the first page of a PDF there and nothing at all on Android.
