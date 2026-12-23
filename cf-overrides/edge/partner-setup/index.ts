@@ -57,9 +57,10 @@ const cash = (v: any): number => { const n = Number(v && typeof v === "object" ?
 async function sellerOf(svc: any, x: any): Promise<{ id: string; team: boolean; company: boolean; name: string; ok: boolean; whop_account_id: string | null } | null> {
   if (x?.partner_id) { const { data: p } = await svc.from("partners").select("id, status, agency_name, whop_account_id").eq("id", x.partner_id).maybeSingle(); return p ? { id: p.id, team: false, company: false, name: p.agency_name || "", ok: p.status === "approved", whop_account_id: p.whop_account_id || null } : null; }
   if (!x?.seller_id) return null;
-  const { data: m } = await svc.from("profiles").select("id, first_name, last_name, role, archived_at").eq("id", x.seller_id).maybeSingle(); if (!m) return null;
-  const { data: w } = x.company ? { data: { account_id: PLATFORM_BIZ } } : await svc.from("team_wallets").select("account_id").eq("profile_id", m.id).maybeSingle();
-  return { id: m.id, team: true, company: !!x.company, name: x.company ? "myORBUNI" : ((m.first_name || "") + " " + (m.last_name || "")).trim(), ok: ["staff", "admin"].includes(m.role) && !m.archived_at, whop_account_id: w?.account_id || null };
+  const { data: m } = await svc.from("profiles").select("id, first_name, last_name, role, archived_at, is_owner").eq("id", x.seller_id).maybeSingle(); if (!m) return null;
+  const own = !!x.company || !!m.is_owner; /* the owner has one account: ours */
+  const { data: w } = own ? { data: { account_id: PLATFORM_BIZ } } : await svc.from("team_wallets").select("account_id").eq("profile_id", m.id).maybeSingle();
+  return { id: m.id, team: true, company: own, name: own ? "myORBUNI" : ((m.first_name || "") + " " + (m.last_name || "")).trim(), ok: ["staff", "admin"].includes(m.role) && !m.archived_at, whop_account_id: w?.account_id || null };
 }
 async function serviceProduct(svc: any, s: any, acc: string): Promise<{ id?: string; error?: string }> {
   const about = { title: String(s.title || "Service").slice(0, 80), headline: String(s.summary || "").slice(0, 80) || null, description: String(s.details || s.summary || "").slice(0, 1500) || null };
@@ -327,7 +328,8 @@ async function walletPass(acc: string): Promise<{ token: string; expires_at: str
 async function teamWallet(svc: any, uid: string, action: string, body: any): Promise<{ status: number; body: any }> {
   const { data: me } = await svc.from("profiles").select("id, first_name, last_name, email, role, job_title, is_owner").eq("id", uid).maybeSingle();
   if (!me || !["staff", "admin"].includes(me.role)) return { status: 403, body: { error: "Team only." } };
-  const { data: mine } = await svc.from("team_wallets").select("account_id, label, asked_at").eq("profile_id", uid).maybeSingle();
+  /* the owner has no second business: their wallet is the company's own account (23 Dec 2026, owner: "you should only just use one") */
+  const { data: mine } = me.is_owner ? { data: { account_id: PLATFORM_BIZ, label: "Company", asked_at: null } } : await svc.from("team_wallets").select("account_id, label, asked_at").eq("profile_id", uid).maybeSingle();
   if (action === "tw_ask") {
     if (mine?.account_id) return { status: 200, body: { ok: true, already: true } };
     if (mine?.asked_at && Date.now() - new Date(mine.asked_at).getTime() < 24 * 36e5) return { status: 200, body: { ok: true, asked: true } };
@@ -340,7 +342,7 @@ async function teamWallet(svc: any, uid: string, action: string, body: any): Pro
     if (!me.is_owner) return { status: 403, body: { error: "Only the owner can see the team's wallets." } };
     if (action === "tw_open") {
       const pid = String(body.profile_id || ""); if (!UUID.test(pid)) return { status: 400, body: { error: "Whose wallet?" } };
-      const { data: p } = await svc.from("profiles").select("id, first_name, last_name, email, role, job_title, archived_at").eq("id", pid).maybeSingle(); if (!p || !["staff", "admin"].includes(p.role) || p.archived_at || !p.email) return { status: 400, body: { error: "Wallets are for the team." } };
+      const { data: p } = await svc.from("profiles").select("id, first_name, last_name, email, role, job_title, archived_at, is_owner").eq("id", pid).maybeSingle(); if (p?.is_owner) return { status: 409, body: { error: "Your wallet is My Orbuni. It is already open." } }; if (!p || !["staff", "admin"].includes(p.role) || p.archived_at || !p.email) return { status: 400, body: { error: "Wallets are for the team." } };
       const { data: h } = await svc.from("team_wallets").select("account_id").eq("profile_id", pid).maybeSingle();
       if (!h?.account_id) {
         const label = jobLabel(p.job_title), nm = ((p.first_name || "") + " " + (p.last_name || "")).trim() || p.email;
@@ -351,13 +353,13 @@ async function teamWallet(svc: any, uid: string, action: string, body: any): Pro
         if (pid !== uid) await svc.rpc("notify_one", { p_to: pid, p_kind: "system_alert", p_title: "Your wallet is open", p_body: "See your balance, get paid and withdraw. More tools, My wallet.", p_entity_type: "team_wallet", p_entity_id: null, p_payload: { go: "team_wallet" } });
       }
     }
-    const [{ data: ppl }, { data: tw }, co] = await Promise.all([svc.from("profiles").select("id, first_name, last_name, photo_path, job_title, is_owner").in("role", ["staff", "admin"]).is("archived_at", null).order("created_at"), svc.from("team_wallets").select("profile_id, account_id, asked_at"), whopCall("GET", "/accounts/" + PLATFORM_BIZ)]);
+    const [{ data: ppl }, { data: tw }, co] = await Promise.all([svc.from("profiles").select("id, first_name, last_name, photo_path, job_title, is_owner").in("role", ["staff", "admin"]).is("archived_at", null).not("is_owner", "is", true).order("created_at"), svc.from("team_wallets").select("profile_id, account_id, asked_at"), whopCall("GET", "/accounts/" + PLATFORM_BIZ)]);
     const by: Record<string, any> = {}; for (const x of tw || []) by[x.profile_id] = x;
     const list = await Promise.all((ppl || []).map(async (p: any) => { const w = by[p.id], a = w?.account_id ? await whopCall("GET", "/accounts/" + w.account_id) : null; return { id: p.id, name: ((p.first_name || "") + " " + (p.last_name || "")).trim(), photo: p.photo_path || null, job: p.job_title || "", label: jobLabel(p.job_title), me: p.id === uid, open: !!w?.account_id, asked: !!w?.asked_at && !w?.account_id, total: a && a.ok ? cash(a.j?.total_usd) : null }; }));
     return { status: 200, body: { ok: true, company: co.ok ? cash(co.j?.total_usd) : null, list } };
   }
   /* the company's own account: the owner looks at it here, moving its money stays with the approval rules */
-  const company = body.of === "company"; if (company && !me.is_owner) return { status: 403, body: { error: "Only the owner can see this." } };
+  const company = body.of === "company" || !!me.is_owner; if (company && !me.is_owner) return { status: 403, body: { error: "Only the owner can see this." } };
   const acc = company ? PLATFORM_BIZ : mine?.account_id;
   if (!acc) return { status: 409, body: { error: "Your wallet isn't open yet.", setup: true, asked: !!mine?.asked_at, owner: !!me.is_owner, label: jobLabel(me.job_title) } };
   if (action === "wallet") { const r = await walletHome(acc, String(body.range || "1M")); if (r.body?.ok) Object.assign(r.body, { label: company ? "Company" : jobLabel(me.job_title), owner: !!me.is_owner }); return r; }
@@ -477,6 +479,18 @@ Deno.serve(async (req) => {
       const l = await teamWallet(svc0, o?.id, "tw_list", {}), c = await teamWallet(svc0, o?.id, "wallet", { of: "company", range: "1M" });
       return json(200, { list: { status: l.status, company: l.body.company, list: (l.body.list || []).map((x: any) => [x.label, x.open, x.asked, x.total]) }, company: { status: c.status, total: c.body.total, label: c.body.label, pts: c.body.line?.pts?.length, acts: c.body.act?.length },
         member: { list: (await teamWallet(svc0, m?.id, "tw_list", {})).status, open: (await teamWallet(svc0, m?.id, "tw_open", { profile_id: m?.id })).status, company: (await teamWallet(svc0, m?.id, "wallet", { of: "company" })).status, own: (await teamWallet(svc0, m?.id, "wallet", {})).body } });
+    }
+    /* "tw_remove_owner": takes away the extra business once made for the owner by mistake; only that one, only while it is empty and unused */
+    if (b.action === "tw_remove_owner") {
+      const { data: o } = await svc0.from("profiles").select("id").eq("is_owner", true).limit(1).maybeSingle(), { data: w } = await svc0.from("team_wallets").select("account_id").eq("profile_id", o?.id).maybeSingle();
+      if (!o || !w?.account_id || w.account_id === PLATFORM_BIZ) return json(200, { ok: true, none: true });
+      const a = await whopCall("GET", "/accounts/" + w.account_id), n = a.j || {};
+      if (!a.ok || n.external_id !== "team_" + o.id || n.parent_account?.id !== PLATFORM_BIZ) return json(409, { error: "not the account we made", status: a.status });
+      if (cash(n.total_usd) !== 0 || cash(n.total_earned_usd) !== 0 || ((n.balances || []) as any[]).some((x) => Number(x.balance) !== 0)) return json(409, { error: "it is not empty" });
+      if (b.dry) return json(200, { dry: true, id: w.account_id, title: n.title, total: n.total_usd });
+      const d = await whopCall("DELETE", "/accounts/" + w.account_id); if (!d.ok) return json(502, { error: whopErr(d), status: d.status });
+      await svc0.from("team_wallets").delete().eq("profile_id", o.id).eq("account_id", w.account_id);
+      return json(200, { ok: true, deleted: w.account_id, title: n.title, gone: (await whopCall("GET", "/accounts/" + w.account_id)).status });
     }
     /* "wallet_test": only reads the balance, the line and the movements of a demo agency */
     if (b.action === "wallet_test" && UUID.test(String(b.partner_id || ""))) {

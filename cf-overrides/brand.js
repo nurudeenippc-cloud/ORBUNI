@@ -141,6 +141,28 @@
     try { phone(); } catch (e) {}
   }
   window.orbTap = play;
+  /* ---- the feel of drawing (pull down to refresh, 23 Dec 2026): many tiny ticks that follow the finger, one stronger when it is far enough.
+     Android: the phone is asked for each tick, anywhere on the page. iPhone: a page may not ask while a finger moves, but Safari itself ticks each time a finger
+     that went down on a REAL switch crosses its middle (WebKit CheckboxSwitch: trusted touches only, from 0.2 s on). So the bar at the top carries one wide, invisible
+     switch; while the finger draws, the switch is slid under it, left and right, and every slide is one tick. window.orbDraw(strong), window.orbDrawBar(bar). */
+  var zone = null, dl = 0;
+  window.orbDraw = function (strong) {
+    if (!touch || !on()) return; var n = Date.now(); if (!strong && n - dl < 26) return; dl = n; if (window.__draws) window.__draws.push(strong ? 2 : 1);
+    try { if (!IOS && 'vibrate' in navigator) { navigator.vibrate(strong ? 26 : 9); return; } } catch (e) {}
+    if (zone && zone.on) { zone.side = 1 - zone.side; zone.place(zone.x); } else try { phone(); } catch (e) {} /* older iPhones still allow asking */
+  };
+  window.orbDrawBar = function (bar) {
+    if (!IOS || !touch || !bar || bar.__dz && bar.__dz.isConnected) return;
+    var h = D.createElement('orb-draw'), i = D.createElement('input'), z = { on: false, side: 0, x: 0 }; h.setAttribute('aria-hidden', 'true'); h.setAttribute('data-tap', ''); h.setAttribute('data-no-tap', '');
+    h.style.cssText = 'position:absolute;inset:0;z-index:-1;overflow:hidden;display:block'; i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1; i.setAttribute('aria-hidden', 'true');
+    i.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;margin:0;opacity:.001;touch-action:none;-webkit-tap-highlight-color:transparent';
+    z.place = function (x) { var r = h.getBoundingClientRect(); z.x = x; i.style.transform = 'translateX(' + Math.round(x - r.left - r.width * (z.side ? .96 : .04)) + 'px)'; i.getBoundingClientRect(); };
+    i.addEventListener('touchstart', function (e) { if (e.touches.length !== 1) return; zone = z; z.on = true; z.side = i.checked ? 1 : 0; z.place(e.touches[0].clientX); }, { passive: true });
+    i.addEventListener('touchmove', function (e) { if (z.on) z.place(e.touches[0].clientX); }, { passive: true });
+    ['touchend', 'touchcancel'].forEach(function (k) { i.addEventListener(k, function () { z.on = false; if (zone === z) zone = null; setTimeout(function () { if (!z.on) i.style.transform = ''; }, 60); }, { passive: true }); });
+    ['click', 'input', 'change'].forEach(function (k) { i.addEventListener(k, function (e) { e.stopPropagation(); }); });
+    h.attachShadow({ mode: 'open' }).appendChild(i); bar.__dz = h; bar.appendChild(h);
+  };
   /* ---- sounds: made by the phone itself (nothing to download), soft, and only for something that happened, never for a plain press.
      window.orbSound('success'|'error'|'money'|'notify'|'send'); off with "Sounds" in the menu; an iPhone on silent stays silent and music keeps playing. */
   var AC = null, sl = 0, sk = '';
