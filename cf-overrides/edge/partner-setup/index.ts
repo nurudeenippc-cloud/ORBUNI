@@ -160,13 +160,20 @@ ${l.note ? `<p style="margin:14px 0 0;padding:14px 16px;border-radius:14px;backg
 }
 async function payProduct(svc: any, p: any): Promise<string | null> {
   if (p.whop_product_id) return p.whop_product_id;
-  const pr = await whop("/products", { account_id: p.whop_account_id, title: ((p.agency_name || "Payments") + "").slice(0, 70) + " payments", visibility: "hidden" }, "orbuni-prod-" + p.id);
+  const pr = await whop("/products", { account_id: p.whop_account_id, title: ((p.agency_name || "Payments") + "").slice(0, 70) + " payments", visibility: "hidden" }, "orbuni-prod-" + (p.team || p.id));
   if (!pr.ok || !/^prod_/.test(String(pr.j?.id || ""))) return null;
-  await svc.from("partners").update({ whop_product_id: String(pr.j.id) }).eq("id", p.id); return String(pr.j.id);
+  if (p.team) await svc.from("team_wallets").update({ pay_product_id: String(pr.j.id) }).eq("profile_id", p.team); else await svc.from("partners").update({ whop_product_id: String(pr.j.id) }).eq("id", p.id);
+  return String(pr.j.id);
 }
 /* the company as a sender of bills: our own account and the hidden product "ORBUNI" that was already there (nothing new is made) */
 const COMPANY = { id: null, company: true, status: "approved", agency_name: "myORBUNI", email: null, whop_account_id: "biz_340OHdZOPCa81N", whop_product_id: "prod_pLQrv5DcKBzbl" };
-const mineBy = (p: any): [string, any] => p.company ? ["company", true] : ["partner_id", p.id];
+const mineBy = (p: any): [string, any] => p.company ? ["company", true] : p.team ? ["seller_id", p.team] : ["partner_id", p.id];
+/* a teammate as a sender: their own wallet, the one the owner opened for them */
+async function teamPayer(svc: any, uid: string): Promise<any | null> {
+  const [{ data: w }, { data: m }] = await Promise.all([svc.from("team_wallets").select("account_id, pay_product_id").eq("profile_id", uid).maybeSingle(), svc.from("profiles").select("first_name, last_name, archived_at").eq("id", uid).maybeSingle()]);
+  if (!w?.account_id || !m || m.archived_at) return null;
+  return { id: null, team: uid, status: "approved", agency_name: ((m.first_name || "") + " " + (m.last_name || "")).trim() + ", myORBUNI", email: null, whop_account_id: w.account_id, whop_product_id: w.pay_product_id || null };
+}
 /* makes the link or the bill, saves it, emails a bill. Checks are here so nobody can skip them. */
 async function makePay(svc: any, p: any, by: string | null, body: any): Promise<{ status: number; body: any }> {
   const no = (s: number, m: string) => ({ status: s, body: { error: m } });
@@ -184,12 +191,12 @@ async function makePay(svc: any, p: any, by: string | null, body: any): Promise<
     if (b.student_id) {
       if (!UUID.test(String(b.student_id))) return no(400, "Pick the student again.");
       const { data: s } = await svc.from("profiles").select("id, first_name, last_name, email, partner_id, role").eq("id", b.student_id).maybeSingle();
-      if (!s || s.role !== "student" || (!p.company && s.partner_id !== p.id)) return no(403, "That is not one of your students.");
+      if (!s || s.role !== "student" || (!p.company && !p.team && s.partner_id !== p.id)) return no(403, "That is not one of your students.");
       name = plain([s.first_name, s.last_name].filter(Boolean).join(" "), 60) || name; email = String(s.email || "").toLowerCase(); who = s.id;
     }
     if (!name) return no(400, "Who is this bill for?");
     if (!/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/.test(email)) return no(400, "Check the email address.");
-    if (!who) { let q = svc.from("profiles").select("id").eq("role", "student"); if (!p.company) q = q.eq("partner_id", p.id); const { data: s } = await q.ilike("email", email.replace(/[%_\\]/g, "\\$&")).maybeSingle(); who = s?.id || null; }
+    if (!who) { let q = svc.from("profiles").select("id").eq("role", "student"); if (!p.company && !p.team) q = q.eq("partner_id", p.id); const { data: s } = await q.ilike("email", email.replace(/[%_\\]/g, "\\$&")).maybeSingle(); who = s?.id || null; }
     const note = plain(b.note, 300); if (hasLink(note) || hasLink(title) || hasLink(name)) return no(400, "Take the web address out. The bill already has its own button.");
     const today = new Date().toISOString().slice(0, 10), far = new Date(Date.now() + 366 * 864e5).toISOString().slice(0, 10), due = /^\d{4}-\d\d-\d\d$/.test(String(b.due || "")) ? String(b.due) : null;
     if (due && (due < today || due > far)) return no(400, "Pick a pay-by day from today up to one year ahead.");
@@ -202,14 +209,14 @@ async function makePay(svc: any, p: any, by: string | null, body: any): Promise<
   const prod = await payProduct(svc, p); if (!prod) return no(502, "That couldn't be made. Try again in a minute.");
   const variant: any = { account_id: p.whop_account_id, product_id: prod, currency: "usd", description: title, force_create_new_plan: true };
   if (billing === "monthly") { variant.billing_type = "renewal"; variant.renewal_price = amount; variant.billing_period = 30; } else { variant.billing_type = "one_time"; variant.initial_price = amount; }
-  const code = crypto.randomUUID().replace(/-/g, "").slice(0, 12), cfg: any = { account_id: p.whop_account_id, variant, redirect_url: SITE + "/paid/?c=" + code, metadata: p.company ? { pay_code: code, orbuni_bill: "company" } : { orbuni_partner_id: p.id, pay_code: code } }; if (p.company) variant.visibility = "hidden";
+  const code = crypto.randomUUID().replace(/-/g, "").slice(0, 12), cfg: any = { account_id: p.whop_account_id, variant, redirect_url: SITE + "/paid/?c=" + code, metadata: p.company || p.team ? { pay_code: code, orbuni_bill: p.team ? "team" : "company" } : { orbuni_partner_id: p.id, pay_code: code } }; if (p.company) variant.visibility = "hidden";
   if (!all) cfg.payment_method_configuration = { enabled: [], disabled: Object.keys(METHODS).filter((m) => !want.includes(m)).flatMap((m) => METHODS[m]), include_platform_defaults: true };
   const ck = await whop("/checkout_configurations", cfg, "orbuni-pay-" + code), url = String(ck.j?.purchase_url || "");
   if (!ck.ok || !/^https:\/\/(www\.)?whop\.com\//.test(url)) { console.warn("pay", whopErr(ck)); return no(502, "That couldn't be made. Try again in a minute."); }
-  Object.assign(row, { code, partner_id: p.id, ...(p.company ? { company: true } : {}), created_by: by, target_url: url, checkout_id: String(ck.j?.id || "") });
+  Object.assign(row, { code, partner_id: p.id, ...(p.company ? { company: true } : p.team ? { seller_id: p.team } : {}), created_by: by, target_url: url, checkout_id: String(ck.j?.id || "") });
   let saved = false;
   for (let i = 0; i < 4 && !saved; i++) {
-    if (row.kind === "bill") { const { data: n } = await svc.rpc("next_bill_no", { p_partner: p.id }); row.bill_no = n; }
+    if (row.kind === "bill") { const { data: n } = await p.team ? svc.rpc("next_bill_no_team", { p_seller: p.team }) : svc.rpc("next_bill_no", { p_partner: p.id }); row.bill_no = n; }
     const { error } = await svc.from("pay_links").insert(row); if (!error) saved = true; else if (error.code !== "23505") break;
   }
   if (!saved) return no(500, "It was made but couldn't be saved. Try again.");
@@ -231,7 +238,7 @@ async function autoRemind(svc: any): Promise<number> {
     if (step <= x.auto_sent || x.reminders >= 5 || now.getTime() - last < 20 * 36e5 || day > 60 || n >= 40) continue;
     /* take it first, so two runs at the same moment can never send two */
     const { data: mine } = await svc.from("pay_links").update({ auto_sent: step, reminded_at: now.toISOString(), reminders: x.reminders + 1 }).eq("code", x.code).eq("auto_sent", x.auto_sent).is("paid_at", null).select("code"); if (!mine?.length) continue;
-    const { data: p } = x.company ? { data: COMPANY as any } : await svc.from("partners").select("agency_name, email, status").eq("id", x.partner_id).maybeSingle(); if (!p || p.status !== "approved") continue;
+    const { data: p } = x.company ? { data: COMPANY as any } : x.seller_id ? { data: await teamPayer(svc, x.seller_id) } : await svc.from("partners").select("agency_name, email, status").eq("id", x.partner_id).maybeSingle(); if (!p || p.status !== "approved") continue;
     if (await billMail(x, p.agency_name || "Your agent", p.email || null, "remind")) n++; else console.warn("auto remind mail", x.code);
   }
   return n;
@@ -498,11 +505,11 @@ Deno.serve(async (req) => {
       }
       /* bills and payment links: agencies with something still open (or paid lately, once an hour, for refunds) */
       const agencies = new Set<string>(), since = new Date(Date.now() - 45 * 864e5).toISOString();
-      const { data: open } = await svc0.from("pay_links").select("partner_id, company, kind, paid_at").is("disabled_at", null).is("service_id", null).or("created_at.gte." + since + ",sent_at.gte." + since + ",opened_at.gte." + since).limit(500);
-      (open || []).forEach((x: any) => { if (x.kind === "link" || !x.paid_at) agencies.add(x.company ? "company" : x.partner_id); });
-      if (new Date().getUTCMinutes() < 10) { const { data: got } = await svc0.from("pay_sales").select("partner_id").gte("paid_at", since).limit(500); (got || []).forEach((x: any) => agencies.add(x.partner_id || "company")); }
+      const { data: open } = await svc0.from("pay_links").select("partner_id, company, seller_id, kind, paid_at").is("disabled_at", null).is("service_id", null).or("created_at.gte." + since + ",sent_at.gte." + since + ",opened_at.gte." + since).limit(500);
+      (open || []).forEach((x: any) => { if (x.kind === "link" || !x.paid_at) agencies.add(x.company ? "company" : x.seller_id ? "team:" + x.seller_id : x.partner_id); });
+      if (new Date().getUTCMinutes() < 10) { const { data: got } = await svc0.from("pay_sales").select("partner_id, code").gte("paid_at", since).limit(500); (got || []).forEach((x: any) => { if (x.partner_id) agencies.add(x.partner_id); else agencies.add("company"); }); }
       out.agencies = agencies.size; out.payouts = (await payCron(svc0)).checked;
-      for (const id of [...agencies].slice(0, 40)) { const { data: p } = id === "company" ? { data: COMPANY as any } : await svc0.from("partners").select("id, whop_account_id, whop_product_id").eq("id", id).maybeSingle(); if (!p?.whop_product_id) continue; const r = await paySales(svc0, p); out.paid += r.paid.length; if (!r.ok) out.failed++; }
+      for (const id of [...agencies].slice(0, 40)) { const { data: p } = id === "company" ? { data: COMPANY as any } : id.startsWith("team:") ? { data: await teamPayer(svc0, id.slice(5)) } : await svc0.from("partners").select("id, whop_account_id, whop_product_id").eq("id", id).maybeSingle(); if (!p?.whop_product_id) continue; const r = await paySales(svc0, p); out.paid += r.paid.length; if (!r.ok) out.failed++; }
       out.reminded = await autoRemind(svc0);
       return json(200, out);
     }
@@ -665,7 +672,7 @@ Deno.serve(async (req) => {
     const code = String(body.code || ""); if (!/^[a-z0-9]{6,20}$/.test(code)) return json(400, { error: "Which bill?" });
     const s0 = createClient(URL_, SERVICE, { auth: { persistSession: false } });
 const pay = /^pay_[A-Za-z0-9]{4,40}$/.test(String(body.payment || "")) ? String(body.payment) : "";
-    const { data: l } = await s0.from("pay_links").select("code, kind, partner_id, company, checked_at, service_id, order_id").eq("code", code).maybeSingle(); if (!l) return json(404, { error: "Not found." });
+    const { data: l } = await s0.from("pay_links").select("code, kind, partner_id, company, seller_id, checked_at, service_id, order_id").eq("code", code).maybeSingle(); if (!l) return json(404, { error: "Not found." });
     /* a link can be paid by many people, so it is this payment, or one from the last ten minutes, that counts */
     const arrived = async () => {
       if (l.service_id) { const { data: o } = await s0.from("market_orders").select("paid_at").eq("id", l.order_id).maybeSingle(); return !!o?.paid_at; }
@@ -676,7 +683,7 @@ const pay = /^pay_[A-Za-z0-9]{4,40}$/.test(String(body.payment || "")) ? String(
     if (!l.checked_at || Date.now() - new Date(l.checked_at).getTime() > 8000) {
       await s0.from("pay_links").update({ checked_at: new Date().toISOString() }).eq("code", code);
       if (l.service_id) { const { data: s } = await s0.from("market_services").select("id, partner_id, seller_id, company, product_id").eq("id", l.service_id).maybeSingle(); await serviceSales(s0, s, (await sellerOf(s0, s))?.whop_account_id || ""); }
-      else { const { data: p } = l.company ? { data: COMPANY as any } : await s0.from("partners").select("id, whop_account_id, whop_product_id").eq("id", l.partner_id).maybeSingle(); await paySales(s0, p, 1); }
+      else { const { data: p } = l.company ? { data: COMPANY as any } : l.seller_id ? { data: await teamPayer(s0, l.seller_id) } : await s0.from("partners").select("id, whop_account_id, whop_product_id").eq("id", l.partner_id).maybeSingle(); await paySales(s0, p, 1); }
       return json(200, { paid: await arrived() });
     }
     return json(200, { paid: false });
@@ -817,9 +824,10 @@ const pay = /^pay_[A-Za-z0-9]{4,40}$/.test(String(body.payment || "")) ? String(
   if (["request", "links", "bill_act", "report", "report_more", "wallet", "wallet_line", "wallet_moves", "wallet_stats", ...MONEYX].includes(action)) {
     /* 23 Dec 2026: myORBUNI sends bills too, from the company's own account. Only the owner, or whoever manages Finance */
     const co = ["staff", "admin"].includes(me.role) && ["request", "links", "bill_act"].includes(action);
-    if (co) { const { data: may } = await asUser.rpc("can_manage_section", { p_section: "finance" }); if (may !== true) return json(403, { error: "Only the owner, or whoever manages Finance, can send bills from myORBUNI." }); }
+    /* bills of a teammate wait for the owner's answer (23 Dec): switch TEAM_BILLS on, and show the row in wallet.js */ const TEAM_BILLS = false, own = TEAM_BILLS && co && body.of !== "company" ? await teamPayer(svc, me.id) : null;
+    if (own) { /* a teammate's own bills */ } else if (co) { const { data: may } = await asUser.rpc("can_manage_section", { p_section: "finance" }); if (may !== true) return json(403, { error: body.of === "company" ? "Only the owner, or whoever manages Finance, can send bills from myORBUNI." : "Your wallet isn't open yet." }); }
     else if (me.role !== "partner" || !me.partner_id) return json(403, { error: "Partners only." });
-    const { data: p } = co ? { data: COMPANY as any } : await svc.from("partners").select("id, status, agency_name, email, whop_account_id, whop_product_id, whop_created_at").eq("id", me.partner_id).maybeSingle();
+    const { data: p } = own ? { data: own } : co ? { data: COMPANY as any } : await svc.from("partners").select("id, status, agency_name, email, whop_account_id, whop_product_id, whop_created_at").eq("id", me.partner_id).maybeSingle();
     if (!p || p.status !== "approved") return json(409, { error: "Your agency is not approved yet." });
     const COLS = "code, kind, bill_no, title, amount, currency, billing, to_name, to_email, to_profile, due_on, note, methods, created_at, sent_at, reminded_at, reminders, opened_at, paid_at, disabled_at, buyer_fee, auto_remind, auto_sent";
     const full = async (l: any[]) => { const codes = l.map((x) => x.code), { data: s } = codes.length ? await svc.from("pay_sales").select("code, amount, refunded, paid_at").in("code", codes) : { data: [] };

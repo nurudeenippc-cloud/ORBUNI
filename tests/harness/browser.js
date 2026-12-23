@@ -26,7 +26,7 @@ opts=opts||{};
   const meRow=Object.assign({onboarding_step:9,onboarded_at:new Date().toISOString(),must_change_password:false,ui_seen:{}},ROLES[role]);
   if(process.env.WORST)Object.assign(meRow,{first_name:'Oluwatobiloba Ayomikunoluwa',last_name:'Adeyemi-Ogunleye-Fashola',email:'oluwatobiloba.adeyemi-ogunleye-fashola@northwind-education-holdings.example.com'});
   const ctx={me:meRow.id,role:meRow.role,meRow};const log={errors:[],rpc:new Set(),fn:new Set(),writes:[]};
-  const browser=await chromium.launch();const context=await browser.newContext(Object.assign({viewport:vp||{width:390,height:844},deviceScaleFactor:1},opts.device||{}));
+  const browser=await chromium.launch();const context=await browser.newContext(Object.assign({viewport:vp||{width:390,height:844},deviceScaleFactor:+process.env.DSF||1},opts.device||{}));
   const exp=Math.floor(Date.now()/1000)+86400*3;
   const user={id:meRow.id,aud:'authenticated',role:'authenticated',email:meRow.email,email_confirmed_at:new Date().toISOString(),app_metadata:{provider:'email'},user_metadata:{first_name:meRow.first_name},created_at:new Date().toISOString()};
   const jwt=b64u({alg:'HS256',typ:'JWT'})+'.'+b64u({sub:meRow.id,aud:'authenticated',role:'authenticated',exp,email:meRow.email,session_id:'s1'})+'.sig';
