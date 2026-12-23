@@ -490,6 +490,12 @@ Deno.serve(async (req) => {
       return json(200, out);
     }
     /* "bill_test": a real bill on a demo agency only, to a mailbox that does not exist outside the email tool; then its report and payments */
+    /* "company_bill_test": one real $1 bill from the company to a mailbox that only exists in the email tool, read back, then cancelled */
+    if (b.action === "company_bill_test") {
+      const r = await makePay(svc0, COMPANY, null, { amount: 1, title: "Self check", bill: { name: "Test Mailbox", email: "delivered@resend.dev", due: new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10) } }), code = String(r.body?.code || "");
+      const pg = code ? (await svc0.rpc("pay_page", { p_code: code })).data : null, s = await paySales(svc0, COMPANY, 1); if (code) await svc0.from("pay_links").update({ disabled_at: new Date().toISOString() }).eq("code", code);
+      return json(200, { made: r, page: pg, sales: s });
+    }
     /* "tw_test": only reads the owner's list and one member's closed wallet; opens nothing */
     if (b.action === "tw_test") {
       const { data: o } = await svc0.from("profiles").select("id").eq("is_owner", true).limit(1).maybeSingle(), { data: m } = await svc0.from("profiles").select("id").eq("role", "staff").is("archived_at", null).limit(1).maybeSingle();

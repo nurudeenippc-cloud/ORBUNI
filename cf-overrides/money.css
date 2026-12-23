@@ -1,5 +1,5 @@
 /* Money extras: export ring, levels, payment rules, moving numbers (23 Dec 2026). Works in the partner, team and student look: colours come from the portal, with quiet fallbacks. */
-.ms,.lv,.mr-pg,.mr-f,.mr-dt,.lv-x,.lv-p{--m-t:var(--p3-tx,var(--ox-tx,#f5f5f7));--m-d:var(--p3-dim,var(--ox-mute,#9a9aa2));--m-l:var(--p3-line,var(--ox-line,rgba(127,127,127,.24)));--m-c:var(--p3-card,var(--ox-p1,rgba(127,127,127,.1)));--m-b:#1d5bff;--m-g:#30c260;color:var(--m-t);font-family:inherit}
+.ms,.lv,.cu-d,.mr-pg,.mr-f,.mr-dt,.lv-x,.lv-p{--m-t:var(--p3-tx,var(--ox-tx,#f5f5f7));--m-d:var(--p3-dim,var(--ox-mute,#9a9aa2));--m-l:var(--p3-line,var(--ox-line,rgba(127,127,127,.24)));--m-c:var(--p3-card,var(--ox-p1,rgba(127,127,127,.1)));--m-b:#1d5bff;--m-g:#30c260;color:var(--m-t);font-family:inherit}
 html[data-theme=light] :is(.ms,.lv,.mr-pg,.mr-f,.mr-dt,.lv-x,.lv-p){--m-g:#0b8a3c}
 :is(.ms,.lv,.mr-pg,.mr-f,.mr-dt,.lv-x) :is(button,input,select){font-family:inherit}
 .ms-b{all:unset;box-sizing:border-box;cursor:pointer;height:48px;padding:0 20px;border-radius:14px;background:var(--m-b);color:#fff;font-weight:650;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;transition:transform .3s cubic-bezier(.3,1.5,.5,1),background .2s,opacity .2s;white-space:nowrap}
