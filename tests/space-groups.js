@@ -1,12 +1,12 @@
-/* Every Space group shows a photo: department/team/channel groups without an uploaded photo get the designed group
-   picture matched by name; a person channel keeps the person's photo. Phone + laptop, team and partner. */
+/* Every Space group shows a photo: department/team/channel groups without an uploaded photo get the
+   myORBUNI logo; a person channel keeps the person's photo. Phone + laptop, team and partner. */
 const {open,waitOn}=require('./harness/browser.js');const M=require('./harness/mock.js');const path=require('path'),fs=require('fs');
 const INJ=process.env.ORB_MIRROR?'<link rel="stylesheet" href="/assets/claude/student.css"><script src="/assets/claude/student.js?v=test"></script>':'';
 const OUT=path.join(__dirname,'out');fs.mkdirSync(OUT,{recursive:true});
 const T=Date.now();let n=0;
 function ch(kind,name,photo){n++;return {id:'00000000-0000-4000-8000-00000000c'+String(100+n),kind,name,topic:null,department_id:null,subject_id:null,archived:false,is_head:false,muted:false,last_read_at:null,unread:0,last_at:new Date(T-n*36e5).toISOString(),last_body:'Hello',member_count:5,other_member_id:null,photo_path:photo||null,pinned_at:null,archived_at:null,last_attachment:null,last_author:null}}
 const CH=[ch('team','Whole team'),ch('department','Student Support'),ch('department','Recruitment & Partners'),ch('department','Visa & Travel'),ch('department','Marketing'),ch('department','Finance'),ch('department','Operations'),ch('department','Admissions'),ch('channel','Video stories'),ch('channel','Bug bounty and UX review'),ch('channel','Random chat')];
-const WANT={'Whole team':'team','Student Support':'support','Recruitment & Partners':'partners','Visa & Travel':'visa','Marketing':'marketing','Finance':'finance','Operations':'operations','Admissions':'admissions','Video stories':'video','Bug bounty and UX review':'bug','Random chat':'general'};
+const WANT=Object.fromEntries(CH.map(c=>[c.name,'logo'])); // one logo for all, the same as on the website (owner, 23 Dec 2026)
 function ok(c,m){if(!c){console.error('✗ '+m);process.exitCode=1}else console.log('✓ '+m)}
 async function run(role,vp,tag){const {browser,context,page,log}=await open(role,vp,{inject:INJ});
  const H={'access-control-allow-origin':'*','content-type':'application/json'};

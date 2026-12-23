@@ -3056,3 +3056,6 @@ html[data-theme="light"] #ox.role-team .osv-s,html[data-theme="light"] #ox.role-
 .ia.w circle{opacity:.75;stroke-dasharray:18 60;transform-origin:center;animation:iaSp .7s linear infinite}.ia.ok path{animation:iaTk .3s cubic-bezier(.3,.7,.2,1) forwards}.ia.out{opacity:0;transition:opacity .25s}
 .ia-no{animation:iaNo .4s}@keyframes iaIn{from{opacity:0}}@keyframes iaSp{to{transform:rotate(360deg)}}@keyframes iaTk{to{stroke-dashoffset:0}}@keyframes iaNo{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
 @media (prefers-reduced-motion:reduce){.ia,.ia-no,.ia.ok path{animation:none}.ia.ok path{stroke-dashoffset:0}.ia.w circle{animation-duration:1.6s}}
+/* the small company badge beside a team member's name, like the affiliate badge on X (23 Dec 2026) */
+#ox .px-aff{width:21px;height:21px;border-radius:5px;flex:none;object-fit:cover;margin-left:1px;box-shadow:0 0 0 .5px rgba(255,255,255,.22)}#ox .px-role .px-aff{width:18px;height:18px;border-radius:4px;margin:0}
+#ox .px-nm{display:block}#ox .px-nm :is(svg,.px-aff){display:inline-block;vertical-align:-4px;margin-left:5px}#ox .px-cov-img img[src*="/brand/"]{object-position:right center}

@@ -1146,10 +1146,10 @@ async function pxPage(pid,seed,into){if(!pid)return;if(!into)try{OX.closeSheet(t
  var r;try{r=await sb().rpc('profile_x',{p_id:pid})}catch(e){r={error:e}}
  if(!r||r.error||!r.data){X.querySelector('.px-info').innerHTML='<p class="px-err">'+E(r&&r.error?'You can see someone’s profile once you share a chat or a community with them.':'This profile isn’t available.')+'</p>';return}
  P=r.data;var first=String(P.name||'').split(' ')[0];var staff=P.role==='admin'||P.role==='staff';
- /* header photo: their own, else their face blurred, else a colour from their name */
+ /* header photo: their own; our team: the myORBUNI cover; everyone else: their face blurred, else a colour from their name */
  var cov=X.querySelector('.px-cover'),bg=X.querySelector('.px-bar-bg');var hue=FXH[(String(P.name||'O').charCodeAt(0)+String(P.name||'').length)%FXH.length];cov.style.setProperty('--h',hue);bg.style.setProperty('--h',hue);
  function setCover(u,blur){cov.querySelector('.px-cov-img').innerHTML='<img src="'+E(u)+'" alt=""'+(blur?' class="blur"':'')+'>';bg.style.backgroundImage='url("'+u.replace(/"/g,'%22')+'")'}
- var cp=P.cover_path||P.photo_path;if(cp&&OX.photo)OX.photo(cp).then(function(u){if(u)setCover(u,!P.cover_path)});
+ var cp=P.cover_path||P.photo_path;if(staff&&!P.cover_path)setCover(orbImg('brand/cover.webp'));else if(cp&&OX.photo)OX.photo(cp).then(function(u){if(u)setCover(u,!P.cover_path)});
  if(self)cov.insertAdjacentHTML('beforeend','<button type="button" class="px-cov-ed" aria-label="Change header photo">'+PXI.cam+'</button><input type="file" accept="image/*" hidden class="px-cov-in">');
  var av=X.querySelector('.px-avw');av.innerHTML=fxAv({author_name:P.name,author_photo_path:P.photo_path},'px-av');
  var canMsg=!self&&(OX.role==='team'||staff||P.linked);
@@ -1161,8 +1161,8 @@ async function pxPage(pid,seed,into){if(!pid)return;if(!into)try{OX.closeSheet(t
  if(P.member_since)meta.push([PXI.cal,'Joined '+new Date(P.member_since).toLocaleDateString(undefined,{month:'long',year:'numeric'}),1]);
  var fb=P.followed_by||[],fbn=P.followed_by_count||0;
  function fbtn(){return P.am_following?'<button type="button" class="px-btn px-fol on" data-x="follow"><span class="a">Following</span><span class="b">Unfollow</span></button>':'<button type="button" class="px-btn px-fol" data-x="follow">'+(P.follows_me?'Follow back':'Follow')+'</button>'}
- X.querySelector('.px-info').innerHTML='<h1 class="px-nm">'+E(P.name)+(P.verified&&P.role!=='student'?FXI.tick:'')+'</h1><p class="px-hd">'+E(fxHandle(P.name))+(P.follows_me?' <em>Follows you</em>':'')+'</p>'
-  +'<p class="px-role">'+(staff?PXI.team:P.role==='partner'?PXI.team:PXI.cap)+'<span>'+E(staff?(P.title?P.title+' · myORBUNI':'myORBUNI team'):(PXR[P.role]||''))+'</span></p>'
+ X.querySelector('.px-info').innerHTML='<h1 class="px-nm">'+E(P.name)+(P.verified&&P.role!=='student'?FXI.tick:'')+(staff?'<img class="px-aff" src="'+orbImg('brand/badge.png')+'" alt="myORBUNI team">':'')+'</h1><p class="px-hd">'+E(fxHandle(P.name))+(P.follows_me?' <em>Follows you</em>':'')+'</p>'
+  +'<p class="px-role">'+(staff?'<img class="px-aff" src="'+orbImg('brand/badge.png')+'" alt="">':P.role==='partner'?PXI.team:PXI.cap)+'<span>'+E(staff?(P.title?P.title+' · myORBUNI':'myORBUNI team'):(PXR[P.role]||''))+'</span></p>'
   +(P.bio?'<p class="px-bio">'+fxBody(P.bio).replace(/<\/?p>/g,' ')+'</p>':(self?'<button type="button" class="px-addbio">Add a bio so people know who you are</button>':''))
   +(meta.length?'<div class="px-meta">'+meta.map(function(m){return m[2]?'<button type="button" data-about>'+m[0]+E(m[1])+FXI.chev+'</button>':'<span>'+m[0]+E(m[1])+'</span>'}).join('')+'</div>':'')
   +'<div class="px-cnt"><span><b class="px-n-fing">'+(fxNum(P.following)||'0')+'</b> Following</span><span><b class="px-n-fers">'+(fxNum(P.followers)||'0')+'</b> Followers</span><span><b>'+(fxNum(P.posts)||'0')+'</b> Posts</span></div>'
@@ -1232,7 +1232,7 @@ function pxEdit(P,done){var c=OX.push('Edit profile','');if(!c)return;var pg=c.c
   +'<label class="pe-r"><span>Languages</span><input name="languages" maxlength="120" placeholder="English, Hausa" value="'+E(f0.languages)+'"></label><label class="pe-r"><span>WhatsApp</span><input name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="+234 801 234 5678" value="'+E(f0.whatsapp)+'"></label><p class="pe-t">Your WhatsApp number is only for the myORBUNI team. It never shows on your profile.</p>'
   +(stu?'<button type="button" class="pe-more"><span><b>Your application details</b><small>Passport, education, plans and family</small></span>'+FXI.chev+'</button>':'')+'<p class="pe-e" role="alert"></p></form>';
  var F=c.querySelector('.pe'),ok=F.querySelector('.pe-ok'),er=F.querySelector('.pe-e'),cov=F.querySelector('.pe-cov'),img=cov.querySelector('.px-cov-img'),inp=cov.querySelector('input'),n=F.querySelector('.pe-n');cov.style.setProperty('--h',FXH[(String(P.name||'O').charCodeAt(0)+String(P.name||'').length)%FXH.length]);
- if(P.cover_path&&OX.photo)OX.photo(P.cover_path).then(function(u){if(u&&!file)img.innerHTML='<img src="'+E(u)+'" alt="">'});
+ if(!P.cover_path&&/^(admin|staff)$/.test(P.role||''))img.innerHTML='<img src="'+orbImg('brand/cover.webp')+'" alt="">';if(P.cover_path&&OX.photo)OX.photo(P.cover_path).then(function(u){if(u&&!file)img.innerHTML='<img src="'+E(u)+'" alt="">'});
  function langs(v){return v.split(/[,;]+/).map(function(x){return x.trim().slice(0,30)}).filter(Boolean).slice(0,8)}
  function diff(){var o={};['first_name','last_name','bio','whatsapp'].forEach(function(k){var v=F.elements[k].value.trim();if(v!==String(f0[k]).trim())o[k]=v||(/name/.test(k)?'':null)});var l=langs(F.elements.languages.value);if(l.join(', ')!==langs(f0.languages).join(', '))o.languages=l;return o}
  function dirty(){return !!file||Object.keys(diff()).length>0}
@@ -1877,12 +1877,13 @@ function lfLoad(){if(LF.map||LF.busy||!window.OX||OX.role!=='team'||!OX.sb)retur
 function lfPaint(){if(!LF.map||!window.OX||!OX.photo)return;var now=Date.now();if(now-LF.t<400)return;LF.t=now;
  document.querySelectorAll('#ox .ox-av[data-pn]:not(.pic):not([data-lf])').forEach(function(el){var p=LF.map[lfKey(el.getAttribute('data-pn'))];el.setAttribute('data-lf','1');if(!p)return;
   OX.photo(p).then(function(u){if(u){el.style.backgroundImage='url('+u+')';el.classList.add('pic')}})})}
-/* Every Space group gets a designed photo (cf-overrides/img/groups): matched by the group's name, so new groups get one too.
+/* Every Space group shows the myORBUNI logo (cf-overrides/img/groups/logo.png), new groups too.
    A photo the team uploads for a group (channels.photo_path) always wins. */
 var GPU=/^\/assets\/claude\/x\/img\/groups\/[a-z]+\.png/;
-var GPK=[[/support|help ?desk/,'support'],[/recruit|partners|agents?\b/,'partners'],[/visa|travel|immigration/,'visa'],[/market|social|content|brand/,'marketing'],[/financ|account|payment|billing/,'finance'],[/operat|\bops\b|admin/,'operations'],[/admission|application/,'admissions'],[/video|stor(y|ies)|vlog|media/,'video'],[/bug|\bux\b|qa\b|feedback/,'bug'],[/whole|team|everyone|staff|general|company/,'team']];
 function grpVer(){if(grpVer.v!=null)return grpVer.v;var s=document.querySelector('script[src*="/assets/claude/x/student.js"]');var m=s&&/[?&]v=([\w-]+)/.exec(s.getAttribute('src')||'');return grpVer.v=m?m[1]:''}
-function grpPic(name,grp){var n=String(name||'').toLowerCase(),k=null;for(var i=0;i<GPK.length;i++){if(GPK[i][0].test(n)){k=GPK[i][1];break}}if(!k)k=grp==='users'?'team':'general';return '/assets/claude/x/img/groups/'+k+'.png'+(grpVer()?'?v='+grpVer():'')}
+function orbImg(f){return '/assets/claude/x/img/'+f+(grpVer()?'?v='+grpVer():'')}
+/* one logo for every group, the same as on the website (owner, 23 Dec 2026: "just put the same logo, it's fine for all of them") */
+function grpPic(){return orbImg('groups/logo.png')}
 function hookFaces(){try{if(!window.OX||!OX.photo||OX.photo.__av)return;
  var op=OX.photo;OX.photo=function(path){if(!path)return Promise.resolve(null);if(AVP[path])return AVP[path];
   return AVP[path]=Promise.resolve(GPU.test(path)?path:op.apply(OX,arguments)).then(function(u){if(!u)return null;return new Promise(function(res){var i=new Image();i.decoding='async';i.onload=function(){res(i.naturalWidth>1?u:null)};i.onerror=function(){delete AVP[path];res(null)};i.src=u})},function(){return null})};
