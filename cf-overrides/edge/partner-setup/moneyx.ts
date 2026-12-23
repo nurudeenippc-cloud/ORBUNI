@@ -83,7 +83,7 @@ export async function moneyX(acc: string, action: string, body: any, d: Deps, si
     const w = action === "rule_del" ? await call("DELETE", "/payment_rules/" + r.id) : await call("POST", "/payment_rules/" + r.id + (body.on ? "/activate" : "/deactivate")); if (!w.ok) { console.warn(action, why(w)); return bad(502, "That didn't work. Try again in a minute."); }
     return { status: 200, body: { ok: true, id: r.id, on: action === "rule_set" ? !!body.on : undefined } };
   }
-  /* everyone who paid this account: the payments themselves, trimmed; the screen adds them up per person. Never an email: the payment company doesn't hand it over in this list */
+  /* everyone who paid this account: the payments themselves, trimmed; the screen adds them up per person. Names only, no email or phone */
   if (action === "customers") {
     let after = String(body.cursor || ""); if (after.length > 600) return bad(400, "Nothing more to show."); const all: any[] = []; let more = false;
     const goods = after ? Promise.resolve(null) : call("GET", "/products?account_id=" + acc + "&first=100");
