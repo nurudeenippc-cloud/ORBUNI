@@ -3201,3 +3201,5 @@ html[data-theme=light] #ox .orb-beta{color:#a50c33}
 #ox .ox-side .ox-foot{color:#858d95!important}html[data-theme=light] #ox .ox-side .ox-foot{color:#5f6b75!important}#ox .wz-pick{color:#525c64}
 #ox .ox-side a{min-height:24px;display:inline-flex;align-items:center}
 html[data-theme=light] #ox .tv-space-t p{opacity:1;color:#5f6166}
+html[data-theme=light] #ox .ox-btn.sm.danger,html[data-theme=light] #ox .ta-acts .ox-btn[style*=red],html[data-theme=light] #ox .ta-acts .ox-btn.no,html[data-theme=light] #ox .ox-li.bad span,html[data-theme=light] #ox .bad>span{color:#c4182a}html[data-theme=light] #ox .tm-pill.ok{color:#006b3f!important}
+html[data-theme=light] #ox .pf-chg,html[data-theme=light] #ox .pf-r em.add,html[data-theme=light] .np-cancel{color:#0060c0!important}#ox .pf-chg{min-height:28px}html[data-theme=light] .pp-card .pp-k{color:#855600!important}

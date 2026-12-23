@@ -75,3 +75,6 @@ html.wx-in :is(.tv-fab,.ox-fab){display:none!important}html.wx-in .oc-tip{displa
 .wx-ns{display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-radius:14px;background:rgba(127,127,127,.15);margin:0 0 10px!important}.wx-ns input{font-size:16px!important}
 .wx-ns svg{width:18px;height:18px;opacity:.6;flex:none}.wx-ns input{all:unset;flex:1;min-width:0;color:var(--ox-tx)}
 .wx-one textarea{height:auto!important;padding:13px 16px!important;line-height:1.4!important;resize:vertical}.wx-del{all:unset;cursor:pointer;align-self:center;padding:10px 20px;color:#ff5a52;font:600 15px/1.2 var(--ox-font)}
+.wx-l a{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:14px;width:100%;min-height:58px;padding:9px 8px;border-radius:14px;-webkit-tap-highlight-color:transparent;transition:background .15s}.wx-l a:active{background:rgba(127,127,127,.14)}.wx-l a:focus-visible{outline:2px solid #1d9bf0;outline-offset:-2px}.wx-l a>svg{width:22px;height:22px;flex:none}.wx-l a .ox-chev{width:15px;height:15px;opacity:.4}
+.wx-call small{white-space:normal!important;display:block!important;-webkit-line-clamp:none!important}
+@media (hover:hover){.wx-l a:hover{background:rgba(127,127,127,.1)}}
