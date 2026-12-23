@@ -267,6 +267,7 @@
     '.fbar .legal{gap:6px 18px}.fbar .legal a,.fbar .langs button,.langs button{min-height:28px;display:inline-flex;align-items:center}' +
     '.nbmuted{opacity:.78!important}[data-theme=light] .nbmuted:has(a){opacity:1!important}.nbp-f s{opacity:.72!important}.nbp-f b small{opacity:.8!important}.nbp-f em{color:#3fd49a!important}[data-theme=light] .nbp-f em{color:#00664a!important}[data-theme=light] .an-s.open{color:#0d6a38!important}' +
     '.ws-note{color:#98989d!important}.orb-wa span{color:#04331a!important}.orb-wa svg{color:#04331a}.v6note{opacity:.85!important}.an-t th{opacity:1!important;color:var(--t2)}[data-theme=light] .mq-track span{color:#4f4f54}.hx-pills span,.hx-seg button i{color:currentColor!important;opacity:.9}' +
+    '[data-theme=light] .hero:has(.proof):after{background:radial-gradient(60% 45% at 50% 32%,rgba(0,0,0,.4),rgba(0,0,0,0) 100%),linear-gradient(180deg,rgba(0,0,0,.55) 0,rgba(0,0,0,.26) 34%,rgba(0,0,0,.12) 55%,rgba(0,0,0,.62) 86%,rgba(0,0,0,.55) 95%,var(--bg) 100%)}[data-theme=light] .hero .proof span{color:#fff!important}' +
     '.v6ph li i{background:var(--tx,#111)!important;color:var(--bg,#fff)!important}' +
     '.v6eb{letter-spacing:0!important;text-transform:none!important;font-size:15px!important}.toc b,.tl b,.nbfacts small{letter-spacing:0!important;text-transform:none!important;font-size:13px!important}.nbfacts small,.nbchips button small,.nbp-t small{opacity:.75!important}' +
     '@media (prefers-reduced-motion:reduce){.wseg .wbub{transition:none}.igc,.ig-dots i,.igs .ring,[data-rv],.rv.in{transition:none!important}.igc{transform:none!important;opacity:1!important}}';
@@ -306,4 +307,32 @@
     }
   }
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', ready); else ready();
+})();
+
+/* 23 Dec 2026 (owner: "the partner page is stagnant, the students side has videos"). The partner and team pages open on real moments too: the team's own meeting on film and
+   photos from the same day (his Drive), and Istanbul in between. They fade into each other like the student page; photos drift slowly. Nothing loads before the page itself. */
+(function () {
+  var D = document, me = D.currentScript, page = /^\/(partners|team)\/?$/.exec(location.pathname), hero = page && D.querySelector('.hero'); if (!page || window.__orbHero) return;
+  function run() {
+    hero = D.querySelector('.hero'); if (!hero || hero.dataset.videos || window.__orbHero) return; window.__orbHero = 1;
+    var c = navigator.connection || {}, slow = c.saveData || /(^|-)2g|3g/.test(c.effectiveType || ''), calm = matchMedia('(prefers-reduced-motion:reduce)').matches, m = matchMedia('(max-width:820px)').matches ? '-m' : '';
+    if (calm) return; var v = ((me && me.src.match(/[?&]v=([\w-]+)/)) || [])[1] || '', q = v ? '?v=' + v : '', B = '/assets/claude/x/img/brand/hero-', F = '/assets/claude/feed/hero-';
+    var film = { v: F + 'meeting' + m + '.mp4' + q, p: B + 'meeting' + m + '.webp' + q, t: 8000 }, city = { v: '/assets/hero/galata' + (m ? '-720' : '-1080') + '.mp4', p: '/assets/hero/galata' + (m ? '-poster-m-800' : '-poster-1600') + '.webp', t: 9000 };
+    var pic = function (n, o) { return { i: B + n + m + '.webp' + q, t: 8000, o: o } };
+    var S = page[1] === 'partners' ? [film, pic('team', '50% 50%'), city, pic('talk', '50% 50%')] : [pic('us', '50% 50%'), film, pic('talk', '50% 50%'), city];
+    if (slow) S = S.filter(function (x) { return x.i });
+    var st = D.createElement('style'); st.textContent = '.orbh{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.6s ease-out;z-index:0;pointer-events:none}.orbh.on{opacity:1}img.orbh{transform:scale(1.02);transform-origin:50% 60%}img.orbh.on,img.orbh.go{animation:orbhz 11s linear both}@keyframes orbhz{to{transform:scale(1.1)}}.hero.orb-live:after{background:radial-gradient(70% 46% at 50% 40%,rgba(0,0,0,.5),rgba(0,0,0,.12) 100%),linear-gradient(180deg,rgba(0,0,0,.62) 0,rgba(0,0,0,.34) 34%,rgba(0,0,0,.24) 55%,rgba(0,0,0,.66) 84%,var(--bg) 100%)!important}[data-theme=light] .hero.orb-live:after{background:radial-gradient(70% 46% at 50% 40%,rgba(0,0,0,.5),rgba(0,0,0,.12) 100%),linear-gradient(180deg,rgba(0,0,0,.62) 0,rgba(0,0,0,.34) 34%,rgba(0,0,0,.24) 55%,rgba(0,0,0,.7) 86%,rgba(0,0,0,.6) 95%,var(--bg) 100%)!important}';
+    D.head.appendChild(st); hero.classList.add('orb-live'); var at = -1, els = [], T = 0, seen = true;
+    function mk(k) { if (els[k]) return els[k]; var s = S[k], e = D.createElement(s.v ? 'video' : 'img'); e.className = 'orbh'; e.setAttribute('aria-hidden', 'true'); if (s.o) e.style.objectPosition = s.o;
+      if (s.v) { e.muted = e.defaultMuted = e.playsInline = true; e.setAttribute('muted', ''); e.setAttribute('playsinline', ''); e.preload = 'auto'; e.tabIndex = -1; e.poster = s.p } else { e.alt = ''; e.decoding = 'async' } e.addEventListener('error', function () { e.bad = 1; e.fail && e.fail() }); e.src = s.v || s.i; hero.insertBefore(e, hero.querySelector('.hc')); return els[k] = e }
+    function show(k) { var e = mk(k), done = 0, go = function () { if (done) return; done = 1; var old = els[at]; at = k; if (S[k].v) { try { e.currentTime = 0 } catch (x) {} var p = e.play(); p && p.catch && p.catch(function () {}) }
+        void e.offsetWidth; e.classList.remove('go'); e.classList.add('on'); if (old && old !== e) { old.classList.add('go'); old.classList.remove('on'); setTimeout(function () { old.classList.remove('go'); if (old.pause) old.pause() }, 1700) }
+        if (S.length > 1) { setTimeout(function () { mk((k + 1) % S.length) }, 2500); clearTimeout(T); T = setTimeout(next, S[k].t) } };
+      var gone = function () { if (done) return; done = 1; e.remove(); S.splice(k, 1); els.splice(k, 1); if (at > k) at--; if (S.length > 1 || at < 0 && S.length) show(k % S.length) }; e.fail = gone;
+      if (e.bad) gone(); else if (S[k].v ? e.readyState >= 3 : e.complete && e.naturalWidth) go(); else { e.addEventListener(S[k].v ? 'canplay' : 'load', go, { once: true }); setTimeout(gone, 12000) } }
+    function next() { if (D.hidden || !seen) { T = setTimeout(next, 1500); return } show((at + 1) % S.length) }
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (x) { seen = x[0].isIntersecting; var e = els[at]; if (e && e.pause) seen ? e.play().catch(function () {}) : e.pause() }).observe(hero);
+    var start = function () { setTimeout(function () { show(0) }, 500) }; D.readyState === 'complete' ? start() : addEventListener('load', start, { once: true });
+  }
+  D.readyState === 'loading' ? D.addEventListener('DOMContentLoaded', run) : run();
 })();
