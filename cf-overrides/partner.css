@@ -878,7 +878,7 @@ html[data-theme="light"] .p3-tour-link{background:rgba(0,0,0,.05)}html[data-them
 .p3-swx-q .oxi{width:18px;height:18px}
 
 /* a chat is open (team portal behaviour): the tab bar and the top pieces get out of the way at once */
-html.oxm-on #ox.p3 .ox-tabs,html.oxm-on #ox.p3 .p3-top{display:none!important}
+@media(max-width:899px){html.oxm-on #ox.p3 .ox-tabs,html.oxm-on #ox.p3 .p3-top{display:none!important}}
 /* Feed on Overview (18 Dec 2026) */
 .p3-feedc h2 i{font-family:'Instrument Serif',Georgia,serif;font-style:italic;font-weight:400;color:var(--p3-goldtx)}
 .p3-fp{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;padding:10px 0;-webkit-tap-highlight-color:transparent}
@@ -1294,3 +1294,8 @@ html[data-theme="light"] .p3-dr .oc-more-pill,html[data-theme="light"] .p3-hub2 
 html[data-theme="light"] .p3-dr h4{opacity:.75}
 #ox.p3 .p3-lnk{min-height:24px;display:inline-flex;align-items:center}html[data-theme="light"] .p3-dr [onclick*="signOut"] span{color:#c4182a}
 #ox.p3 .p3-track small,.p3-track small{font-size:11.5px}
+
+/* Space on a laptop (23 Dec 2026, owner's photo): the menu stays on top, list and chat fill exactly the rest of the screen, the message box is always in view */
+@media(min-width:900px){#ox.p3 #ox-col:has(.oxm-page.two){padding:88px 28px 0!important}#ox.p3 .oxm-page.two{position:relative;top:0;height:calc(100dvh - 100px)!important;margin:0!important}}
+/* the AI page before it is unlocked had no way back on a phone */
+.p3-ail-bk{display:none!important}@media(max-width:899px){.p3-ail{position:relative}#ox.p3 .p3-ail-bk{display:grid!important;place-items:center;position:sticky;top:calc(10px + env(safe-area-inset-top));z-index:5;width:42px;height:42px;margin:10px 0 -52px 10px;color:#fff}}

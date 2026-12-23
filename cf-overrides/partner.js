@@ -1544,7 +1544,7 @@
   function aiLocked(box){
     var pr = price("growth"), need = C.students.filter(needs).slice(0, 2).map(function(x){ return x.first_name; }).filter(Boolean);
     var demoA = need.length ? need.join(" and ") + (need.length > 1 ? " still need" : " still needs") + " documents. Want me to remind " + (need.length > 1 ? "them" : "them") + " on WhatsApp?" : "Everyone is on track. Two offers are waiting for a decision \u2014 want me to draft the messages?";
-    box.innerHTML = '<div class="p3-pg p3-ail">'
+    box.innerHTML = '<div class="p3-pg p3-ail"><button type="button" class="p3-ib p3-fl p3-ail-bk" aria-label="Back" onclick="history.length>1&&OX.cameFrom?history.back():OX.go(OX.R.home)">' + I("back", "ox-flip") + '</button>'
       + '<section class="p3-ail-hero p3-r"><div class="p3-aurora" aria-hidden="true"><i></i><i></i><i></i></div><span class="p3-lockchip big">' + I("lock") + '<span>Growth plan</span></span>'
       + "<h1>" + words("myORBUNI AI works for your agency") + "</h1><p>It knows your students, finds programmes and does the follow-ups for you. Subscribe to switch it on.</p>"
       + '<div class="p3-demo"><div class="me">Who is missing documents?</div><div class="ai"><span>' + GLOBE + "</span><p>" + E(demoA) + '</p></div><div class="p3-demo-b"><span>' + I("wa") + "Remind on WhatsApp</span><span>" + I("plus") + "Add a student</span></div></div>"
@@ -1638,7 +1638,7 @@
   sec({ id:"updates", label:"Updates", tab:"Updates", icon:"inbox", wide:true, render:function(b, a, c){ var al = R.byId.alerts; return al && al.render ? al.render(b, a, c) : null; } });
   sec({ id:"ai", label:"myORBUNI AI", tab:"AI", icon:"star", nav:true, noHead:true, wide:true, render:aiPage });
   sec({ id:"wallet", label:"Earnings", tab:"Earnings", icon:"wallet", nav:true, noHead:true, wide:true, render:earnings });
-  sec({ id:"more", label:"You", tab:"More", icon:"grid", noHead:true, wide:true, render:async function(b, a){ if(a === "apps"){ OX.go("apps"); return; } if(a === "settings") return settingsPage(b);
+  sec({ id:"more", label:"You", tab:"More", icon:"grid", noHead:true, wide:true, render:async function(b, a){ if(a === "apps"){ window.__plSwap = 1; location.replace(location.href.replace(/#.*$/, "") + "#x/apps"); return; } if(a === "settings") return settingsPage(b);
     if(X.phone()){ history.replaceState(null, "", location.pathname + location.search + "#x/overview"); dispatchEvent(new HashChangeEvent("hashchange")); setTimeout(X.menu, 60); return; } return hub(b); } });
   if(!OX.go.__p3m){ var go0 = OX.go; OX.go = function(id, arg){ if(id === "more" && !arg && OX.role === "partner" && OX.el && X.phone()) return X.menu(); return go0.apply(this, arguments); }; Object.keys(go0).forEach(function(k){ try{ OX.go[k] = go0[k]; }catch(e){} }); OX.go.__p3m = 1;
     document.addEventListener("click", function(e){ var t = e.target.closest && e.target.closest('#ox.role-partner a[href="#x/more"]'); if(!t || !X.phone() || e.metaKey || e.ctrlKey) return; e.preventDefault(); e.stopPropagation(); X.menu(); }, true); }
