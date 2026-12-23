@@ -3050,3 +3050,9 @@ html[data-theme="light"] #ox.role-team .osv-s,html[data-theme="light"] #ox.role-
 #ofx.go.st{opacity:0;transition:opacity .26s ease .06s!important}#ofx.go.st .ofx-logo{transition:transform .3s cubic-bezier(.2,.9,.1,1),opacity .22s ease!important}
 #ofx.go.tm{transition:opacity .2s ease .18s!important}#ofx.go.tm .ofx-logo{transition:transform .38s cubic-bezier(.7,0,.84,0),opacity .18s ease .2s!important}
 #ofx.go.pt{transition:opacity .24s ease .22s!important}#ofx.go.pt .ofx-logo{animation-duration:.46s!important}
+/* every saved tap answers: a ring while it is on its way, a tick when it is saved, a shake when it is not (23 Dec 2026) */
+.ia{position:fixed;z-index:2147483000;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;pointer-events:none;background:#16181c;box-shadow:0 2px 10px rgba(0,0,0,.35);animation:iaIn .22s cubic-bezier(.2,1.4,.4,1) both}html[data-theme=light] .ia{background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.2)}
+.ia svg{display:block;width:24px;height:24px;fill:none;stroke-linecap:round;stroke-linejoin:round}.ia circle{stroke:#1d9bf0;stroke-width:2.4}.ia path{stroke:#fff;stroke-width:2.6;stroke-dasharray:16;stroke-dashoffset:16}
+.ia.w circle{stroke-dasharray:30 60;transform-origin:center;animation:iaSp .7s linear infinite}.ia.ok{background:#00ba7c!important}.ia.ok circle{stroke:#00ba7c}.ia.ok path{animation:iaTk .28s .06s cubic-bezier(.3,.7,.2,1) forwards}.ia.out{transform:scale(.4);opacity:0;transition:transform .22s,opacity .22s}
+.ia-no{animation:iaNo .4s}@keyframes iaIn{from{transform:scale(.3);opacity:0}}@keyframes iaSp{to{transform:rotate(360deg)}}@keyframes iaTk{to{stroke-dashoffset:0}}@keyframes iaNo{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+@media (prefers-reduced-motion:reduce){.ia,.ia-no,.ia.ok path{animation:none}.ia.ok path{stroke-dashoffset:0}.ia.w circle{animation-duration:1.6s}}
