@@ -1,0 +1,2 @@
+-- 23 Dec 2026, live already: market_orders_list() also returns paid_at, paid_amount, refunded and payment_id (from market_sales), for the receipt of an order.
+-- Same people as before: the buyer, the seller, and the team with "partners". Not for anon.
