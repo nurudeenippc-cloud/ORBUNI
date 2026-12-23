@@ -1,0 +1,5 @@
+-- 23 Dec 2026. Live in the database already; kept here to read.
+-- 1. ai_watch(): the Claude credit ran out and nobody knew. Every 30 minutes (cron job orb-ai-watch, "11,41 * * * *") orbuni-assistant answers a five-token ping.
+--    The owner hears once in the portal when Claude stops and once when it is back; state lives in ops_health_state, check_key 'claude_api'. The cron secret comes from the vault.
+-- 2. my_channels view: a partner sees the website logo on the "myORBUNI team" chat when the group has no photo of its own:
+--    case when c.kind='partner' and c.photo_path is null and my_role()='partner' then '/assets/claude/x/img/groups/logo.png' else c.photo_path end as photo_path   (security_invoker kept)
