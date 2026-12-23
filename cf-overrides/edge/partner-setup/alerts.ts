@@ -58,6 +58,13 @@ export function disputeMsg(d: any): Msg | null {
   if (/lost/.test(s)) return { grp: "dispute:" + d.id, key: k + "lost", portal: true, title: "The bank returned " + m + " to " + (d.buyer?.name || "the customer"), body: "The bank decided for the customer, so this payment was taken from your wallet. Reply to this email if you'd like us to explain it.", btn: "Open my wallet" };
   return null;
 }
+/* the bank warns before it opens a case: small ones were already given back, for the others a quick answer can still save the money */
+export function alertMsg(a: any): Msg | null {
+  const m = money(a.amount, a.currency), k = "warn:" + a.id, back = a.auto_refunded === true || a.type === "rapid_dispute_resolution", fraud = a.reason === "fraud" || a.type === "early_fraud_warning";
+  if (back) return { grp: k, key: k, portal: true, title: m + " went back to a customer", body: "Their bank warned us about this payment, so it was returned before it became a dispute. That keeps your record clean. You don't need to do anything.", btn: "Open my wallet" };
+  return { grp: k, key: k, portal: true, title: "A bank is asking about a payment of " + m, body: (fraud ? "The bank thinks the card may have been used without its owner's permission." : "The customer told their bank something is wrong with this payment.") + " It is not a dispute yet, so a quick answer helps.\n\nReply to this email today with anything that shows what you did for them: messages, receipts, documents you prepared. If you don't know this customer, tell us and we return the money for you.", btn: "Open my wallet",
+    wa: "A bank is asking about one of your payments. It is not a dispute yet. Please reply here today with proof of the service you gave.", team: "The bank warned about " + m + " (" + (fraud ? "possible card fraud" : "customer complaint") + "). It is not a dispute yet. The partner was asked for proof." };
+}
 export const saleMsg = (x: { id: string; amount: number; currency: string; title: string; who?: string | null }): Msg => ({ grp: "sale:" + x.id, key: "sale:" + x.id, title: "You were paid " + money(x.amount, x.currency), body: (x.who || "Someone") + " paid: " + x.title + ".\n\nThe money is in your wallet. It can take a few days before you can withdraw it.", btn: "See my wallet" });
 
 async function tell(svc: any, p: any, m: Msg, live: boolean, log: any[]) {
@@ -69,7 +76,7 @@ async function tell(svc: any, p: any, m: Msg, live: boolean, log: any[]) {
   const e = await svc.from("email_outbox").insert({ to_email: to, profile_id: p.owner_id, template: "custom_notice", dedupe_key: k, vars: { subject: m.title, first_name: p.owner.first_name || "", body: "Hello " + (p.owner.first_name || "there") + ",\n\n" + (m.mail || m.body), button: m.btn || "", button_url: WALLET, audience: "partner" } });
   if (e.error) console.warn("partner email", e.error.message);
   if (m.portal) await svc.rpc("notify_one", { p_to: p.owner_id, p_kind: "system_alert", p_title: m.title, p_body: m.body.split("\n\n")[0], p_entity_type: "payment", p_entity_id: null, p_payload: { go: "wallet" } });
-  if (m.team) await svc.rpc("raise_notification", { p_kind: "system_alert", p_title: "Card dispute: " + p.agency_name, p_body: m.team, p_subject_id: null, p_entity_type: "partner", p_entity_id: p.id, p_payload: { dispute: true } });
+  if (m.team) await svc.rpc("raise_notification", { p_kind: "system_alert", p_title: (m.key.startsWith("warn:") ? "Early warning: " : "Card dispute: ") + p.agency_name, p_body: m.team, p_subject_id: null, p_entity_type: "partner", p_entity_id: p.id, p_payload: { dispute: true } });
 }
 /* true when this is a change nobody has handled yet; "first" when we never saw it before */
 async function moved(svc: any, pid: string, key: string, state: string, live: boolean): Promise<"" | "first" | "changed"> {
@@ -125,6 +132,18 @@ export async function partnerAlerts(svc: any, live = true): Promise<any> {
     const p = by[d.account_id]; if (!p) continue;
     const mv = await moved(svc, p.id, String(d.id), String(d.status), live); if (!mv || (mv === "first" && now - Date.parse(d.created_at) > 10 * DAY)) continue;
     const m = disputeMsg(d); if (m) await tell(svc, p, m, live, out.told);
+  }
+
+  /* 3b. early warnings: every account we can read, our own included */
+  const wn = await read("/dispute_alerts?first=50&created_after=" + encodeURIComponent(new Date(now - 10 * DAY).toISOString()));
+  if (!wn.ok) out.problems.push("warnings " + wn.status);
+  else for (const a of (wn.j.data || []) as any[]) {
+    const m = alertMsg(a); if (!m || !a.id) continue; const p = by[a.account_id];
+    if (p) { if (await moved(svc, p.id, m.key, a.auto_refunded ? "back" : "open", live) === "first") await tell(svc, p, m, live, out.told); continue; }
+    if (a.account_id !== PLATFORM) continue;
+    const { data: had } = await svc.from("notifications").select("id").eq("payload->>warn", String(a.id)).limit(1); if (had?.length) continue;
+    out.told.push({ agency: "myORBUNI", key: m.key, title: m.title });
+    if (live) await svc.rpc("raise_notification", { p_kind: "system_alert", p_title: "Early warning: myORBUNI", p_body: m.title + ". " + (a.auto_refunded ? "It was returned before it became a dispute." : "It is not a dispute yet. Check the payment and answer today."), p_subject_id: null, p_entity_type: "payment", p_entity_id: null, p_payload: { dispute: true, warn: String(a.id) } });
   }
 
   /* 4. payments that came in (already in the portal the moment they are recorded; this is the email) */

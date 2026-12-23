@@ -10,6 +10,7 @@
 //    The platform key never leaves this function and is never logged.
 import { PAY_ACTIONS, payAction, payCron } from "./payout.ts";
 import { partnerAlerts, idCheckTest } from "./alerts.ts";
+import { MONEYX, moneyX, type Deps } from "./moneyx.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -88,12 +89,14 @@ async function serviceSales(svc: any, s: any, acc: string): Promise<{ ok: boolea
   }
   return out;
 }
+/* the payment company refuses a single payment above this on new accounts (its checkout limit, read 23 Dec 2026) */
+const MAX_ONE = 2500;
 /* the payment link of one request: its own product, its own amount, never typed by hand. A second tap gives the same link. */
 async function serviceLink(svc: any, p: any, o: any, s: any, by: string | null): Promise<{ status: number; body: any }> {
   if (!p.whop_account_id) return { status: 409, body: { error: p.team ? "Your wallet isn't open yet. Open My wallet and ask for it." : "Your wallet is still being set up.", wallet: true } };
   if (!WHOP_KEY) return { status: 503, body: { error: "Payments are not connected right now." } };
   const amount = Math.round(Number(o.price) * 100) / 100;
-  if (!(amount >= 1 && amount <= 50000)) return { status: 400, body: { error: "This service needs a price between $1 and $50,000 first." } };
+  if (!(amount >= 1 && amount <= MAX_ONE)) return { status: 400, body: { error: "One payment can be between $1 and $2,500. Lower the price, or split the service in two." } };
   /* our 5% (23 Dec 2026, owner): taken at the checkout itself, so the seller gets the rest straight away. Never on our own services. The number lives in the database (orb_fee_pct). */
   let fee: number | null = null;
   if (!p.company) { const { data: f, error: fe } = await svc.rpc("orb_fee", { p_what: "market", p_amount: amount }); const n = Number(f); if (fe || f == null || !(n >= 0 && n < amount)) return { status: 503, body: { error: "The payment link couldn't be made. Try again in a minute." } }; fee = n || null; }
@@ -167,7 +170,7 @@ async function makePay(svc: any, p: any, by: string | null, body: any): Promise<
   if (!p.whop_account_id) return no(409, "Your wallet is still being set up.");
   if (!WHOP_KEY) return no(503, "Payments are not connected right now.");
   const amount = Math.round(Number(body.amount) * 100) / 100;
-  if (!(amount >= 1 && amount <= 50000)) return no(400, "Enter an amount between $1 and $50,000.");
+  if (!(amount >= 1 && amount <= MAX_ONE)) return no(400, "One payment can be between $1 and $2,500. Ask for the rest in a second bill.");
   const title = plain(body.title, 80) || "Payment to " + (p.agency_name || "your agent"), billing = body.billing === "monthly" ? "monthly" : "one_time";
   const want = Array.isArray(body.methods) ? [...new Set(body.methods.map(String).filter((m: string) => METHODS[m]))] as string[] : Object.keys(METHODS);
   if (!want.length) return no(400, "Leave at least one way to pay switched on.");
@@ -233,9 +236,9 @@ async function paySales(svc: any, p: any, pages = 3): Promise<{ ok: boolean; see
 }
 /* money report: our own words for every kind of movement; anything unknown is "Other" */
 const FEEISH = /fee|sales_tax|interchange|markup/;
-const BUCKET: Record<string, string> = { payments: "Payments", refunds: "Refunds", transfers: "Transfers", withdrawals: "Withdrawals", deposits: "Money added", disputes: "Disputes", affiliate_earnings: "Referral earnings", affiliate_payouts: "Referral payouts", ads: "Ads", swaps: "Currency exchange", revenue_share: "Shared earnings", fees: "Payment fees" };
-async function moneyReport(acc: string, range: string): Promise<{ status: number; body: any }> {
-  const R: Record<string, [number, string]> = { "1M": [30, "day"], "6M": [182, "month"], "1Y": [365, "month"], ALL: [1095, "month"] }, r = R[range] || R["6M"], to = new Date(), from = new Date(to.getTime() - r[0] * 864e5);
+const BUCKET: Record<string, string> = { payments: "Payments", refunds: "Refunds", transfers: "Transfers", withdrawals: "Withdrawals", deposits: "Money added", disputes: "Disputes", affiliate_earnings: "Referral earnings", affiliate_payouts: "Referral payouts", ads: "Ads", swaps: "Currency exchange", revenue_share: "Shared earnings", fees: "Payment fees", levels: "Back from your level", cards: "Cards" };
+async function moneyReport(acc: string, range: string, month?: [Date, Date]): Promise<{ status: number; body: any }> {
+  const R: Record<string, [number, string]> = { "1M": [30, "day"], "6M": [182, "month"], "1Y": [365, "month"], ALL: [1095, "month"] }, r: [number, string] = month ? [0, "day"] : R[range] || R["6M"], to = month ? month[1] : new Date(), from = month ? new Date(month[0]) : new Date(to.getTime() - r[0] * 864e5);
   if (r[1] === "month") { from.setUTCDate(1); from.setUTCHours(0, 0, 0, 0); if (range === "6M") from.setTime(Date.UTC(to.getUTCFullYear(), to.getUTCMonth() - 5, 1)); if (range === "1Y") from.setTime(Date.UTC(to.getUTCFullYear(), to.getUTCMonth() - 11, 1)); } else from.setUTCHours(0, 0, 0, 0);
   const w = await whopCall("GET", "/financial_reports?account_id=" + acc + "&report_type=balance_activity&group_by=" + r[1] + "&in_currency=usd&from=" + from.toISOString() + "&to=" + to.toISOString());
   if (!w.ok) { console.warn("report", whopErr(w)); return { status: 502, body: { error: "The report couldn't be read right now. Try again in a minute." } }; }
@@ -251,13 +254,14 @@ async function moneyReport(acc: string, range: string): Promise<{ status: number
   return { status: 200, body: { ok: true, range, by: r[1], from: from.toISOString(), to: to.toISOString(), start: cash(w.j?.beginning_balance), end: cash(w.j?.ending_balance), in: sum("in"), out: sum("out"), bars, cats } };
 }
 
+const XD: Deps = { report: (acc, from, to) => moneyReport(acc, "", [from, to]), moves: (acc, c, dir, a, b) => moneyMoves(acc, c, dir, a, b) };
 /* Earnings > Balances (23 Dec 2026): the total, what is held, the line over time and every movement, in our own words.
    Fees of a payment or a withdrawal come back beside it (fees), never as rows of their own. */
 const MOVE: [RegExp, string, string][] = [[/^payment_gross$|^legacy.*payment$|^platform_balance_payment$/, "payment", "Payment received"], [/refund/, "refund", "Refund"], [/dispute/, "dispute", "Dispute"], [/^withdrawal|^internal_withdrawal/, "withdrawal", "Withdrawal"], [/transfer_(platform_)?incoming|transfer_incoming/, "transfer", "Transfer received"], [/transfer_outgoing/, "transfer", "Transfer sent"],
-  [/^topup|^onchain_deposit|^treasury_payin$|^deposit$|load_deposit/, "deposit", "Money added"], [/^card_spend/, "card", "Card payment"], [/conversion|swap/, "exchange", "Currency exchange"], [/^ad_/, "ads", "Ads"], [/referral|affiliate|revshare/, "referral", "Referral earnings"], [/^airdrop/, "transfer", "Payment link"]];
+  [/^topup|^onchain_deposit|^treasury_payin$|^deposit$|load_deposit/, "deposit", "Money added"], [/^card_spend/, "card", "Card payment"], [/conversion|swap/, "exchange", "Currency exchange"], [/^ad_/, "ads", "Ads"], [/referral|affiliate|revshare/, "referral", "Referral earnings"], [/^airdrop/, "transfer", "Payment link"], [/^levels/, "level", "Back from your level"]];
 const clean = (v: unknown, n = 60) => plain(String(v || "").replace(/whop/gi, "").replace(/\s+/g, " ").trim(), n);
-async function moneyMoves(acc: string, cursor: string, dir: string): Promise<{ ok: boolean; act: any[]; fees: any[]; next: string }> {
-  const w = await whopCall("GET", "/financial_activity?account_id=" + acc + "&limit=60&exclude_internal_movements=true" + (dir === "in" ? "&direction=money_in" : dir === "out" ? "&direction=money_out" : "") + (cursor ? "&cursor=" + encodeURIComponent(cursor) : ""));
+async function moneyMoves(acc: string, cursor: string, dir: string, after = "", before = ""): Promise<{ ok: boolean; act: any[]; fees: any[]; next: string }> {
+  const w = await whopCall("GET", "/financial_activity?account_id=" + acc + "&limit=60&exclude_internal_movements=true" + (dir === "in" ? "&direction=money_in" : dir === "out" ? "&direction=money_out" : "") + (after ? "&posted_after=" + encodeURIComponent(after) : "") + (before ? "&posted_before=" + encodeURIComponent(before) : "") + (cursor ? "&cursor=" + encodeURIComponent(cursor) : ""));
   if (!w.ok) { console.warn("moves", whopErr(w)); return { ok: false, act: [], fees: [], next: "" }; }
   const act: any[] = [], fees: any[] = [];
   for (const x of (w.j?.data || []) as any[]) {
@@ -375,6 +379,7 @@ async function teamWallet(svc: any, uid: string, action: string, body: any): Pro
   if (action === "wallet_line") { const l = await balanceLine(acc, String(body.range || "1M")); return l ? { status: 200, body: { ok: true, line: l } } : { status: 502, body: { error: "That couldn't be read right now." } }; }
   if (action === "wallet_moves") { const c = String(body.cursor || ""); if (c.length > 600) return { status: 400, body: { error: "Nothing more to show." } }; const m = await moneyMoves(acc, c, String(body.dir || "")); return m.ok ? { status: 200, body: m } : { status: 502, body: { error: "That couldn't be read right now." } }; }
   if (action === "token") { if (company) return { status: 403, body: { error: "View only." } }; const t = await walletPass(acc); return t ? { status: 200, body: { ready: true, account_id: acc, token: t.token, expires_at: t.expires_at, caps: { send: ["plus", "full", "send"].includes(t.tier), convert: ["plus", "full"].includes(t.tier) } } } : { status: 502, body: { error: "Your wallet couldn't open. Try again in a minute." } }; }
+  if (MONEYX.includes(action)) { /* the rules of a wallet are set by whoever it belongs to; the company's by the owner */ const { data: tw } = company ? { data: null } : await svc.from("team_wallets").select("opened_at").eq("profile_id", uid).maybeSingle(); const r = await moneyX(acc, action, body, XD, null); if (action === "statement" && r.body?.ok) r.body.since = tw?.opened_at || null; return r; }
   return { status: 400, body: { error: "Unknown action." } };
 }
 
@@ -508,6 +513,17 @@ Deno.serve(async (req) => {
       const lines: any = {}; for (const r of ["1D", "1W", "1Y", "ALL"]) lines[r] = await balanceLine(p.whop_account_id, r);
       const stats: any = {}; for (const r of ["1D", "1W", "1M", "1Y", "ALL"]) stats[r] = ((await walletStats(b.own === true ? PLATFORM_BIZ : p.whop_account_id, r))?.list || []).map((x: any) => [x.k, x.total, x.prev, x.pts.length]);
       return json(200, { home: (await walletHome(p.whop_account_id, "1M")).body, lines, stats });
+    }
+    /* "moneyx_test": the same wallet extras on a demo agency only; rules it makes are switched off and removed again */
+    if (b.action === "moneyx_test" && UUID.test(String(b.partner_id || ""))) {
+      const { data: p } = await svc0.from("partners").select("agency_name, whop_account_id").eq("id", b.partner_id).maybeSingle();
+      if (!p?.whop_account_id || !/not real|demo/i.test(String(p.agency_name))) return json(403, { error: "demo agencies only" });
+      const acc = p.whop_account_id, x = async (a: string, q: any = {}) => { const r = await moneyX(acc, a, q, XD, null); return { s: r.status, ...r.body }; }, t0 = Date.now(), out: any = { now: await x("money_now"), level: await x("money_level"), st: await x("statement", { month: b.month || new Date().toISOString().slice(0, 7) }) };
+      const nm = "Self check " + t0, a = await x("rule_add", { name: nm, act: "block", when: [{ field: "customer_email", op: "eq", value: "self-check-" + t0 + "@example.com" }], key: "self-" + t0 }), again = await x("rule_add", { name: nm, act: "block", when: [{ field: "customer_email", op: "eq", value: "self-check-" + t0 + "@example.com" }] });
+      out.add = a; out.again = again; if (a.rule) { out.off = await x("rule_set", { id: a.rule.id, on: false }); out.list = await x("rules"); out.on = await x("rule_set", { id: a.rule.id, on: true }); const f = await moneyX(PLATFORM_BIZ, "rule_del", { id: a.rule.id }, XD, null); out.foreign = f.status; out.del = await x("rule_del", { id: a.rule.id }); out.after = await x("rules"); }
+      out.country = await x("rule_add", { name: "x", act: "block", when: [{ field: "card_country", op: "eq", value: "NG" }] });
+      if (b.own === true) out.own = { level: (await moneyX(PLATFORM_BIZ, "money_level", {}, XD, null)).body, rules: (await moneyX(PLATFORM_BIZ, "rules", {}, XD, null)).body, st: (await moneyX(PLATFORM_BIZ, "statement", { month: b.month || new Date().toISOString().slice(0, 7) }, XD, null)).body };
+      return json(200, out);
     }
     if (b.action === "bill_test" && UUID.test(String(b.partner_id || ""))) {
       const { data: p } = await svc0.from("partners").select("id, agency_name, email, whop_account_id, whop_product_id").eq("id", b.partner_id).maybeSingle();
@@ -649,7 +665,7 @@ const pay = /^pay_[A-Za-z0-9]{4,40}$/.test(String(body.payment || "")) ? String(
   if (!me) return json(403, { error: "No profile." });
 
   /* ---------- our own team's personal wallets ---------- */
-  if (["tw_list", "tw_open", "tw_ask"].includes(action) || (["staff", "admin"].includes(me.role) && ["wallet", "wallet_line", "wallet_moves", "token"].includes(action))) { if (!WHOP_KEY) return json(503, { error: "Payments are not connected right now." }); const r = await teamWallet(svc, me.id, action, body); return json(r.status, r.body); }
+  if (["tw_list", "tw_open", "tw_ask"].includes(action) || (["staff", "admin"].includes(me.role) && ["wallet", "wallet_line", "wallet_moves", "token", ...MONEYX].includes(action))) { if (!WHOP_KEY) return json(503, { error: "Payments are not connected right now." }); const r = await teamWallet(svc, me.id, action, body); return json(r.status, r.body); }
 
   /* ---------- Team: the agency owner adds up to their level's seats (max 5), sets what each person can do, removes them ---------- */
   const PERMS = ["students", "messages", "links", "money", "ai"];
@@ -761,8 +777,8 @@ const pay = /^pay_[A-Za-z0-9]{4,40}$/.test(String(body.payment || "")) ? String(
     return json(200, { ok: true, found: alive, tier: pp?.tier || "", price: cash(m.j?.renewal_price ?? w?.[0]?.amount), until: m.j?.current_period_end || m.j?.renewal_period_end || null, stopping: !!m.j?.cancel_at_period_end || m.j?.status === "canceling" });
   }
   /* money screens: only the owner and members with "money" (links also allow "links") */
-  if ([...PAY_ACTIONS, "token", "request", "links", "claim_link", "bill_act", "report", "report_more", "wallet", "wallet_line", "wallet_moves", "wallet_stats"].includes(action) && me.role === "partner") {
-    const need = PAY_ACTIONS.includes(action) || ["token", "claim_link", "report", "report_more", "wallet", "wallet_line", "wallet_moves", "wallet_stats"].includes(action) ? ["money"] : ["money", "links"];
+  if ([...PAY_ACTIONS, "token", "request", "links", "claim_link", "bill_act", "report", "report_more", "wallet", "wallet_line", "wallet_moves", "wallet_stats", ...MONEYX].includes(action) && me.role === "partner") {
+    const need = PAY_ACTIONS.includes(action) || ["token", "claim_link", "report", "report_more", "wallet", "wallet_line", "wallet_moves", "wallet_stats", ...MONEYX].includes(action) ? ["money"] : ["money", "links"];
     let ok = false;
     for (const n of need) { const { data } = await asUser.rpc("partner_can", { p_perm: n }); if (data) { ok = true; break; } }
     if (!ok) return json(403, { error: "Ask your agency owner for money access." });
@@ -772,13 +788,14 @@ const pay = /^pay_[A-Za-z0-9]{4,40}$/.test(String(body.payment || "")) ? String(
   if (PAY_ACTIONS.includes(action)) { if (me.role !== "partner" || !me.partner_id) return json(403, { error: "Partners only." }); const r = await payAction(svc, me, body); return json(r.status, r.body); }
 
   /* ---------- Request payment: a payment link on the partner's own account (myorbuni.com/pay/<code>) ---------- */
-  if (["request", "links", "bill_act", "report", "report_more", "wallet", "wallet_line", "wallet_moves", "wallet_stats"].includes(action)) {
+  if (["request", "links", "bill_act", "report", "report_more", "wallet", "wallet_line", "wallet_moves", "wallet_stats", ...MONEYX].includes(action)) {
     if (me.role !== "partner" || !me.partner_id) return json(403, { error: "Partners only." });
-    const { data: p } = await svc.from("partners").select("id, status, agency_name, email, whop_account_id, whop_product_id").eq("id", me.partner_id).maybeSingle();
+    const { data: p } = await svc.from("partners").select("id, status, agency_name, email, whop_account_id, whop_product_id, whop_created_at").eq("id", me.partner_id).maybeSingle();
     if (!p || p.status !== "approved") return json(409, { error: "Your agency is not approved yet." });
     const COLS = "code, kind, bill_no, title, amount, currency, billing, to_name, to_email, to_profile, due_on, note, methods, created_at, sent_at, reminded_at, reminders, opened_at, paid_at, disabled_at";
     const full = async (l: any[]) => { const codes = l.map((x) => x.code), { data: s } = codes.length ? await svc.from("pay_sales").select("code, amount, refunded, paid_at").in("code", codes) : { data: [] };
       return l.map((x) => { const m = (s || []).filter((y: any) => y.code === x.code); return { ...x, url: SITE + "/pay/" + x.code, payments: m.length, received: cash(m.reduce((n: number, y: any) => n + Number(y.amount) - Number(y.refunded), 0)), refunded: cash(m.reduce((n: number, y: any) => n + Number(y.refunded), 0)) }; }); };
+    if (MONEYX.includes(action)) { if (!p.whop_account_id) return json(409, { error: "Your wallet is still being set up.", setup: true }); const r = await moneyX(p.whop_account_id, action, body, XD, null); return json(r.status, r.body); }
     if (action === "links") {
       const { data: l } = await svc.from("pay_links").select(COLS).eq("partner_id", p.id).is("service_id", null).order("created_at", { ascending: false }).limit(200);
       return json(200, { links: await full(l || []) });
@@ -791,7 +808,7 @@ const pay = /^pay_[A-Za-z0-9]{4,40}$/.test(String(body.payment || "")) ? String(
       const cur = String(body.cursor || ""); if (cur.length > 600) return json(400, { error: "Nothing more to show." });
       const m = await moneyMoves(p.whop_account_id, cur, String(body.dir || "")); return m.ok ? json(200, m) : json(502, { error: "That couldn't be read right now." });
     }
-    if (action === "report") { if (!p.whop_account_id) return json(409, { error: "Your wallet is still being set up." }); const r = await moneyReport(p.whop_account_id, String(body.range || "6M")); return json(r.status, r.body); }
+    if (action === "report") { if (!p.whop_account_id) return json(409, { error: "Your wallet is still being set up." }); const r = await moneyReport(p.whop_account_id, String(body.range || "6M")); if (r.body?.ok) r.body.since = p.whop_created_at || null; return json(r.status, r.body); }
     if (action === "report_more") {
       const k = String(body.bucket || ""), dir = body.dir === "in" ? "money_in" : "money_out", f = new Date(String(body.from || "")), to = new Date(String(body.to || ""));
       if (!["payments", "refunds", "transfers", "withdrawals", "disputes"].includes(k) || isNaN(+f) || isNaN(+to) || !p.whop_account_id) return json(400, { error: "Nothing more to show for this one." });
