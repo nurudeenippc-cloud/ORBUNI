@@ -3077,3 +3077,10 @@ html{-webkit-tap-highlight-color:transparent}
 button:not(.oxm-send,.oxm-mic,.oc-sw,.hxv-track,[style*="touch-action"]){touch-action:manipulation!important}
 button{-webkit-user-select:none!important;user-select:none!important}
 a.ta-wa{touch-action:manipulation!important}
+/* ===== Student Home fills in without moving (23 Dec 2026, skill fix-layout-shift): what is still loading keeps exactly the room it will need ===== */
+#ox .np-duo #tv-space:empty{min-height:196px;border-radius:22px;background:var(--ox-p1);border:.5px solid var(--ox-line);box-sizing:border-box}
+@media (min-width:561px){#ox .np-duo #tv-space:empty{min-height:117px}}@media (min-width:900px){#ox .np-duo #tv-space:empty{min-height:138px}}
+#ox .oc-news .oc-skel{aspect-ratio:auto;height:min(471px,calc(96px + 90vw))}#ox .oc-house .oc-skel{aspect-ratio:auto;height:min(317px,calc(147px + 28.7vw))}
+/* ===== "Beta" tag: the marketplace (owner, 23 Dec 2026: "put the marketplace on beta") ===== */
+.orb-beta{display:inline-block;vertical-align:.12em;margin-inline-start:6px;padding:2px 8px;border-radius:999px;font:700 11.5px/1.45 var(--ox-font,system-ui);letter-spacing:0;color:#ff5c7c;background:rgba(255,55,95,.16);white-space:nowrap}
+html[data-theme=light] .orb-beta{color:#b80f3a;background:rgba(255,55,95,.13)}.sm-t .orb-beta,html[data-theme=light] .sm-t .orb-beta{color:#fff;background:rgba(0,0,0,.5)}
