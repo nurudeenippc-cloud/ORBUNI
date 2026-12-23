@@ -7,7 +7,7 @@ const OUT=path.join(__dirname,'out');fs.mkdirSync(OUT,{recursive:true});
 function ok(c,m){if(!c){console.error('✗ '+m);process.exitCode=1}else console.log('✓ '+m)}
 const H={'access-control-allow-origin':'*','access-control-allow-headers':'*','content-type':'application/json'};
 const L=require('./harness/housing.json').map((h,i)=>Object.assign({},h,{source_photos:['a','b','c','d','e','f'],active:true,address:'Cihangir Mah. '+(12+i)+', Avcılar, Istanbul',price_note:'Monthly TRY by room type.',source_url:'https://example.com/listing',source_name:'Listing site',
- contact_name:i<3?'Ayşe Hanım':null,contact_phone:i<3?'+90 555 111 2233':null,contact_whatsapp:i<3?'905551112233':null,contact_email:i<3?'info@residence.example':null}));
+ contact_name:'Ayşe Hanım',contact_phone:'+90 555 111 2233',contact_whatsapp:'905551112233',contact_email:'info@residence.example'}));
 const ST=M.IDS.student,R1='00000000-0000-4000-8000-0000000000r1'.replace('r','a'),R2='00000000-0000-4000-8000-0000000000b2';
 const now=new Date().toISOString(),d=n=>new Date(Date.now()+n*864e5).toISOString().slice(0,10);
 const RES=[{id:R1,student_id:ST,listing_id:L[0].id,room_type:(L[0].room_types||['Double room'])[0],move_in:d(30),move_out:null,status:'reserved',deposit_usd:50,paid_at:now,confirmed_at:null,arrival_info:null,team_note:null,change_count:0,created_at:now},
