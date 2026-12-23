@@ -110,8 +110,7 @@
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', start); else start();
 })();
 
-/* Tap feel everywhere (22 Dec 2026, owner's checklist item 1). Four feels: tick = choosing or switching (tabs, switches, options), tap =
-   ordinary buttons and links, success = sent, saved, paid, error = something failed (two buzzes). Android can play all four.
+/* Tap feel everywhere (22 Dec 2026, owner's checklist item 1). One feel for every ordinary press (tick, tap, key), success = sent, saved, paid, error = something failed (two buzzes). Android can play all four.
    iPhone: since iOS 26.5 Safari only taps when the person's own finger lands on a real switch or its label; a page can no longer press the
    switch itself (WebKit bug 309082). So every button, tab and icon carries a transparent label of a real switch: the finger lands on it, the
    phone taps, and the press is passed on to the button. One kind of tap there; Apple gives a website no other.
@@ -119,7 +118,9 @@
    window.orbTap('key'|'tick'|'tap'|'strong'|'success'|'error'|'send'|'notify'|'money') plays one; student.js plays success and error with each message at the bottom. */
 (function () {
   if (window.__orbTap) return; window.__orbTap = 1;
-  var D = document, last = 0, lk = '', lab = null, touch = false, V = { key: 8, tick: 12, tap: 18, strong: 36, success: [16, 60, 32], error: [40, 70, 40], send: [10, 34, 22], notify: [14, 80, 14, 80, 24], money: [18, 50, 18, 50, 18, 50, 70] };
+  /* 23 Dec 2026, owner: "I will have the same haptic feel": every ordinary press feels the same (one strength, once); only a result (paid, done, error, sent, new) has its own. */
+  var PLAIN = /^(key|tick|tap|select|warn)$/, pressed = 0;
+  var D = document, last = 0, lk = '', lab = null, touch = false, V = { key: 16, tick: 16, tap: 16, select: 16, warn: 16, strong: 36, success: [16, 60, 32], error: [40, 70, 40], send: [10, 34, 22], notify: [14, 80, 14, 80, 24], money: [18, 50, 18, 50, 18, 50, 70] };
   try { touch = matchMedia('(pointer: coarse)').matches; } catch (e) {}
   var IOS = !!window.__tapForce || ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) && 'switch' in D.createElement('input'));
   function on() { try { return localStorage.getItem('orb-haptics') !== 'off'; } catch (e) { return true; } }
@@ -135,12 +136,12 @@
     var l = D.createElement('label'), i = D.createElement('input'); l.setAttribute('aria-hidden', 'true'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1; i.setAttribute('aria-hidden', 'true');
     i.style.cssText = 'position:absolute;margin:0;width:1px;height:1px;visibility:hidden'; i.addEventListener('click', function (e) { e.stopPropagation(); }); l.appendChild(i); return l;
   }
-  function play(kind) {
-    if (!touch || !on()) return; var n = Date.now(); if (kind === lk ? n - last < 320 && kind !== 'key' && kind !== 'tick' && kind !== 'tap' || n - last < 50 : n - last < 50 && !/^(success|error|money|notify)$/.test(kind)) return; last = n; lk = kind;
+  function play(kind, own) {
+    if (!touch || !on()) return; var n = Date.now(); if (own) pressed = n; else if (PLAIN.test(kind) && n - pressed < 250) return; /* the press itself was felt already */ if (kind === lk ? n - last < 320 && kind !== 'key' && kind !== 'tick' && kind !== 'tap' || n - last < 50 : n - last < 50 && !/^(success|error|money|notify)$/.test(kind)) return; last = n; lk = kind;
     try { if ('vibrate' in navigator) { navigator.vibrate(V[kind] || V.tap); return; } } catch (e) {}
     try { phone(); } catch (e) {}
   }
-  window.orbTap = play;
+  window.orbTap = function (k) { play(k); };
   /* ---- the feel of drawing (pull down to refresh, 23 Dec 2026): many tiny ticks that follow the finger, one stronger when it is far enough.
      Android: the phone is asked for each tick, anywhere on the page. iPhone: a page may not ask while a finger moves, but Safari itself ticks each time a finger
      that went down on a REAL switch crosses its middle (WebKit CheckboxSwitch: trusted touches only, from 0.2 s on). So the bar at the top carries one wide, invisible
@@ -184,7 +185,7 @@
   D.addEventListener('click', function (e) {
     if (!e.isTrusted || !e.target || !e.target.closest) return;
     var h = e.target.closest(HIT); if (!h || h.disabled || h.getAttribute('aria-disabled') === 'true' || h.closest('[data-tap],[data-no-tap]')) return;
-    play(e.target.closest(PICK) ? 'tick' : 'tap');
+    play('tap', 1);
   }, true);
   if (!IOS || !touch) return;
   /* ---- iPhone: a real switch label under the finger ---- */
@@ -214,7 +215,7 @@
   }
   window.addEventListener('click', function (e) {
     var l = e.target; if (l && l.classList && l.classList.contains('orb-tl') && e.composedPath()[0].tagName === 'INPUT') { e.stopImmediatePropagation(); return; } /* the switch's own click: the tab bar would cancel it, and with it the tap */
-    if (!e.isTrusted || !l || !l.classList || !l.classList.contains('orb-tl')) return; e.stopImmediatePropagation(); last = Date.now(); lk = 'tap';
+    if (!e.isTrusted || !l || !l.classList || !l.classList.contains('orb-tl')) return; e.stopImmediatePropagation(); last = pressed = Date.now(); lk = 'tap';
     var h = l.parentNode; if (h && (h.disabled || h.getAttribute('aria-disabled') === 'true')) { e.preventDefault(); return; }
     var p = P = { l: l, x: e.clientX, y: e.clientY, sx: e.screenX, sy: e.screenY, done: 0 }; setTimeout(function () { if (!p.done) { P = p; pass(l); } }, 0);
   }, true);
