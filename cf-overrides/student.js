@@ -2567,7 +2567,9 @@ function oldBack(u){try{if(u!=='/')return u;var r=document.referrer?new URL(docu
 (function wrapGo(){if(typeof window.go!=='function')return setTimeout(wrapGo,40);if(window.go.__oc)return;var g=window.go;
  /* a tap on a link to an old page (the logo in the quiz, for one) goes straight to the new page, also for someone who is signed in: the old
     page is never opened first (owner, 23 Dec) */
- var w=function(p){var H=document.documentElement,u=typeof p==='string'&&OLDPG[p];
+ /* the router itself passes through 'home' (second argument true) on its way to sign-in, sign-up or a portal link: that is not a tap on an old page.
+    Before 23 Dec somebody who went from the start page to #login/student was thrown out to the homepage */
+ var w=function(p,quiet){var H=document.documentElement,u=typeof p==='string'&&!(quiet===true&&/^#(login|signup|partner|join|roles|student|team)\b/.test(location.hash))&&OLDPG[p];
   if(u&&!OLDSKIP.test(location.search)&&!H.classList.contains('ox-on')&&!H.classList.contains('ox-restoring')&&document.querySelector('.page.on')&&!document.querySelector('#portal.on')&&!/^#x\//.test(location.hash)&&Date.now()-w.t0>1500){if(!window.__ocOldGone){window.__ocOldGone=1;setTimeout(function(){window.__ocOldGone=0},3000);location.href=u}return}
   var r=g.apply(this,arguments);setTimeout(oldOut,0);return r};w.t0=Date.now();w.__oc=1;window.go=w})();
 (function watchPages(){var ps=document.querySelectorAll('.page');if(!ps.length)return setTimeout(watchPages,60);

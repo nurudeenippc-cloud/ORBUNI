@@ -27,7 +27,9 @@ try{(function(){var L=location;if(!/^\/app\/?(index\.html)?$/.test(L.pathname)||
   function gpc(){try{return navigator.globalPrivacyControl===true}catch(e){return false}}
   function fresh(c){if(!c)return false;var t=Date.parse(c.ts||"");return !t||Date.now()-t<YEAR}
   function consent(){var c=read();return fresh(c)?c:null}
-  function ok(){return !gpc()&&!!(consent()&&consent().marketing===true)}
+  /* our own team and partners are not visitors: signed in to those portals = never measured */
+  function work(){try{if(!/^(pt|tm)$/.test(localStorage.getItem("orb-ofx-role")||""))return false;for(var i=0;i<localStorage.length;i++)if(/^sb-.*-auth-token$/.test(localStorage.key(i)||""))return true}catch(e){}return false}
+  function ok(){return !gpc()&&!work()&&!!(consent()&&consent().marketing===true)}
   window.orbConsentOk=ok;
 
   /* ---- hold tracker scripts until "yes" ---- */
@@ -48,7 +50,7 @@ try{(function(){var L=location;if(!/^\/app\/?(index\.html)?$/.test(L.pathname)||
   var META={page:"PageView",lead:"Lead",contact:"Contact",schedule:"Schedule",checkout_start:"InitiateCheckout",purchase:"Purchase",view_content:"ViewContent",submit_application:"SubmitApplication"};
   var STD={page:1,purchase:1,lead:1,contact:1,schedule:1,checkout_start:1,view_content:1};
   function send(ev,data){data=data||{};
-    try{window.whop&&window.whop.track(ev,data)}catch(e){}
+    try{window.whop&&window.whop.track(ev==="checkout_start"?"initiate_checkout":ev,data)}catch(e){}
     try{if(window.fbq&&META[ev]){var p={};if(data.value!=null){p.value=Number(data.value);p.currency=data.currency||"USD"}
       if(data.content_name)p.content_name=String(data.content_name).slice(0,60);
       fbq(STD[ev]?"track":"trackCustom",META[ev],p,data.event_id?{eventID:data.event_id}:undefined)}}catch(e){}}
