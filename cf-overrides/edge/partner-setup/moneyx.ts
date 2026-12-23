@@ -2,7 +2,7 @@
 // Every call works on ONE account: the caller's own, decided by index.ts. The answer never names the payment company.
 const env = (k: string) => Deno.env.get(k) ?? "";
 const KEY = env("WHOP_API_KEY").replace(/\s+/g, ""), API = "https://api.whop.com/api/v1";
-export const MONEYX = ["money_now", "money_level", "statement", "rules", "rule_add", "rule_set", "rule_del", "held_act", "customers"];
+export const MONEYX = ["money_now", "money_level", "statement", "rules", "rule_add", "rule_set", "rule_del", "held_act", "customers", "summary"];
 export type Res = { status: number; body: any };
 export type Deps = { report: (acc: string, from: Date, to: Date) => Promise<Res>; moves: (acc: string, cursor: string, dir: string, after?: string, before?: string) => Promise<{ ok: boolean; act: any[]; fees: any[]; next: string }> };
 
@@ -51,6 +51,38 @@ async function ruleList(acc: string): Promise<any[] | null> {
 /* a rule, only when it belongs to this account */
 async function own(acc: string, id: string) { if (!/^prule_[A-Za-z0-9]{6,40}$/.test(id)) return null; const w = await call("GET", "/payment_rules/" + id); return w.ok && w.j?.account_id === acc && w.j?.status !== "deleted" ? w.j : null; }
 
+/* the families of the balance summary, in the order a person reads them. A cost stands under what caused it */
+const ORDER: [string, string][] = [["payments", "Payments"], ["refunds", "Refunds"], ["disputes", "Disputes"], ["disputes_back", "Disputes won back"], ["referral", "Referral earnings"], ["share", "Shared earnings"], ["transfers", "Transfers"], ["deposits", "Money added"], ["exchange", "Currency exchange"], ["cards", "Cards"], ["ads", "Ads"], ["levels", "Back from your level"], ["fees", "Other fees"], ["other", "Other"], ["payouts", "Withdrawals"], ["payouts_back", "Withdrawals that came back"]];
+const NAME: Record<string, string> = Object.fromEntries(ORDER);
+export function family(line: string, grouping: string, amount: number): [string, string, boolean] {
+  const fee = /fee|sales_tax|interchange|markup/.test(line), g = (k: string): [string, string, boolean] => [k, NAME[k], fee && k !== "fees"];
+  if (/dispute|clawback/.test(line)) return !fee && amount > 0 ? g("disputes_back") : g("disputes");
+  if (/withdrawal|payout_fee/.test(line) || (grouping === "withdrawals" && !/payment/.test(line))) return !fee && amount > 0 ? g("payouts_back") : g("payouts");
+  if (/revshare|revenue_share|^application_fee|platform_earning/.test(line)) return ["share", NAME.share, false];
+  if (/affiliate|referral/.test(line)) return ["referral", NAME.referral, false];
+  if (/refund|resolution_center/.test(line)) return g("refunds");
+  if (/^card_|recipient_wallet/.test(line)) return g("cards"); if (/^ads?_/.test(line)) return g("ads"); if (/^levels/.test(line)) return g("levels");
+  if (/swap|conversion|^fx_(?!percentage)/.test(line)) return g("exchange"); if (/topup|deposit|treasury_payin/.test(line)) return g("deposits"); if (/transfer|airdrop/.test(line)) return g("transfers");
+  if (/payment|processing|billing|cross_border|fx_percentage|buyer_fee|3ds|three_ds|fraud|economic|orchestration|installment|sales_tax|high_risk/.test(line) || grouping === "payments") return g("payments");
+  return fee || grouping === "fees" ? g("fees") : g("other");
+}
+/* the first moment of a day in that time zone (the second round is for days when the clocks change) */
+export function midnight(y: number, m: number, d: number, tz: string): Date {
+  const want = Date.UTC(y, m - 1, d), fmt = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" }); let t = want;
+  for (let i = 0; i < 2; i++) { const p = Object.fromEntries(fmt.formatToParts(new Date(t)).map((x) => [x.type, +x.value])); t += want - Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second); }
+  return new Date(t);
+}
+/* how many payments, refunds and so on; null when there are too many to count at once */
+async function howOften(acc: string, f: Date, to: Date, cur: string): Promise<Record<string, number> | null> {
+  const n: Record<string, number> = {}; let c = "";
+  for (let i = 0; i < 6; i++) {
+    const w = await call("GET", "/financial_activity?account_id=" + acc + "&limit=60&include_resource=false&exclude_internal_movements=true&posted_after=" + f.toISOString() + "&posted_before=" + to.toISOString() + (c ? "&cursor=" + encodeURIComponent(c) : "")); if (!w.ok || !Array.isArray(w.j?.data)) { console.warn("how often", why(w)); return null; }
+    for (const x of w.j.data as any[]) { const v = Number(x.amount) || 0; if (!v || (cur !== "all" && String(x.currency?.code || "usd").toLowerCase() !== cur)) continue; const g = family(String(x.line_type || ""), "", v); if (!g[2]) n[g[0]] = (n[g[0]] || 0) + 1; }
+    if (!w.j.page_info?.has_next_page) return n; c = String(w.j.page_info.end_cursor || ""); if (!c) return n;
+  }
+  return null;
+}
+
 export async function moneyX(acc: string, action: string, body: any, d: Deps, since: string | null): Promise<Res> {
   if (action === "money_now") { const w = await call("GET", "/accounts/" + acc); return w.ok && w.j?.total_usd != null ? { status: 200, body: { ok: true, total: num(w.j.total_usd) } } : bad(502, LATER); }
   if (action === "money_level") {
@@ -96,6 +128,19 @@ export async function moneyX(acc: string, action: string, body: any, d: Deps, si
       const t = num(p.total), sum = num(p.usd_total ?? p.total), back = t ? Math.min(sum, Math.round(sum * num(p.refunded_amount) / t * 100) / 100) : 0, who = words(p.user?.name || p.user?.username || p.billing_address?.name, 60);
       return { id: p.id, u: String(p.user?.id || p.member_id || p.member?.id || p.id), who: who || "A customer", sum, back, at: p.paid_at || p.created_at, of: String(p.product_id || p.product?.id || ""), asked: !!p.dispute_created_at };
     }).filter((p) => p.sum > 0) } };
+  }
+  /* Reports > Balance summary (owner's recording of 23 Dec, 15:43): start, everything that moved with how often and what it cost, payouts, end. Any dates, currency and time zone */
+  if (action === "summary") {
+    const dd = (v: unknown) => /^(20\d\d)-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.exec(String(v || "")), a = dd(body.from), b = dd(body.to), tz = String(body.tz || "UTC"), cur = String(body.currency || "all").toLowerCase(); if (!a || !b) return bad(400, "Choose the dates.");
+    if (!/^[A-Za-z0-9_+\-/]{2,40}$/.test(tz)) return bad(400, "Choose a time zone."); try { new Intl.DateTimeFormat("en-US", { timeZone: tz }); } catch { return bad(400, "Choose a time zone."); } if (!/^(all|[a-z]{3,5})$/.test(cur)) return bad(400, "Choose a currency.");
+    const f = midnight(+a[1], +a[2], +a[3], tz), e = midnight(+b[1], +b[2], +b[3] + 1, tz), now = new Date(), to = e > now ? now : e; if (f >= to) return bad(400, "The first day must come before the last day."); if (now.getTime() - f.getTime() > 1130 * 864e5) return bad(400, "Reports go back three years.");
+    const q = "account_id=" + acc, range = "&from=" + f.toISOString() + "&to=" + to.toISOString();
+    const [w, n] = await Promise.all([call("GET", "/financial_reports?" + q + "&report_type=balance_activity&group_by=month&timezone=" + encodeURIComponent(tz) + (cur === "all" ? "&in_currency=usd" : "&currency=" + cur) + range), howOften(acc, f, to, cur)]);
+    if (!w.ok || !Array.isArray(w.j?.rows)) { console.warn("summary", why(w)); return bad(502, "The report couldn't be made right now. Try again in a minute."); }
+    const by: Record<string, { k: string; name: string; amount: number; fee: number; n: number | null }> = {}, r2 = (v: number) => Math.round(v * 100) / 100;
+    for (const x of w.j.rows as any[]) { const v = Number(x.amount) || 0, l = String(x.line_category || ""); if (!v) continue; const g = family(l, String(x.grouping || ""), v), y = by[g[0]] = by[g[0]] || { k: g[0], name: g[1], amount: 0, fee: 0, n: null }; if (g[2]) y.fee += v; else y.amount += v; }
+    const all = ORDER.map((o) => by[o[0]]).filter(Boolean).map((x) => ({ ...x, amount: r2(x.amount), fee: r2(x.fee), n: n ? n[x.k] || null : null })).filter((x) => x.amount || x.fee), out = all.filter((x) => x.k === "payouts" || x.k === "payouts_back"), act = all.filter((x) => !out.includes(x)), sum = (l: any[], k: string) => r2(l.reduce((s, x) => s + x[k], 0));
+    return { status: 200, body: { ok: true, from: a[0], to: b[0], tz, currency: cur, start: num(w.j.beginning_balance), end: num(w.j.ending_balance), before: sum(act.filter((x) => x.k !== "fees"), "amount"), fees: r2(sum(act, "fee") + sum(act.filter((x) => x.k === "fees"), "amount")), act, out, currencies: (Array.isArray(w.j.currencies) ? w.j.currencies : []).map((c: unknown) => String(c).toLowerCase()).filter((c: string) => /^[a-z]{3,5}$/.test(c)).slice(0, 30), today: e > now } };
   }
   if (action === "held_act") {
     const id = String(body.id || ""), take = body.do === "take"; if (!/^pay_[A-Za-z0-9]{6,40}$/.test(id) || !["take", "refuse"].includes(String(body.do))) return bad(400, "Which payment?");

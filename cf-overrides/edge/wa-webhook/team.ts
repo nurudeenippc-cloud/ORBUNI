@@ -14,6 +14,8 @@ type DB = ReturnType<typeof sb>;
 type Contact = { id: string; phone: string };
 
 const APPROVABLE = new Set(["lead_update", "add_task", "send_email"]);
+// 23 Dec 2026: these run in the database with the rights of the person who pressed Approve (ai_do), so every teammate can approve their own
+const DO = new Set(["ask_document", "tell", "feed_post", "app_status", "set_counsellor"]);
 const PORTAL = "https://myorbuni.com/#portal=admin";
 
 // One reusable "Approve / Reject" button message per draft text (Twilio content, cached in wa_content_cache).
@@ -39,7 +41,7 @@ async function approveContent(db: DB, text: string, approvable: boolean): Promis
 }
 
 const KIND_WORD: Record<string, string> = { lead_update: "Lead update", add_task: "New task", send_email: "Email", record: "Finance entry",
-  add_tool: "Add to The Stack", update_tool: "Update The Stack", add_application: "Application", file_document: "File a document", askuni_send: "Send to AskUni" };
+  add_tool: "Add to The Stack", update_tool: "Update The Stack", add_application: "Application", file_document: "File a document", askuni_send: "Send to AskUni", ask_document: "New file needed", tell: "Message", feed_post: "Feed post", app_status: "Application", set_counsellor: "Counsellor", bill: "Bill" };
 
 // What the approver sees: the real content, not a one-line summary. An email shows who it goes to, the subject
 // and the text itself, so nobody approves something they haven't read.
@@ -51,6 +53,9 @@ function draftCard(p: any): string {
   }
   if (p.action === "add_task") return `*New task for your approval*\n${cut(p.title, 200)}${p.due_on ? "\nDue: " + p.due_on : ""}`;
   if (p.action === "lead_update") return `*Lead update for your approval*\n${cut(p.summary, 400)}${p.note ? "\n\nNote: " + cut(p.note, 300) : ""}`;
+  if (p.action === "ask_document") return `*Ask ${cut(p.student_name, 60)} for a new ${p.kind_word || p.kind}*\nWhy: ${cut(p.reason, 400)}${(p.hold || []).length ? "\nOn hold: " + cut(p.hold.join(", "), 200) : ""}\nWe tell: ${cut((p.tell_names || []).join(", "), 200)}`;
+  if (p.action === "tell") return `*Message for your approval*\nTo: ${cut((p.people || []).map((x: any) => x.name).join(", "), 200)}\nSubject: ${cut(p.title, 120)}\n\n${cut(p.body, 600)}`;
+  if (p.action === "feed_post") return `*Feed post for ${p.audience === "partners" ? "partners and the team" : p.audience === "students" ? "students and the team" : "everyone"}*\n${p.title ? cut(p.title, 120) + "\n\n" : ""}${cut(p.body, 650)}`;
   return `*${KIND_WORD[p.action] || "Draft"} for your approval*\n${cut(p.summary, 600)}`;
 }
 
@@ -85,7 +90,7 @@ export async function teamAnswer(contactId: string, staffId: string) {
   const admin = me?.role === "admin";
   for (const p of (out.proposals || []) as any[]) {
     if (!p?.ai_action_id) continue;
-    const can = admin && APPROVABLE.has(p.action);
+    const can = (DO.has(p.action) && !p.media) || (admin && APPROVABLE.has(p.action));
     const text = draftCard(p) + (can ? "\n\nTap *Approve* to send it, or *Reject* to drop it." : `\n\nThis one is approved in the portal: ${PORTAL}`);
     const csid = await approveContent(db, text, can);
     await new Promise((x) => setTimeout(x, 1200));
@@ -122,6 +127,12 @@ export async function teamDecide(contact: Contact, staffId: string, decision: "a
   }
   const { data: me } = await db.from("profiles").select("role,first_name").eq("id", staffId).maybeSingle();
   const p = a.proposal || {};
+  if (DO.has(p.action) && !p.media) {
+    const { data: r, error } = await db.rpc("ai_do", { p_action: a.id, p_actor: staffId });
+    if (error) return say("⚠️ That didn't go through: " + error.message.slice(0, 200));
+    const told = ((r?.told || []) as any[]).map((x) => !x.ok ? `${x.name}: not sent` : `${x.name}: portal${x.email === "sent" ? ", email" : ""}${x.whatsapp === "sent" ? ", WhatsApp" : x.whatsapp && x.whatsapp !== "no" ? " (WhatsApp: " + x.whatsapp + ")" : ""}`);
+    return say("Done." + (told.length ? "\n" + told.join("\n") : "") + (r?.on_hold ? `\n${r.on_hold} application${r.on_hold === 1 ? " is" : "s are"} on hold until it is here.` : ""));
+  }
   if (me?.role !== "admin" || !APPROVABLE.has(p.action)) return say("This one needs the portal to approve: " + PORTAL);
 
   let table: string | null = null, rid: string | null = null, err: string | null = null, done = "";
