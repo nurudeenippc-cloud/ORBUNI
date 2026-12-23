@@ -249,7 +249,8 @@
 (function () {
   if (window.__orbPub || /^\/app(\/|$)/.test(location.pathname)) return; window.__orbPub = 1;
   var D = document, st = D.createElement('style'), got = {}; st.id = 'pub-fast';
-  st.textContent = '.igc{opacity:.72!important;transform:translateZ(0)!important;transition:opacity .2s ease-out!important;contain:layout paint style;will-change:opacity}.igc.on{opacity:1!important}' +
+  st.textContent = 'html{-webkit-tap-highlight-color:transparent}a,button,summary,[role=button]{touch-action:manipulation}button,summary,[role=button]{-webkit-user-select:none;user-select:none}' + /* no grey flash, no wait for a second tap, no selected button text */
+    '.igc{opacity:.72!important;transform:translateZ(0)!important;transition:opacity .2s ease-out!important;contain:layout paint style;will-change:opacity}.igc.on{opacity:1!important}' +
     '.ig-dots i{transition-duration:.18s!important}.igs .ring{transition-duration:.18s!important}' +
     '.wseg .wbub{transition:transform .3s cubic-bezier(.22,1.15,.36,1),width .3s cubic-bezier(.22,1.15,.36,1)}.wseg .wbub.drag{transition:width .15s ease-out}' +
     '@media (max-width:820px){.wbub{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}' +
