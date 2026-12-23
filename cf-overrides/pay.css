@@ -20,6 +20,7 @@ body{margin:0;min-height:100dvh;background:var(--bg);color:var(--tx);font:400 16
 .py-r .late{color:#ef4444}
 .py-n{margin:4px 0 0;padding:13px 15px;border-radius:16px;background:var(--card2);font-size:15px;overflow-wrap:anywhere}
 .py-s{margin:14px 4px 0;color:var(--dim);font-size:13px;display:flex;gap:8px}.py-s svg{width:17px;height:17px;flex:none;margin-top:1px}
+.py-x{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .4s cubic-bezier(.22,1,.36,1),opacity .3s,margin .4s}.py-x>div{overflow:hidden;min-height:0}.py-x.on{grid-template-rows:1fr;opacity:1;margin-top:18px}
 #pay-el{min-height:404px;border-radius:18px;overflow:hidden}
 .py-k{position:absolute;inset:auto 8px 8px;height:404px;padding:14px;display:grid;gap:12px;align-content:start;transition:opacity .3s;pointer-events:none}.py-k i{height:52px;border-radius:14px;background:linear-gradient(90deg,var(--card2) 25%,var(--line) 50%,var(--card2) 75%);background-size:300% 100%;animation:pysh 1.5s linear infinite}.py-k i:first-child{height:22px;width:46%}.py-k i:last-child{margin-top:12px;height:54px}
 .py-p.on .py-k{opacity:0}@keyframes pysh{from{background-position:150% 0}to{background-position:-150% 0}}

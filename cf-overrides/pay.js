@@ -37,6 +37,18 @@
   }
   function fallback() { var p = D.querySelector('.py-p'); if (!p) return; p.classList.add('on'); p.innerHTML = '<div class="py-f"><b>The payment form did not load here</b><p>Your connection may be slow. The secure payment page works the same way.</p><a class="py-b" href="/pay/' + E(P.code) + '?go=1">Open the payment page</a></div>'; }
   function lib() { return new Promise(function (ok, no) { if (window.WhopElements) return ok(window.WhopElements); var s = D.createElement('script'); s.src = 'https://cdn.whop.com/elements/amber/elements.js'; s.setAttribute('data-whop-elements', ''); s.async = true; s.onerror = no; D.head.appendChild(s); var n = 0, t = setInterval(function () { if (window.WhopElements) { clearInterval(t); ok(window.WhopElements); } else if (++n > 150) { clearInterval(t); no(); } }, 80); }); }
+  /* One tap (23 Dec 2026): somebody who paid before, here or in another shop, sees "Pay $20.00 with 4242" right under the amount. The full form stays where
+     it is. Its own handle, because one handle carries one element; no own colours or radius, or the button always asks for the details again.
+     Off until the owner says yes: only with ?fast=1, or when the server sends P.fast. Nobody sees an empty space: it opens only when there is a button. */
+  function fast(W) {
+    if (!(P.fast || Q.get('fast') === '1')) return; var at = D.querySelector('.py-a'); if (!at) return;
+    var b = D.createElement('div'); b.className = 'py-x'; b.innerHTML = '<div id="pay-x"></div>'; at.insertAdjacentElement('afterend', b); function off() { b.remove(); }
+    try {
+      var h = W({ appearance: { theme: { appearance: T } } }).checkout.create({ checkoutConfiguration: P.checkout, appearance: { theme: { appearance: T } }, returnUrl: location.origin + '/pay/' + P.code, onComplete: function (r) { if (!r || r.result === 'payment') { PAY = (r && r.paymentId) || ''; confirm(); } } });
+      h.create('expressCheckout', { wallets: { applePay: 'never', googlePay: 'never', payPal: 'never' }, onReady: function () { var n = 0; (function look() { var e = b.querySelector('iframe,button'); if (e && e.getBoundingClientRect().height > 30) b.classList.add('on'); else if (++n < 40) setTimeout(look, 150); else off(); })(); }, onError: off }).mount('#pay-x');
+      setTimeout(function () { if (!b.classList.contains('on')) off(); }, 15000);
+    } catch (e) { off(); }
+  }
   function form(problem) {
     root.innerHTML = head() + '<div class="py-g"><section class="py-c py-sum"><div class="py-w"><span class="py-av" aria-hidden="true">' + E(ini(P.agency)) + '</span><div><small>' + (bill ? 'Bill from' : 'Pay') + '</small><b>' + E(P.agency) + '</b></div></div><h1 class="py-a" aria-label="' + num(P.amount) + ' US dollars"><sup>$</sup>' + num(P.amount) + per + '</h1>' + rows() + (P.note ? '<p class="py-n">' + E(P.note) + '</p>' : '') + '<p class="py-s">' + SHIELD + '<span>The payment form is encrypted. ' + E(P.agency) + ' and myORBUNI never see your card details.</span></p></section>'
       + '<section class="py-c py-p" aria-label="Payment form"><div class="py-k" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>' + (problem ? '<div class="py-m" role="alert">' + problem + '</div>' : '') + '<div id="pay-el"></div></section></div>';
@@ -47,6 +59,7 @@
       var h = W({ appearance: ap }).checkout.create({ checkoutConfiguration: P.checkout, appearance: ap, returnUrl: location.origin + '/pay/' + P.code, onComplete: function (r) { if (!r || r.result === 'payment') { PAY = (r && r.paymentId) || ''; confirm(); } }, onLoadingChange: function (l) { if (!l) on(); } });
       h.create('checkout', { onReady: on, onError: function () { if (!ready) fallback(); } }).mount('#pay-el');
       setTimeout(function () { if (!ready) { if (box.querySelector('iframe')) on(); else fallback(); } }, 15000);
+      fast(W);
     }).catch(fallback);
     /* the sender sees "Opened"; not when they look at their own bill */
     try { if (!localStorage.getItem('p3-own')) setTimeout(function () { if (D.visibilityState === 'visible') fetch(API + '/rest/v1/rpc/pay_opened', { method: 'POST', headers: { 'content-type': 'application/json', apikey: KEY }, body: JSON.stringify({ p_code: P.code }) }).catch(function () {}); }, 1500); } catch (e) {}
