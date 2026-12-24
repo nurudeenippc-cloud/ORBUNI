@@ -184,13 +184,27 @@ export async function look(page, job, post) {
   await page.goto(h.base + '/users/student/list/', { waitUntil: 'domcontentloaded' }); const b = page.getByRole('button', { name: /add student user/i }); await b.waitFor({ timeout: 25000 }); await b.click(); await h.nap(2500); pages.add = await see();
   return { pages, calls };
 }
+/* Second look: what the portal's own connection asks for when a student or an application is made. Only questions (GET, OPTIONS), nothing is created. */
+export async function peek(page, job) {
+  const h = H(page, job, () => {}), out = { q: {}, opt: {}, get: {} }; let tok = '';
+  page.on('request', (r) => { try { const u = new URL(r.url()); if (!/\/api\/v1\//.test(u.pathname)) return; const a = r.headers().authorization; if (a) { tok = a; out.auth = a.split(' ')[0]; } for (const [k, v] of u.searchParams) if (/^(role|srz|tab|ordering|status|only_available|only_my_commissions|limit)$/.test(k)) out.q[u.pathname.replace(/\d+/g, 'N') + ' ' + k] = v; } catch { } });
+  await sign(page, job, h); for (const u of ['/application/list/', '/application/commissions/?only_my_commissions=true&activeTab=all']) { await page.goto(h.base + u, { waitUntil: 'domcontentloaded' }); await h.nap(3500); }
+  const shape = (v, d) => v === null ? 'null' : Array.isArray(v) ? [v.length ? shape(v[0], d + 1) : 'empty'] : typeof v === 'object' ? (d > 5 ? '…' : Object.fromEntries(Object.keys(v).slice(0, 60).map((k) => [/\d{3}|@/.test(k) ? 'key' : k, shape(v[k], d + 1)]))) : typeof v;
+  const api = (m, u) => page.evaluate(async ([m, u, t]) => { const r = await fetch('/api/v1' + u, { method: m, headers: { authorization: t } }); return [r.status, await r.json().catch(() => null)]; }, [m, u, tok]);
+  const fields = (f, d) => Object.fromEntries(Object.entries(f || {}).map(([k, x]) => [k, [x.type, x.required ? 'required' : '', x.read_only ? 'read' : '', x.max_length || '', x.choices ? x.choices.slice(0, 40).map((c) => c.value + '=' + (c.display_name || c.label)).join(';').slice(0, 900) : '', x.children && d < 3 ? fields(x.children, d + 1) : x.child && x.child.children && d < 3 ? [fields(x.child.children, d + 1)] : ''].filter((y) => y !== '')]));
+  for (const u of ['/users/student/', '/application/', '/application-commission/', '/document/', '/application-document/', '/users/student/document/', '/season/', '/provider/season/', '/country/', '/countries/']) { const [st, j] = await api('OPTIONS', u); out.opt[u] = [st, j && j.name, j && j.parses, j && j.actions ? Object.fromEntries(Object.entries(j.actions).map(([k, v]) => [k, fields(v, 0)])) : null]; }
+  const [, l] = await api('GET', '/application/?limit=1&offset=0'), a = l && l.results && l.results[0]; if (a) for (const [n, u] of [['app', '/application/' + a.id + '/'], ['student', '/users/student/' + a.user.id + '/'], ['service', '/provider/service/' + (a.service_price && a.service_price.service && a.service_price.service.id) + '/']]) { const [st, j] = await api('GET', u); out.get[n] = [st, shape(j, 0)]; }
+  /* the addresses the portal itself uses, from its own program files */
+  const js = await page.evaluate(async () => { const s = new Set(); for (const u of [...document.querySelectorAll('script[src]')].map((x) => x.src).filter((x) => x.startsWith(location.origin)).slice(0, 60)) { const t = await (await fetch(u)).text(); for (const m of t.matchAll(/["'`](\/?(?:api\/v1\/)?(?:users|application|document|provider|season|country|student|general|file|upload)[a-z0-9_\-\/${}.]{2,70}\/)["'`?]/gi)) s.add(m[1].replace(/\$\{[^}]*\}?/g, 'N')); } return [...s].slice(0, 260); });
+  out.addresses = js; return out;
+}
 /* The start of every run. The code itself has no internet, so a second tab opened on our own server fetches the student's details and files with the one-time pass. None of them are in the code. */
 export async function main(page, api, K, stage, state) {
   const side = await page.context().newPage(); await side.goto(api, { waitUntil: 'commit' }).catch(() => {});
   const ask = async (b) => { const r = await side.evaluate(async ([u, b]) => { const r = await fetch(u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }); return [r.ok, await r.json().catch(() => ({}))]; }, [api, { ...K, ...b }]); if (!r[0]) { const e = new Error(r[1].error || 'Our own server did not answer.'); e.stop = 1; throw e; } return r[1]; };
   try { const job = await ask({ action: 'pull' }); job.state = state || {}; await page.bringToFront(); page.setDefaultTimeout(20000); await page.setViewportSize({ width: 1280, height: 900 });
     job.grab = (u) => side.evaluate(async (u) => { const r = await fetch(u); if (!r.ok) return ''; const a = new Uint8Array(await r.arrayBuffer()); let t = ''; for (let i = 0; i < a.length; i += 32768) t += String.fromCharCode(...a.subarray(i, i + 32768)); return btoa(t); }, u);
-    return { ok: 1, r: await { first, papers, apply, look }[stage](page, job, (b) => ask({ action: 'step', ...b })) };
+    return { ok: 1, r: await { first, papers, apply, look, peek }[stage](page, job, (b) => ask({ action: 'step', ...b })) };
   } catch (e) { let pic; try { pic = 'data:image/jpeg;base64,' + (await page.screenshot({ type: 'jpeg', quality: 50 })).toString('base64'); } catch { } return { ok: 0, stop: !!e.stop, mismatch: !!e.mismatch, unsure: !!e.unsure, m: String(e.message || e).slice(0, 400), url: page.url(), pic };
   } finally { await side.close().catch(() => {}); }
 }

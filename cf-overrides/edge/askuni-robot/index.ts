@@ -30,9 +30,9 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return J(405, { error: "POST only" });
   let b: any; try { b = await req.json(); } catch { return J(400, { error: "bad request" }); }
   if (CRON && req.headers.get("x-orb-secret") === CRON) {
-    if (b.action !== "look" || !/^[0-9a-f]{40}$/.test(String(b.commit || ""))) return J(400, { error: "look + commit" });
+    const stage = b.action === "peek" ? "peek" : "look"; if (!["look", "peek"].includes(b.action) || !/^[0-9a-f]{40}$/.test(String(b.commit || ""))) return J(400, { error: "look + commit" });
     const id = crypto.randomUUID(), token = hex(crypto.getRandomValues(new Uint8Array(32)));
-    const { error } = await svc.from("askuni_jobs").insert({ id, hash: await sha(token), kind: "look", stage: "look", commit_id: b.commit, expires_at: new Date(Date.now() + 5 * 6e4).toISOString() }); if (error) return J(500, { error: error.message });
+    const { error } = await svc.from("askuni_jobs").insert({ id, hash: await sha(token), kind: "look", stage, commit_id: b.commit, expires_at: new Date(Date.now() + 5 * 6e4).toISOString() }); if (error) return J(500, { error: error.message });
     const work = (async () => { const r = await run(id, token); const x = r.result || {}; delete x.pic;
       await svc.from("askuni_jobs").update({ session_id: r.session || null, stage: "close", result: { ok: r.ok, status: r.status, error: r.error, result: x } }).eq("id", id); await run(id, token);
       await svc.from("askuni_jobs").update({ done_at: new Date().toISOString() }).eq("id", id); })().catch((e) => svc.from("askuni_jobs").update({ done_at: new Date().toISOString(), result: { ok: false, error: String(e).slice(0, 300) } }).eq("id", id));
