@@ -2,6 +2,28 @@
    If a signed-in user's new portal has not started after 8s (a stalled download), reload once; if it still has not
    started, show "Still connecting" (Try again / Sign in again) and keep the old portal hidden. Sign-in, password and
    onboarding screens are left alone. */
+/*CALM Nothing freezes (owner, 24 Dec 2026). Some 100 small checks looked through the whole page several times a second, also when nothing had changed: a slower phone was 50 to 70% busy at rest.
+   Now a check that has been running for a while and changes nothing itself only looks again when the page has changed, and waits while a finger is moving. Clocks, counters and everything
+   that does change something run exactly as before. And the old public pages that still sit inside /app/ (some 4,000 parts nobody sees) step out of the page while the portal is open. */
+(function(){try{if(window.__calm||/[?&]classic=1/.test(location.search))return;var D=document,H=D.documentElement,N=window.setInterval,C=window.__calm={ver:0,busy:0,ran:0,skipped:0},A=new MutationObserver(function(){C.ver++}),B=new MutationObserver(function(r){if(real(r))C.ver++;if(P&&!H.classList.contains('ox-on'))back()});
+function real(r){for(var i=0;i<r.length&&i<400;i++)if(r[i].oldValue!==r[i].target.getAttribute(r[i].attributeName))return true;return r.length>=400}
+A.observe(D,{childList:true,subtree:true});B.observe(D,{attributes:true,attributeOldValue:true,subtree:true,attributeFilter:['class','style','hidden']});
+function flush(){var a=A.takeRecords().length>0,b=real(B.takeRecords());if(a||b)C.ver++;return a||b}
+['hashchange','popstate','focus','online','storage','message'].forEach(function(e){addEventListener(e,function(){C.ver++})});['pointerdown','pointerup','click','keyup','input','change','visibilitychange'].forEach(function(e){D.addEventListener(e,function(){C.ver++},{capture:true,passive:true})});
+['touchmove','wheel','scroll'].forEach(function(e){D.addEventListener(e,function(){C.busy=Date.now()+260},{capture:true,passive:true})});
+window.setInterval=function(f,ms){if(typeof f!=='function'||!(+ms<=2500))return N.apply(window,arguments);var a=[].slice.call(arguments,2),n=0,last=0,v=-1,live=6;ms=+ms||0;
+ return N.call(window,function(){n++;var t=Date.now(),w=t-last;if(n>12&&live<=0){if(D.hidden?w<8000:t<C.busy?w<1500:w<400&&w<ms*4){C.skipped++;return}flush();if(v===C.ver&&w<Math.max(2500,ms*3)){C.skipped++;return}}else flush();
+  last=t;live--;C.ran++;try{f.apply(window,a)}finally{if(flush())live=6;v=C.ver}},ms)};
+/* writing the same class or mark again is not a change: it woke up every watcher on the page */
+var T=window.DOMTokenList&&DOMTokenList.prototype;if(T){var ta=T.add,tr=T.remove,tt=T.toggle;T.add=function(){for(var i=0;i<arguments.length;i++)if(!this.contains(arguments[i]))return ta.apply(this,arguments)};T.remove=function(){for(var i=0;i<arguments.length;i++)if(this.contains(arguments[i]))return tr.apply(this,arguments)};T.toggle=function(c,f){return arguments.length>1&&f!==undefined&&this.contains(c)===!!f?!!f:tt.apply(this,arguments)}}
+var sa=Element.prototype.setAttribute;Element.prototype.setAttribute=function(n,v){if(this.isConnected&&/^(class|hidden|disabled|aria-|data-|title|role)/.test(n)&&this.getAttribute(n)===String(v))return;return sa.apply(this,arguments)};
+/* the old pages */
+var P=null,IDS=null,G=D.getElementById;function out(){if(P||!H.classList.contains('ox-on')||!D.querySelector('#portal.on'))return;P=[];IDS=new Map();[].forEach.call(D.querySelectorAll('main.page'),function(m){if(!m.firstChild)return;m.querySelectorAll('[id]').forEach(function(e){IDS.set(e.id,e)});var f=D.createDocumentFragment();while(m.firstChild)f.appendChild(m.firstChild);P.push([m,f])})}
+function back(){if(!P)return;var p=P;P=null;IDS=null;p.forEach(function(x){x[0].insertBefore(x[1],x[0].firstChild)})}C.back=back;
+D.getElementById=function(i){return G.call(D,i)||(IDS&&IDS.get(String(i)))||null};
+var k=0;N.call(window,function(){var on=H.classList.contains('ox-on');if(!on){k=0;if(P)back()}else if(!P&&++k===3)(window.requestIdleCallback||setTimeout)(out,{timeout:1500})},900);
+}catch(e){}})();
+/*ENDCALM*/
 (function(){try{
  if(/[?&]classic=1/.test(location.search))return;
  var T0=Date.now(),K='orb-boot-retry',H=document.documentElement;
