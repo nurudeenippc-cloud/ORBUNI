@@ -1352,7 +1352,7 @@
   };
   function rqMore(F){
     var p = F.page("Request payment", '<div class="p3-am-sm">' + amount("sm") + (RQ.billing === "monthly" ? "<small>every month</small>" : "") + '</div><div class="p3-gr">'
-      + '<p class="p3-hint p3-rq-get" aria-live="polite"></p><label class="p3-rw">' + SV.tag + '<span>For</span><input aria-label="What is it for?" class="p3-rq-t" maxlength="80" enterkeyhint="done" autocomplete="off" placeholder="Application fee" value="' + E(RQ.title) + '"></label>'
+      + '<label class="p3-rw">' + SV.tag + '<span>For</span><input aria-label="What is it for?" class="p3-rq-t" maxlength="80" enterkeyhint="done" autocomplete="off" placeholder="Application fee" value="' + E(RQ.title) + '"></label>'
       + '<button type="button" class="p3-rw" data-w="ways">' + SV.card + '<span>Ways to pay</span><em class="p3-rq-ws"></em>' + chev() + "</button>"
       + '<div class="p3-rw" data-w="bill">' + SV.bill + "<span>Make it a bill<small>For one person, sent by email</small></span>" + sw(RQ.bill, "bill", "Make it a bill") + '</div></div>'
       + '<div class="p3-ex"><div><div class="p3-gr">'
@@ -1366,7 +1366,6 @@
     function draw(){
       var n = RQ.ways.length; p.querySelector(".p3-rq-ws").textContent = n === WAYS.length ? "All" : n === 1 ? WAYS.filter(function(w){ return w[0] === RQ.ways[0]; })[0][2] : n + " of " + WAYS.length;
       var w = p.querySelector(".p3-rq-who"); w.textContent = RQ.name || "Choose"; w.classList.toggle("ask", !RQ.name);
-      var gt = p.querySelector(".p3-rq-get"), gv = Number(RQ.v); if(gt) gt.innerHTML = gv >= 1 ? RQ.bill && RQ.fee ? "They pay the processing. You get about <b>" + usd2(gv) + "</b>." : "You get about <b>" + usd2(Math.floor(gv * 95 - 30) / 100) + "</b>. Processing is about 5%: 3% for a card payment (some other ways cost more) and " + cf("own") + " for myORBUNI." : "";
       p.querySelector(".p3-rq-f").textContent = RQ.fee ? "They pay " + usd2(Math.round(Number(RQ.v) * 105) / 100) + " in total" : "Adds 5% for processing";
       ex.classList.toggle("on", RQ.bill); ex.inert = !RQ.bill; var pick = true; p.querySelectorAll("[data-d]").forEach(function(b){ var d = b.getAttribute("data-d"), on = d ? RQ.due === isoDay(+d) : !RQ.due; if(on) pick = false; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
       var dp = p.querySelector(".p3-due-p"); dp.classList.toggle("on", pick); dp.querySelector("span").textContent = pick ? dayWord(RQ.due) : "Pick a day";
