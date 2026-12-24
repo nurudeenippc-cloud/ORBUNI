@@ -30,4 +30,5 @@ const all = [async () => {
   await run('country it does not know', {}, { fields: { nationality: 'Atlantis' } }, (g, s) => /no “Atlantis”/.test(g) && !s.st.length);
   await run('look only: never pressed', {}, { look: 1 }, (g, s, st) => g === 'sent' && !s.ap.length && /Without Thesis/.test(st.looked));
 }];
-for (const a of all) await a(); await b.close(); console.log(bad ? bad + ' failed' : 'all good'); process.exit(bad ? 1 : 0);
+/* both halves side by side; the page text and our fake server are per run */
+const only = process.argv[2]; for (const [i, a] of all.entries()) if (!only || only === String(i + 1)) await a(); await b.close(); console.log(bad ? bad + ' failed' : 'all good'); process.exit(bad ? 1 : 0);

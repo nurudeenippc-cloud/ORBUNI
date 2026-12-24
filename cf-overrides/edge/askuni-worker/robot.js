@@ -64,7 +64,7 @@ export function H(page, job, post) {
     await f.l.click(); let l = []; for (let i = 0; i < 12 && !(l = await opts()).length; i++) await nap(150);
     let best = pick(l), typed = 0;
     if (best < 0 && q) { const s = page.locator('input[cmdk-input],[role=dialog] input[type=search],input[aria-autocomplete=list],input[placeholder*="earch" i]').filter({ visible: true }).last(); const box = (await s.count()) ? s : f.tag === 'INPUT' ? f.l : null;
-      for (const w of [].concat(q)) { if (box) { await box.fill(''); await box.pressSequentially(w, { delay: 20 }); } typed = 1; for (let i = 0; i < 14; i++) { await nap(250); l = await opts(); best = pick(l); if (best >= 0) break; } if (best >= 0) break; } }
+      for (const w of [].concat(q)) { if (box) { await box.fill(''); await box.pressSequentially(w, { delay: 15 }); } typed = 1; for (let i = 0, was = null, same = 0; i < 12; i++) { await nap(200); l = await opts(); best = pick(l); if (best >= 0) break; const k = l.join('|'); same = k === was ? same + 1 : 0; was = k; if (same >= 4) break; } if (best >= 0) break; } if (best < 0 && box) { await box.fill(''); await nap(500); l = await opts(); best = pick(l); } }
     if (best < 0) { for (let i = 0, was = ''; i < 25 && best < 0 && l.length > 5; i++) { const last = page.locator('[data-orbo="' + (l.length - 1) + '"]').last(); await last.scrollIntoViewIfNeeded().catch(() => {}); await nap(180); l = await opts(); best = pick(l); const k = l.join('|'); if (k === was) break; was = k; } }
     if (best < 0) { await page.keyboard.press('Escape'); return { none: 1, list: l }; }
     const got = l[best]; await page.locator('[data-orbo="' + best + '"]').last().click(); await nap(200);
@@ -72,7 +72,7 @@ export function H(page, job, post) {
     seen.push([names[0], got]); return { got };
   }
   const one = (v) => { const w = alike(v); return (l) => { let i = l.findIndex((x) => w.includes(T(x))); if (i < 0) { const c = l.map((x, k) => [T(x), k]).filter(([x]) => w.some((y) => x.startsWith(y + ' '))); if (c.length === 1) i = c[0][1]; } return i; }; };
-  async function drop(names, v) { const r = await choose(names, alike(v).map((x) => x.slice(0, 14)), one(v)); if (r.none) stop('ASKUNI has no “' + v + '” in its list for “' + names[0] + '”.'); }
+  async function drop(names, v) { const r = await choose(names, [...new Set(alike(v).flatMap((x) => (x.startsWith('cote') ? ['Côte', 'Cote'] : [x.slice(0, 4).trim()])))], one(v)); if (r.none) stop('ASKUNI has no “' + v + '” in its list for “' + names[0] + '”.'); }
   async function file(names, u, o) {
     const f = await find(names, 'file') || (o && o.soft ? null : await need(names, 'file')); if (!f) return false; const r = await fetch(u.url); if (!r.ok) stop('Our copy of “' + names[0] + '” did not open.');
     const b = Buffer.from(await r.arrayBuffer()); if (b.length < 100) stop('Our copy of “' + names[0] + '” is empty.');

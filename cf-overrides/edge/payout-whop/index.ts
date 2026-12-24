@@ -8,10 +8,11 @@
 // v7 (16 Dec 2026): a partner who has their own myORBUNI Whop sub-account (partners.whop_account_id, made by partner-setup)
 // is paid into THAT account, so the money shows in the wallet inside their portal and they withdraw it from there.
 // Everything else (two-person rule, idempotence, marking paid) is unchanged.
+// v9 (24 Dec 2026, owner: "once per commission"): a commission has its own key for life, so it can never leave twice; it counts as paid only when
+// Whop says the money arrived (payout_transfer_state, also called by whop-webhook), never because the order was accepted.
 // Auth: the caller's Supabase JWT (verify_jwt) + finance access (can_open('finance')) checked with the caller's own token.
 // Safe to retry: the request id is the Whop idempotence key, so a retry never pays twice.
-// After Whop confirms, mark_payout_paid() is called AS THE CALLER, so the same finance rule, the paid rows and the
-// notification all come from the database function. Never returns or logs the Whop key.
+// The paid rows and the notification come from the database function. Never returns or logs the Whop key.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -74,10 +75,16 @@ Deno.serve(async (req) => {
     if (pp?.whop_account_id && /^biz_/.test(pp.whop_account_id)) dest = pp.whop_account_id;
   }
   if (dry) return json(200, { ok: true, dry_run: true, would_pay: { amount: net, commission: Number(r.amount), processing: Number(r.fee || 0), currency: "USD", to: /^biz_/.test(dest) ? "partner wallet" : "whop user" }, approvals: cl.approvals });
-  if (cl.state === "already_sent") { // Whop already took it: only finish the paid marking, never call Whop again
-    const { error: pe0 } = await asUser.rpc("mark_payout_paid", { p_id: id, p_ref: String(cl.transfer) });
-    return json(200, pe0 ? { ok: true, transfer: cl.transfer, warning: "Paid on Whop, but marking it paid failed: " + pe0.message } : { ok: true, transfer: cl.transfer });
-  }
+  const look = async (t: string) => { const g = await fetch(API + "/transfers/" + encodeURIComponent(t), { headers: { Authorization: "Bearer " + WHOP_KEY, Accept: "application/json" } }); return g.ok ? await g.json().catch(() => ({})) as any : {}; };
+  // tells the database what really happened; the answer to the screen is the same thing in words
+  const settle = async (t: any) => {
+    let x = t; if (!["processing", "succeeded", "failed"].includes(String(x?.status))) x = { ...x, ...(await look(String(t.id))) };
+    const st = ["succeeded", "failed"].includes(String(x.status)) ? String(x.status) : "processing", why = scrub(x.failure_reason || x.failure_code || "").slice(0, 200) || null;
+    const { error } = await svc.rpc("payout_transfer_state", { p_request: id, p_transfer: String(t.id), p_state: st, p_why: why });
+    if (error) return json(200, { ok: true, transfer: t.id, state: st, warning: "The money moved, but writing it down failed: " + error.message });
+    return st === "failed" ? json(502, { error: "The payment did not go through" + (why ? ": " + why : "") + ". Nothing left the balance." }) : json(200, { ok: true, transfer: t.id, state: st });
+  };
+  if (cl.state === "already_sent") return settle({ id: cl.transfer }); // never sent again: only ask how it is
   if (cl.state !== "claimed") return json(409, { error: "This withdrawal cannot be paid now." });
   const fail = async (msg: string) => { await svc.from("payout_requests").update({ error: msg.slice(0, 300), whop_claimed_at: null }).eq("id", id); return json(502, { error: msg }); };
   if (!WHOP_KEY) return fail("Whop is not connected (WHOP_API_KEY missing).");
@@ -95,11 +102,8 @@ Deno.serve(async (req) => {
   const tr = await fetch(API + "/transfers", { method: "POST",
     headers: { Authorization: "Bearer " + WHOP_KEY, "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({ type: "balance", amount: net, currency: "usd", origin_id: ACC, destination_id: dest,
-      idempotence_key: "orbuni-payout-" + id, notes: "myORBUNI commission", metadata: { payout_request: id } }) });
+      idempotence_key: r.commission_tx ? "orbuni-commission-" + r.commission_tx : "orbuni-payout-" + id, notes: "myORBUNI commission", metadata: { payout_request: id } }) });
   const tj: any = await tr.json().catch(() => ({}));
   if (!tr.ok || !tj.id) return fail("Whop said " + tr.status + ": " + scrub(tj.message || tj.error?.message || JSON.stringify(tj)).slice(0, 200));
-  await svc.from("payout_requests").update({ whop_transfer_id: String(tj.id), error: null }).eq("id", id);
-  const { error: pe } = await asUser.rpc("mark_payout_paid", { p_id: id, p_ref: String(tj.id) });
-  if (pe) return json(200, { ok: true, transfer: tj.id, warning: "Paid on Whop, but marking it paid failed: " + pe.message });
-  return json(200, { ok: true, transfer: tj.id });
+  return settle(tj);
 });

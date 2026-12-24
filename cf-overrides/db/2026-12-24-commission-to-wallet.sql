@@ -1,0 +1,5 @@
+-- Owner, 24 Dec 2026: "when the university pays: create a balance transfer to the partner, once per commission". Live in the database (migrations commission_to_wallet_once, whop_hook_secret_and_check).
+-- university_paid(app, amount, ref): finance books it; one commission per application (unique index); makes the wallet payment for two approvals.
+-- commissions_due(): partners' students whose commission is not booked yet. payout_transfer_state(): server only; the only way a wallet payment becomes "paid".
+-- whop_hook_secret(): server only, vault. payout_check_tick(): every 5 minutes, only when a payment is on its way.
+-- STILL TO DO: deploy edge/payout-whop v9 and edge/whop-webhook, {action:"setup"}, the finance screen ("University paid"), sandbox test.
