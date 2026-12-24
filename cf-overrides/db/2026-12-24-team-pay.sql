@@ -1,0 +1,6 @@
+-- Team pay (24 Dec 2026). Live as migrations team_pay_plan and team_pay_upgrades. The amounts are private: they live only in the tables, never in this repo.
+-- Tables (closed to the browser, reached only through the functions): team_pay_rates, team_pay_plan, team_pay_cases, team_pay_items, team_pay_runs.
+-- team_pay_sync: one case for each fully paid package; refunds lower every fee by the same part; an upgrade replaces the smaller package.
+-- team_pay_report (operations or finance), team_pay_confirm (finance, never the reporter; own closing or housing fee waits for the other person),
+-- team_pay_ask / team_pay_answer (extra work), team_pay_undo (before the pay day), team_pay_home (each person sees their own, finance sees all).
+-- team_pay_run: cron orb-team-pay-day, daily 05:12 UTC; on the 10th it books one 'salary' line for each person, which then shows under Withdrawals.
