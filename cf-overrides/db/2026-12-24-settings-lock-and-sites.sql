@@ -1,0 +1,3 @@
+-- Live in the database (24 Dec 2026); kept here to read. account_ack, account_settings_log: who accepted and who changed what.
+-- account_lock + settings_lock/settings_unlock (service only): one change at a time per payment account; a forgotten lock ends after 25 seconds.
+-- partner_sites + my_site(), save_site(jsonb) (agency owner only), site_page(slug) (public, approved and live only): myorbuni.com/a/<name>.
