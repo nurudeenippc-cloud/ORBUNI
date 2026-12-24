@@ -97,9 +97,11 @@ async function serviceLink(svc: any, p: any, o: any, s: any, by: string | null):
   if (!WHOP_KEY) return { status: 503, body: { error: "Payments are not connected right now." } };
   const amount = Math.round(Number(o.price) * 100) / 100;
   if (!(amount >= 1 && amount <= MAX_ONE)) return { status: 400, body: { error: "One payment can be between $1 and $2,500. Lower the price, or split the service in two." } };
-  /* our 5% (23 Dec 2026, owner): taken at the checkout itself, so the seller gets the rest straight away. Never on our own services. The number lives in the database (orb_fee_pct). */
+  /* our part (24 Dec 2026, owner): 20% for a customer from our marketplace, plus 2% processing; their own student costs only the 2%. Taken at the checkout itself, so the
+     seller gets the rest straight away. Never on our own services. The numbers live in the database (orb_fee_pct). */
   let fee: number | null = null;
-  if (!p.company) { const { data: f, error: fe } = await svc.rpc("orb_fee", { p_what: "market", p_amount: amount }); const n = Number(f); if (fe || f == null || !(n >= 0 && n < amount)) return { status: 503, body: { error: "The payment link couldn't be made. Try again in a minute." } }; fee = n || null; }
+  if (!p.company) { let what = "market"; if (!p.team && o.buyer_id) { const { data: by_ } = await svc.from("profiles").select("partner_id").eq("id", o.buyer_id).maybeSingle(); if (by_?.partner_id && by_.partner_id === p.id) what = "own"; }
+    const { data: f, error: fe } = await svc.rpc("orb_fee", { p_what: what, p_amount: amount }); const n = Number(f); if (fe || f == null || !(n >= 0 && n < amount)) return { status: 503, body: { error: "The payment link couldn't be made. Try again in a minute." } }; fee = n || null; }
   const { data: old } = await svc.from("pay_links").select("code, amount, fee").eq("order_id", o.id).is("disabled_at", null).order("created_at", { ascending: false }).limit(1).maybeSingle();
   if (old && Number(old.amount) === amount && (old.fee == null ? null : Number(old.fee)) === fee) return { status: 200, body: { ok: true, code: old.code, url: SITE + "/pay/" + old.code, amount, again: true } };
   const pr = await serviceProduct(svc, s, p.whop_account_id);
@@ -206,14 +208,17 @@ async function makePay(svc: any, p: any, by: string | null, body: any): Promise<
     if ((same || 0) >= 5) return no(429, "This person got 5 bills today already. Try again tomorrow.");
     Object.assign(row, { to_name: name, to_email: email, to_profile: who, note: note || null, due_on: due, buyer_fee: fee, auto_remind: body.auto_remind === true });
   }
+  /* a customer the seller brought: only our 2% processing (24 Dec 2026, owner). Never on the company's own links. */
+  let ours = 0; if (!p.company) { const { data: f, error: fe } = await svc.rpc("orb_fee", { p_what: "own", p_amount: amount }); ours = Number(f); if (fe || f == null || !(ours >= 0 && ours < amount)) return no(503, "That couldn't be made. Try again in a minute."); }
   const prod = await payProduct(svc, p); if (!prod) return no(502, "That couldn't be made. Try again in a minute.");
   const variant: any = { account_id: p.whop_account_id, product_id: prod, currency: "usd", description: title, force_create_new_plan: true };
   if (billing === "monthly") { variant.billing_type = "renewal"; variant.renewal_price = amount; variant.billing_period = 30; } else { variant.billing_type = "one_time"; variant.initial_price = amount; }
+  if (ours) variant.application_fee_amount = ours;
   const code = crypto.randomUUID().replace(/-/g, "").slice(0, 12), cfg: any = { account_id: p.whop_account_id, variant, redirect_url: SITE + "/paid/?c=" + code, metadata: p.company || p.team ? { pay_code: code, orbuni_bill: p.team ? "team" : "company" } : { orbuni_partner_id: p.id, pay_code: code } }; if (p.company) variant.visibility = "hidden";
   if (!all) cfg.payment_method_configuration = { enabled: [], disabled: Object.keys(METHODS).filter((m) => !want.includes(m)).flatMap((m) => METHODS[m]), include_platform_defaults: true };
   const ck = await whop("/checkout_configurations", cfg, "orbuni-pay-" + code), url = String(ck.j?.purchase_url || "");
   if (!ck.ok || !/^https:\/\/(www\.)?whop\.com\//.test(url)) { console.warn("pay", whopErr(ck)); return no(502, "That couldn't be made. Try again in a minute."); }
-  Object.assign(row, { code, partner_id: p.id, ...(p.company ? { company: true } : p.team ? { seller_id: p.team } : {}), created_by: by, target_url: url, checkout_id: String(ck.j?.id || "") });
+  Object.assign(row, { code, fee: ours || null, partner_id: p.id, ...(p.company ? { company: true } : p.team ? { seller_id: p.team } : {}), created_by: by, target_url: url, checkout_id: String(ck.j?.id || "") });
   let saved = false;
   for (let i = 0; i < 4 && !saved; i++) {
     if (row.kind === "bill") { const { data: n } = await p.team ? svc.rpc("next_bill_no_team", { p_seller: p.team }) : svc.rpc("next_bill_no", { p_partner: p.id }); row.bill_no = n; }
@@ -466,7 +471,7 @@ async function welcomeLogin(svc0: any, pw: any, CRON: string, send = true) {
   if (send && uid) {
     try {
       const { data: n } = await svc0.from("notifications").insert({ kind: "system_alert", title: "Welcome to myORBUNI partners",
-        body: "You're approved. Start with the 1-minute tour, share your link or add your first student. You get the university commission for every student you bring, minus 1% for processing.",
+        body: "You're approved. Start with the 1-minute tour, share your link or add your first student. You get the university commission for every student you bring, minus 5% for processing.",
         entity_type: "partner", entity_id: pw.id, payload: { go: "overview", welcome: true } }).select("id").single();
       if (n?.id) await svc0.from("notification_recipients").insert({ notification_id: n.id, profile_id: uid });
       out.steps.notice = "added";
