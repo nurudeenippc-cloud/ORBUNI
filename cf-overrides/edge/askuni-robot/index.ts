@@ -5,6 +5,7 @@
 //   look    our own server only (x-orb-secret): sign in and note how the portal is built. Nothing is saved there.
 // The login lives in this function's settings and goes only to the browser that signs in. It is never logged, stored or returned to a person.
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { readAll } from "./read.ts";
 const env = (k: string) => Deno.env.get(k) ?? "";
 const URL_ = env("SUPABASE_URL"), CRON = env("ORB_CRON_SECRET"), SELF = URL_ + "/functions/v1/askuni-robot", WORKER = "https://orbuni-askuni.orbuni.workers.dev";
 const svc = createClient(URL_, env("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
@@ -30,6 +31,10 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return J(405, { error: "POST only" });
   let b: any; try { b = await req.json(); } catch { return J(400, { error: "bad request" }); }
   if (CRON && req.headers.get("x-orb-secret") === CRON) {
+    if (b.action === "read") { /* what is new at ASKUNI; the numbers of this run are kept in askuni_events */
+      const work = readAll(svc, env("ASKUNI_EMAIL").trim(), env("ASKUNI_PASSWORD")).catch((e) => ({ ok: false, error: String(e).slice(0, 300) })).then((detail) => svc.from("askuni_events").insert({ kind: "read", detail }));
+      (globalThis as any).EdgeRuntime.waitUntil(work); return J(200, { started: true });
+    }
     const stage = b.action === "peek" ? "peek" : "look"; if (!["look", "peek"].includes(b.action) || !/^[0-9a-f]{40}$/.test(String(b.commit || ""))) return J(400, { error: "look + commit" });
     const id = crypto.randomUUID(), token = hex(crypto.getRandomValues(new Uint8Array(32)));
     const { error } = await svc.from("askuni_jobs").insert({ id, hash: await sha(token), kind: "look", stage, commit_id: b.commit, expires_at: new Date(Date.now() + 5 * 6e4).toISOString() }); if (error) return J(500, { error: error.message });
