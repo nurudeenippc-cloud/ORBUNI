@@ -1,0 +1,5 @@
+-- Live in the database (migration commission_payout_undo_and_queue, 24 Dec 2026). Kept here to read.
+-- * a partner can have several commissions on their way at once (payout_requests_one_open only counts withdrawals people ask for themselves)
+-- * a commission that is not approved takes both bookings back, so the student can be recorded again with the right amount; the partner is not told
+-- * a partner cannot cancel a commission; payout_balance.open leaves commissions out
+-- * payout_requests.transfer_cost: what moving the money really cost (a real transfer of 24 Dec 2026 cost 0)

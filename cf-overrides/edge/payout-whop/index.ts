@@ -10,6 +10,7 @@
 // Everything else (two-person rule, idempotence, marking paid) is unchanged.
 // v9 (24 Dec 2026, owner: "once per commission"): a commission has its own key for life, so it can never leave twice; it counts as paid only when
 // Whop says the money arrived (payout_transfer_state, also called by whop-webhook), never because the order was accepted.
+// v10 (24 Dec 2026): writes down what the transfer really cost (a real 50 cent transfer cost 0).
 // Auth: the caller's Supabase JWT (verify_jwt) + finance access (can_open('finance')) checked with the caller's own token.
 // Safe to retry: the request id is the Whop idempotence key, so a retry never pays twice.
 // The paid rows and the notification come from the database function. Never returns or logs the Whop key.
@@ -44,6 +45,12 @@ Deno.serve(async (req) => {
   if (fin !== true) return json(403, { error: "Only finance can pay withdrawals." });
 
   let body: any = {}; try { body = await req.json(); } catch (_) { /* empty */ }
+  // v10: what is in the company account now, so finance sees it before approving
+  if (body.action === "balance") {
+    const r = await fetch(API + "/accounts/" + ACC, { headers: { Authorization: "Bearer " + WHOP_KEY, Accept: "application/json", "Api-Version-Date": "2026-12-18" } }), j: any = await r.json().catch(() => ({}));
+    const ok = r.ok && Array.isArray(j.balances), usd = ((j.balances || []) as any[]).filter((x) => /^usd/i.test(String(x.symbol || ""))).reduce((n, x) => n + (Number(x.breakdown?.available) || 0), 0);
+    return json(200, ok ? { ok: true, usd: Math.floor(usd * 100) / 100 } : { ok: false });
+  }
   const id = String(body.id || "");
   const dry = body.dry_run === true;
   if (!UUID.test(id)) return json(400, { error: "Which request?" });
@@ -81,6 +88,7 @@ Deno.serve(async (req) => {
     let x = t; if (!["processing", "succeeded", "failed"].includes(String(x?.status))) x = { ...x, ...(await look(String(t.id))) };
     const st = ["succeeded", "failed"].includes(String(x.status)) ? String(x.status) : "processing", why = scrub(x.failure_reason || x.failure_code || "").slice(0, 200) || null;
     const { error } = await svc.rpc("payout_transfer_state", { p_request: id, p_transfer: String(t.id), p_state: st, p_why: why });
+    const cost = Number(x.fee?.amount); if (Number.isFinite(cost)) await svc.from("payout_requests").update({ transfer_cost: cost }).eq("id", id);
     if (error) return json(200, { ok: true, transfer: t.id, state: st, warning: "The money moved, but writing it down failed: " + error.message });
     return st === "failed" ? json(502, { error: "The payment did not go through" + (why ? ": " + why : "") + ". Nothing left the balance." }) : json(200, { ok: true, transfer: t.id, state: st });
   };
