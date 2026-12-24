@@ -2590,6 +2590,16 @@ function oldBack(u){try{if(u!=='/')return u;var r=document.referrer?new URL(docu
 document.addEventListener('focusin',function(e){if(e.target&&e.target.closest&&e.target.closest('#acard'))document.documentElement.classList.add('oc-bub-f')},true);
 document.addEventListener('focusout',function(e){if(e.target&&e.target.closest&&e.target.closest('#acard'))setTimeout(function(){var f=document.activeElement;if(!f||!f.closest||!f.closest('#acard'))document.documentElement.classList.remove('oc-bub-f')},60)},true);
 setInterval(signTick,250);signTick();setInterval(function(){try{splHook();splPaint();splCover();agrTick();wsxDress()}catch(e){}},200);
+/* One tap (24 Dec 2026, owner: "Show it on our payment page"): a student who paid before sees one button above the form and pays without typing again.
+   Its own handle, and no own colours or radius, or the button always asks for the details again. No button for this person: no empty space.
+   Not for partners: they never see the payment company's name. */
+window.orbFast=function(box,o){var old=document.getElementById('wsx-1t');if(old)old.remove();if(window.__orbFastH){try{window.__orbFastH.destroy()}catch(e){}window.__orbFastH=null}
+ var so=SG.o||{};if(so.kind==='partner'||(window.OX&&OX.role==='partner')||!box||!box.parentNode||!window.WhopElements)return;
+ var b=document.createElement('div');b.id='wsx-1t';b.className='wsx-1t';b.innerHTML='<div><div id="wsx-1tb"></div></div>';box.parentNode.insertBefore(b,box);function off(){b.remove()}
+ try{var ap={theme:{appearance:document.documentElement.getAttribute('data-theme')==='light'?'light':'dark'}},c=Object.assign({},o,{appearance:ap});delete c.onLoadingChange;
+  var h=window.__orbFastH=window.WhopElements({appearance:ap}).checkout.create(c);
+  h.create('expressCheckout',{wallets:{applePay:'never',googlePay:'never',payPal:'never'},onReady:function(){var n=0;(function look(){if(!b.isConnected)return;var e=b.querySelector('iframe,button');if(e&&e.getBoundingClientRect().height>30)b.classList.add('on');else if(++n<40)setTimeout(look,150);else off()})()},onError:off}).mount('#wsx-1tb');
+  setTimeout(function(){if(!b.classList.contains('on'))off()},15000)}catch(e){off()}};
 /* the plain checkout: say "a month" where it repeats, never name the payment company to partners, and give the payment form our theme */
 function wsxDress(){var w=document.getElementById('wsx');if(!w)return;var o=SG.o||{},pt=o.kind==='partner'||!!(window.OX&&OX.role==='partner');
  if(o.kind==='partner'){var pr=w.querySelector('.wsx-price');if(pr&&!pr.querySelector('small')&&/\d/.test(pr.textContent))pr.insertAdjacentHTML('beforeend','<small>'+E(o.per||'a month')+'</small>');[].forEach.call(w.querySelectorAll('.cx-note span,.wsx-trust span'),function(e){var t=document.createTreeWalker(e,NodeFilter.SHOW_TEXT),n;while((n=t.nextNode()))if(/7-day refund/.test(n.nodeValue))n.nodeValue=n.nodeValue.replace(/7-day refund/,'Stop any month')});}

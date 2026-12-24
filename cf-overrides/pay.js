@@ -39,7 +39,7 @@
   function lib() { return new Promise(function (ok, no) { if (window.WhopElements) return ok(window.WhopElements); var s = D.createElement('script'); s.src = 'https://cdn.whop.com/elements/amber/elements.js'; s.setAttribute('data-whop-elements', ''); s.async = true; s.onerror = no; D.head.appendChild(s); var n = 0, t = setInterval(function () { if (window.WhopElements) { clearInterval(t); ok(window.WhopElements); } else if (++n > 150) { clearInterval(t); no(); } }, 80); }); }
   /* One tap (23 Dec 2026): somebody who paid before, here or in another shop, sees "Pay $20.00 with 4242" right under the amount. The full form stays where
      it is. Its own handle, because one handle carries one element; no own colours or radius, or the button always asks for the details again.
-     Off until the owner says yes: only with ?fast=1, or when the server sends P.fast. Nobody sees an empty space: it opens only when there is a button. */
+     On since 24 Dec 2026 (owner: "Show it on our payment page"): the server sends P.fast. Nobody sees an empty space: it opens only when there is a button. */
   function fast(W) {
     if (!(P.fast || Q.get('fast') === '1')) return; var at = D.querySelector('.py-a'); if (!at) return;
     var b = D.createElement('div'); b.className = 'py-x'; b.innerHTML = '<div id="pay-x"></div>'; at.insertAdjacentElement('afterend', b); function off() { b.remove(); }

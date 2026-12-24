@@ -1,6 +1,33 @@
 {
- "updated": "2026-12-23",
+ "updated": "2026-12-24",
  "items": [
+  {
+   "slug": "one-tap-pay",
+   "date": "2026-12-24",
+   "who": "Everyone",
+   "title": "Pay in one tap",
+   "short": "Paid before? One button under the amount pays the bill. No card number to type.",
+   "what": [
+    "Bills and student payments now have one button right under the amount. If you saved your card at a payment before, here or in another shop that uses the same secure payment company, you confirm and it is paid.",
+    "The full form stays below it, with card, Apple Pay, Google Pay and bank options for your country."
+   ],
+   "can": [
+    "Pay a bill, a part of your service fee or a room deposit",
+    "Use a saved card without typing it again",
+    "Choose another way to pay any time"
+   ],
+   "steps": [
+    "Open the bill or the payment.",
+    "Tap the button under the amount.",
+    "Confirm. Your receipt comes by email."
+   ],
+   "know": [
+    "Nothing is taken before you confirm.",
+    "myORBUNI and the agency never see your card details.",
+    "First time? Tap it once, save your card, and next time is quicker."
+   ],
+   "qa": []
+  },
   {
    "slug": "back-to-your-place",
    "date": "2026-12-23",
