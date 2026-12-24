@@ -18,7 +18,7 @@ function q(u){let l=P.slice();const o=u.searchParams;for(const [k,v] of o){let m
   if(m==='POST'){const b=[].concat(JSON.parse(rq.postData()));if(closeOne){closeOne=false;return J({code:'P0001',message:'This programme is not available for the Spring intake.'},400)}sent=b;apps=apps.concat(b.map((x,i)=>Object.assign({id:'a'+(apps.length+i)},x)));return J([],201)}
   if(m==='PATCH'){const id=(u.searchParams.get('id')||'').slice(3),a=apps.filter(x=>x.id===id);apps=apps.filter(x=>x.id!==id);return J(a)}return J(one?apps[0]||null:apps)});
  await p.goto('https://myorbuni.com/app/#x/home',{waitUntil:'domcontentloaded'});await waitOn(p,25000);await p.waitForTimeout(1800);const S=n=>p.screenshot({path:path.join(OUT,tag+'-'+n+'.png')});const tips=()=>p.evaluate(()=>document.querySelectorAll('.oc-tip button,.oc-tip .x').forEach(b=>b.click()));await tips();
- ok(await p.$('.sm-top'),tag+': the new Home shows, with the live security rule on');
+ ok(await p.$('.r3-top'),tag+': the new Home shows, with the live security rule on');
  await p.evaluate(()=>OXS.choices());await p.waitForSelector('.pk-c',{timeout:8000});await p.waitForTimeout(700);await S('1open');
  let c=await p.evaluate(()=>[...document.querySelectorAll('.pk-c')].map(x=>({t:x.querySelector('h3').textContent,s:x.querySelector('.pk-s').textContent,k:x.className,b:x.querySelector('.pk-f button').textContent})));
  ok(c.length>=3&&c.every(x=>/Open for Spring 2027/.test(x.s)),tag+': opens on what fits this student and is open now ('+c.length+')');ok(/English|Civil|Structure/.test(c[0].t),tag+': civil engineering first');

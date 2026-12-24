@@ -164,7 +164,7 @@
     i.addEventListener('touchstart', function (e) { if (e.touches.length !== 1) return; zone = z; z.on = true; z.side = i.checked ? 1 : 0; z.place(e.touches[0].clientX); }, { passive: true });
     i.addEventListener('touchmove', function (e) { if (z.on) z.place(e.touches[0].clientX); }, { passive: true });
     ['touchend', 'touchcancel'].forEach(function (k) { i.addEventListener(k, function () { z.on = false; if (zone === z) zone = null; setTimeout(function () { if (!z.on) i.style.transform = ''; }, 60); }, { passive: true }); });
-    ['click', 'input', 'change'].forEach(function (k) { i.addEventListener(k, function (e) { e.stopPropagation(); }); });
+    ['click', 'input', 'change'].forEach(function (k) { i.addEventListener(k, function (e) { if (!(o.ta && k === 'click')) e.stopPropagation(); /* on a card the tap itself belongs to the card */ }); });
     h.attachShadow({ mode: 'open' }).appendChild(i); bar.__dz = h; bar.appendChild(h);
   };
   /* ---- sounds: made by the phone itself (nothing to download), soft, and only for something that happened, never for a plain press.

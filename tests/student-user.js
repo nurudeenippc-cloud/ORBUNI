@@ -1,5 +1,5 @@
 /* The student portal, used like a student would on an Android phone (Pixel 7) and an iPhone (iPhone 14): real taps only.
-   Top bar: bell + search on the far left, the account photo alone on the far right. Tap the bell, see the notifications,
+   Top bar (24 Dec 2026): our logo and name on the left; bell, search and the account photo on the right. Tap the bell, see the notifications,
    tap "Payment confirmed" and land on payment; tap a document notification and land on it; search "Istanbul" and get
    results; visit every bottom tab; open the account menu. No JS errors anywhere. */
 const {open,waitOn}=require('./harness/browser.js');const M=require('./harness/mock.js');const {devices}=require('playwright');const path=require('path'),fs=require('fs');
@@ -30,7 +30,7 @@ async function run(dev){const tag=dev.replace(/\s+/g,'-').toLowerCase();const {b
  const story=await page.$('#oc-story.on');if(story)ok(true,dev+': milestone card shows on opening and closes with X');await dismiss(page);
  // 1. top bar
  const bell=await box(page,'#ox .ox-top .nx-bell'),srch=await box(page,'#ox .ox-top .ox-top-s'),av=await box(page,'#ox .ox-top .ox-top-av');
- ok(bell.r<bell.w*.3&&srch.r<bell.w*.3,dev+': bell and search sit on the far left ('+Math.round(bell.l)+'–'+Math.round(srch.r)+' of '+bell.w+')');
+ ok(bell.l>bell.w*.5&&srch.r<=bell.w,dev+': our name on the left, bell and search next to the photo on the right ('+Math.round(bell.l)+'–'+Math.round(srch.r)+' of '+bell.w+')');
  ok(av.l>av.w*.75,dev+': account photo alone on the far right');
  const badge=await page.$eval('#ox .ox-top .nx-bell .nx-bell-n',e=>e.hidden?'':e.textContent).catch(()=>'');ok(/^\d+$/.test(badge),dev+': unread count on the bell ('+badge+')');
  await page.screenshot({path:path.join(OUT,'student-'+tag+'-home.png')});

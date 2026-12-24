@@ -2,6 +2,38 @@
  "updated": "2026-12-24",
  "items": [
   {
+   "slug": "student-road",
+   "date": "2026-12-24",
+   "who": "Students",
+   "title": "A new Home, Journey and Documents",
+   "short": "Your applications are cards you swipe. One button always says what to do next, from your first course to your first day of class.",
+   "what": [
+    "Home shows each application as a card with a photo of the real university, where it stands and the one thing it needs from you.",
+    "Journey shows all eight steps of one application, from applying to your first day of class.",
+    "Library is now called Documents. You see small pictures of your real files, your letters and your payments in one place."
+   ],
+   "can": [
+    "Swipe between your applications",
+    "See your photo or PDF before you send it",
+    "Send several documents one after the other",
+    "See why a document came back, and send a better one",
+    "Open your offer letter: press our logo and hold",
+    "Accept your place yourself",
+    "Pay the service fee at once or in parts"
+   ],
+   "steps": [
+    "Open Home and look at the button on your card.",
+    "Tap it. It takes you straight to what is needed.",
+    "Tap the card itself to see the whole road."
+   ],
+   "know": [
+    "Applying is free. The service fee comes only when an offer letter is here.",
+    "Your letter opens after the full fee or the first part of it.",
+    "The ways to pay follow the country you are in, for example bank transfer in naira in Nigeria."
+   ],
+   "qa": []
+  },
+  {
    "slug": "programmes",
    "date": "2026-12-24",
    "who": "Partners and team",
