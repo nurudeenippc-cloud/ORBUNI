@@ -2,6 +2,36 @@
  "updated": "2026-12-24",
  "items": [
   {
+   "slug": "websites",
+   "date": "2026-12-24",
+   "who": "Partners",
+   "title": "Your own website in two minutes",
+   "short": "Choose a design, write one line and your agency has its own page. Everyone who starts from it is your student.",
+   "what": [
+    "Three ready designs with real campus photos. Your name, your logo and your colour are already in it.",
+    "Do you already have a website? Tell us which one and we show you exactly where to put our button.",
+    "Do you build with an AI? Copy one text and it does the work for you."
+   ],
+   "can": [
+    "Put your own page online at myorbuni.com/a/your-name",
+    "Change the words, the colour and the design at any time",
+    "Let students write to you on WhatsApp from the page",
+    "See how many people visited",
+    "Hide the page without deleting it"
+   ],
+   "steps": [
+    "Open the menu and tap Websites.",
+    "Tap a design you like.",
+    "Write your headline, check your WhatsApp number and tap Put it online.",
+    "Share the link."
+   ],
+   "know": [
+    "Only the agency owner can change the website.",
+    "Please make no promises about visas or admission. The page refuses words like guaranteed."
+   ],
+   "qa": []
+  },
+  {
    "slug": "payment-settings",
    "date": "2026-12-24",
    "who": "Partners",
