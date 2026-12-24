@@ -1366,7 +1366,7 @@
     function draw(){
       var n = RQ.ways.length; p.querySelector(".p3-rq-ws").textContent = n === WAYS.length ? "All" : n === 1 ? WAYS.filter(function(w){ return w[0] === RQ.ways[0]; })[0][2] : n + " of " + WAYS.length;
       var w = p.querySelector(".p3-rq-who"); w.textContent = RQ.name || "Choose"; w.classList.toggle("ask", !RQ.name);
-      var gt = p.querySelector(".p3-rq-get"), gv = Number(RQ.v); if(gt) gt.innerHTML = gv >= 1 ? RQ.bill && RQ.fee ? "They pay the processing. You get about <b>" + usd2(gv) + "</b>." : "You get about <b>" + usd2(Math.floor(gv * 95 - 30) / 100) + "</b>. Processing is about 5%: 3% for the payment and " + cf("own") + " for myORBUNI." : "";
+      var gt = p.querySelector(".p3-rq-get"), gv = Number(RQ.v); if(gt) gt.innerHTML = gv >= 1 ? RQ.bill && RQ.fee ? "They pay the processing. You get about <b>" + usd2(gv) + "</b>." : "You get about <b>" + usd2(Math.floor(gv * 95 - 30) / 100) + "</b>. Processing is about 5%: 3% for a card payment (some other ways cost more) and " + cf("own") + " for myORBUNI." : "";
       p.querySelector(".p3-rq-f").textContent = RQ.fee ? "They pay " + usd2(Math.round(Number(RQ.v) * 105) / 100) + " in total" : "Adds 5% for processing";
       ex.classList.toggle("on", RQ.bill); ex.inert = !RQ.bill; var pick = true; p.querySelectorAll("[data-d]").forEach(function(b){ var d = b.getAttribute("data-d"), on = d ? RQ.due === isoDay(+d) : !RQ.due; if(on) pick = false; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
       var dp = p.querySelector(".p3-due-p"); dp.classList.toggle("on", pick); dp.querySelector("span").textContent = pick ? dayWord(RQ.due) : "Pick a day";
