@@ -52,3 +52,4 @@ html[data-theme=light] :is(.st,.st-sh){--s-ok:#0b8a3c;--s-am:#a86200;--s-bad:#c8
 @media(min-width:1000px){.st-bd{grid-template-columns:236px minmax(0,1fr);gap:34px;align-items:start}.st-ph{position:sticky;top:20px}}
 /* older page rules give every nav, section and h2 some room of their own; here the edges must line up */
 html body .st :is(nav.st-nav,section.st-main){padding:0;margin-block:0}html body .st :is(h2.st-h,.st-nav h2){padding-inline:0!important;margin-inline:0!important}@media(min-width:1000px){html body .st section.st-main{padding-bottom:40px}html body .st .st-nav h2{padding-left:12px!important}}
+html body .st nav.st-only{max-width:520px;margin:0 auto;position:static}

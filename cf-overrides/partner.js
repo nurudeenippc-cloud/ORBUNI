@@ -246,16 +246,16 @@
     function row(id, go, ic, t, more){ more = more || {}; return '<button type="button" class="p3-dr-r' + (id && id === cur ? " on" : "") + (more.bad ? " bad" : "") + '" data-k="' + E((t + " " + (more.k || "")).replace(/<[^>]+>/g, "").toLowerCase()) + '" onclick="' + (more.stay ? go : "OXP3.dr(function(){" + go + "})") + '">' + ic + "<span>" + t + (more.sub ? "<small" + (more.id ? ' id="' + more.id + '"' : "") + ">" + more.sub + "</small>" : "") + "</span>" + (more.pill || "") + (more.bad ? "" : chev()) + "</button>"; }
     function sec(id, ic, t, more){ return row(id, "OX.go(\'" + id + "\')", ic, t, more); }
     var app = window.OXAPP && !OXAPP.standalone();
-    return '<div class="p3-dr"><div class="p3-dr-me"><button type="button" class="p3-dr-ph" onclick="OXP3.photo()" aria-label="Change your profile photo">' + OX.face(nm, p.photo_path, "lg", null, p.id) + '<i aria-hidden="true">' + I("camera") + '</i></button><span><b>' + E(nm) + X.tick() + "</b><small>" + E(ag.agency_name || "Your agency") + " \u00b7 " + E(planName()) + '</small></span><button type="button" class="p3-dr-ed" onclick="OXP3.dr(function(){OXP3.settings()})">Edit</button></div>'
+    return '<div class="p3-dr"><div class="p3-dr-me"><button type="button" class="p3-dr-ph" onclick="OXP3.photo()" aria-label="Change your profile photo">' + OX.face(nm, p.photo_path, "lg", null, p.id) + '<i aria-hidden="true">' + I("camera") + '</i></button><span><b>' + E(nm) + X.tick() + "</b><small>" + E(ag.agency_name || "Your agency") + " \u00b7 " + E(planName()) + '</small></span><button type="button" class="p3-dr-ed" onclick="OXP3.dr(function(){OXP3.me()})">Edit</button></div>'
       + '<label class="p3-dr-q">' + I("search") + '<input type="search" placeholder="Search" aria-label="Search the menu, students and programmes" autocomplete="off" enterkeyhint="search"></label>'
       + '<button type="button" class="p3-dr-r p3-dr-all" hidden>' + I("search") + "<span></span>" + chev() + "</button>"
       + sec("overview", I("home"), "Overview") + sec("students", I("users"), "Students", { k:"everyone you brought" }) + sec("spaces", I("chat"), "Space", { k:"chats messages" }) + sec("home", I("globe"), "Feed", { k:"news posts" }) + sec("ai", SV.spark, "<i>my</i>ORBUNI AI", { pill:lock, k:"ask assistant" })
       + "<h4>Money</h4>" + sec("wallet", I("chart"), "Earnings", { k:"commission" }) + row("", "OX.go(\'wallet\',\'wallet\')", I("wallet"), "Wallet", { k:"balance payments" }) + row("", "OXP3.go2pay()", I("send"), "Pay", { k:"send money bank mobile crypto" }) + row("", "OXP3.go2(\'request\')", SV.link, "Request money", { k:"payment link invoice" }) + row("", "OXP3.go2(\'withdrawW\')", SV.down, "Withdraw", { k:"bank payout cash out" }) + row("", "OXP3.go2(\'deposit\')", I("plus"), "Deposit", { k:"add money" }) + row("", "OXP3.summary()", SV.bill, "Balance summary", { k:"reports financial report fees payouts start end" }) + row("", "OXP3.statements()", I("doc"), "Statements", { pill:lock, k:"download history" })
       + "<h4>For students</h4>" + row("", "OXP3.add()", I("plus"), "Add a student") + sec("apps", I("doc"), "Applications", { k:"offers" }) + sec("progs", I("cap"), "Programmes", { k:"courses fees scholarships" }) + row("", "OXP3.housing()", I("home"), "Student housing", { k:"residence room" })
       + "<h4>Grow</h4>" + sec("market", I("grid"), "Marketplace", { pill:pill("Beta", "beta"), k:"sell services" }) + row("", "OXP3.customers()", I("users"), "Customers", { pill:pill("Beta", "beta"), k:"buyers sales who paid marketplace" }) + row("", "OXP3.share()", SV.link, "Share your link", { k:"refer invite", stay:1 }) + row("", "OXP3.site()", I("globe"), "Websites", { pill:pill("New"), k:"on your website widget button code embed site landing page own website" }) + row("", "OXP3.ads()", SV.ads, "Ads", { pill:pill("Beta", "beta") }) + row("", "OXP3.planOrGift()", I("star"), "Your plan", { sub:E(planName()), id:"p3-dr-plan", k:"blue tick upgrade" })
-      + "<h4>Agency</h4>" + row("", "OXP3.paySet()", I("gear"), "Payment settings", { pill:pill("New"), k:"verification checkout card statement risk refunds tax legal policy currency logo invoice settings" }) + row("", "OXP3.team()", I("users"), "Your team", { k:"people permissions" }) + row("", "window.ORBAUTO&&ORBAUTO.open()", SV.bolt, "Automations", { pill:pill("New"), k:"automatic reminders workflow follow up by itself" }) + row("", "OXP3.report()", I("wallet"), "Money report", { k:"income money in out statement" }) + row("", "OXP3.rules()", I("shield"), "Payment rules", { k:"fraud risk block card check protection" }) + row("", "OXP3.etab(\'analytics\')", I("chart"), "Analytics", { k:"numbers students sign-ups offers earnings chart" }) + row("", "OXP3.bills()", SV.bill, "Bills and links", { k:"invoice payment link request" })
+      + "<h4>Agency</h4>" + row("", "OXP3.paySet(\'verify\')", I("shield"), "Verification", { pill:pill("New"), k:"identity passport id card kyc withdraw" }) + row("", "OXP3.team()", I("users"), "Your team", { k:"people permissions" }) + row("", "window.ORBAUTO&&ORBAUTO.open()", SV.bolt, "Automations", { pill:pill("New"), k:"automatic reminders workflow follow up by itself" }) + row("", "OXP3.report()", I("wallet"), "Money report", { k:"income money in out statement" }) + row("", "OXP3.rules()", I("shield"), "Payment rules", { k:"fraud risk block card check protection" }) + row("", "OXP3.etab(\'analytics\')", I("chart"), "Analytics", { k:"numbers students sign-ups offers earnings chart" }) + row("", "OXP3.bills()", SV.bill, "Bills and links", { k:"invoice payment link request" })
       + "<h4>Support</h4>" + row("", "OXP3.coun()", I("chat"), "myORBUNI team", { sub:"Message us any time", k:"counsellor help chat message" }) + row("", "orbHelp()", I("help"), "Help and support", { k:"report problem contact", stay:1 }) + row("", "OXP3.news()", I("star"), "What\u2019s new", { k:"features guide how to book", stay:1 }) + row("", "OXP3.tour(true)", I("play"), "Replay the welcome tour")
-      + "<h4>Account</h4>" + sec("alerts", I("bell"), "Notifications", { pill:'<em id="p3-dr-un"></em>' }) + (app ? row("", "OXAPP.open()", I("phone"), "Get the app", { k:"home screen install" }) : "") + row("", "OXP3.settings()", I("gear"), "Settings", { k:"profile password appearance language" }) + row("", "OX.signOut()", I("out"), "Sign out", { bad:1 }) + "</div>";
+      + "<h4>Account</h4>" + sec("alerts", I("bell"), "Notifications", { pill:'<em id="p3-dr-un"></em>' }) + (app ? row("", "OXAPP.open()", I("phone"), "Get the app", { k:"home screen install" }) : "") + row("", "OXP3.settings()", I("gear"), "Settings", { pill:pill("New"), k:"profile password appearance language payment settings verification checkout card statement risk refunds tax legal policy currency logo invoice branding" }) + row("", "OX.signOut()", I("out"), "Sign out", { bad:1 }) + "</div>";
   };
   /* the search box filters the rows; the last line looks for the same words in students and programmes. Live bits arrive after. */
   function drawerLive(d){
@@ -1109,6 +1109,7 @@
         ["OXP3.planOrGift()", I("star"), "Your plan", '<span id="p3-hub-plan">' + E(planName()) + " \u00b7 the blue tick and more</span>"]
       ]],
       ["Agency", [
+        ["OXP3.paySet('verify')", I("shield"), "Verification", "Prove who you are, so you can withdraw your money"],
         ["OXP3.team()", I("users"), "Your team", "Up to 5 people, each with their own permissions"],
         ["OX.go('spaces')", I("chat"), "Space", "Your chats with the myORBUNI team and your people"],
         ["OXP3.etab('analytics')", I("chart"), "Analytics", "Your earnings and students in numbers"]
@@ -1121,7 +1122,7 @@
       ["Account", [
         ["OX.go('alerts')", I("bell"), "Notifications", "Updates on your students and payments", '<span id="p3-hub-un"></span>'],
         app ? ["OXAPP.open()", I("phone"), "Get the app", "Add myORBUNI to your home screen"] : null,
-        ["OXP3.settings()", I("gear"), "Settings", "Profile, password, appearance and language"],
+        ["OXP3.settings()", I("gear"), "Settings", "Verification, payments, checkout, risk, tax, legal and your profile"],
         ["OX.signOut()", I("out"), "Sign out", "", "", "bad"]
       ].filter(Boolean)]
     ];
@@ -1132,7 +1133,7 @@
     return '<div class="p3-hub2">'
       + '<div class="p3-hme"><button class="p3-hme-ph" onclick="OXP3.photo()" aria-label="Change your profile photo">' + OX.face(nm, p.photo_path, "lg", null, p.id) + '<i class="p3-hme-cam" aria-hidden="true">' + I("camera") + "</i></button>"
       + '<div class="p3-hme-tx"><b>' + E(nm) + X.tick() + "</b><small>" + E(ag.agency_name || p.email || "") + " \u00b7 " + E(planName()) + " partner</small>" + (lvl < 1 ? '<button class="p3-lnk" onclick="OXP3.plans()">Get the blue tick</button>' : "") + "</div>"
-      + '<button class="p3-hme-ed" onclick="OXP3.settings()">Edit</button></div>'
+      + '<button class="p3-hme-ed" onclick="OXP3.me()">Edit</button></div>'
       + '<label class="oc-more-search">' + I("search") + '<input type="search" placeholder="Search tools" aria-label="Search tools"></label>'
       + hubGroups(lvl).map(function(g){ return '<h2 class="oc-more-g">' + g[0] + "</h2>" + g[1].map(mrow).join(""); }).join("")
       + '<p class="p3-pw">' + I("shield") + "<span>Protected payments and private student files. myORBUNI never shares your details.</span></p></div>";
@@ -1170,14 +1171,17 @@
   X.housing = function(){ try{ if(window.OCS && OCS.housing) return OCS.housing(); }catch(e){} location.href = "/housing/"; };
 
   /* ---------- Settings, arranged for the phone ---------- */
-  X.settings = function(){ OX.go("more", "settings"); };
-  X.paySet = function(at){ orbSettings({ at:at, rules:function(){ X.rules(); }, verify:function(){ X.verify(); }, bell:function(){ OX.go("alerts"); }, wallet:function(){ OX.go("wallet", "wallet"); } }); };
+  /* Settings is one page with everything (24 Dec 2026, owner on his laptop: "I can't even see all those things like verification"); the profile is one line of it */
+  X.me = function(){ OX.go("more", "settings"); };
+  X.settings = function(){ X.paySet(); };
+  X.paySet = function(at){ orbSettings({ at:at, me:X.me, rules:function(){ X.rules(); }, verify:function(){ X.verify(); }, bell:function(){ OX.go("alerts"); }, wallet:function(){ OX.go("wallet", "wallet"); } }); };
   async function settingsPage(b){
     var p = P(), ag = (C && C.ag) || {};
     var th = (function(){ try{ return localStorage.getItem("orb-theme") || "dark"; }catch(e){ return "dark"; } })(), lang = (document.documentElement.lang || "en").slice(0, 2);
     function fld(n, l, v, t){ return '<label class="p3-fld"><small>' + l + '</small><input class="p3-in" name="' + n + '" ' + (t ? 'type="' + t + '" ' : "") + 'value="' + E(v || "") + '" autocomplete="off"></label>'; }
     function seg(id, opts, on){ return '<div class="p3-seg" id="' + id + '">' + opts.map(function(o){ return '<button data-v="' + o[0] + '"' + (o[0] === on ? ' class="on"' : "") + ">" + o[1] + "</button>"; }).join("") + "</div>"; }
-    b.innerHTML = '<div class="p3-pg p3-set"><div class="p3-set-h p3-r"><button class="p3-ib" aria-label="Back" onclick="OX.go(\'more\')">' + I("back") + '</button><h1 class="p3-title">Settings</h1></div>'
+    b.innerHTML = '<div class="p3-pg p3-set"><div class="p3-set-h p3-r"><button class="p3-ib" aria-label="Back" onclick="OX.go(\'more\')">' + I("back") + '</button><h1 class="p3-title">Your profile</h1></div>'
+      + '<section class="p3-card p3-r"><h4 class="p3-mh">Your agency\u2019s account</h4>' + [["", "gear", "All settings", "Logo, payments, checkout, risk, tax and legal"], ["verify", "shield", "Verification", "Prove who you are, so you can withdraw"]].map(function(x){ return '<button class="p3-li p3-mi" onclick="OXP3.paySet(\'' + x[0] + '\')"><span class="p3-ic">' + I(x[1]) + "</span><span><b>" + x[2] + "</b><small>" + x[3] + "</small></span>" + chev() + "</button>"; }).join("") + "</section>"
       + '<section class="p3-card p3-r"><h4 class="p3-mh">Your profile</h4><div class="p3-set-me"><button class="p3-hme-ph sm" onclick="OXP3.photo()" aria-label="Change your profile photo">' + OX.face(OX.name(p), p.photo_path, "lg", null, p.id) + '<i class="p3-hme-cam" aria-hidden="true">' + I("camera") + '</i></button><div><b>' + E(OX.name(p) || "") + X.tick() + "</b><small>" + E(p.email || "") + '</small><button class="p3-lnk" onclick="OXP3.photo()">Change photo</button></div></div>'
       + '<div class="p3-2">' + fld("first_name", "First name", p.first_name) + fld("last_name", "Last name", p.last_name) + "</div>" + '<div class="p3-2">' + fld("phone", "Phone", p.phone, "tel") + fld("whatsapp", "WhatsApp", p.whatsapp, "tel") + "</div>"
       + '<button class="p3-btn gold full" id="p3-set-save">' + I("check") + "<span>Save profile</span></button></section>"
