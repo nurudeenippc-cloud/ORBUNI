@@ -1,0 +1,2 @@
+-- Live already (24 Dec 2026). askuni_check(application): every field and file of ASKUNI's form, right or wrong and why; only for people who may act for this student.
+-- askuni_fix(application, field, value): puts one missing or wrong detail right, with the same checks. askuni_config.robot_on: true once the robot can sign in and send.

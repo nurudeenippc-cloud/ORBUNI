@@ -3373,3 +3373,5 @@ html.ox-on.om-sheet-on body,html.ox-on.ox-dr-on body{padding-right:var(--sbw,0px
 .ld-a{display:flex;align-items:center;gap:22px;margin:6px 0 -8px}#ox .ld-a button{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--ox-dim);font:500 14px/1.2 var(--ox-font)}#ox .ld-a button::after{inset:0 -8px}#ox .ld-a button .gp-i{width:20px;height:20px;border-radius:6px}#ox .ld-a button .gp-i svg{width:13px;height:13px}#ox .ld-a button>svg{width:20px;height:20px}
 /* Programmes in the partner's top menu, where there is room for it */
 @media (max-width:1239px){.p3-nav a.p3-nav-pg{display:none!important}}
+/* the ASKUNI check on an application (askuni.js) */
+#ox .su-ask{appearance:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin-top:12px;border:1px solid var(--ox-line);border-radius:23px;background:transparent;color:inherit;font:650 16px/1 var(--ox-font)}#ox .su-ask:active{opacity:.7}
