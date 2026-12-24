@@ -1,0 +1,18 @@
+/* records the page with a finger that shows every touch; ffmpeg puts it in a phone with big words above */
+const fs=require('fs'),path=require('path'),{execFileSync}=require('child_process');
+module.exports=async function(p,context,dir,{w=402,h=874}={}){fs.rmSync(dir,{recursive:true,force:true});fs.mkdirSync(dir,{recursive:true});
+ const c=await context.newCDPSession(p),fr=[],caps=[];let on=false,off=0,pt=0;
+ c.on('Page.screencastFrame',f=>{c.send('Page.screencastFrameAck',{sessionId:f.sessionId}).catch(()=>{});if(!on)return;const n=path.join(dir,'f'+String(fr.length).padStart(5,'0')+'.jpg');fs.writeFileSync(n,Buffer.from(f.data,'base64'));fr.push([n,f.metadata.timestamp-off])});
+ const W=ms=>p.waitForTimeout(ms);
+ const finger=()=>p.evaluate(()=>{if(document.getElementById('fng'))return;const d=document.createElement('div');d.id='fng';d.style.cssText='position:fixed;left:-30px;top:-30px;width:60px;height:60px;border-radius:50%;z-index:2147483647;pointer-events:none;background:rgba(255,255,255,.34);border:3px solid rgba(255,255,255,.95);box-shadow:0 4px 18px rgba(0,0,0,.55),inset 0 0 0 1px rgba(0,0,0,.25);box-sizing:border-box;transition:transform .5s cubic-bezier(.3,.7,.2,1),opacity .25s;transform:translate(200px,760px);opacity:0';document.documentElement.appendChild(d)});
+ const mv=(x,y,ms,s)=>p.evaluate(([x,y,ms,s])=>{const d=document.getElementById('fng');d.style.transitionDuration=ms+'ms,250ms';d.style.opacity=1;d.style.transform='translate('+x+'px,'+y+'px) scale('+(s||1)+')'},[x,y,ms,s]);
+ const at=async s=>{const l=typeof s==='string'?p.locator(s+' >> visible=true').first():s;const b=await l.boundingBox();return [b.x+b.width/2,b.y+b.height/2]};
+ const R={W,finger,mv,at,caps,
+  async start(){await finger();await c.send('Page.startScreencast',{format:'jpeg',quality:92,maxWidth:w*2,maxHeight:h*2,everyNthFrame:1});on=true;await W(150)},
+  cap(a,b){caps.push([(pt||Date.now()/1000)-off,a,b||''])},pause(){pt=Date.now()/1000;on=false},async resume(){on=true;off+=Date.now()/1000-pt;pt=0;await p.evaluate(()=>{const d=document.getElementById('fng');d.style.opacity=d.style.opacity==='0'?'.01':d.style.opacity})},
+  async tap(s,fn){const [x,y]=await at(s);await mv(x,y,480);await W(520);await mv(x,y,110,.72);await W(120);if(fn)await fn();else await p.touchscreen.tap(x,y);await mv(x,y,180,1);await W(180)},
+  async type(t,d=95){for(const k of t){await p.keyboard.type(k);await W(d)}},
+  async hide(){await p.evaluate(()=>{document.getElementById('fng').style.opacity=0})},
+  async drag(x0,y0,x1,y1,ms=420){await mv(x0,y0,380);await W(420);await mv(x0,y0,90,.78);await W(90);const pt=(x,y)=>[{x,y,id:1}];await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:pt(x0,y0)});const n=Math.round(ms/16);for(let i=1;i<=n;i++){const k=1-Math.pow(1-i/n,2),x=x0+(x1-x0)*k,y=y0+(y1-y0)*k;await p.evaluate(([x,y])=>{const d=document.getElementById('fng');d.style.transitionDuration='0ms,250ms';d.style.transform='translate('+x+'px,'+y+'px) scale(.78)'},[x,y]);await c.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:pt(x,y)});await W(8)}await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await mv(x1,y1,180,1)},
+  async end(){await W(200);on=false;await c.send('Page.stopScreencast');const t0=fr[0][1],te=Date.now()/1000-off;let l='';fr.forEach((f,i)=>{l+="file '"+f[0]+"'\nduration "+Math.max(.001,((fr[i+1]||[0,te])[1]-f[1])).toFixed(4)+'\n'});l+="file '"+fr[fr.length-1][0]+"'\n";fs.writeFileSync(path.join(dir,'l.txt'),l);fs.writeFileSync(path.join(dir,'caps.json'),JSON.stringify({len:te-t0,caps:caps.map(x=>[Math.max(0,x[0]-t0),x[1],x[2]])}));console.log('frames',fr.length,'seconds',(te-t0).toFixed(1),'fps',(fr.length/(te-t0)).toFixed(1))}};
+ return R};
