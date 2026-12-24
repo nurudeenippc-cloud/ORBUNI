@@ -1299,3 +1299,5 @@ html[data-theme="light"] .p3-dr h4{opacity:.75}
 @media(min-width:900px){#ox.p3 #ox-col:has(.oxm-page.two){padding:88px 28px 0!important}#ox.p3 .oxm-page.two{position:relative;top:0;height:calc(100dvh - 100px)!important;margin:0!important}}
 /* the AI page before it is unlocked had no way back on a phone */
 .p3-ail-bk{display:none!important}@media(max-width:899px){.p3-ail{position:relative}#ox.p3 .p3-ail-bk{display:grid!important;place-items:center;position:sticky;top:calc(10px + env(safe-area-inset-top));z-index:5;width:42px;height:42px;margin:10px 0 -52px 10px;color:#fff}}
+.p3-set-me small{display:block}.p3-set-me .p3-lnk{padding-left:0}.p3-hme-ed+.p3-hme-ed{margin-left:-4px}
+@media(max-width:480px){.p3-hme-ed:not(:last-child){display:none}}

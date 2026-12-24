@@ -1133,7 +1133,7 @@
     return '<div class="p3-hub2">'
       + '<div class="p3-hme"><button class="p3-hme-ph" onclick="OXP3.photo()" aria-label="Change your profile photo">' + OX.face(nm, p.photo_path, "lg", null, p.id) + '<i class="p3-hme-cam" aria-hidden="true">' + I("camera") + "</i></button>"
       + '<div class="p3-hme-tx"><b>' + E(nm) + X.tick() + "</b><small>" + E(ag.agency_name || p.email || "") + " \u00b7 " + E(planName()) + " partner</small>" + (lvl < 1 ? '<button class="p3-lnk" onclick="OXP3.plans()">Get the blue tick</button>' : "") + "</div>"
-      + '<button class="p3-hme-ed" onclick="OXP3.me()">Edit</button></div>'
+      + '<button class="p3-hme-ed" onclick="OXP3.settings()">Settings</button><button class="p3-hme-ed" onclick="OXP3.me()">Edit</button></div>'
       + '<label class="oc-more-search">' + I("search") + '<input type="search" placeholder="Search tools" aria-label="Search tools"></label>'
       + hubGroups(lvl).map(function(g){ return '<h2 class="oc-more-g">' + g[0] + "</h2>" + g[1].map(mrow).join(""); }).join("")
       + '<p class="p3-pw">' + I("shield") + "<span>Protected payments and private student files. myORBUNI never shares your details.</span></p></div>";
