@@ -3418,5 +3418,5 @@ html.ox-on.om-sheet-on body,html.ox-on.ox-dr-on body{padding-right:var(--sbw,0px
 /* Beta on a photo stays readable in light mode */
 #ox .sm-t .orb-beta{color:#ff9db8!important}
 /* partner: the tabs of Updates, Feed and Profile have the colour of their page, not a black band */
-@media (min-width:1001px){#ox.role-partner :is(.fx-tabs,.nx-tabs,.om-tabbar,.th-pills){background:var(--pth-s1,#121212)!important}}
-@media (min-width:701px) and (max-width:1000px){html #ox.role-student .om-page.np-sr>header.ox-h.om-hide{padding:30px 24px 14px!important}}
+@media (min-width:1001px){#ox#ox.role-partner :is(.fx-tabs,.nx-tabs,.om-tabbar,.th-pills){background:var(--pth-s1,#121212)!important}}
+@media (min-width:701px) and (max-width:1000px){html #ox#ox.role-student .om-page.np-sr>header.ox-h.om-hide{padding:30px 24px 14px!important}}
