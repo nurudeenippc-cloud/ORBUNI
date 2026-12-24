@@ -2,6 +2,28 @@
  "updated": "2026-12-25",
  "items": [
   {
+   "slug": "partner-quiz",
+   "date": "2026-12-25",
+   "who": "New partners",
+   "title": "Become a partner in two minutes",
+   "short": "Ten quick questions, your details, and you pick the time we meet.",
+   "what": [
+    "The questions are about you: what you do, how many students you help and what you want from us.",
+    "You see at once what happens next. If we fit, you choose a day and a time in your own time zone.",
+    "Our team reads your answers before the meeting, so we talk about you and not about a form."
+   ],
+   "can": [
+    "Apply from your phone or your laptop",
+    "Go back and change an answer",
+    "Pick a time for a video call"
+   ],
+   "steps": [
+    "Open the partners page",
+    "Tap Apply to become a partner",
+    "Answer the questions and pick a time"
+   ]
+  },
+  {
    "slug": "community-for-sellers",
    "date": "2026-12-24",
    "who": "Partners, team and students",
