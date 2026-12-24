@@ -81,7 +81,12 @@ Deno.serve(async (req) => {
     const { data: pp } = await svc.from("partners").select("whop_account_id").eq("id", rq.partner_id).maybeSingle();
     if (pp?.whop_account_id && /^biz_/.test(pp.whop_account_id)) dest = pp.whop_account_id;
   }
-  if (dry) return json(200, { ok: true, dry_run: true, would_pay: { amount: net, commission: Number(r.amount), processing: Number(r.fee || 0), currency: "USD", to: /^biz_/.test(dest) ? "partner wallet" : "whop user" }, approvals: cl.approvals });
+  // v11 (24 Dec 2026, owner: "I'll send it to their own account"): somebody of the team is paid into their own wallet, never anywhere else
+  else {
+    const { data: tw } = await svc.from("team_wallets").select("account_id").eq("profile_id", r.requester_id).maybeSingle();
+    if (tw?.account_id && /^biz_/.test(tw.account_id) && tw.account_id !== ACC) dest = tw.account_id;
+  }
+  if (dry) return json(200, { ok: true, dry_run: true, would_pay: { amount: net, commission: Number(r.amount), processing: Number(r.fee || 0), currency: "USD", to: /^biz_/.test(dest) ? (rq?.partner_id ? "partner wallet" : "team wallet") : "whop user" }, approvals: cl.approvals });
   const look = async (t: string) => { const g = await fetch(API + "/transfers/" + encodeURIComponent(t), { headers: { Authorization: "Bearer " + WHOP_KEY, Accept: "application/json" } }); return g.ok ? await g.json().catch(() => ({})) as any : {}; };
   // tells the database what really happened; the answer to the screen is the same thing in words
   const settle = async (t: any) => {
@@ -110,7 +115,7 @@ Deno.serve(async (req) => {
   const tr = await fetch(API + "/transfers", { method: "POST",
     headers: { Authorization: "Bearer " + WHOP_KEY, "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({ type: "balance", amount: net, currency: "usd", origin_id: ACC, destination_id: dest,
-      idempotence_key: r.commission_tx ? "orbuni-commission-" + r.commission_tx : "orbuni-payout-" + id, notes: "myORBUNI commission", metadata: { payout_request: id } }) });
+      idempotence_key: r.commission_tx ? "orbuni-commission-" + r.commission_tx : "orbuni-payout-" + id, notes: r.partner_id ? "myORBUNI commission" : "myORBUNI team pay", metadata: { payout_request: id } }) });
   const tj: any = await tr.json().catch(() => ({}));
   if (!tr.ok || !tj.id) return fail("Whop said " + tr.status + ": " + scrub(tj.message || tj.error?.message || JSON.stringify(tj)).slice(0, 200));
   return settle(tj);

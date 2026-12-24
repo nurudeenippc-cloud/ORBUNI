@@ -1,0 +1,4 @@
+-- Payouts under Finance (24 Dec 2026). Live as migrations payouts_for_each_person and payouts_by_both_finance_people. Amounts live only in the database.
+-- payouts_home (finance): team and partners, what each is owed, what waits for a yes. payout_add / payout_remove: one line for a person. payout_person: everything owed becomes one
+-- payment to the person's own wallet; the tap is the first of the two approvals that the guards on payout_requests have always asked for. team_pay_set_rates: owner only.
+-- zz_vo_guard lets the payout functions write for a finance person who otherwise only looks (mark orb.payout, set inside the function). partners.commission_fee_pct = 5 for everybody.

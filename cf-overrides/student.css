@@ -3420,3 +3420,8 @@ html.ox-on.om-sheet-on body,html.ox-on.ox-dr-on body{padding-right:var(--sbw,0px
 /* partner: the tabs of Updates, Feed and Profile have the colour of their page, not a black band */
 @media (min-width:1001px){#ox#ox.role-partner :is(.fx-tabs,.nx-tabs,.om-tabbar,.th-pills){background:var(--pth-s1,#121212)!important}}
 @media (min-width:701px) and (max-width:1000px){html #ox#ox.role-student .om-page.np-sr>header.ox-h.om-hide{padding:30px 24px 14px!important}}
+/* partner, laptop: myORBUNI AI fills the whole page under the menu; the box to type in is always in view (24 Dec 2026, owner: "you still have to scroll down") */
+@media (min-width:1001px){#ox#ox.role-partner .aix.p3-ai{position:fixed!important;top:84px;left:0;right:0;bottom:0;width:auto!important;max-width:none!important;height:auto!important;min-height:0!important;margin:0!important;border:0!important;border-radius:0!important;background:var(--pth-s1,#121212)!important}
+ #ox#ox.role-partner .aix.p3-ai>*{box-sizing:border-box;width:100%;max-width:860px;margin-left:auto!important;margin-right:auto!important;background-color:transparent!important;border-color:transparent!important}
+ #ox.role-partner:has(.aix.p3-ai) .ox-main{min-height:0!important;height:100dvh;overflow:hidden}}
+@media (min-width:1001px) and (max-height:700px){#ox .p3-ai .aix-empty{padding:8px 24px}#ox .p3-ai .aix-empty img{width:44px;height:44px;margin-bottom:0}}

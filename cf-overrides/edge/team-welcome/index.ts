@@ -69,7 +69,7 @@ ${step(7, "Talk to us anytime", "Open <b>Space</b> to message the myORBUNI team,
 </table>
 <h2 style="margin:10px 0 12px;font:800 19px/1.3 ${SANS};color:#111826">How we work together</h2>
 <ul style="margin:0 0 6px;padding-left:20px;font:400 15px/1.6 ${SANS};color:#3B475A">
-<li style="margin-bottom:8px"><b>You get the university commission</b> for every student you bring. Only 5% comes off, for processing it.</li>
+<li style="margin-bottom:8px"><b>You get the university commission</b> for every student you bring.</li>
 <li style="margin-bottom:8px"><b>Service fees:</b> students pay myORBUNI for services such as applications, visa support, housing and airport pickup. If you handle some of these yourself (for example meeting your student at the airport), you share in the service fee for that service. We agree it with you first.</li>
 <li style="margin-bottom:8px"><b>Prefer to rest?</b> Our team handles everything from A to Z, and you still get your commission.</li>
 <li><b>Your own account and wallet</b>, with every payment and withdrawal in your portal.</li>
