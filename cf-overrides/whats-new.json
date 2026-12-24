@@ -2,6 +2,33 @@
  "updated": "2026-12-24",
  "items": [
   {
+   "slug": "faster-to-use",
+   "date": "2026-12-24",
+   "who": "Everyone",
+   "title": "Forms and searches that help you",
+   "short": "Type your number any way you like, see mistakes while you type, and find what you searched before.",
+   "what": [
+    "Phone numbers are put in the right form for you. A green tick shows an email or number that looks right, and a short hint says what is missing.",
+    "Your last searches come back when you open the search. While a page loads you see its shape, and a file shows how much is sent and how long is left."
+   ],
+   "can": [
+    "Type a number with or without the country code",
+    "Fix a mistake like gmail.con with one tap",
+    "Search again in one tap",
+    "See the percent while a passport or transcript goes up"
+   ],
+   "steps": [
+    "Open any form or search in your portal.",
+    "Type. The tick or the hint shows next to the field.",
+    "Send your file and watch the ring until it says Sent."
+   ],
+   "know": [
+    "Your last searches are kept on your own phone. You can clear them any time.",
+    "The tick means it is written correctly. It does not prove the email or number exists."
+   ],
+   "qa": []
+  },
+  {
    "slug": "one-tap-pay",
    "date": "2026-12-24",
    "who": "Everyone",
