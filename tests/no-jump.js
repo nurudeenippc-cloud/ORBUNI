@@ -13,7 +13,7 @@ const SEC=process.env.SEC?process.env.SEC.split(','):{student:['journey','space'
  await p.goto('https://myorbuni.com/app/#x/home',{waitUntil:'domcontentloaded'});await waitOn(p,25000);await p.waitForTimeout(3500);
  const first=await p.evaluate(()=>{const t0=performance.getEntriesByName('ox-on')[0];return __sh.filter(x=>x.v>.004)});const sum=L=>L.reduce((a,x)=>a+x.v,0),tell=L=>L.sort((a,b)=>b.v-a.v).slice(0,2).map(x=>x.v.toFixed(3)+' ['+x.s.slice(0,3).join(' ; ')+']').join('  ');
  ok(sum(first)<=.1,'opening the portal: '+sum(first).toFixed(3)+(first.length?'  '+tell(first):''));
- if(role==='student')ok(await p.evaluate(()=>['.sm-top','#tv-space','#oc-news','#oc-house','#oc-mk'].every(q=>document.querySelectorAll('#ox '+q).length===1)),'every part of Home is there, once');
+ if(role==='student')ok(await p.evaluate(()=>['.r3-top','.r3-hm','#oc-news','#oc-house','#oc-mk'].every(q=>document.querySelectorAll('#ox '+q).length===1)),'every part of Home is there, once');
  for(const s of SEC){await p.evaluate(s=>{document.querySelectorAll('.oc-tip,#oc-push,#oc-app').forEach(e=>e.remove());__sh.length=0;window.__t0=performance.now();OX.go(s)},s);await p.waitForTimeout(2900);
   const L=await p.evaluate(()=>__sh.filter(x=>x.t>__t0+60&&x.v>.001));const v=sum(L);ok(v<=MAX,s+': '+v.toFixed(3)+(v>MAX?'  '+tell(L):''))}
  await browser.close();process.exit(bad?1:0)})().catch(e=>{console.log('✗ '+String(e.message).slice(0,300));process.exit(1)});

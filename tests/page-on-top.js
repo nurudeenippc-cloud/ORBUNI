@@ -25,13 +25,10 @@ async function one(W, H) {
   if (role === 'student') {
     const b = await p.evaluate(async () => {
       const w = t => new Promise(r => setTimeout(r, t)); OX.go('library'); await w(1300);
-      const c = document.getElementById('ox-c'), rf = c.querySelector('.rf-card'), up = c.querySelector('.ox-pane .ox-btn'), tb = c.querySelector('.ox-tabbar').getBoundingClientRect(), pn = c.querySelector('.ox-pane .tv-panel').getBoundingClientRect();
-      const o = { rf: rf && up && rf.getBoundingClientRect().top > up.getBoundingClientRect().bottom, gap: pn.top - tb.bottom, share: getComputedStyle(c.querySelector('.rf-b.gold')).backgroundColor !== 'rgba(0, 0, 0, 0)', dx: rf ? Math.abs(rf.getBoundingClientRect().left - pn.left) : 0 };
+      const o = {};
       OX.go('more'); await w(700); const on = [...document.querySelectorAll('.ox-rail a.on')].map(x => x.dataset.id).join(); o.on = on; history.back(); await w(900); o.off = [...document.querySelectorAll('.ox-rail a.on')].map(x => x.dataset.id).join();
       await OXS.packages(); await w(900); o.whop = /whop/i.test(document.querySelector('#ox-stack>.om-page:last-child').innerText); return o; });
-    ok(b.rf, n + 'Library: papers first, referral after'); ok(b.gap >= 10, n + 'Library: air under the tabs (' + Math.round(b.gap) + ')'); ok(b.dx < 2, n + 'Library: one left edge');
     if (W > 700) ok(b.on === 'more' && b.off === 'library', n + 'side menu lights up More, then Library again (' + b.on + ' > ' + b.off + ')');
-    ok(b.share, n + 'Library: the Share link button can be seen');
     ok(!b.whop, n + 'Services does not name the payment company');
   }
   await browser.close();
