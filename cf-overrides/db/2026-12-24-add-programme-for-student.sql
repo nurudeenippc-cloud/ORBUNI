@@ -1,0 +1,4 @@
+-- Owner, 24 Dec 2026: the team and the partners add a programme for their own students. Live in the database already; kept here to read.
+-- add_programme_for_student(p_student uuid, p_programme int, p_even_closed boolean): partner = only a student with the same partner_id and the "students" permission;
+-- team = can_act_student(); closed ones only for the team, on purpose; three at most; never the same one twice; the student gets a notification.
+-- The permission test is wrapped in coalesce(..., false): a student WITHOUT a partner made it NULL, and "if not NULL" lets everybody through.

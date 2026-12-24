@@ -2,6 +2,34 @@
  "updated": "2026-12-24",
  "items": [
   {
+   "slug": "programmes",
+   "date": "2026-12-24",
+   "who": "Partners and team",
+   "title": "Every programme in one place",
+   "short": "All programmes at all our universities, open and closed, with search and filters. Add one for your student in two taps.",
+   "what": [
+    "Programmes is a page of its own now. It shows what is open today, when it closes, and what opens again later.",
+    "Filter by level, subject, language, place and fee. Every filter shows how many programmes are behind it."
+   ],
+   "can": [
+    "See what closes soonest, first",
+    "Look at one university and everything open there",
+    "Add a programme for one of your students",
+    "Ask to be told when a closed programme opens",
+    "Copy the details and send them to a student"
+   ],
+   "steps": [
+    "Open Programmes in your menu.",
+    "Search or use the filters.",
+    "Tap Add, choose your student and confirm."
+   ],
+   "know": [
+    "A student can have three programmes at a time.",
+    "Your student is told at once."
+   ],
+   "qa": []
+  },
+  {
    "slug": "faster-to-use",
    "date": "2026-12-24",
    "who": "Everyone",
