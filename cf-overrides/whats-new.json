@@ -2,6 +2,38 @@
  "updated": "2026-12-24",
  "items": [
   {
+   "slug": "payment-settings",
+   "date": "2026-12-24",
+   "who": "Partners",
+   "title": "Payment settings and your own colours",
+   "short": "Everything about your payment account in one place: your logo, the look of your payment page, refunds, tax, policies and verification.",
+   "what": [
+    "Your payment page can carry your logo, your colours, your letters and your button. You see it change on a small phone while you choose.",
+    "Choose the name buyers see on their card statement, so nobody wonders what the payment was.",
+    "Decide what happens with refunds and disputes, who handles the tax, and which emails your buyers get.",
+    "Add your refund, cancellation, terms and privacy documents. They help you win when a buyer disputes a payment."
+   ],
+   "can": [
+    "Add your logo and choose the colours of your payment page",
+    "Set the name on card statements",
+    "Turn the bank check on for every card",
+    "Give small complaints their money back by itself",
+    "Add your business address and tax choice",
+    "Search for any setting by name"
+   ],
+   "steps": [
+    "Open the menu and tap Payment settings.",
+    "Start with the lines that have an orange dot: they still need something from you.",
+    "Open Checkout, then Branding, to choose your colours."
+   ],
+   "know": [
+    "It is your own account. Your sales, refunds and disputes belong to you.",
+    "A few choices cost a small fee. The cost is always written beside the switch.",
+    "Changes count from the next payment."
+   ],
+   "qa": []
+  },
+  {
    "slug": "faster-portals",
    "date": "2026-12-24",
    "who": "Everyone",
