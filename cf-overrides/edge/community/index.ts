@@ -46,8 +46,12 @@ async function pass(account: string, user: string, seller: boolean) {
   for (const a of seller ? [[...base, "chat:moderate"], base] : [base]) { const t = await api("POST", "/access_tokens", { account_id: account, user_id: user, scoped_actions: a, expires_at: exp }); if (t.ok && t.j?.token) return { token: String(t.j.token), scopes: a, why: "" }; if (a === base) throw new Stop(502, "The chat couldn’t open. Try again in a minute.", "pass " + t.why); }
   throw new Stop(502, "The chat couldn’t open.");
 }
-/* what stands on the front page: cover, stars, who joined, services, reviews */
-const info = async (svc: any, s: Seller, uid: string) => { const { data } = await svc.rpc("community_info", { p_partner: s.partner_id, p_seller: s.partner_id ? null : s.seller_id, p_company: s.account === OURS, p_uid: uid }); return data || {}; };
+/* what stands on the front page: cover, stars, who made it, who joined, services, reviews, and the last announcements */
+const info = async (svc: any, s: Seller, uid: string, news: string) => {
+  const [r, m] = await Promise.all([svc.rpc("community_info", { p_partner: s.partner_id, p_seller: s.partner_id ? null : s.seller_id, p_company: s.account === OURS, p_uid: uid }), api("GET", "/messages?channel_id=" + encodeURIComponent(news) + "&first=5&direction=desc").catch(() => ({ ok: false, j: {} as any }))]);
+  const posts = (m.ok && Array.isArray(m.j?.data) ? m.j.data : []).map((x: any) => ({ text: String(x.content || "").slice(0, 1200), at: x.created_at || null })).filter((x: any) => x.text);
+  return { ...(r.data || {}), posts };
+};
 /* people see each other's real name here, never the one of the payment company */
 async function named(account: string, user: string, name: string) { if (name) { const r = await api("PATCH", "/users/" + user, { account_id: account, name: name.slice(0, 60) }); if (!r.ok) console.warn("name", r.why); return r.ok; } return false; }
 
@@ -60,8 +64,18 @@ Deno.serve(async (req) => {
     if (secret) { /* our own check, only on the demo agency; says what works, never a pass */
       if (!CRON || secret !== CRON) return json(403, { error: "forbidden" });
       const { data: d } = await svc.from("partners").select("id, agency_name, whop_account_id").ilike("agency_name", "%not real%").limit(1).maybeSingle(); if (!d?.whop_account_id) return json(404, { error: "no demo" });
-      const c = await ensure(svc, { partner_id: d.id, seller_id: null, account: d.whop_account_id, name: d.agency_name }), t = await pass(c.account_id, c.owner_user, true), nm = await named(c.account_id, c.owner_user, d.agency_name), n = await api("GET", "/channels/" + c.news_id);
-      return json(200, { ok: true, chat: c.chat_id, news: c.news_id, exps: [c.chat_exp, c.news_exp], product: c.product_id, pass: t.scopes, named: nm, news_rule: n.j?.moderation?.who_can_post || n.why, linked: c.linked });
+      const c = await ensure(svc, { partner_id: d.id, seller_id: null, account: d.whop_account_id, name: d.agency_name }), t = await pass(c.account_id, c.owner_user, true), nm = await named(c.account_id, c.owner_user, d.agency_name), n = await api("GET", "/channels/" + c.news_id); const f = await info(svc, { partner_id: d.id, seller_id: null, account: d.whop_account_id, name: d.agency_name }, "00000000-0000-0000-0000-000000000000", c.news_id);
+      if (b.check === "apps") { /* may our key install, read and write the forum and course apps? demo agency only */
+        const out: Record<string, string> = {}, say = (k: string, r: any) => { out[k] = r.ok ? "ok " + String(r.j?.id || (Array.isArray(r.j?.data) ? r.j.data.length + " rows" : "")) : r.status + " " + r.why; return r; };
+        const ex = say("list", await api("GET", "/experiences?account_id=" + c.account_id + "&first=20")), find = (n: string) => (ex.j?.data || []).find((x: any) => x.app?.name === n)?.id || "", fo = find("Forums"), co = find("Courses");
+        for (const e of [fo, co]) if (e) say("attach " + e, await api("POST", "/experiences/" + e + "/attach", { product_id: c.product_id }));
+        say("make", await api("POST", "/experiences", { account_id: c.account_id, app_id: "app_dYfm2IdXhDMquv", name: "Forum check" }));
+        say("posts", await api("GET", "/forum_posts?experience_id=" + fo + "&first=5")); say("post by key", await api("POST", "/forum_posts", { experience_id: fo, title: "Welcome", content: "First post, a test." }));
+        for (const sc of [["forum:post:create", "forum:read"], ["forum:read"], ["courses:read"]]) { const t = say("pass " + sc.join("+"), await api("POST", "/access_tokens", { account_id: c.account_id, user_id: c.owner_user, scoped_actions: sc, expires_at: new Date(Date.now() + 6e5).toISOString() })); if (t.ok && sc.length === 2) { const r = await fetch(API + "/forum_posts", { method: "POST", headers: { Authorization: "Bearer " + t.j.token, "Content-Type": "application/json", "Api-Version-Date": "2026-12-18" }, body: JSON.stringify({ experience_id: fo, content: "Written by the person, a test." }) }), j: any = await r.json().catch(() => ({})); out["post by person"] = r.status + " " + String(j?.id || j?.error?.message || ""); } }
+        const cs = say("courses", await api("GET", "/courses?experience_id=" + co + "&first=5")); if (!(cs.j?.data || []).length) say("course", await api("POST", "/courses", { experience_id: co, title: "First steps in Istanbul", visibility: "visible" })); const c2 = say("courses again", await api("GET", "/courses?experience_id=" + co + "&first=5")), cid = c2.j?.data?.[0]?.id; if (cid) say("lessons", await api("GET", "/course_lessons?course_id=" + cid + "&first=5"));
+        return json(200, out);
+      }
+      return json(200, { ok: true, chat: c.chat_id, news: c.news_id, exps: [c.chat_exp, c.news_exp], product: c.product_id, pass: t.scopes, named: nm, news_rule: n.j?.moderation?.who_can_post || n.why, linked: c.linked, front: Object.keys(f), posts: f.posts.length });
     }
     const auth = req.headers.get("authorization") || "", asUser = createClient(URL_, ANON, { global: { headers: { Authorization: auth } }, auth: { persistSession: false } }), { data: u } = await asUser.auth.getUser(); if (!u?.user) return json(401, { error: "Sign in first." });
     const uid = u.user.id, mine = await sellerOf(svc, uid), { data: bought } = await svc.rpc("community_bought", { p_uid: uid });
@@ -73,13 +87,13 @@ Deno.serve(async (req) => {
     }
     if (b.action !== "open") return json(400, { error: "What should happen?" });
     const { data: me } = await svc.from("profiles").select("first_name, last_name").eq("id", uid).maybeSingle(), name = ((me?.first_name || "") + " " + (me?.last_name || "")).trim();
-    if (b.mine === true) { if (!mine) return json(409, { error: "Open your wallet first. Your community comes with it." }); const c = await ensure(svc, mine), t = await pass(c.account_id, c.owner_user, true); if (c.name !== mine.name || b.first) await named(c.account_id, c.owner_user, mine.name); return json(200, { ok: true, seller: true, name: mine.name, chat: c.chat_id, news: c.news_id, token: t.token, info: b.first ? await info(svc, mine, uid) : undefined }); }
+    if (b.mine === true) { if (!mine) return json(409, { error: "Open your wallet first. Your community comes with it." }); const c = await ensure(svc, mine), t = await pass(c.account_id, c.owner_user, true); if (c.name !== mine.name || b.first) await named(c.account_id, c.owner_user, mine.name); return json(200, { ok: true, seller: true, name: mine.name, chat: c.chat_id, news: c.news_id, token: t.token, info: b.first ? await info(svc, mine, uid, c.news_id) : undefined }); }
     const x = from.get(String(b.id || "")); if (!x) return json(403, { error: "This community is for customers of this seller." });
     let s: Seller | null = null; if (x.company) s = { partner_id: null, seller_id: (await svc.from("profiles").select("id").eq("is_owner", true).limit(1).maybeSingle()).data?.id || null, account: OURS, name: "myORBUNI" }; else if (x.partner_id) { const { data: p } = await svc.from("partners").select("id, agency_name, whop_account_id").eq("id", x.partner_id).maybeSingle(); if (/^biz_/.test(p?.whop_account_id || "")) s = { partner_id: p.id, seller_id: null, account: p.whop_account_id, name: p.agency_name }; } else s = await sellerOf(svc, x.seller_id);
     if (!s) return json(409, { error: "This seller has no community yet." });
     const c = await ensure(svc, s); let { data: pp } = await svc.from("community_people").select("user_id, name").eq("community_id", c.id).eq("profile_id", uid).maybeSingle();
     if (!pp) { const pay = await api("GET", "/payments/" + x.payment_id), user = String(pay.j?.user?.id || pay.j?.user_id || ""); if (!/^user_/.test(user)) throw new Stop(502, "We couldn’t find your purchase yet. Try again in a few minutes.", "buyer " + pay.why); await svc.from("community_people").upsert({ community_id: c.id, profile_id: uid, user_id: user }); pp = { user_id: user, name: null }; }
     const t = await pass(c.account_id, pp.user_id, false); if (name && pp.name !== name && await named(c.account_id, pp.user_id, name)) await svc.from("community_people").update({ name }).eq("community_id", c.id).eq("profile_id", uid);
-    return json(200, { ok: true, seller: false, name: s.name, chat: c.chat_id, news: c.news_id, token: t.token, info: b.first ? await info(svc, s, uid) : undefined });
+    return json(200, { ok: true, seller: false, name: s.name, chat: c.chat_id, news: c.news_id, token: t.token, info: b.first ? await info(svc, s, uid, c.news_id) : undefined });
   } catch (e) { const s = e as Stop; console.error("community", s.message, s.detail || ""); return json(s.code || 500, { error: s.code ? s.message : "That didn’t work. Try again.", ...(secret ? { detail: s.detail || String(e).slice(0, 200) } : {}) }); }
 });
