@@ -4204,3 +4204,8 @@ function orbSeen(k,id){var K='orb_seen_'+k,a=[];try{a=JSON.parse(localStorage.ge
    x.onerror=function(){end(1);rej(new TypeError('Failed to fetch'))};x.onabort=function(){end(1);rej(new DOMException('Aborted','AbortError'))};var s=init.signal;if(s){if(s.aborted)return x.abort(),x.onabort();s.addEventListener('abort',function(){x.abort()})}x.send(init.body)})}
  var nf=window.fetch;if(typeof nf==='function'&&window.XMLHttpRequest&&'upload' in XMLHttpRequest.prototype)window.fetch=function(input,init){try{if(typeof input==='string'&&init&&init.body&&/^(POST|PUT)$/i.test(init.method||'')&&/\/storage\/v1\/object\/(?!sign|list|copy|move)/.test(input)){var n=sizeOf(init.body);if(n>120000)return send(input,init,n)}}catch(e){}return nf.apply(this,arguments)};
 })();
+/* the width of the scroll bar, so a page keeps its place when a sheet hides it (24 Dec 2026) */
+(function(){var H=document.documentElement,m=function(){if(H.classList.contains('om-sheet-on')||H.classList.contains('ox-dr-on'))return;var w=innerWidth-H.clientWidth;if(w<0||w>40)w=0;if(m.w!==w){m.w=w;H.style.setProperty('--sbw',w+'px')}};
+ addEventListener('resize',m,{passive:true});if(window.ResizeObserver)new ResizeObserver(m).observe(document.body);addEventListener('load',m);m()})();
+/* the little bubble under the menu is asked to move once more just after its portal closed: a no-op then, not an error (orb-x.js 250) */
+try{if(window.OX&&!OX.__bub){OX.__bub=1;var _obv=OX.bub||null;Object.defineProperty(OX,'bub',{configurable:true,get:function(){return _obv||function(){}},set:function(f){_obv=f}})}}catch(e){}

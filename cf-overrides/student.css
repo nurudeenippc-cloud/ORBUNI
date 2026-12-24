@@ -1149,9 +1149,9 @@ html[data-theme=light] #ox .tx-fol{background:#0f1419;color:#fff}
 #orb-bye .by-hi{margin:0;text-align:center;padding:0 24px;font:700 20px/1.2 -apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,"Segoe UI",Roboto,sans-serif;letter-spacing:-.01em;opacity:0;transform:translateY(6px);transition:opacity .28s ease,transform .28s ease}
 #orb-bye .by-hi small{display:block;margin-top:6px;font:500 14px/1.3 -apple-system,BlinkMacSystemFont,Inter,sans-serif;color:#8e8e93}
 #orb-bye.show .by-hi{opacity:1;transform:none}
-html.by-shrink #ox{transform:scale(.94);transition:transform .46s cubic-bezier(.4,0,.2,1)!important}
-html.by-sink #ox{transform:translateY(10px) scale(.985);opacity:0;transition:transform .34s ease,opacity .34s ease!important}
-html.by-settle #ox{transform:scale(.97);opacity:0;transition:transform .3s ease,opacity .3s ease!important}
+html.by-shrink #ox{opacity:.6;transition:opacity .3s ease!important}
+html.by-sink #ox{opacity:0;transition:opacity .34s ease!important}
+html.by-settle #ox{opacity:0;transition:opacity .3s ease!important}
 @media (prefers-reduced-motion:reduce){#orb-bye *{transition:opacity .2s linear!important;transform:none!important}#orb-bye .by-bg{opacity:1}html.by-shrink #ox,html.by-sink #ox,html.by-settle #ox{transform:none}}
 
 /* ===== Log out confirm like X ===== */
@@ -1225,7 +1225,6 @@ html.fx-bars-off #ox .fx-fab,html.fx-bars-off #ox .ox-fab{transform:translateY(c
 .om-sheetwrap:not(.on) .om-sheet{transition-duration:.36s!important}
 .om-sheetwrap .om-dim{transition:opacity .45s ease!important}
 .om-sheetwrap:not(.on) .om-dim{transition-duration:.32s!important}
-html .om-behind,html.om-sheet-on .om-behind{transition:transform .52s cubic-bezier(.32,.72,0,1),border-radius .52s cubic-bezier(.32,.72,0,1)!important}
 @media (prefers-reduced-motion:reduce){.om-sheetwrap .om-sheet,.om-sheetwrap .om-dim{transition:opacity .15s linear!important}}
 
 /* ===== Student search like X ===== */
@@ -3352,3 +3351,16 @@ input.orb-ok{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 .orb-up svg{width:38px;height:38px;flex:none;fill:none;stroke-width:3.500;stroke-linecap:round;stroke-linejoin:round}.orb-up circle{stroke:rgba(255,255,255,.16)}.orb-up circle+circle{stroke:#1d9bf0;stroke-dasharray:var(--p,0) 100;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dasharray .25s linear,stroke .2s}.orb-up path{stroke:#fff;stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset .3s .1s}.orb-up.ok circle+circle{stroke:#00ba7c}.orb-up.ok path{stroke-dashoffset:0}.orb-up.no circle+circle{stroke:#f4212e}
 .orb-up span{display:flex;flex-direction:column;min-width:0}.orb-up b{font-size:16px;line-height:1.25;font-variant-numeric:tabular-nums}.orb-up small{font-size:13px;line-height:1.35;color:#a5adb5;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(prefers-reduced-motion:reduce){.orb-sk i,.orb-sk span,.orb-lk::after,.orb-hint{animation:none}.orb-up{transition:none}}
+
+/* ===== The page never moves behind something that comes up (owner, 24 Dec 2026: "it's going to squeeze it. It's not done that way"). It stays exactly where it is, full size, and only gets darker. All portals. */
+html.om-sheet-on #ox,html.om-sheet-on .om-behind,html.of-depth #ox,html.of-depth .ox-gate-root,html.pth-carded.pth-behind #ox.role-partner,html.pth.om-sheet-on #ox.role-partner.om-behind{transform:none!important;border-radius:0!important;filter:none!important;transition:none!important}
+html.om-sheet-on .om-behind{overflow:visible}
+html.of-depth,html.om-sheet-on body{background:var(--ox-bg,#000)}
+/* a page that opens on top slides over; the one below glides a little to the side but keeps its size */
+html.pth #ox.role-partner .om-page.om-under{transform:translateX(-28%);border-radius:0;filter:brightness(.7)}
+html.pth #ox.role-partner .om-page.om-enter,html.pth #ox.role-partner .om-page.om-leave{border-radius:0}
+/* partner: the page is only lifted out of the page flow for the side menu, not for sheets */
+html.pth-carded:not(.pth-feeds-on) #ox.role-partner{position:relative!important;inset:auto!important;height:auto!important;overflow:visible!important;border:0;transition:none!important}
+html.pth-carded:not(.pth-feeds-on) #ox.role-partner #ox-stack{transform:none!important}
+/* laptop: the scroll bar goes away while a sheet is open; its room stays, so nothing jumps sideways (--sbw from student.js) */
+html.ox-on.om-sheet-on body,html.ox-on.ox-dr-on body{padding-right:var(--sbw,0px)}
