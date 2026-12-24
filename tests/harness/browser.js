@@ -70,6 +70,8 @@ opts=opts||{};
       return J({});}
     return route.continue();});
   const page=await context.newPage();
+  /* a real iPhone has a notch and a home line: without them a bar that slides under the clock passed every test (24 Dec 2026, owner's pictures). NOTCH=62,34 = top,bottom */
+  if(process.env.NOTCH){const [t,b]=process.env.NOTCH.split(',').map(Number);const cdp=await context.newCDPSession(page);await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:t,bottom:b||0}})}
   page.on('pageerror',e=>log.errors.push('PAGEERR '+String(e.message).slice(0,600)+(e.stack?' @ '+String(e.stack).split('\n').slice(1,3).join(' | ').slice(0,300):'')));
   page.on('console',m=>{if(m.type()==='error')log.errors.push('CONSOLE '+m.text().slice(0,600))});
   log.req=new Map();log.slow=[];page.on('request',r=>log.req.set(r,Date.now()));page.on('requestfinished',r=>{const t=Date.now()-(log.req.get(r)||Date.now());if(t>2500)log.slow.push(t+'ms '+r.url().slice(0,140))});page.on('requestfailed',r=>log.slow.push('FAILED '+((r.failure()||{}).errorText||'')+' '+r.url().slice(0,140)));

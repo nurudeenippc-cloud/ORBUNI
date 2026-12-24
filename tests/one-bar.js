@@ -8,6 +8,7 @@ const role = process.env.ONLY || 'admin', W = +(process.env.W || 390), T = proce
   await context.addInitScript(t => { localStorage.setItem('oc-app-later', String(Date.now())); localStorage.setItem('orb-push-asked', '1'); localStorage.setItem('orb-theme', t); }, T);
   await p.goto('https://myorbuni.com/app/#x/home', { waitUntil: 'domcontentloaded' }); await waitOn(p, 25000); await p.waitForTimeout(1800);
   const pages = role === 'admin' ? ['leads', 'apps', 'students', 'docs', 'finance', 'manage', 'market', 'settings'] : ['unis', 'market', 'refer'];
+  if (role === 'admin') for (const k of ['enq', 'partners', 'reach', 'content']) { await p.evaluate(k => OX.go('m', k), k); await p.waitForTimeout(900); const n = await p.evaluate(() => [...document.querySelectorAll('#ox .ox-top,#ox #ox-col>.ox-h')].filter(e => e.offsetHeight > 20).length); ok(n === 1, k + ': one title, not two'); }
   for (const s of pages) {
     await p.evaluate(() => OX.go('home')); await p.waitForTimeout(450); await p.evaluate(s => OX.go(s), s); await p.waitForTimeout(650);
     const r = await p.evaluate(() => { const q = x => document.querySelector('#ox .ox-top ' + x), b = e => e && e.offsetWidth ? e.getBoundingClientRect() : null, t = q('#ox-top-t'), tb = b(t), bk = b(q('.sm-bk')), se = q('.ox-top-s'), sb = se && getComputedStyle(se).visibility !== 'hidden' ? b(se) : null, hit = bk && document.elementFromPoint(bk.left + bk.width / 2, bk.top + bk.height / 2);

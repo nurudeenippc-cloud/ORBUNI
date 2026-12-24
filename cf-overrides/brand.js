@@ -60,7 +60,8 @@
       var before = s.slice(0, m.index), after = s.slice(m.index + m[0].length);
       if (/my$/i.test(before) && m[0] === 'Orbuni') { f.appendChild(D.createTextNode(s.slice(last, m.index) + 'ORBUNI')); last = m.index + 6; changed = true; continue; }
       if (/my$/i.test(before) || /^\.(com|org|net)/i.test(after) || /[@\/]$/.test(before)) continue;   // myORBUNI already, urls, emails
-      if (m.index > last) f.appendChild(D.createTextNode(s.slice(last, m.index)));
+      var pre = s.slice(last, m.index).replace(/(^|\s)My\s$/, '$1');   // "My Orbuni" is the brand itself, not "My myORBUNI"
+      if (pre) f.appendChild(D.createTextNode(pre));
       var w2 = D.createElement('span'); w2.className = 'wm-in';
       w2.innerHTML = '<em class="wm-i">my</em>ORBUNI'; f.appendChild(w2);
       last = m.index + m[0].length; changed = true;
