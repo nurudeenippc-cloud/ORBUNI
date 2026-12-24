@@ -3409,4 +3409,14 @@ html.ox-on.om-sheet-on body,html.ox-on.ox-dr-on body{padding-right:var(--sbw,0px
 /* a person's name is never greyed out */
 #ox.role-team .ox-row-h .ox-vt-n,#ox.role-partner .ox-row-h .ox-vt-n{color:var(--ox-tx)}
 /* student titles get air above them on a laptop */
-@media (min-width:1001px){#ox.role-student .om-page:not(.om-x) header.ox-h.om-hide{padding-top:34px}#ox.role-student .r3-top>header.r3-w{padding-top:30px}}
+@media (min-width:701px){#ox.role-student .om-page:not(.om-x) header.ox-h.om-hide{padding-top:34px}#ox.role-student .r3-top>header.r3-w{padding-top:30px}}
+/* tablets: the menu stands at the edge on every page and the page takes the rest */
+@media (min-width:701px) and (max-width:1279px){html:not(.tmx-h) #ox.role-team{justify-content:flex-start!important}html:not(.tmx-h) #ox.role-team>.ox-main{flex:1 1 0!important;width:auto!important;min-width:0;max-width:none!important}}
+/* Programmes has Add on every line: the round button stays away there */
+@media (max-width:700px){#ox.role-team[data-sec=progs]>.ox-fab,#ox.role-team[data-sec=progs] .ox-fab{display:none!important}}
+#ox.role-team .osv-fab{background:var(--x-blue,#1d9bf0);color:#fff}
+/* Beta on a photo stays readable in light mode */
+#ox .sm-t .orb-beta{color:#ff9db8!important}
+/* partner: the tabs of Updates, Feed and Profile have the colour of their page, not a black band */
+@media (min-width:1001px){#ox.role-partner :is(.fx-tabs,.nx-tabs,.om-tabbar,.th-pills){background:var(--pth-s1,#121212)!important}}
+@media (min-width:701px) and (max-width:1000px){html #ox.role-student .om-page.np-sr>header.ox-h.om-hide{padding:30px 24px 14px!important}}

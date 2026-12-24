@@ -23,4 +23,5 @@
 @media (prefers-reduced-motion:reduce){#ox .id *{transition:none!important}}
 
 /* laptop: Save keeps the width of the form and stands clear of the menu (24 Dec 2026) */
-@media (min-width:1001px){#ox .id-bar{left:240px;padding:34px 24px 24px}#ox .id-bar>.id-go{display:flex;width:min(480px,100%);margin:0 auto!important}}
+@media (min-width:701px){#ox .id-bar{left:84px;padding:34px 24px 24px}#ox .id-bar>.id-go{display:flex;width:min(480px,100%);margin:0 auto!important}}
+@media (min-width:1001px){#ox .id-bar{left:240px}}
