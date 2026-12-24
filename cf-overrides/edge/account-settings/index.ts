@@ -92,7 +92,7 @@ Deno.serve(async (req) => {
   const o = req.headers.get("origin") || "", H = { "Access-Control-Allow-Origin": ORIG.includes(o) ? o : ORIG[0], "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS", Vary: "Origin", "content-type": "application/json", "cache-control": "no-store" };
   const J = (s: number, b: unknown) => new Response(JSON.stringify(b), { status: s, headers: H });
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: H }); if (req.method !== "POST") return J(405, { error: "POST only" });
-  let b: any; try { const t = await req.text(); if (t.length > 6000000) return J(413, { error: "The PDF can be 4 MB at most." }); b = JSON.parse(t); } catch { return J(400, { error: "bad request" }); }
+  let b: any; try { const t = await req.text(); if (t.length > 6000000) return J(413, { error: "The PDF can be 4 MB at most." }); b = JSON.parse(t); if (!b || typeof b !== "object" || Array.isArray(b)) throw 0; } catch { return J(400, { error: "bad request" }); }
   if (!KEY) return J(503, { error: "Payments are not connected right now." });
   try {
     /* our own server tests on a demo agency only */
