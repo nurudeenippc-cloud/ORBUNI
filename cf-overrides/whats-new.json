@@ -2,6 +2,32 @@
  "updated": "2026-12-24",
  "items": [
   {
+   "slug": "faster-portals",
+   "date": "2026-12-24",
+   "who": "Everyone",
+   "title": "Faster portals and a quicker sign-in",
+   "short": "The portals do far less work in the background, so phones stay quick. And your phone remembers you: only your password is left.",
+   "what": [
+    "The portals used to check the whole page many times a second. Now they only look when something has changed.",
+    "Sign in once on your phone and next time you see “Welcome back”. Student, partner and team sign-ins are remembered separately.",
+    "When you do something, the button itself changes at once. No more guessing whether it worked."
+   ],
+   "can": [
+    "Sign in with only your password on your own phone",
+    "Tap “Not you?” to forget an account",
+    "Undo a lead you marked as contacted by mistake"
+   ],
+   "steps": [
+    "Open your portal and sign in as usual.",
+    "Next time, type only your password."
+   ],
+   "know": [
+    "Only your name and email stay on your phone, never your password.",
+    "Laptops do not remember you, because they are often shared."
+   ],
+   "qa": []
+  },
+  {
    "slug": "passport-details",
    "date": "2026-12-24",
    "who": "Students",
