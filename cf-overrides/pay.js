@@ -6,7 +6,15 @@
   var D = document, P = window.__PAY || {}, Q = new URLSearchParams(location.search), root = D.getElementById('pay'), H = D.documentElement;
   var API = 'https://ytsebzdykfeiiuxbdtvr.supabase.co', KEY = 'sb_publishable_mG66ec2eJvB1MCkfVTI8vA_6b-cZYmG';
   function theme() { var t = ''; try { t = localStorage.getItem('orb-theme') || ''; } catch (e) {} if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; H.setAttribute('data-t', t); return t; }
-  var T = theme(), PAY = Q.get('payment') || '';
+  /* the seller's own look (24 Dec 2026): names from our list, set in Payment settings > Branding. No look chosen: the visitor's own light or dark. */
+  var B = P.brand || {}, BGS = { black: '#000000', graphite: '#17181b', navy: '#0a1530', forest: '#0a2017', wine: '#2a0c15', plum: '#1d0f33', white: '#ffffff', cream: '#f8f3e8', sky: '#eaf3ff', mint: '#e8f8ef', rose: '#ffedf1' }, BTS = { blue: '', indigo: '#4f56e3', violet: '#7c4fe0', pink: '#d6409f', red: '#e5484d', orange: '#f76b15', amber: '#ffc53d', green: '#2f9e5b', teal: '#12a594', sky: '#7ce2fe', gray: '#8d8d8d' }, ACC = BTS.hasOwnProperty(B.btn) ? B.btn : 'blue', RAD = { soft: 13, square: 4 }[B.edge] || 14, LOGO = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(B.logo || '') ? B.logo : '';
+  function dress() {
+    var b = BGS.hasOwnProperty(B.bg) ? BGS[B.bg] : '', st = H.style, l = /^(white|cream|sky|mint|rose)$/.test(B.bg);
+    if (b) { H.setAttribute('data-t', l ? 'light' : 'dark'); st.setProperty('--bg', b); if (B.bg !== 'black' && !l) { st.setProperty('--card', 'color-mix(in srgb,' + b + ' 93%,#fff)'); st.setProperty('--card2', 'color-mix(in srgb,' + b + ' 87%,#fff)'); } D.querySelectorAll('meta[name=theme-color]').forEach(function (m) { m.content = b; }); }
+    if (BTS[ACC]) { st.setProperty('--blue', BTS[ACC]); if (ACC === 'amber' || ACC === 'sky') st.setProperty('--on', '#16130a'); }
+    var f = { classic: "Georgia,'Times New Roman',serif", rounded: "ui-rounded,'SF Pro Rounded',Nunito,'Arial Rounded MT Bold',system-ui,sans-serif" }[B.font]; if (f) st.setProperty('--f', f); if (B.edge === 'soft' || B.edge === 'square') H.setAttribute('data-e', B.edge); return H.getAttribute('data-t');
+  }
+  theme(); var T = dress(), PAY = Q.get('payment') || '';
   function E(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function num(n) { n = Number(n) || 0; return n.toLocaleString('en-US', n % 1 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : {}); }
   function day(d) { return new Date(d + (d.length < 11 ? 'T12:00:00' : '')).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }); }
@@ -50,12 +58,12 @@
     } catch (e) { off(); }
   }
   function form(problem) {
-    root.innerHTML = head() + '<div class="py-g"><section class="py-c py-sum"><div class="py-w"><span class="py-av" aria-hidden="true">' + E(ini(P.agency)) + '</span><div><small>' + (bill ? 'Bill from' : 'Pay') + '</small><b>' + E(P.agency) + '</b></div></div><h1 class="py-a" aria-label="' + num(P.amount) + ' US dollars"><sup>$</sup>' + num(P.amount) + per + '</h1>' + rows() + (P.note ? '<p class="py-n">' + E(P.note) + '</p>' : '') + '<p class="py-s">' + SHIELD + '<span>The payment form is encrypted. ' + E(P.agency) + ' and myORBUNI never see your card details.</span></p></section>'
+    root.innerHTML = head() + '<div class="py-g"><section class="py-c py-sum"><div class="py-w"><span class="py-av" aria-hidden="true">' + (LOGO ? '<img src="' + LOGO + '" alt="">' : E(ini(P.agency))) + '</span><div><small>' + (bill ? 'Bill from' : 'Pay') + '</small><b>' + E(P.agency) + '</b></div></div><h1 class="py-a" aria-label="' + num(P.amount) + ' US dollars"><sup>$</sup>' + num(P.amount) + per + '</h1>' + rows() + (P.note ? '<p class="py-n">' + E(P.note) + '</p>' : '') + '<p class="py-s">' + SHIELD + '<span>The payment form is encrypted. ' + E(P.agency) + ' and myORBUNI never see your card details.</span></p></section>'
       + '<section class="py-c py-p" aria-label="Payment form"><div class="py-k" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>' + (problem ? '<div class="py-m" role="alert">' + problem + '</div>' : '') + '<div id="pay-el"></div></section></div>';
     if (!P.checkout) return fallback();
     lib().then(function (W) {
       var box = D.querySelector('.py-p'), ready = false; function on() { ready = true; box.classList.add('on'); }
-      var ap = { theme: { appearance: T, accentColor: 'blue', grayColor: 'gray', successColor: 'grass' }, variables: { '--radius': '14px' } };
+      var ap = { theme: { appearance: T, accentColor: ACC, grayColor: 'gray', successColor: 'grass' }, variables: { '--radius': RAD + 'px' } };
       var h = W({ appearance: ap }).checkout.create({ checkoutConfiguration: P.checkout, appearance: ap, returnUrl: location.origin + '/pay/' + P.code, onComplete: function (r) { if (!r || r.result === 'payment') { PAY = (r && r.paymentId) || ''; confirm(); } }, onLoadingChange: function (l) { if (!l) on(); } });
       h.create('checkout', { onReady: on, onError: function () { if (!ready) fallback(); } }).mount('#pay-el');
       setTimeout(function () { if (!ready) { if (box.querySelector('iframe')) on(); else fallback(); } }, 15000);
