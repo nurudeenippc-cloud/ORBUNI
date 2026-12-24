@@ -3425,3 +3425,12 @@ html.ox-on.om-sheet-on body,html.ox-on.ox-dr-on body{padding-right:var(--sbw,0px
  #ox#ox.role-partner .aix.p3-ai>*{box-sizing:border-box;width:100%;max-width:860px;margin-left:auto!important;margin-right:auto!important;background-color:transparent!important;border-color:transparent!important}
  #ox.role-partner:has(.aix.p3-ai) .ox-main{min-height:0!important;height:100dvh;overflow:hidden}}
 @media (min-width:1001px) and (max-height:700px){#ox .p3-ai .aix-empty{padding:8px 24px}#ox .p3-ai .aix-empty img{width:44px;height:44px;margin-bottom:0}}
+/* student More (24 Dec 2026): quiet tiles, the words instead of big coloured pictures */
+#ox.role-student .sm-ts{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:auto!important;gap:10px!important}
+#ox#ox.role-student .sm-ts .sm-t,#ox#ox.role-student .sm-ts .sm-t.w{all:unset;box-sizing:border-box;cursor:pointer;grid-column:auto!important;height:auto!important;min-height:112px;display:flex;flex-direction:column;justify-content:space-between;gap:14px;padding:16px;border-radius:20px;background:var(--ox-p1,#16181c);color:var(--ox-tx);-webkit-tap-highlight-color:transparent;transition:background .15s}
+html[data-theme=light] #ox#ox.role-student .sm-ts .sm-t{background:#fff!important}
+#ox#ox.role-student .sm-ts .sm-t::before,#ox#ox.role-student .sm-ts .sm-t::after{content:none!important}#ox#ox.role-student .sm-ts .sm-t[hidden]{display:none}
+#ox#ox.role-student .sm-ts .sm-t>svg{width:24px;height:24px;color:var(--ox-tx)}#ox#ox.role-student .sm-ts .sm-t>span{position:static!important;padding:0!important;background:none!important;color:inherit!important;text-shadow:none!important}
+#ox#ox.role-student .sm-ts .sm-t b{display:block;font-size:16px;line-height:21px;color:var(--ox-tx)!important;text-shadow:none!important}#ox#ox.role-student .sm-ts .sm-t small{display:block;margin-top:2px;font-size:13.5px;line-height:18px;color:var(--ox-mute,#8b98a5)!important;text-shadow:none!important}
+#ox#ox.role-student .sm-ts .sm-t:active{opacity:.75}#ox#ox.role-student .sm-ts .sm-t:focus-visible{outline:2px solid var(--ox-tx);outline-offset:2px}#ox#ox.role-student .sm-ts .orb-beta{color:var(--ox-mute)!important;background:none!important;padding:0!important}
+@media (min-width:701px){#ox.role-student .sm-ts{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
