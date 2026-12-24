@@ -1,0 +1,2 @@
+-- Live already (24 Dec 2026). A student accepts their own offer from the new Journey page: only their own application, only while an offer is waiting,
+-- only after the service fee has started, not after the date has passed. Their counsellor hears it at once. Full text: function public.student_say_yes(uuid).

@@ -66,7 +66,7 @@ function patchHero(h){if(h.dataset.oc)return;h.dataset.oc='1';var s=h.querySelec
 }
 /* news and housing on Home; also called by the new top (ORBTOP) before it takes the old picture away, or both rows were missing when that one was first (23 Dec 2026) */
 window.ORBHOME=function(){patchHome()};
-function patchHome(){var box=document.querySelector('#ox .np');if(!box||box.dataset.oc)return;var h=box.querySelector('#np-hero');if(!h&&!box.querySelector('.sm-top'))return;box.dataset.oc='1';if(h)patchHero(h);
+function patchHome(){var box=document.querySelector('#ox .np');if(!box||box.dataset.oc)return;var h=box.querySelector('#np-hero');if(!h&&!box.querySelector('.sm-top,.r3-top'))return;box.dataset.oc='1';if(h)patchHero(h);
  var duo=box.querySelector('.np-duo');var sec=document.createElement('section');sec.className='np-rail oc-news';sec.id='oc-news';sec.innerHTML='<h2>From myORBUNI</h2><div class="np-row oc-news-row"><span class="oc-skel"></span><span class="oc-skel"></span></div>';
  if(duo&&duo.parentNode)duo.parentNode.insertBefore(sec,duo.nextSibling);else box.appendChild(sec);paintNews(box);
  var hs=document.createElement('section');hs.className='np-rail oc-house';hs.id='oc-house';hs.innerHTML='<h2 role="button" tabindex="0" onclick="OCS.housing()">Student housing'+(IC.chev||'')+'</h2><div class="np-row oc-house-row"><span class="oc-skel"></span><span class="oc-skel"></span></div>';sec.parentNode.insertBefore(hs,sec.nextSibling);paintHousing(box);}
@@ -664,7 +664,7 @@ function hookFinance(){try{if(!window.OX||OX.role!=='team'||!OX.R||!OX.R.byId||!
 
 /* ===== Student Services (replaces OXS.packages): choose, switch or upgrade a package; book extra services.
    Prices always come from the server (student_order_prices / order_due: upgrades pay the difference). */
-var SVC={};var AIRPORTS=['Istanbul (IST)','Istanbul Sabiha Gökçen (SAW)','Ankara (ESB)','İzmir (ADB)','Antalya (AYT)','Other — tell us in the note'];
+var SVC={},SPL={n:{},by:{essential:[2,3],complete:[2,3],arrival:[2,3,4]},max:2500};var AIRPORTS=['Istanbul (IST)','Istanbul Sabiha Gökçen (SAW)','Ankara (ESB)','İzmir (ADB)','Antalya (AYT)','Other — tell us in the note'];
 async function svcLoad(){var m=me()||{};var q=await Promise.all([sb().from('service_packages').select('id,name,tagline,price,currency,features,sort').eq('active',true).eq('approved',true).order('sort'),
  sb().from('student_orders').select('id,status,total,currency,paid_at,created_at,package_id,addon_ids,package_price,profile_id,reference,notes,split_parts,next_due_at').eq('profile_id',m.id).order('created_at',{ascending:false}).limit(20),
  sb().from('service_addons').select('*').eq('active',true).eq('approved',true).eq('bookable',true).order('sort'),
@@ -681,6 +681,10 @@ function splNext(o,r){var n=Number(o.split_parts)||2,each=Math.floor(Math.round(
 function splPayNext(o,rest){var r=splRun(o),x=r&&splNext(o,r);if(!x||typeof window.orbCheckout!=='function')return svcLoad().then(svcPaint);splHookInvoke();SPL.rest=!!rest;var amt=rest?Math.min(x.left,SPL.max):x.now;
  window.orbCheckout({kind:'service',skipTerms:true,order:o,tier:{essential:'standard',complete:'plus',arrival:'premier'}[o.package_id],amount:amt,parts:1,next:1,title:rest?'The rest of your service fee':'Part '+x.part+' of '+x.of,onDone:function(){setTimeout(function(){svcLoad().then(svcPaint)},400)}})}
 function svcPay(o){if(o&&splRun(o))return splPayNext(o);try{OXS._od=o;OXS._pkgs=SVC.pk;OXS.pay()}catch(e){try{window.orbPayOrder(o)}catch(_){}}}
+/* the student's own road (road.js) uses the same orders, parts and checkout as the Services page */
+window.ORBSVC={d:SVC,load:svcLoad,by:SPL.by,max:SPL.max,parts:function(a,n){return splParts(a,n)},next1:function(){return splNext(SVC.pend,SVC.run)},payNext:function(r){splPayNext(SVC.pend,r)},
+ order:async function(id){var m=me(),cur=SVC.pend;if(cur&&cur.package_id!==id){var c=await sb().rpc('cancel_my_order',{p_id:cur.id});if(c.error)throw c.error;cur=null}if(!cur){var r=await sb().from('student_orders').insert({profile_id:m.id,package_id:id,addon_ids:[],package_price:0,addons_price:0,total:0,currency:'USD',status:'pending'}).select('id').single();if(r.error)throw r.error}await svcLoad();if(!SVC.pend)throw new Error('Your order did not save. Please try again.');return SVC.pend},
+ go:function(o,n){SPL.n[o.id]=n;OXS._od=o;OXS._pkgs=SVC.pk;OXS._go(0)}};
 async function svcChoose(id,btn){var m=me();if(!m)return;var cur=SVC.pend;btn.disabled=true;var lbl=btn.textContent;btn.textContent='One moment…';
  try{if(cur&&cur.package_id!==id){var c=await sb().rpc('cancel_my_order',{p_id:cur.id});if(c.error)throw c.error;}
   if(!(cur&&cur.package_id===id)){var r=await sb().from('student_orders').insert({profile_id:m.id,package_id:id,addon_ids:[],package_price:0,addons_price:0,total:0,currency:'USD',status:'pending'}).select('id,status,total,currency,package_id,addon_ids,paid_at,created_at,profile_id').single();if(r.error)throw r.error;cur=r.data;}
@@ -2272,7 +2276,6 @@ function hookSign(){var f=window.orbCheckout;if(typeof f!=='function'||f.__sg)re
 /* ===== Pay in parts (21 Dec 2026, owner: "a student should be able to split the service fee"). The pay sheet asks how to pay; the server
    (whop-checkout v23) checks the choice again. Each part is its own Whop payment, so any method works every time. Same total, no extra
    charge. A running plan shows what is paid, what is next and when, with "Pay the next part" and "Pay the rest now". */
-var SPL={n:{},by:{essential:[2,3],complete:[2,3],arrival:[2,3,4]},max:2500};
 function splMoney(n){n=Number(n)||0;return '$'+n.toLocaleString('en-US',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2})}
 function splParts(amt,n){var c=Math.round(Number(amt)*100),e=Math.floor(c/n);return {first:(e+c-e*n)/100,each:e/100}}
 function splSay(amt,n){if(n<2)return splMoney(amt)+' today';var p=splParts(amt,n);return splMoney(p.first)+' today, then '+(n===2?splMoney(p.each)+' in 30 days':splMoney(p.each)+' a month for '+(n-1)+' months')}
@@ -3233,6 +3236,15 @@ window.ocConfetti=ocConfetti;
  function tdoor(){if(OX.role==='team'){var g=D.querySelector('#ox.role-team .oc-more-g:not(.mw-door)');if(g&&!D.querySelector('.oc-mk-row')&&/manage/.test(location.hash)){var r=D.createElement('div');r.className='ox-li oc-more-row oc-mk-row';r.setAttribute('role','button');r.tabIndex=0;r.onclick=function(){OX.go('market')};var cd=g.nextElementSibling,inn=cd&&cd.classList.contains('tmm-card');if(inn)r.className='tmm-row oc-more-row oc-mk-row';r.innerHTML=(inn?'<span class="tmm-ic">':'<span class="ox-ib">')+OX.i('grid')+'</span>'+(inn?'<span class="tmm-t">':'<div>')+'<b>Marketplace <em class="orb-beta">Beta</em></b><small>Check and follow what partners sell</small>'+(inn?'</span>':'</div>')+OX.i('chev','ox-chev');if(inn)cd.insertBefore(r,cd.firstChild);else g.parentNode.insertBefore(r,g.nextSibling)}}}
  window.ORBMKDOOR=function(){door();/* only once the page has its final cards */if(D.querySelector('#ox.role-team .oc-more-g:not(.mw-door)+.tmm-card'))tdoor()};setInterval(hook,700);window.addEventListener('hashchange',function(){setTimeout(hook,60)})})();
 
+/* ===== The student's road (24 Dec 2026, design v3, road.js): Home, Journey and Documents. Loaded for students only; if it cannot be loaded, the older pages show. ===== */
+(function(){if(window.__orbRoad)return;var D=document,P=null;function base(f){var s=D.querySelector('script[src*="/x/student.js"]')||D.querySelector('script[src*="/claude/student.js"]');return (s?s.src:'/assets/claude/x/student.js').replace('student.js',f)}
+ function load(){return P||(P=new Promise(function(ok,no){var n=2,bad=0,t=setTimeout(function(){no(new Error('slow'))},9000),done=function(){if(--n)return;clearTimeout(t);window.ORBROAD&&!bad?ok():no(new Error('x'))},l=D.createElement('link');l.rel='stylesheet';l.href=base('road.css');l.onload=done;l.onerror=function(){bad=1;done()};D.head.appendChild(l);var s=D.createElement('script');s.src=base('road.js');s.onload=done;s.onerror=function(){bad=1;done()};D.head.appendChild(s)}))}
+ window.__orbRoad=function(R){if(R.__road)return;R.__road=1;load().catch(function(){P=null});['home','journey','library'].forEach(function(k){var s=R.byId[k];if(!s)return;var old=s.render;s.render=async function(b,a){if(OX.el)OX.el.classList.remove('tv-onhero');if(!window.ORBROAD){b.innerHTML='<div style="padding:60px;display:grid;place-items:center"><span class="orb-loader"></span></div>';try{await load()}catch(e){P=null;return old.apply(this,[b,a])}}if(!b.isConnected)return;return ORBROAD[k](b,a)}});
+  var L=R.byId.library;if(L){L.label=L.tab=L.title='Documents'}R.byId.journey.noHead=true;
+  if(window.OXS){var up=OXS.upload;OXS.upload=function(k){load().then(function(){ORBROAD.upload(k)},function(){up(k)})}}};
+ /* our logo and name at the top left of the phone */
+ setInterval(function(){try{if(!window.OX||OX.role!=='student'||!OX.el)return;var a=OX.el.querySelector('.ox-top .ox-top-logo');if(a&&!a.classList.contains('r3-lg')){a.classList.add('r3-lg');a.setAttribute('aria-label','myORBUNI, Home');a.innerHTML='<img src="/assets/claude/x/img/brand/badge.png" alt="" width="32" height="32"><b><i>my</i>ORBUNI</b>'}}catch(e){}},400)})();
+
 /* ===== Student: a calmer Home and a real More (22 Dec 2026, owner).
    Home: the picture that filled half the screen is gone. A greeting, one compact card with their application (or the first step), four round
    shortcuts, then the page as before. More: the last tab, a full screen that slides in, with every tool; back arrow, swipe or Back closes it.
@@ -3283,7 +3295,7 @@ window.ocConfetti=ocConfetti;
   /* the old portal code writes its own address (#portal=…) over the new one; Back then had nowhere to go */
   if(OX.el&&OX.cur&&/^#portal=/.test(location.hash)&&H.classList.contains('ox-on')&&!(OX.R&&OX.R.byId[OX.cur]||{}).host)try{history.replaceState(history.state,'',location.pathname+location.search+'#x/'+OX.cur)}catch(e){}
   var R=OX.roles.student;if(!R||!R.byId||!R.sections)return;
-  if(!R.byId.more){var s={id:'more',label:'More',tab:'More',icon:'grid',title:'More',noHead:true,render:function(b){history.replaceState(null,'',location.pathname+location.search+'#x/home');dispatchEvent(new HashChangeEvent('hashchange'));setTimeout(more,450)}};R.sections.push(s);R.byId.more=s;R.tabs=['home','journey','space','library','more'];
+  if(!R.byId.more){var s={id:'more',label:'More',tab:'More',icon:'grid',title:'More',noHead:true,render:function(b){history.replaceState(null,'',location.pathname+location.search+'#x/home');dispatchEvent(new HashChangeEvent('hashchange'));setTimeout(more,450)}};R.sections.push(s);R.byId.more=s;R.tabs=['home','journey','space','library','more'];if(window.__orbRoad)__orbRoad(R);
    var hm=R.byId.home,f=hm.render;hm.render=function(){var r=f.apply(this,arguments);if(OX.el)OX.el.classList.remove('tv-onhero');return r};
    var g=OX.go;OX.go=function(id,a){if(id==='more'&&!a&&OX.role==='student'&&OX.el)return more();return g.apply(this,arguments)};Object.keys(g).forEach(function(k){try{OX.go[k]=g[k]}catch(e){}});
    if(OX.el&&OX.role==='student'){OX.mountedFor=null;OX.unmount();try{if(window.OXBOOT)OXBOOT()}catch(e){}}}
@@ -3599,6 +3611,7 @@ window.ocConfetti=ocConfetti;
  function kind(it){var n=(it.path||'')+' ',m=it.name||'',x=(/\.([a-z0-9]{2,5})(?:$|[?\s])/i.exec(m)||/\.([a-z0-9]{2,5})(?:$|[?\s])/i.exec(n)||[])[1]||'';x=x.toLowerCase();return /^(jpe?g|png|gif|webp|bmp|svg|heic|heif|avif)$/.test(x)?'img':x==='pdf'?'pdf':/^(mp4|webm|mov|m4v)$/.test(x)?'vid':/^(mp3|wav|aac|m4a|oga|ogg|opus)$/.test(x)?'aud':/^(docx?|xlsx?|pptx?|odt|ods|odp|rtf)$/.test(x)?'off':'?'}
  async function url(it){if(it.url)return it.url;await ORBX.file(it);if(!it.url)throw new Error('gone');return it.url}
  async function blob(it){var k=it.path||it.url;if(!blobs[k])blobs[k]=url(it).then(function(u){return fetch(u)}).then(function(r){if(!r.ok)throw new Error('gone');return r.blob()}).catch(function(e){delete blobs[k];throw e});return blobs[k]}
+ window.__orbPdf=function(){return lib()};
  function lib(){return PJ||(PJ=new Promise(function(ok,no){if(window.pdfjsLib)return ok(pdfjsLib);var b=D.querySelector('script[src*="/x/student.js"]')||D.querySelector('script[src*="/claude/student.js"]'),u=b?b.src:'/assets/claude/x/student.js',s=D.createElement('script');s.src=u.replace('student.js','pdf.min.js');s.onload=function(){if(!window.pdfjsLib)return no(new Error('x'));pdfjsLib.GlobalWorkerOptions.workerSrc=u.replace('student.js','pdf.worker.min.js');ok(pdfjsLib)};s.onerror=function(){PJ=null;no(new Error('x'))};D.head.appendChild(s)}))}
  function title(it){var n=String(it.name||'').trim();return n&&!/^document$/i.test(n)?n:'Document'}
  function build(){el=D.createElement('div');el.className='oxv';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','File');el.tabIndex=-1;el.innerHTML='<div class="oxv-b"></div><div class="oxv-t"><button type="button" class="oxv-x" aria-label="Close">'+sv(X)+'</button><div><b></b><small></small></div><button type="button" class="oxv-d" aria-label="Download">'+sv(DL)+'</button></div><button type="button" class="oxv-n p" aria-label="Previous">'+sv(PV)+'</button><button type="button" class="oxv-n n" aria-label="Next">'+sv(NX)+'</button>';

@@ -121,7 +121,9 @@
   if (window.__orbTap) return; window.__orbTap = 1;
   /* 23 Dec 2026, owner: "I will have the same haptic feel": every ordinary press feels the same (one strength, once); only a result (paid, done, error, sent, new) has its own. */
   var PLAIN = /^(key|tick|tap|select|warn)$/, pressed = 0;
-  var D = document, last = 0, lk = '', lab = null, touch = false, V = { key: 16, tick: 16, tap: 16, select: 16, warn: 16, strong: 36, success: [16, 60, 32], error: [40, 70, 40], send: [10, 34, 22], notify: [14, 80, 14, 80, 24], money: [18, 50, 18, 50, 18, 50, 70] };
+  var D = document, last = 0, lk = '', lab = null, touch = false, V = { key: 16, tick: 16, tap: 16, select: 16, warn: 16, strong: 36, success: [16, 60, 32], error: [40, 70, 40], send: [10, 34, 22], notify: [14, 80, 14, 80, 24], money: [18, 50, 18, 50, 18, 50, 70],
+    /* 24 Dec 2026, owner: "every feel is not the same". Moments of their own: a card chosen, a card that lands, the end of the line, a grip, a letter that opens. notch gets stronger along the way */
+    pick: 7, snap: [4, 8, 18], edge: [5, 9, 5, 9, 5, 9, 5], grab: [10, 26, 6], crack: [30, 18, 6, 14, 6, 14, 22] };
   try { touch = matchMedia('(pointer: coarse)').matches; } catch (e) {}
   var IOS = !!window.__tapForce || ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) && 'switch' in D.createElement('input'));
   function on() { try { return localStorage.getItem('orb-haptics') !== 'off'; } catch (e) { return true; } }
@@ -137,12 +139,12 @@
     var l = D.createElement('label'), i = D.createElement('input'); l.setAttribute('aria-hidden', 'true'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1; i.setAttribute('aria-hidden', 'true');
     i.style.cssText = 'position:absolute;margin:0;width:1px;height:1px;visibility:hidden'; i.addEventListener('click', function (e) { e.stopPropagation(); }); l.appendChild(i); return l;
   }
-  function play(kind, own) {
-    if (!touch || !on()) return; var n = Date.now(); if (own) pressed = n; else if (PLAIN.test(kind) && n - pressed < 250) return; /* the press itself was felt already */ if (kind === lk ? n - last < 320 && kind !== 'key' && kind !== 'tick' && kind !== 'tap' || n - last < 50 : n - last < 50 && !/^(success|error|money|notify)$/.test(kind)) return; last = n; lk = kind;
-    try { if ('vibrate' in navigator) { navigator.vibrate(V[kind] || V.tap); return; } } catch (e) {}
+  function play(kind, own, q) {
+    if (!touch || !on()) return; var n = Date.now(); if (own) pressed = n; else if (PLAIN.test(kind) && n - pressed < 250) return; /* the press itself was felt already */ if (kind === lk ? n - last < 320 && kind !== 'notch' && kind !== 'key' && kind !== 'tick' && kind !== 'tap' || n - last < 50 : n - last < 50 && !/^(success|error|money|notify)$/.test(kind)) return; last = n; lk = kind;
+    try { if ('vibrate' in navigator) { navigator.vibrate(kind === 'notch' ? Math.round(5 + 17 * Math.max(0, Math.min(1, q || 0))) : V[kind] || V.tap); return; } } catch (e) {}
     try { phone(); } catch (e) {}
   }
-  window.orbTap = function (k) { play(k); };
+  window.orbTap = function (k, q) { if (/^(pick|snap|edge|grab|notch|crack)$/.test(k) && zone && zone.on && IOS) return window.orbDraw(k === 'crack'); play(k, 0, q); };
   /* ---- the feel of drawing (pull down to refresh, 23 Dec 2026): many tiny ticks that follow the finger, one stronger when it is far enough.
      Android: the phone is asked for each tick, anywhere on the page. iPhone: a page may not ask while a finger moves, but Safari itself ticks each time a finger
      that went down on a REAL switch crosses its middle (WebKit CheckboxSwitch: trusted touches only, from 0.2 s on). So the bar at the top carries one wide, invisible
@@ -153,11 +155,11 @@
     try { if (!IOS && 'vibrate' in navigator) { navigator.vibrate(strong ? 26 : 9); return; } } catch (e) {}
     if (zone && zone.on) { zone.side = 1 - zone.side; zone.place(zone.x); } else try { phone(); } catch (e) {} /* older iPhones still allow asking */
   };
-  window.orbDrawBar = function (bar) {
+  window.orbDrawBar = function (bar, o) { /* o: {ta: touch-action, z: z-index} for a thing that is pulled itself (cards, sliders, the letter) */ o = o || {};
     if (!IOS || !touch || !bar || bar.__dz && bar.__dz.isConnected) return;
     var h = D.createElement('orb-draw'), i = D.createElement('input'), z = { on: false, side: 0, x: 0 }; h.setAttribute('aria-hidden', 'true'); h.setAttribute('data-tap', ''); h.setAttribute('data-no-tap', '');
-    h.style.cssText = 'position:absolute;inset:0;z-index:-1;overflow:hidden;display:block'; i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1; i.setAttribute('aria-hidden', 'true');
-    i.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;margin:0;opacity:.001;touch-action:none;-webkit-tap-highlight-color:transparent';
+    h.style.cssText = 'position:absolute;inset:0;overflow:hidden;display:block;z-index:' + (o.z == null ? -1 : o.z); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1; i.setAttribute('aria-hidden', 'true');
+    i.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;margin:0;opacity:.001;touch-action:' + (o.ta || 'none') + ';-webkit-tap-highlight-color:transparent';
     z.place = function (x) { var r = h.getBoundingClientRect(); z.x = x; i.style.transform = 'translateX(' + Math.round(x - r.left - r.width * (z.side ? .96 : .04)) + 'px)'; i.getBoundingClientRect(); };
     i.addEventListener('touchstart', function (e) { if (e.touches.length !== 1) return; zone = z; z.on = true; z.side = i.checked ? 1 : 0; z.place(e.touches[0].clientX); }, { passive: true });
     i.addEventListener('touchmove', function (e) { if (z.on) z.place(e.touches[0].clientX); }, { passive: true });
