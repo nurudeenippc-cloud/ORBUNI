@@ -99,15 +99,17 @@ export function H(page, job, post) {
   return { T, stop, nap, guard, find, need, text, phone, date, drop, choose, one, file, press, next, until, wrong, words, has, level, lang, program, seen, differs, base, post };
 }
 /* 1. Sign in, then find out whether ASKUNI already knows this student. If not, open the form and fill in steps 1 and 2. */
-export async function first(page, job, post) {
-  const h = H(page, job, post); await post({ step: 'login' });
+export async function sign(page, job, h) {
   await page.goto(h.base + '/login/', { waitUntil: 'domcontentloaded' }); await h.guard();
   await page.locator('input[name=email]').waitFor({ timeout: 25000 });
   await page.getByRole('radio', { name: /partner|institution/i }).first().click();
   await page.locator('input[name=email]').fill(job.login.email); await page.locator('input[name=password]').fill(job.login.password);
   await page.locator('button[type=submit]').filter({ hasText: /partner/i }).first().click();
   if (!await h.until(async () => !/\/login/.test(page.url()), 25000)) { await h.guard(); const w = await h.wrong(); h.stop('ASKUNI did not let us sign in.' + (w ? ' It says: ' + w : ' Please check the email and password.')); }
-  await h.guard(); await post({ step: 'account' });
+  await h.guard();
+}
+export async function first(page, job, post) {
+  const h = H(page, job, post); await post({ step: 'login' }); await sign(page, job, h); await post({ step: 'account' });
   await page.goto(h.base + '/users/student/list/', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /add student user/i }).waitFor({ timeout: 25000 });
   const F = job.fields, id = await known(page, job, h); if (id) return { student: id };
@@ -171,13 +173,24 @@ export async function already(page, job, h) {
   if (f) { const l = page.locator('[data-orb="' + f.at + '"]').first(); await l.fill(job.fields.first_name + ' ' + job.fields.last_name); await l.press('Enter'); }
   return h.until(async () => { const rows = await page.evaluate(() => [...document.querySelectorAll('tr,[role=row]')].map((r) => { const a = r.querySelector('a[href*="/application/detail/"]'); return a ? [a.getAttribute('href').match(/detail\/(\d+)/)?.[1], r.innerText] : null; }).filter(Boolean)); const c = h.words(job.course); const m = rows.find(([, t]) => { const x = h.T(t); return x.includes(nm) && c.every((w) => h.has(x, w)); }); return m ? m[0] : null; }, 9000);
 }
-export const STAGES = { first, papers, apply };
+/* Only looks (first real sign-in, 24 Dec 2026): how the portal is built. Names of boxes and of data fields, never what is in them. Saves nothing. */
+export async function look(page, job, post) {
+  const h = H(page, job, post), calls = {}, shape = (v, d) => v === null ? 'null' : Array.isArray(v) ? [v.length ? shape(v[0], d + 1) : 'empty'] : typeof v === 'object' ? (d > 4 ? '…' : Object.fromEntries(Object.keys(v).slice(0, 60).map((k) => [/\d{3}|@/.test(k) ? 'key' : k, shape(v[k], d + 1)]))) : typeof v;
+  const clean = (u) => { const x = new URL(u); return x.host + x.pathname.replace(/\/[^/]*\d{2,}[^/]*/g, '/N').replace(/[0-9a-f]{12,}/g, 'N') + (x.search ? '?' + [...new Set([...x.searchParams.keys()])].join('&') : ''); };
+  page.on('response', async (r) => { try { const q = r.request(), t = q.resourceType(); if (!/fetch|xhr/.test(t) || !/askuni/.test(new URL(r.url()).host)) return; const k = q.method() + ' ' + clean(r.url()); if (calls[k] && calls[k].out) return; const c = calls[k] = { s: r.status(), h: Object.keys(q.headers()).filter((n) => !/^(sec-|accept|user-agent|referer|origin|content-length)/.test(n)) }; const b = q.postData(); if (b) try { c.in = shape(JSON.parse(b), 0); } catch { c.in = (b.match(/name="[^"]+"/g) || []).join(' ').slice(0, 600) || 'text'; } if (/json/.test(r.headers()['content-type'] || '')) c.out = shape(await r.json(), 0); } catch { } });
+  await sign(page, job, h); const pages = {};
+  const see = () => page.evaluate(() => { const w = [...document.querySelectorAll('[role=dialog],.MuiDialog-paper')].filter((e) => e.getBoundingClientRect().height > 0).pop() || document.body; const t = (e) => (e.innerText || e.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 40); return { buttons: [...new Set([...w.querySelectorAll('button')].map(t).filter(Boolean))].slice(0, 40), labels: [...new Set([...w.querySelectorAll('label')].map(t).filter(Boolean))].slice(0, 60), boxes: [...w.querySelectorAll('input,select,textarea,[role=combobox]')].slice(0, 50).map((e) => [e.tagName.toLowerCase(), e.type || '', e.name || '', e.placeholder || '', e.getAttribute('role') || ''].join('|')) }; });
+  for (const u of ['/users/student/list/', '/application/list/', '/application/commissions/?only_my_commissions=true&activeTab=all', '/provider/service/search/']) { await page.goto(h.base + u, { waitUntil: 'domcontentloaded' }); await h.nap(5000); await h.guard(); const s = await see(); if (/list|comm/.test(u)) s.buttons = s.buttons.filter((x) => !/@|\d{5}/.test(x)); pages[u] = s; }
+  await page.goto(h.base + '/users/student/list/', { waitUntil: 'domcontentloaded' }); const b = page.getByRole('button', { name: /add student user/i }); await b.waitFor({ timeout: 25000 }); await b.click(); await h.nap(2500); pages.add = await see();
+  return { pages, calls };
+}
+export const STAGES = { first, papers, apply, look };
 /* The text that runs in the browser: it fetches the student's details and files itself, so none of them are in the code. */
 export function script(stage, api, id, token, state, practice) {
   return `async ({page})=>{const API=${JSON.stringify(api)},K=${JSON.stringify({ id, token })};
 const ask=async b=>{const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...K,...b})});const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||'Our own server did not answer.');e.stop=1;throw e}return j};
 const post=b=>ask({action:'step',...b});
-${[H, first, known, papers, apply, already].map((f) => f.toString().replace(/^export /, '')).join('\n')}
+${[H, sign, first, known, papers, apply, already, look].map((f) => f.toString().replace(/^export /, '')).join('\n')}
 try{const job=await ask({action:'pull'});job.state=${JSON.stringify(state || {})};page.setDefaultTimeout(20000);await page.setViewportSize({width:1280,height:900});${practice ? `const P=${JSON.stringify(practice)};await page.context().route(job.base+'/**',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:P}));` : ''}
 return {ok:1,r:await ${stage}(page,job,post)}}catch(e){let pic;try{pic='data:image/jpeg;base64,'+(await page.screenshot({type:'jpeg',quality:50})).toString('base64')}catch(x){}return {ok:0,stop:!!e.stop,mismatch:!!e.mismatch,unsure:!!e.unsure,m:String(e.message||e).slice(0,400),url:page.url(),pic}}}`;
 }
