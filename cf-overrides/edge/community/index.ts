@@ -2,6 +2,8 @@
 // One community for each seller, on the seller's own payment account: a chat and an announcements room. The rooms, the members and the messages live at the payment company;
 // this function only makes the two rooms once, checks who may enter, and hands out a pass for one hour. The key never leaves the server.
 //   {action:"list"}            the communities of this person: their own (sellers) and those they bought from
+//   {action:"app_add"|"app_off", mine, kind:"course"}, {action:"course_new"|"lesson_new", mine, …}   seller only
+//   {action:"courses"|"course"|"lesson", id|mine, …}   reading a course
 //   {action:"open", id|mine}   makes the rooms if needed, lets a buyer in, returns {token, chat, news}
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -37,7 +39,7 @@ async function ensure(svc: any, s: Seller) {
   /* everybody who has one of the services gets in: both rooms hang on every service */
   let q = svc.from("market_services").select("product_id").not("product_id", "is", null).neq("status", "removed"); q = s.partner_id ? q.eq("partner_id", s.partner_id) : s.account === OURS ? q.eq("company", true) : q.eq("seller_id", s.seller_id);
   const { data: sv } = await q, linked: string[] = c.linked || [], more = (sv || []).map((x: any) => x.product_id).filter((p: string) => !linked.includes(p));
-  for (const p of more.slice(0, 20)) { let ok = true; for (const e of [c.chat_exp, c.news_exp]) if (e) { const r = await api("POST", "/experiences/" + e + "/attach", { product_id: p }); if (!r.ok && !/already/i.test(r.why)) { ok = false; console.warn("attach", p, r.why); } } if (ok) linked.push(p); }
+  for (const p of more.slice(0, 20)) { let ok = true; for (const e of [c.chat_exp, c.news_exp, (c.apps || []).find((a: any) => a.kind === "course")?.exp]) if (e) { const r = await api("POST", "/experiences/" + e + "/attach", { product_id: p }); if (!r.ok && !/already/i.test(r.why)) { ok = false; console.warn("attach", p, r.why); } } if (ok) linked.push(p); }
   if (more.length) await set({ linked });
   return c;
 }
@@ -55,6 +57,34 @@ const info = async (svc: any, s: Seller, uid: string, news: string) => {
 /* people see each other's real name here, never the one of the payment company */
 async function named(account: string, user: string, name: string) { if (name) { const r = await api("PATCH", "/users/" + user, { account_id: account, name: name.slice(0, 60) }); if (!r.ok) console.warn("name", r.why); return r.ok; } return false; }
 
+/* ---- the course app (25 Dec 2026). Only what the payment company documents for accounts under us. Left out on purpose: forums (a post sent by us would carry the
+   owner's own name there) and livestream, events, bookings, tips (those open only on their own website). ---- */
+const COURSE_APP = "app_0vPZThfBpAwLo", txt = (v: unknown, n: number) => String(v ?? "").replace(/[\u0000-\u0008\u000b-\u001f]/g, "").trim().slice(0, n);
+const courseExp = (c: any) => String((c.apps || []).find((a: any) => a.kind === "course" && !a.off)?.exp || "");
+async function addCourse(svc: any, c: any): Promise<string> {
+  const apps: any[] = [...(c.apps || [])], old = apps.find((a) => a.kind === "course");
+  if (old) { if (old.off) { delete old.off; await svc.from("communities").update({ apps }).eq("id", c.id); c.apps = apps; } return old.exp; }
+  const r = await api("POST", "/experiences", { account_id: c.account_id, app_id: COURSE_APP, name: "Courses" }, "orbuni-course-" + c.id), exp = String(r.j?.id || ""); if (!/^exp_/.test(exp)) throw new Stop(502, "The app couldn’t be added. Try again in a minute.", "course app " + r.why);
+  apps.push({ kind: "course", exp }); await svc.from("communities").update({ apps }).eq("id", c.id); c.apps = apps;
+  for (const p of [c.product_id, ...(c.linked || [])]) { const x = await api("POST", "/experiences/" + exp + "/attach", { product_id: p }); if (!x.ok && !/already/i.test(x.why)) console.warn("attach course", x.why); }
+  return exp;
+}
+async function courses(exp: string) { const r = await api("GET", "/courses?experience_id=" + exp + "&first=30"); if (!r.ok) throw new Stop(502, "The courses didn’t load. Try again in a minute.", "courses " + r.why); return (r.j?.data || []).filter((x: any) => x.visibility !== "hidden").map((x: any) => ({ id: x.id, title: x.title || "Course", lessons: x.total_lessons_count ?? null })); }
+/* a course is only ever read or changed when it belongs to this very community */
+async function course(exp: string, id: string) {
+  if (!/^cors_\w{5,40}$/.test(id)) throw new Stop(404, "This course is not here any more."); const r = await api("GET", "/courses/" + id); if (!r.ok || r.j?.experience?.id !== exp) throw new Stop(404, "This course is not here any more.", r.why);
+  const ch: any[] = r.j.chapters || []; return { id, title: String(r.j.title || "Course"), chapter: String(ch[0]?.id || ""), lessons: ch.flatMap((x) => (x.lessons || []).map((l: any) => ({ id: l.id, title: l.title }))) };
+}
+async function lesson(exp: string, cid: string, id: string) {
+  const k = await course(exp, cid); if (!k.lessons.some((l) => l.id === id)) throw new Stop(404, "This lesson is not here any more."); const r = await api("GET", "/course_lessons/" + id); if (!r.ok) throw new Stop(502, "The lesson didn’t load. Try again.", "lesson " + r.why);
+  return { id, title: String(r.j.title || ""), text: String(r.j.content || "").slice(0, 20000), video: r.j.embed_type === "youtube" && /^[\w-]{6,20}$/.test(r.j.embed_id || "") ? r.j.embed_id : "" };
+}
+async function newCourse(exp: string, title: string) { const r = await api("POST", "/courses", { experience_id: exp, title, visibility: "visible" }); if (!r.ok) throw new Stop(502, "The course couldn’t be made. Try again.", "new course " + r.why); return { id: String(r.j.id), title, lessons: 1 }; }
+async function newLesson(exp: string, cid: string, title: string, content: string, video: string) {
+  const k = await course(exp, cid); if (k.lessons.length >= 100) throw new Stop(409, "A course can have 100 lessons."); if (!k.chapter) throw new Stop(502, "The lesson couldn’t be added. Try again.", "no chapter");
+  const body: any = { title, content, ...(video ? { lesson_type: "multi", embed_type: "youtube", embed_id: video } : { lesson_type: "text" }) }, empty = k.lessons.length === 1 && /^Lesson 1$/.test(k.lessons[0].title) ? k.lessons[0].id : "";
+  const r = empty ? await api("PATCH", "/course_lessons/" + empty, body) : await api("POST", "/course_lessons", { chapter_id: k.chapter, ...body }); if (!r.ok) throw new Stop(502, "The lesson couldn’t be added. Try again.", "new lesson " + r.why); return { id: String(r.j?.id || empty), title };
+}
 Deno.serve(async (req) => {
   const h = cors(req.headers.get("origin")), json = (s: number, b: unknown) => new Response(JSON.stringify(b), { status: s, headers: { ...h, "content-type": "application/json", "cache-control": "no-store" } });
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h }); if (req.method !== "POST") return json(405, { error: "POST only" });
@@ -65,15 +95,9 @@ Deno.serve(async (req) => {
       if (!CRON || secret !== CRON) return json(403, { error: "forbidden" });
       const { data: d } = await svc.from("partners").select("id, agency_name, whop_account_id").ilike("agency_name", "%not real%").limit(1).maybeSingle(); if (!d?.whop_account_id) return json(404, { error: "no demo" });
       const c = await ensure(svc, { partner_id: d.id, seller_id: null, account: d.whop_account_id, name: d.agency_name }), t = await pass(c.account_id, c.owner_user, true), nm = await named(c.account_id, c.owner_user, d.agency_name), n = await api("GET", "/channels/" + c.news_id); const f = await info(svc, { partner_id: d.id, seller_id: null, account: d.whop_account_id, name: d.agency_name }, "00000000-0000-0000-0000-000000000000", c.news_id);
-      if (b.check === "apps") { /* may our key install, read and write the forum and course apps? demo agency only */
-        const out: Record<string, string> = {}, say = (k: string, r: any) => { out[k] = r.ok ? "ok " + String(r.j?.id || (Array.isArray(r.j?.data) ? r.j.data.length + " rows" : "")) : r.status + " " + r.why; return r; };
-        const ex = say("list", await api("GET", "/experiences?account_id=" + c.account_id + "&first=20")), find = (n: string) => (ex.j?.data || []).find((x: any) => x.app?.name === n)?.id || "", fo = find("Forums"), co = find("Courses");
-        for (const e of [fo, co]) if (e) say("attach " + e, await api("POST", "/experiences/" + e + "/attach", { product_id: c.product_id }));
-        say("make", await api("POST", "/experiences", { account_id: c.account_id, app_id: "app_dYfm2IdXhDMquv", name: "Forum check" }));
-        say("posts", await api("GET", "/forum_posts?experience_id=" + fo + "&first=5")); say("post by key", await api("POST", "/forum_posts", { experience_id: fo, title: "Welcome", content: "First post, a test." }));
-        for (const sc of [["forum:post:create", "forum:read"], ["forum:read"], ["courses:read"]]) { const t = say("pass " + sc.join("+"), await api("POST", "/access_tokens", { account_id: c.account_id, user_id: c.owner_user, scoped_actions: sc, expires_at: new Date(Date.now() + 6e5).toISOString() })); if (t.ok && sc.length === 2) { const r = await fetch(API + "/forum_posts", { method: "POST", headers: { Authorization: "Bearer " + t.j.token, "Content-Type": "application/json", "Api-Version-Date": "2026-12-18" }, body: JSON.stringify({ experience_id: fo, content: "Written by the person, a test." }) }), j: any = await r.json().catch(() => ({})); out["post by person"] = r.status + " " + String(j?.id || j?.error?.message || ""); } }
-        const cs = say("courses", await api("GET", "/courses?experience_id=" + co + "&first=5")); if (!(cs.j?.data || []).length) say("course", await api("POST", "/courses", { experience_id: co, title: "First steps in Istanbul", visibility: "visible" })); const c2 = say("courses again", await api("GET", "/courses?experience_id=" + co + "&first=5")), cid = c2.j?.data?.[0]?.id; if (cid) say("lessons", await api("GET", "/course_lessons?course_id=" + cid + "&first=5"));
-        return json(200, out);
+      if (b.check === "course") { /* the course app, from adding it to reading a lesson; demo agency only */
+        const k = await addCourse(svc, c), l = await courses(k), one = l[0] || await newCourse(k, "First steps in Istanbul"), full = await course(k, one.id), les = full.lessons.length > 1 ? full.lessons[full.lessons.length - 1] : await newLesson(k, one.id, "Your transport card", "Buy an Istanbulkart at any metro station.", ""), r = await lesson(k, one.id, les.id);
+        return json(200, { exp: k, courses: l.length, lessons: full.lessons.length, read: { title: r.title, text: r.text, video: r.video } });
       }
       return json(200, { ok: true, chat: c.chat_id, news: c.news_id, exps: [c.chat_exp, c.news_exp], product: c.product_id, pass: t.scopes, named: nm, news_rule: n.j?.moderation?.who_can_post || n.why, linked: c.linked, front: Object.keys(f), posts: f.posts.length });
     }
@@ -85,15 +109,31 @@ Deno.serve(async (req) => {
       const out: any[] = []; for (const [k, x] of from) { const { data: p } = x.company ? { data: null } : x.partner_id ? await svc.from("partners").select("agency_name").eq("id", x.partner_id).maybeSingle() : await svc.from("profiles").select("first_name, last_name").eq("id", x.seller_id).maybeSingle(); out.push({ id: k, name: x.company ? "myORBUNI" : p?.agency_name || ((p?.first_name || "") + " " + (p?.last_name || "")).trim() || "Community", service: x.title }); }
       return json(200, { ok: true, mine: mine ? { name: mine.name } : null, joined: out });
     }
+    if (/^(app_add|app_off|courses|course|lesson|course_new|lesson_new)$/.test(b.action || "")) {
+      let c: any = null, own = false;
+      if (b.mine === true) { if (!mine) return json(409, { error: "Open your wallet first. Your community comes with it." }); c = await ensure(svc, mine); own = true; }
+      else { const x = from.get(String(b.id || "")); if (!x) return json(403, { error: "This community is for customers of this seller." }); const q = svc.from("communities").select("*"); c = (await (x.company ? q.eq("account_id", OURS) : x.partner_id ? q.eq("partner_id", x.partner_id) : q.eq("seller_id", x.seller_id).neq("account_id", OURS)).maybeSingle()).data; if (!c) return json(409, { error: "This seller has no community yet." }); }
+      if (/^(app_add|app_off|course_new|lesson_new)$/.test(b.action) && !own) return json(403, { error: "Only the seller can do this." });
+      if (b.action === "app_add") { if (b.kind !== "course") return json(400, { error: "This app can’t be added." }); await addCourse(svc, c); return json(200, { ok: true, apps: ["course"] }); }
+      if (b.action === "app_off") { const apps = (c.apps || []).map((a: any) => a.kind === b.kind ? { ...a, off: true } : a); await svc.from("communities").update({ apps }).eq("id", c.id); return json(200, { ok: true, apps: [] }); }
+      const e = courseExp(c); if (!e) return json(409, { error: "This app is not here any more." });
+      if (b.action === "courses") return json(200, { ok: true, courses: await courses(e) });
+      if (b.action === "course") return json(200, { ok: true, course: await course(e, String(b.course || "")) });
+      if (b.action === "lesson") return json(200, { ok: true, lesson: await lesson(e, String(b.course || ""), String(b.lesson || "")) });
+      const title = txt(b.title, 110); if (title.length < 2) return json(400, { error: "Write a title first." });
+      if (b.action === "course_new") { if ((await courses(e)).length >= 20) return json(409, { error: "You can have 20 courses." }); return json(200, { ok: true, course: await newCourse(e, title) }); }
+      const v = txt(b.video, 200), yt = v ? (/(?:youtu\.be\/|[?&]v=|\/(?:embed|shorts|live)\/)([\w-]{11})/.exec(v) || [])[1] || "" : ""; if (v && !yt) return json(400, { error: "Paste a YouTube link." }); const body = txt(b.text, 15000); if (!body && !yt) return json(400, { error: "Write something or add a video." });
+      return json(200, { ok: true, lesson: await newLesson(e, String(b.course || ""), title, body, yt) });
+    }
     if (b.action !== "open") return json(400, { error: "What should happen?" });
     const { data: me } = await svc.from("profiles").select("first_name, last_name").eq("id", uid).maybeSingle(), name = ((me?.first_name || "") + " " + (me?.last_name || "")).trim();
-    if (b.mine === true) { if (!mine) return json(409, { error: "Open your wallet first. Your community comes with it." }); const c = await ensure(svc, mine), t = await pass(c.account_id, c.owner_user, true); if (c.name !== mine.name || b.first) await named(c.account_id, c.owner_user, mine.name); return json(200, { ok: true, seller: true, name: mine.name, chat: c.chat_id, news: c.news_id, token: t.token, info: b.first ? await info(svc, mine, uid, c.news_id) : undefined }); }
+    if (b.mine === true) { if (!mine) return json(409, { error: "Open your wallet first. Your community comes with it." }); const c = await ensure(svc, mine), t = await pass(c.account_id, c.owner_user, true); if (c.name !== mine.name || b.first) await named(c.account_id, c.owner_user, mine.name); return json(200, { ok: true, seller: true, name: mine.name, chat: c.chat_id, news: c.news_id, token: t.token, apps: courseExp(c) ? ["course"] : [], info: b.first ? await info(svc, mine, uid, c.news_id) : undefined }); }
     const x = from.get(String(b.id || "")); if (!x) return json(403, { error: "This community is for customers of this seller." });
     let s: Seller | null = null; if (x.company) s = { partner_id: null, seller_id: (await svc.from("profiles").select("id").eq("is_owner", true).limit(1).maybeSingle()).data?.id || null, account: OURS, name: "myORBUNI" }; else if (x.partner_id) { const { data: p } = await svc.from("partners").select("id, agency_name, whop_account_id").eq("id", x.partner_id).maybeSingle(); if (/^biz_/.test(p?.whop_account_id || "")) s = { partner_id: p.id, seller_id: null, account: p.whop_account_id, name: p.agency_name }; } else s = await sellerOf(svc, x.seller_id);
     if (!s) return json(409, { error: "This seller has no community yet." });
     const c = await ensure(svc, s); let { data: pp } = await svc.from("community_people").select("user_id, name").eq("community_id", c.id).eq("profile_id", uid).maybeSingle();
     if (!pp) { const pay = await api("GET", "/payments/" + x.payment_id), user = String(pay.j?.user?.id || pay.j?.user_id || ""); if (!/^user_/.test(user)) throw new Stop(502, "We couldn’t find your purchase yet. Try again in a few minutes.", "buyer " + pay.why); await svc.from("community_people").upsert({ community_id: c.id, profile_id: uid, user_id: user }); pp = { user_id: user, name: null }; }
     const t = await pass(c.account_id, pp.user_id, false); if (name && pp.name !== name && await named(c.account_id, pp.user_id, name)) await svc.from("community_people").update({ name }).eq("community_id", c.id).eq("profile_id", uid);
-    return json(200, { ok: true, seller: false, name: s.name, chat: c.chat_id, news: c.news_id, token: t.token, info: b.first ? await info(svc, s, uid, c.news_id) : undefined });
+    return json(200, { ok: true, seller: false, name: s.name, chat: c.chat_id, news: c.news_id, token: t.token, apps: courseExp(c) ? ["course"] : [], info: b.first ? await info(svc, s, uid, c.news_id) : undefined });
   } catch (e) { const s = e as Stop; console.error("community", s.message, s.detail || ""); return json(s.code || 500, { error: s.code ? s.message : "That didn’t work. Try again.", ...(secret ? { detail: s.detail || String(e).slice(0, 200) } : {}) }); }
 });
