@@ -74,8 +74,8 @@ export function H(page, job, post) {
   const one = (v) => { const w = alike(v); return (l) => { let i = l.findIndex((x) => w.includes(T(x))); if (i < 0) { const c = l.map((x, k) => [T(x), k]).filter(([x]) => w.some((y) => x.startsWith(y + ' '))); if (c.length === 1) i = c[0][1]; } return i; }; };
   async function drop(names, v) { const r = await choose(names, [...new Set(alike(v).flatMap((x) => (x.startsWith('cote') ? ['Côte', 'Cote'] : [x.slice(0, 4).trim()])))], one(v)); if (r.none) stop('ASKUNI has no “' + v + '” in its list for “' + names[0] + '”.'); }
   async function file(names, u, o) {
-    const f = await find(names, 'file') || (o && o.soft ? null : await need(names, 'file')); if (!f) return false; const r = await fetch(u.url); if (!r.ok) stop('Our copy of “' + names[0] + '” did not open.');
-    const b = Buffer.from(await r.arrayBuffer()); if (b.length < 100) stop('Our copy of “' + names[0] + '” is empty.');
+    const f = await find(names, 'file') || (o && o.soft ? null : await need(names, 'file')); if (!f) return false; const g = await job.grab(u.url); if (!g) stop('Our copy of “' + names[0] + '” did not open.');
+    const b = Buffer.from(g, 'base64'); if (b.length < 100) stop('Our copy of “' + names[0] + '” is empty.');
     await page.locator('[data-orb="' + f.at + '"]').first().setInputFiles({ name: u.name, mimeType: u.type, buffer: b }); await nap(400);
     for (let i = 0; i < 80; i++) { const w = await page.evaluate(() => ({ busy: [...document.querySelectorAll('[role=progressbar],.MuiCircularProgress-root')].some((e) => e.getBoundingClientRect().height > 0), err: [...document.querySelectorAll('[role=alert],[data-sonner-toast],.Toastify__toast')].map((e) => e.innerText).filter((t) => /too large|not (allowed|supported)|failed|error/i.test(t)).join(' ') })); if (w.err) stop('ASKUNI did not take “' + names[0] + '”: ' + w.err.slice(0, 120)); if (!w.busy) break; await nap(500); }
     seen.push([names[0], u.name]); return true;
@@ -184,13 +184,15 @@ export async function look(page, job, post) {
   await page.goto(h.base + '/users/student/list/', { waitUntil: 'domcontentloaded' }); const b = page.getByRole('button', { name: /add student user/i }); await b.waitFor({ timeout: 25000 }); await b.click(); await h.nap(2500); pages.add = await see();
   return { pages, calls };
 }
-export const STAGES = { first, papers, apply, look };
-/* The text that runs in the browser: it fetches the student's details and files itself, so none of them are in the code. */
-export function script(stage, api, id, token, state, practice) {
-  return `async ({page})=>{const API=${JSON.stringify(api)},K=${JSON.stringify({ id, token })};
-const ask=async b=>{const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...K,...b})});const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||'Our own server did not answer.');e.stop=1;throw e}return j};
-const post=b=>ask({action:'step',...b});
-${[H, sign, first, known, papers, apply, already, look].map((f) => f.toString().replace(/^export /, '')).join('\n')}
-try{const job=await ask({action:'pull'});job.state=${JSON.stringify(state || {})};page.setDefaultTimeout(20000);await page.setViewportSize({width:1280,height:900});${practice ? `const P=${JSON.stringify(practice)};await page.context().route(job.base+'/**',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:P}));` : ''}
-return {ok:1,r:await ${stage}(page,job,post)}}catch(e){let pic;try{pic='data:image/jpeg;base64,'+(await page.screenshot({type:'jpeg',quality:50})).toString('base64')}catch(x){}return {ok:0,stop:!!e.stop,mismatch:!!e.mismatch,unsure:!!e.unsure,m:String(e.message||e).slice(0,400),url:page.url(),pic}}}`;
+/* The start of every run. The code itself has no internet, so a second tab opened on our own server fetches the student's details and files with the one-time pass. None of them are in the code. */
+export async function main(page, api, K, stage, state) {
+  const side = await page.context().newPage(); await side.goto(api, { waitUntil: 'commit' }).catch(() => {});
+  const ask = async (b) => { const r = await side.evaluate(async ([u, b]) => { const r = await fetch(u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }); return [r.ok, await r.json().catch(() => ({}))]; }, [api, { ...K, ...b }]); if (!r[0]) { const e = new Error(r[1].error || 'Our own server did not answer.'); e.stop = 1; throw e; } return r[1]; };
+  try { const job = await ask({ action: 'pull' }); job.state = state || {}; await page.bringToFront(); page.setDefaultTimeout(20000); await page.setViewportSize({ width: 1280, height: 900 });
+    job.grab = (u) => side.evaluate(async (u) => { const r = await fetch(u); if (!r.ok) return ''; const a = new Uint8Array(await r.arrayBuffer()); let t = ''; for (let i = 0; i < a.length; i += 32768) t += String.fromCharCode(...a.subarray(i, i + 32768)); return btoa(t); }, u);
+    return { ok: 1, r: await { first, papers, apply, look }[stage](page, job, (b) => ask({ action: 'step', ...b })) };
+  } catch (e) { let pic; try { pic = 'data:image/jpeg;base64,' + (await page.screenshot({ type: 'jpeg', quality: 50 })).toString('base64'); } catch { } return { ok: 0, stop: !!e.stop, mismatch: !!e.mismatch, unsure: !!e.unsure, m: String(e.message || e).slice(0, 400), url: page.url(), pic };
+  } finally { await side.close().catch(() => {}); }
 }
+/* What is sent to the browser: this file as text and one line that starts it. */
+export const wrap = (src, api, id, token, stage, state) => 'async ({page})=>{' + src.replace(/^export /gm, '') + '\nreturn main(page,' + JSON.stringify(api) + ',' + JSON.stringify({ id, token }) + ',' + JSON.stringify(stage) + ',' + JSON.stringify(state || {}) + ')}';

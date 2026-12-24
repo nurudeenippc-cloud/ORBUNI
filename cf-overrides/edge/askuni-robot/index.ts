@@ -12,10 +12,10 @@ const CORS = { "Access-Control-Allow-Origin": "https://myorbuni.com", "Access-Co
 const J = (s: number, o: unknown) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, "content-type": "application/json", "cache-control": "no-store" } });
 const UUID = /^[0-9a-f-]{36}$/i, hex = (b: ArrayBuffer | Uint8Array) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 const sha = async (t: string) => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)));
-/* the robot's own code comes from our repository at one exact commit, never "the latest" */
+/* the robot's own code comes from our repository at one exact commit, never "the latest"; it is only passed on as text, never run here (same line as wrap() in robot.js) */
 async function code(commit: string, stage: string, id: string, token: string, state: unknown) {
   const r = await fetch("https://cdn.jsdelivr.net/gh/nurudeenippc-cloud/ORBUNI@" + commit + "/cf-overrides/edge/askuni-worker/robot.js"); if (!r.ok) throw new Error("robot code " + r.status);
-  const m = await import("data:text/javascript;base64," + btoa(unescape(encodeURIComponent(await r.text())))); return m.script(stage, SELF, id, token, state);
+  return "async ({page})=>{" + (await r.text()).replace(/^export /gm, "") + "\nreturn main(page," + JSON.stringify(SELF) + "," + JSON.stringify({ id, token }) + "," + JSON.stringify(stage) + "," + JSON.stringify(state || {}) + ")}";
 }
 async function job(b: any) {
   if (!UUID.test(String(b.id || "")) || !/^[0-9a-f]{64}$/.test(String(b.token || ""))) return null;
