@@ -173,7 +173,7 @@
     var waiting = C.apps.filter(function(a){ return a.status === "offer_received"; }).length;
     var withApps = {}; C.apps.forEach(function(a){ withApps[a.profile_id] = 1; });
     var g = STAGES.map(function(){ return 0; }); C.students.forEach(function(s){ g[stageOf(s.id).i]++; }); var mx = Math.max.apply(null, g.concat([1]));
-    var d = new Date().toLocaleDateString(undefined, { weekday:"long", month:"long", day:"numeric" }), r = rate();
+    var d = new Date().toLocaleDateString(undefined, { weekday:"short", month:"short", day:"numeric" }), r = rate();
     var asks = ["“Who is missing documents?”", "“How are my students doing?”", "“Find a cheap English-taught bachelor”"];
     box.innerHTML = '<div class="p3-pg p3-ov">'
       + '<section class="p3-hero"><div class="p3-hero-bg" aria-hidden="true" style="background-image:url(' + X.hero()[0] + ')"></div>' + (X.hero()[1] ? '<a class="p3-hero-cr" target="_blank" rel="noopener" href="https://unsplash.com/?utm_source=myorbuni&utm_medium=referral">Photo: ' + E(X.hero()[1]) + ' / Unsplash</a>' : '') + '<div class="p3-hero-in">'

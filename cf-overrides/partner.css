@@ -204,7 +204,7 @@ html[data-theme="light"] .p3-pill.amber{color:#c2620c}html[data-theme="light"] .
 .p3-bars span i{display:block;height:var(--h);border-radius:6px 6px 3px 3px;background:linear-gradient(180deg,#f7c454,#d9922c);transform:scaleY(0);transform-origin:bottom;transition:transform .8s var(--p3-sp) calc(var(--i)*28ms)}
 .p3-bars span.z i{background:var(--p3-line)}
 .p3-bars.go span i{transform:scaleY(1)}
-.p3-bars small{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font:500 10.5px system-ui;color:var(--p3-dim)}
+.p3-bars small{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font:500 11.5px system-ui;color:var(--p3-dim)}
 .p3-range{display:flex;gap:6px;margin:26px 0 16px}
 .p3-range button{height:32px;min-width:46px;padding:0 12px;border-radius:999px;border:0;background:none;color:var(--p3-dim);font:600 13px system-ui;cursor:pointer;transition:background .25s,color .25s}
 .p3-range button.on{background:var(--p3-gold);color:#1b1305}
@@ -713,7 +713,7 @@ html.p3-on input,html.p3-on textarea,html.p3-on select{font-size:max(16px,1em)}
 .p3-hub .p3-mi,.p3-set .p3-mi{padding:10px 0;cursor:pointer}.p3-hub .p3-mi+.p3-mi,.p3-set .p3-mi+.p3-mi{border-top:1px solid var(--p3-line)}
 .p3-hub .p3-mi>span:nth-child(2),.p3-set .p3-mi>span:nth-child(2){flex:1;min-width:0}
 .p3-hub .p3-mi b,.p3-set .p3-mi b{display:block;font:600 15px system-ui;color:var(--p3-tx)}.p3-hub .p3-mi small,.p3-set .p3-mi small{display:block;font:400 13px system-ui;color:var(--p3-dim)}
-.p3-hero-cr{position:absolute;right:12px;bottom:8px;z-index:2;font:500 10.5px system-ui;color:rgba(255,255,255,.6);text-decoration:none}
+.p3-hero-cr{position:absolute;right:12px;bottom:8px;z-index:2;font:500 11.5px system-ui;color:rgba(255,255,255,.6);text-decoration:none}
 /* ---------- Settings arranged for the phone ---------- */
 .p3-set-h{display:flex;align-items:center;gap:8px}.p3-set-h .p3-title{margin:0}
 .p3-set-me{display:flex;align-items:center;gap:12px;margin-bottom:14px}

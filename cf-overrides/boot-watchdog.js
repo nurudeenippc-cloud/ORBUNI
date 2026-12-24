@@ -9,10 +9,10 @@
 function real(r){for(var i=0;i<r.length&&i<400;i++)if(r[i].oldValue!==r[i].target.getAttribute(r[i].attributeName))return true;return r.length>=400}
 A.observe(D,{childList:true,subtree:true});B.observe(D,{attributes:true,attributeOldValue:true,subtree:true,attributeFilter:['class','style','hidden']});
 function flush(){var a=A.takeRecords().length>0,b=real(B.takeRecords());if(a||b)C.ver++;return a||b}
-['hashchange','popstate','focus','online','storage','message'].forEach(function(e){addEventListener(e,function(){C.ver++})});['pointerdown','pointerup','click','keyup','input','change','visibilitychange'].forEach(function(e){D.addEventListener(e,function(){C.ver++},{capture:true,passive:true})});
+['hashchange','popstate','focus','online','storage','message'].forEach(function(e){addEventListener(e,function(){C.ver++})});['pointerdown','pointerup','click','keyup','input','change','visibilitychange','load'].forEach(function(e){D.addEventListener(e,function(){C.ver++},{capture:true,passive:true})});
 ['touchmove','wheel','scroll'].forEach(function(e){D.addEventListener(e,function(){C.busy=Date.now()+260},{capture:true,passive:true})});
 window.setInterval=function(f,ms){if(typeof f!=='function'||!(+ms<=2500))return N.apply(window,arguments);var a=[].slice.call(arguments,2),n=0,last=0,v=-1,live=6;ms=+ms||0;
- return N.call(window,function(){n++;var t=Date.now(),w=t-last;if(n>12&&live<=0){if(D.hidden?w<8000:t<C.busy?w<1500:w<400&&w<ms*4){C.skipped++;return}flush();if(v===C.ver&&w<Math.max(2500,ms*3)){C.skipped++;return}}else flush();
+ return N.call(window,function(){n++;var t=Date.now(),w=t-last;if(n>12&&live<=0){if(D.hidden?w<8000:t<C.busy?w<1500:w<400&&w<ms*4){C.skipped++;return}flush();if(v===C.ver&&w<Math.max(1800,ms*3)){C.skipped++;return}}else flush();
   last=t;live--;C.ran++;try{f.apply(window,a)}finally{if(flush())live=6;v=C.ver}},ms)};
 /* writing the same class or mark again is not a change: it woke up every watcher on the page */
 var T=window.DOMTokenList&&DOMTokenList.prototype;if(T){var ta=T.add,tr=T.remove,tt=T.toggle;T.add=function(){for(var i=0;i<arguments.length;i++)if(!this.contains(arguments[i]))return ta.apply(this,arguments)};T.remove=function(){for(var i=0;i<arguments.length;i++)if(this.contains(arguments[i]))return tr.apply(this,arguments)};T.toggle=function(c,f){return arguments.length>1&&f!==undefined&&this.contains(c)===!!f?!!f:tt.apply(this,arguments)}}
