@@ -46,6 +46,8 @@ async function pass(account: string, user: string, seller: boolean) {
   for (const a of seller ? [[...base, "chat:moderate"], base] : [base]) { const t = await api("POST", "/access_tokens", { account_id: account, user_id: user, scoped_actions: a, expires_at: exp }); if (t.ok && t.j?.token) return { token: String(t.j.token), scopes: a, why: "" }; if (a === base) throw new Stop(502, "The chat couldn’t open. Try again in a minute.", "pass " + t.why); }
   throw new Stop(502, "The chat couldn’t open.");
 }
+/* what stands on the front page: cover, stars, who joined, services, reviews */
+const info = async (svc: any, s: Seller, uid: string) => { const { data } = await svc.rpc("community_info", { p_partner: s.partner_id, p_seller: s.partner_id ? null : s.seller_id, p_company: s.account === OURS, p_uid: uid }); return data || {}; };
 /* people see each other's real name here, never the one of the payment company */
 async function named(account: string, user: string, name: string) { if (name) { const r = await api("PATCH", "/users/" + user, { account_id: account, name: name.slice(0, 60) }); if (!r.ok) console.warn("name", r.why); return r.ok; } return false; }
 
@@ -71,13 +73,13 @@ Deno.serve(async (req) => {
     }
     if (b.action !== "open") return json(400, { error: "What should happen?" });
     const { data: me } = await svc.from("profiles").select("first_name, last_name").eq("id", uid).maybeSingle(), name = ((me?.first_name || "") + " " + (me?.last_name || "")).trim();
-    if (b.mine === true) { if (!mine) return json(409, { error: "Open your wallet first. Your community comes with it." }); const c = await ensure(svc, mine), t = await pass(c.account_id, c.owner_user, true); if (c.name !== mine.name || b.first) await named(c.account_id, c.owner_user, mine.name); return json(200, { ok: true, seller: true, name: mine.name, chat: c.chat_id, news: c.news_id, token: t.token }); }
+    if (b.mine === true) { if (!mine) return json(409, { error: "Open your wallet first. Your community comes with it." }); const c = await ensure(svc, mine), t = await pass(c.account_id, c.owner_user, true); if (c.name !== mine.name || b.first) await named(c.account_id, c.owner_user, mine.name); return json(200, { ok: true, seller: true, name: mine.name, chat: c.chat_id, news: c.news_id, token: t.token, info: b.first ? await info(svc, mine, uid) : undefined }); }
     const x = from.get(String(b.id || "")); if (!x) return json(403, { error: "This community is for customers of this seller." });
     let s: Seller | null = null; if (x.company) s = { partner_id: null, seller_id: (await svc.from("profiles").select("id").eq("is_owner", true).limit(1).maybeSingle()).data?.id || null, account: OURS, name: "myORBUNI" }; else if (x.partner_id) { const { data: p } = await svc.from("partners").select("id, agency_name, whop_account_id").eq("id", x.partner_id).maybeSingle(); if (/^biz_/.test(p?.whop_account_id || "")) s = { partner_id: p.id, seller_id: null, account: p.whop_account_id, name: p.agency_name }; } else s = await sellerOf(svc, x.seller_id);
     if (!s) return json(409, { error: "This seller has no community yet." });
     const c = await ensure(svc, s); let { data: pp } = await svc.from("community_people").select("user_id, name").eq("community_id", c.id).eq("profile_id", uid).maybeSingle();
     if (!pp) { const pay = await api("GET", "/payments/" + x.payment_id), user = String(pay.j?.user?.id || pay.j?.user_id || ""); if (!/^user_/.test(user)) throw new Stop(502, "We couldn’t find your purchase yet. Try again in a few minutes.", "buyer " + pay.why); await svc.from("community_people").upsert({ community_id: c.id, profile_id: uid, user_id: user }); pp = { user_id: user, name: null }; }
     const t = await pass(c.account_id, pp.user_id, false); if (name && pp.name !== name && await named(c.account_id, pp.user_id, name)) await svc.from("community_people").update({ name }).eq("community_id", c.id).eq("profile_id", uid);
-    return json(200, { ok: true, seller: false, name: s.name, chat: c.chat_id, news: c.news_id, token: t.token });
+    return json(200, { ok: true, seller: false, name: s.name, chat: c.chat_id, news: c.news_id, token: t.token, info: b.first ? await info(svc, s, uid) : undefined });
   } catch (e) { const s = e as Stop; console.error("community", s.message, s.detail || ""); return json(s.code || 500, { error: s.code ? s.message : "That didn’t work. Try again.", ...(secret ? { detail: s.detail || String(e).slice(0, 200) } : {}) }); }
 });
