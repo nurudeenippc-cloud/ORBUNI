@@ -1,0 +1,6 @@
+-- Owner, 24 Dec 2026: students type their passport details inside the application; it goes straight to ASKUNI. Live already (migrations student_types_passport_details, readiness_counts_no_passport_yet).
+-- student_details: no_passport_yet, details_confirmed_at, details_asked_by, details_asked_at (the last three only by the server, trigger details_asked_guard).
+-- _detail_items(student): every personal field of ASKUNI's form with ok/bad and why (one place, used by askuni_check and my_details). _detail_set: one checked field.
+-- my_details() / my_details_save(p jsonb): the student's own form; says per field what is wrong; tells the person who asked (or the counsellor) once when it is complete.
+-- ask_student_details(app): the team's one tap: portal + email with the list and a button to /app/#x/details; once in 12 hours.
+-- student_readiness.passport_details_done is also true when the student said "no passport yet".

@@ -2,6 +2,35 @@
  "updated": "2026-12-24",
  "items": [
   {
+   "slug": "passport-details",
+   "date": "2026-12-24",
+   "who": "Students",
+   "title": "Type your passport details once",
+   "short": "One short form with everything the university asks about you. It is checked while you type, so nothing comes back because of one wrong letter.",
+   "what": [
+    "When you send an application, we ask for the details printed in your passport, where you live and your parents’ names. What we already know is filled in.",
+    "Every box is checked at once: a NIN in place of a passport number, a passport that has ended, a date that cannot be right.",
+    "No passport yet? Say so and carry on. Home reminds you to add it the day you have it."
+   ],
+   "can": [
+    "Fill it in while you apply, or later from Home",
+    "Leave and come back without losing what you typed",
+    "Go on without a passport for now",
+    "Change it in your profile"
+   ],
+   "steps": [
+    "Open Home and look at the button on your card.",
+    "Tap it. It takes you straight to what is needed.",
+    "Tap the card itself to see the whole road."
+   ],
+   "know": [
+    "Applying is free. The service fee comes only when an offer letter is here.",
+    "Your letter opens after the full fee or the first part of it.",
+    "The ways to pay follow the country you are in, for example bank transfer in naira in Nigeria."
+   ],
+   "qa": []
+  },
+  {
    "slug": "student-road",
    "date": "2026-12-24",
    "who": "Students",
