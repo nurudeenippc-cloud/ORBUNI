@@ -5,7 +5,7 @@
 //   {action:"open", id|mine}   makes the rooms if needed, lets a buyer in, returns {token, chat, news}
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-const env = (k: string) => Deno.env.get(k) ?? "", URL_ = env("SUPABASE_URL"), SERVICE = env("SUPABASE_SERVICE_ROLE_KEY"), ANON = env("SUPABASE_ANON_KEY"), CRON = env("CRON_SECRET") || env("ORB_CRON_SECRET");
+const env = (k: string) => Deno.env.get(k) ?? "", URL_ = env("SUPABASE_URL"), SERVICE = env("SUPABASE_SERVICE_ROLE_KEY"), ANON = env("SUPABASE_ANON_KEY"), CRON = env("ORB_CRON_SECRET");
 const KEY = env("WHOP_API_KEY").replace(/\s+/g, ""), API = "https://api.whop.com/api/v1", OURS = "biz_340OHdZOPCa81N", ORIGINS = ["https://myorbuni.com", "https://www.myorbuni.com"], UUID = /^[0-9a-f-]{36}$/i;
 const cors = (o: string | null) => ({ "Access-Control-Allow-Origin": o && ORIGINS.includes(o) ? o : ORIGINS[0], "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info", "Vary": "Origin" });
 async function api(method: string, path: string, body?: unknown, idem?: string) {
@@ -56,7 +56,7 @@ Deno.serve(async (req) => {
   const svc = createClient(URL_, SERVICE, { auth: { persistSession: false } }), secret = req.headers.get("x-orb-secret");
   try {
     if (secret) { /* our own check, only on the demo agency; says what works, never a pass */
-      const { data: okk } = CRON && secret === CRON ? { data: true } : await svc.rpc("orb_secret_ok", { p: secret }); if (okk !== true) return json(403, { error: "forbidden" });
+      if (!CRON || secret !== CRON) return json(403, { error: "forbidden" });
       const { data: d } = await svc.from("partners").select("id, agency_name, whop_account_id").ilike("agency_name", "%not real%").limit(1).maybeSingle(); if (!d?.whop_account_id) return json(404, { error: "no demo" });
       const c = await ensure(svc, { partner_id: d.id, seller_id: null, account: d.whop_account_id, name: d.agency_name }), t = await pass(c.account_id, c.owner_user, true), nm = await named(c.account_id, c.owner_user, d.agency_name), n = await api("GET", "/channels/" + c.news_id);
       return json(200, { ok: true, chat: c.chat_id, news: c.news_id, exps: [c.chat_exp, c.news_exp], product: c.product_id, pass: t.scopes, named: nm, news_rule: n.j?.moderation?.who_can_post || n.why, linked: c.linked });
