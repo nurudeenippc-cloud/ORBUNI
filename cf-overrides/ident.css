@@ -21,3 +21,6 @@
 @media (min-width:700px){#ox .id-g{display:grid;grid-template-columns:1fr 1fr;column-gap:32px;padding:0 20px}#ox .id-f:nth-child(2){border-top:0}#ox .id-f:is([data-k=address_line],[data-k=passport_number],[data-k=gender]){grid-column:1/-1}#ox .id.np [data-k=date_of_birth]{border-top:.5px solid var(--i-l)}}
 @media (max-width:359px){#ox .id{padding-left:12px;padding-right:12px}#ox .id-g{padding:0 13px}#ox .id-f :is(input,select),#ox .id-d>span{font-size:17px!important}}
 @media (prefers-reduced-motion:reduce){#ox .id *{transition:none!important}}
+
+/* laptop: Save keeps the width of the form and stands clear of the menu (24 Dec 2026) */
+@media (min-width:1001px){#ox .id-bar{left:240px;padding:34px 24px 24px}#ox .id-bar>.id-go{display:flex;width:min(480px,100%);margin:0 auto!important}}

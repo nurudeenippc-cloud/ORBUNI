@@ -3399,3 +3399,14 @@ html.ox-on.om-sheet-on body,html.ox-on.ox-dr-on body{padding-right:var(--sbw,0px
 #ox .ld-ct,.gp-ps .ld-ct{display:flex;align-items:center;gap:8px;margin:12px 0 0;min-height:44px;padding:0 6px 0 14px;border-radius:14px;background:rgba(0,186,124,.13);color:#00ba7c;font-weight:650;font-size:15px;animation:ldIn .28s cubic-bezier(.23,1,.32,1) both}html[data-theme=light] :is(#ox,.gp-ps) .ld-ct{color:#007a52;background:rgba(0,150,100,.11)}.ld-ct svg{width:20px;height:20px;flex:none}.ld-ct span{flex:1}.ld-ct button{appearance:none;border:0;background:none;color:inherit;min-height:44px;padding:0 12px;font:650 15px/1 inherit;font-family:inherit;opacity:.85;cursor:pointer}.ld-ct button:active{opacity:.5}
 .ld-gone{opacity:0!important;transform:scale(.9)!important;transition:opacity .16s ease-out,transform .2s cubic-bezier(.23,1,.32,1)!important;pointer-events:none}@keyframes ldIn{from{opacity:0;transform:translateY(-6px)}}@media (prefers-reduced-motion:reduce){#ox .ld-ct{animation:none}}
 .nx-full p{margin:0;font-size:17px;line-height:1.45;overflow-wrap:anywhere}.nx-full small{display:block;margin-top:12px;font-size:14px;opacity:.65}
+/* Laptop, 24 Dec 2026 (owner: "I'm seeing some lapses here on the laptop") */
+/* the team's side menu stands on the same spot on every page: Space, WhatsApp and Programmes used to push it to the left */
+@media (min-width:1280px){html.tmx:not(.tmx-h) #ox.role-team{--rail:248px}html.tmx.tmx-c:not(.tmx-h) #ox.role-team{--rail:76px}
+ html.tmx:not(.tmx-h) #ox.role-team:is(.wide,[data-sec=spaces],[data-sec=wa],[data-sec=progs]){justify-content:flex-start!important;box-sizing:border-box;padding-left:max(0px,calc((100vw - var(--rail) - 950px)/2))!important}
+ html.tmx:not(.tmx-h) #ox.role-team:is(.wide,[data-sec=spaces],[data-sec=wa],[data-sec=progs])>.ox-main{flex:1 1 0!important;width:auto!important;min-width:0;max-width:1240px!important}}
+/* numbers of a small list stand under each other */
+#ox .ox-card>.ox-li{display:flex!important;width:auto}#ox .ox-card .ox-li>div{flex:1;min-width:0}#ox .ox-card .ox-li>em{flex:none;margin-left:auto;min-width:24px;text-align:right;font-variant-numeric:tabular-nums}
+/* a person's name is never greyed out */
+#ox.role-team .ox-row-h .ox-vt-n,#ox.role-partner .ox-row-h .ox-vt-n{color:var(--ox-tx)}
+/* student titles get air above them on a laptop */
+@media (min-width:1001px){#ox.role-student .om-page:not(.om-x) header.ox-h.om-hide{padding-top:34px}#ox.role-student .r3-top>header.r3-w{padding-top:30px}}
