@@ -69,3 +69,4 @@ html:has(.osv-home) #ox.role-student .ox-top .ox-top-s{display:none!important}
 @media (prefers-reduced-motion:reduce){.osv-kd i{animation:none}}
 
 .osv-wl p span a{display:block;margin-top:2px;padding:6px 0;font-size:15px;color:#1c9e52;text-decoration:none}html:not([data-theme=light]) .osv-wl p span a{color:#3ecf7a}
+.osv-sh .orb-beta{background:rgba(255,255,255,.2)!important;color:#fff!important}
