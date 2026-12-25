@@ -4107,7 +4107,7 @@ window.ocConfetti=ocConfetti;
 
 /* ===== Registration without friction (23 Dec 2026, owner: "monitor the flow of the student making a registration, nothing dangling, no friction") =====
    What the numbers said: people press the button and leave at the first question, or answer all ten and leave at the long form. So:
-   1. the first question stands on the start page itself; answering it starts the assessment;
+   1. (taken out again on 25 Dec: the start page shows one button, the questions come after it);
    2. the last step is two small screens (your name, then WhatsApp with the country code already chosen) instead of one long form. The same fields are sent;
    3. "Create your account" already knows what was just answered: only what is missing is asked, everything stays changeable;
    4. every small step is counted (quiz_step 11 = last step seen, 12 = name given), so we can see where people stop. */
@@ -4117,9 +4117,7 @@ window.ocConfetti=ocConfetti;
  function ev(step,d){try{lpEvent('quiz_step',step,d)}catch(e){}}
  var WHO=[['I am the student','student'],["I'm a parent or guardian",'parent'],["I'm helping someone apply",'helper']];
  /* 1. */
- function landing(){var c=D.querySelector('.lp-hero .lp-cta-under:not([data-lq])');if(!c||typeof lpStartQuiz!=='function'||typeof lpPick!=='function')return;c.setAttribute('data-lq','1');var q=D.createElement('div');q.className='lq-q1';q.setAttribute('role','group');q.setAttribute('aria-label','Who is this for?');
-  q.innerHTML='<b>Who is this for?</b>'+WHO.map(function(w,i){return '<button type="button" class="lp-pill '+(i?'lp-pill-ghost':'lp-pill-gold')+'" data-k="'+i+'">'+E(w[0])+'</button>'}).join('')+'<small>Question 1 of 10 · two minutes</small>';
-  q.onclick=function(e){var b=e.target.closest('[data-k]');if(!b)return;lpStartQuiz('hero');var h=D.querySelector('#lp-quiz h3');if(h&&/^Who is this for/i.test(h.textContent.trim())){keep({role:WHO[+b.dataset.k][1]});lpPick(+b.dataset.k)}};c.parentNode.insertBefore(q,c);c.classList.add('lq-off')}
+ /* 25 Dec 2026 (owner): the start page keeps its one button, Start my assessment; "Who is this for?" is the first question after it. Nothing on the page changes after it is shown */
  /* remember what is answered */
  D.addEventListener('click',function(e){var o=e.target.closest&&e.target.closest('#lp-quiz .lpq-opt');if(!o)return;var h=D.querySelector('#lp-quiz h3'),t=h?h.textContent:'',v=o.textContent.replace('✓','').trim();if(/^Who is this for/i.test(t))keep({role:WHO[[].indexOf.call(o.parentNode.children,o)][1]});else if(/^What (will|do|does)\b.* study\?$/i.test(t.trim()))keep({level:/ph\.?d|doctor/i.test(v)?'PhD':/master/i.test(v)?'Master':/foundation|language/i.test(v)?'Foundation':/bachelor|undergrad|first degree/i.test(v)?'Bachelor':''})},true);
  /* 2. */
@@ -4159,7 +4157,7 @@ window.ocConfetti=ocConfetti;
   var x=D.createElement('div');x.className='lq-m';x.innerHTML=(url?'<a class="btn btn-p btn-w" target="_blank" rel="noopener" href="'+url+'">Open my email</a>':'')+'<p>Nothing there after two minutes? Look in spam or promotions, or <button type="button">write to us</button> and we open your account by hand.</p>';x.querySelector('button').onclick=function(){try{orbHelp()}catch(e){location.href='https://wa.me/'}};if(btn){btn.parentNode.insertBefore(x,btn);if(url){btn.classList.remove('btn-p');btn.classList.add('lq-2nd')}}else c.appendChild(x)}
  /* one password field: it can be shown with the eye, so typing it twice helps nobody */
  function once(){var a=D.querySelector('#acard[data-screen="student-up"] #np1'),b=D.getElementById('np2');if(!a||!b||b.__lq)return;b.__lq=1;var l=b.closest('.fld');l.classList.add('lq-hid');b.tabIndex=-1;var s=function(){b.value=a.value};a.addEventListener('input',s);a.addEventListener('change',s);D.getElementById('acard').addEventListener('click',s,true);s()}
- var q=0;function look(){q=0;try{landing();last();account();once();mail()}catch(e){console.warn('calm',e)}}new MutationObserver(function(){if(!q){q=1;requestAnimationFrame(look)}}).observe(D.body||D.documentElement,{childList:true,subtree:true});look();
+ var q=0;function look(){q=0;try{last();account();once();mail()}catch(e){console.warn('calm',e)}}new MutationObserver(function(){if(!q){q=1;requestAnimationFrame(look)}}).observe(D.body||D.documentElement,{childList:true,subtree:true});look();
  window.ORBCALM={state:function(){return JSON.parse(JSON.stringify(Q))}}})();
 
 /* ===== Automations (owner, 18 Dec 2026: "take control of that and automate everything ... the partner have access to it") =====

@@ -1176,9 +1176,9 @@
 
   /* ---------- Settings, arranged for the phone ---------- */
   /* Settings is one page with everything (24 Dec 2026, owner on his laptop: "I can't even see all those things like verification"); the profile is one line of it */
-  X.me = function(){ OX.go("more", "settings"); };
+  X.me = function(c){ if(!c) return OX.go("more", "settings"); c.classList.add("p3-push"); c.innerHTML = '<div class="p3-me-in"></div>'; settingsPage(c.firstChild); };
   X.settings = function(){ X.paySet(); };
-  X.paySet = function(at){ orbSettings({ at:at, me:X.me, rules:function(){ X.rules(); }, verify:function(){ X.verify(); }, bell:function(){ OX.go("alerts"); }, wallet:function(){ OX.go("wallet", "wallet"); } }); };
+  X.paySet = function(at){ orbSettings({ at:at, name:(C && C.ag || {}).agency_name || "", cls:"p3-push", me:X.me, rules:function(){ X.rules(); }, verify:function(){ X.verify(); }, bell:function(){ OX.go("alerts"); }, wallet:function(){ OX.go("wallet", "wallet"); } }); };
   async function settingsPage(b){
     var p = P(), ag = (C && C.ag) || {};
     var th = (function(){ try{ return localStorage.getItem("orb-theme") || "dark"; }catch(e){ return "dark"; } })(), lang = (document.documentElement.lang || "en").slice(0, 2);

@@ -2,13 +2,35 @@
  "updated": "2026-12-25",
  "items": [
   {
+   "slug": "settings-one-list",
+   "date": "2026-12-25",
+   "who": "Partners and team",
+   "title": "Settings in one clear list",
+   "short": "Notifications, security, checkout, payments and the rest, each on its own page.",
+   "what": [
+    "The way back is always at the top left, and the name of your business stands under the title.",
+    "Alerts, sounds and tap feel now have their own page with switches.",
+    "Security has your password and a button that signs you out on every phone and computer."
+   ],
+   "can": [
+    "Turn alerts on or off for this phone",
+    "Change your password",
+    "Find any setting with the search button"
+   ],
+   "steps": [
+    "Open the menu",
+    "Tap Settings",
+    "Choose a line"
+   ]
+  },
+  {
    "slug": "partner-quiz",
    "date": "2026-12-25",
    "who": "New partners",
    "title": "Become a partner in two minutes",
-   "short": "Ten quick questions, your details, and you pick the time we meet.",
+   "short": "Six short steps, and you pick the time we meet.",
    "what": [
-    "The questions are about you: what you do, how many students you help and what you want from us.",
+    "Tell us what you do, how many students you help and what you want from us. The numbers move as you slide.",
     "You see at once what happens next. If we fit, you choose a day and a time in your own time zone.",
     "Our team reads your answers before the meeting, so we talk about you and not about a form."
    ],
