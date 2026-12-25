@@ -2935,7 +2935,7 @@ html .oxm .oxm-in{min-width:0}html .oxm .oxm-in textarea{min-width:0}
 .rf-lib{padding:14px 16px 0}
 #ox.role-student[data-sec="library"] .ox-pane{padding-top:16px;min-height:0}
 @media (min-width:701px){.rf-lib{padding:8px 44px 0;max-width:848px;box-sizing:border-box}#ox.role-student[data-sec="library"] #ox-c .ox-tabbar{padding-inline:44px}}
-#ox.lay-tv .ox-logo:after{content:"myORBUNI"}
+#ox.lay-tv .ox-logo:after{content:"ORBUNI"}#ox.lay-tv .ox-logo{position:relative}#ox.lay-tv .ox-logo:before{content:"my";position:absolute;left:44.5px;top:-2px;font:italic 400 17.4px/1 "Instrument Serif",Georgia,"Times New Roman",serif;color:#f2b544;transform:rotate(-7deg);transform-origin:left bottom;pointer-events:none}html[data-theme=light] #ox.lay-tv .ox-logo:before{color:#b8791a}
 #ox.role-student .rf-b.gold{background:var(--ox-tx);color:var(--ox-bg);box-shadow:none}
 #ox.role-student[data-sec="library"] .ox-pane .tv-panel>.ox-btn.wide:first-child{margin-top:0}
 @media (max-width:700px){#ox.role-student[data-sec="library"] .tv-docs{padding-inline:16px}}

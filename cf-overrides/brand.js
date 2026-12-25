@@ -2,10 +2,10 @@
    Every visible ORBUNI / Orbuni in the site and the portals becomes  my + ORBUNI  with "my" in a gold script
    (Instrument Serif Italic). A label that is just "ORBUNI" (a logo lockup) gets "my" sitting on top; anywhere else
    "my" sits inline. Skips text boxes, code, web addresses (myorbuni.com) and anything already done. Placeholders
-   become plain "myORBUNI". Loaded by the worker on the public pages and in /app/. Safe to load twice. */
+   become plain "myORBUNI". 25 Dec 2026: the word is now written "myORBUNI" in the pages themselves, so both spellings are found (before, "my" had gone white). Loaded by the worker on the public pages and in /app/. Safe to load twice. */
 (function () {
   if (window.__orbWM) return; window.__orbWM = 1;
-  var D = document, RX = /\b(ORBUNI|Orbuni)\b/, RXG = /\b(ORBUNI|Orbuni)\b/g;
+  var D = document, RX = /\b(?:my)?(?:ORBUNI|Orbuni)\b/, RXG = /\b(?:my)?(?:ORBUNI|Orbuni)\b/g;
   var SKIP = 'script,style,noscript,textarea,input,select,option,code,pre,svg,title,[contenteditable="true"],[contenteditable=""],.wm,.wm-top,.wm-in,.wm-my,.wm-i,[data-no-wm]';
 
   function css() {
@@ -17,6 +17,7 @@
       '.wm-top{position:relative;display:inline-block;line-height:1}' +
       '.wm-top>.wm-my{position:absolute;left:.02em;bottom:74%;font:italic 400 1em/1 "Instrument Serif",Georgia,"Times New Roman",serif;color:var(--gold,#F2B544);' +
       'transform:rotate(-7deg);transform-origin:left bottom;pointer-events:none;white-space:nowrap;letter-spacing:0;text-transform:none}' +
+      '.wm-y{color:#F2B544!important;font-family:"Instrument Serif",Georgia,"Times New Roman",serif!important;font-style:italic!important;font-weight:400!important}html[data-theme=light] .wm-y,[data-t=light] .wm-y{color:#B8791A!important}:is(.btn,.ox-btn,.p3-btn,.p3-cd-c) .wm-y{color:inherit!important}.p3-cd-c .wm-y{color:#F2B544!important}' +
       '.wm-in{white-space:nowrap}' +
       '.wm-in>.wm-i{font-family:"Instrument Serif",Georgia,"Times New Roman",serif;font-style:italic;font-weight:400;font-size:1.12em;line-height:1;' +
       'color:var(--gold,#F2B544);letter-spacing:0;text-transform:none;margin:0 .1em 0 .02em;padding-right:.02em;display:inline-block}' +
@@ -45,9 +46,9 @@
     var p = tn.parentElement; if (!p || p.closest(SKIP) || hiddenOldPage(p)) return;
     // already branded by the server: "<em>my</em>ORBUNI" (the "my" sits in the element just before this text)
     var prev = tn.previousSibling;
-    if (prev && /my\s*$/i.test(prev.textContent || '') && /^\s*(ORBUNI|Orbuni)/.test(s)) { if (/^\s*Orbuni/.test(s)) tn.nodeValue = s.replace('Orbuni', 'ORBUNI'); return; }
+    if (prev && /my\s*$/i.test(prev.textContent || '') && /^\s*(ORBUNI|Orbuni)/.test(s)) { if (/^\s*Orbuni/.test(s)) tn.nodeValue = s.replace('Orbuni', 'ORBUNI'); if (prev.nodeType === 1 && /^(I|EM)$/.test(prev.tagName) && prev.textContent === 'my') prev.classList.add('wm-y'); return; }
     var t = s.trim(), f = D.createDocumentFragment();
-    if ((t === 'ORBUNI' || t === 'Orbuni') && isLogo(p)) {   // a real logo (next to the mark): "my" on top
+    if (/^(my)?(ORBUNI|Orbuni)$/.test(t) && isLogo(p)) {   // a real logo (next to the mark): "my" on top
       var lead = s.slice(0, s.indexOf(t)), tail = s.slice(s.indexOf(t) + t.length);
       if (lead) f.appendChild(D.createTextNode(lead));
       var w = D.createElement('span'); w.className = 'wm-top';
@@ -58,7 +59,6 @@
     var last = 0, m, changed = false; RXG.lastIndex = 0;
     while ((m = RXG.exec(s))) {
       var before = s.slice(0, m.index), after = s.slice(m.index + m[0].length);
-      if (/my$/i.test(before) && m[0] === 'Orbuni') { f.appendChild(D.createTextNode(s.slice(last, m.index) + 'ORBUNI')); last = m.index + 6; changed = true; continue; }
       if (/my$/i.test(before) || /^\.(com|org|net)/i.test(after) || /[@\/]$/.test(before)) continue;   // myORBUNI already, urls, emails
       var pre = s.slice(last, m.index).replace(/(^|\s)My\s$/, '$1');   // "My Orbuni" is the brand itself, not "My myORBUNI"
       if (pre) f.appendChild(D.createTextNode(pre));
