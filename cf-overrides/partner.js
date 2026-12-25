@@ -1835,3 +1835,7 @@
   }
   hook(); var hn = 0, ht = setInterval(function(){ hook(); if(++hn > 40) clearInterval(ht); }, 500);
 })();
+
+/* The team sees which page a partner has open right now (25 Dec 2026): only the name of the page and the time, nothing typed, one row that is written over. */
+(function(){var L="",T=0;function go(){try{if(document.hidden||!window.OX||OX.role!=="partner"||!OX.sb||!OX.me||!OX.me())return;var p=(/^#x\/([a-z][a-z-]{0,19})/.exec(location.hash)||[])[1]||"home",n=Date.now();if(p===L&&n-T<55000)return;if(n-T<4000)return void setTimeout(go,4100-(n-T));L=p;T=n;OX.sb().rpc("partner_here",{p_place:p}).then(function(){},function(){})}catch(e){}}
+  addEventListener("hashchange",function(){setTimeout(go,600)});document.addEventListener("visibilitychange",go);setInterval(go,20000);setTimeout(go,5000)})();
