@@ -1,0 +1,2 @@
+-- team_pay_stats(): what the graph and the leaderboard of Team pay show (owner, 25 Dec 2026). Finance only. Lives in the database; amounts are never in this repo.
+-- returns {owner, items:[{p person, k kind, a amount after refunds, at confirmed, c student case}], paid:[{p, a, at}]} of the last 370 days
