@@ -3494,3 +3494,4 @@ html #ox .ox-side{border-top:var(--clk,0px) solid transparent!important}html #ox
 @media (prefers-reduced-motion:reduce){.my-b.go img{animation:none}}
 @media (max-width:374px){#ox .ld-a{gap:9px}#ox .ld-a [data-a=more] span{display:none}#ox .ld-a button{gap:6px}#ox .ld-a .my-b{width:32px}}
 #ox .ld-a .my-b::after{inset:0 0 0 -8px}
+@media (max-width:374px){#ox .gp-acts .gp-a span{white-space:normal;max-width:72px;text-align:center;line-height:1.2}}
