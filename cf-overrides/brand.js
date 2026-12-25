@@ -68,6 +68,8 @@
     }
     if (!changed) return;
     if (last < s.length) f.appendChild(D.createTextNode(s.slice(last)));
+    // in a row of boxes every piece would become a box of its own ("What does   myORBUNI   do?"): keep the sentence together
+    if (f.childNodes.length > 1 && /flex|grid/.test(getComputedStyle(p).display)) { var one = D.createElement('span'); one.appendChild(f); f = one; }
     tn.parentNode.replaceChild(f, tn);
   }
 

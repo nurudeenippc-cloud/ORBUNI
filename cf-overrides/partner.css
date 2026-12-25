@@ -1316,3 +1316,6 @@ html #ox#ox.p3 .om-page>header.ox-h-push p{display:block!important;margin:1px 0 
 }
 @media(max-width:440px){.p3-me-in .p3-2{grid-template-columns:minmax(0,1fr)!important}}
 .p3-me-in .p3-set-h,.p3-me-in .p3-set>section:nth-of-type(1){display:none}
+
+/* the page about the AI: its first line starts below the clock and beside the arrow, never under them */
+@media (max-width:700px){.om-stack>.om-page:first-child .p3-ail-hero{padding-top:calc(18px + var(--clk,0px))}.p3-ail-hero h1{padding-inline:26px}}

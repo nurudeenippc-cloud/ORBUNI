@@ -2,6 +2,49 @@
  "updated": "2026-12-25",
  "items": [
   {
+   "slug": "ask-about-anything",
+   "date": "2026-12-25",
+   "who": "Partners and team",
+   "title": "A small myORBUNI button on everything",
+   "short": "On a post or a student, tap our small logo and get the short version.",
+   "what": [
+    "A card opens on top of the page with a few short points about exactly that post or that person.",
+    "You can ask anything about it in the same card.",
+    "The page under it stays where it was."
+   ],
+   "can": [
+    "See where a student stands in five seconds",
+    "Ask what to write to somebody",
+    "Open the talk in full with the arrow in the corner"
+   ],
+   "steps": [
+    "Look for the small round logo at the right",
+    "Tap it",
+    "Read the points or write your question"
+   ]
+  },
+  {
+   "slug": "payments-own-page",
+   "date": "2026-12-25",
+   "who": "Students",
+   "title": "Your payments on their own page",
+   "short": "What you paid, what comes next and every receipt in one place.",
+   "what": [
+    "Payments opens as its own page, no longer at the bottom of your documents.",
+    "The big number is everything you have paid so far.",
+    "More is simpler: four tiles and a short list."
+   ],
+   "can": [
+    "See every payment and receipt",
+    "Ask for money back",
+    "Pay the next part"
+   ],
+   "steps": [
+    "Open More",
+    "Tap Payments"
+   ]
+  },
+  {
    "slug": "settings-one-list",
    "date": "2026-12-25",
    "who": "Partners and team",

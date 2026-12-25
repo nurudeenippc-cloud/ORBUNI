@@ -3442,3 +3442,55 @@ html[data-theme=light] #ox#ox.role-student .sm-ts .sm-t{background:#fff!importan
 #ox .pq-m{display:flex;gap:13px;align-items:center;margin:16px 0 0;padding:14px 16px;border-radius:18px;background:rgba(29,155,240,.13);color:var(--ox-tx)}#ox .pq-m svg{flex:none;width:24px;height:24px;color:#1d9bf0}#ox .pq-m b{display:block;font-size:16.5px}#ox .pq-m small{font-size:14.5px;color:var(--ox-dim)}
 #ox .pq ol{margin:0;padding:0;list-style:none;counter-reset:q}#ox .pq li{counter-increment:q;display:flex;gap:12px;padding:9px 0;font:500 16px/1.45 var(--ox-font);color:var(--ox-tx)}#ox .pq li::before{content:counter(q);flex:none;width:24px;height:24px;border-radius:50%;background:rgba(127,127,127,.16);display:grid;place-items:center;font-size:13.5px;font-weight:700}
 #ox .pq dl{margin:0}#ox .pq dl div{display:flex;justify-content:space-between;gap:18px;padding:11px 0;border-bottom:1px solid var(--ox-line,rgba(127,127,127,.18))}#ox .pq dl div:last-child{border:0}#ox .pq dt{flex:0 1 46%;color:var(--ox-dim);font-size:15.5px}#ox .pq dd{margin:0;flex:1;text-align:end;font-weight:600;font-size:15.5px;color:var(--ox-tx);overflow-wrap:anywhere}#ox .pq .r dd{color:#f4212e}
+
+/* ===== Every opened page starts in the same place (25 Dec 2026, owner's pictures: "top there's too much space, it's not well balanced"). The space for the clock was counted twice:
+   once by the page, once by its bar. One bar for all pages, the same as the partner's: round arrow, title in the middle, stays while the page moves. ===== */
+.om-stack>.om-page+.om-page,.np-find,.oxm-page{--clk:0px}
+@media (max-width:999px){
+html #ox#ox.role-student .om-page>header.ox-h-push{position:sticky!important;top:0!important;z-index:20;display:grid!important;grid-template-columns:minmax(46px,1fr) minmax(0,auto) minmax(46px,1fr);align-items:center;gap:8px;height:auto!important;min-height:0;margin:0!important;padding:6px 16px 8px!important;border:0!important;transform:none!important;background:none!important}
+html #ox#ox.role-student .om-page>header.ox-h-push::before{content:""!important;display:block!important;position:absolute!important;z-index:-1;inset:-120px 0 -12px!important;width:auto!important;height:auto!important;opacity:1!important;pointer-events:none;background:linear-gradient(0deg,transparent,var(--ox-bg,#000) 14px)!important}
+html #ox#ox.role-student .om-page>header.ox-h-push>.ox-ib:first-child{box-sizing:border-box;width:44px;height:44px;min-width:0;margin:0!important;padding:0;border-radius:50%;display:grid;place-items:center;justify-self:start;background:rgba(127,127,127,.17);border:1px solid rgba(127,127,127,.2);transition:transform .18s cubic-bezier(.2,.9,.25,1),background .18s}
+html #ox#ox.role-student .om-page>header.ox-h-push>.ox-ib:first-child:active{transform:scale(.92);background:rgba(127,127,127,.3)}
+html #ox#ox.role-student .om-page>header.ox-h-push>.ox-ib:first-child svg{width:22px;height:22px;margin:0}
+html #ox#ox.role-student .om-page>header.ox-h-push>div:has(h1){position:static!important;transform:none!important;max-width:none!important;grid-column:2;grid-row:1;min-width:0;text-align:center!important}
+html #ox#ox.role-student .om-page>header.ox-h-push>div:has(h1)~*{justify-self:end;grid-column:3;grid-row:1}
+html #ox#ox.role-student .om-page>header.ox-h-push h1{margin:0!important;font:600 17.5px/1.25 var(--ox-font)!important;letter-spacing:-.012em!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center!important}
+html #ox#ox.role-student .om-page>header.ox-h-push p{margin:1px 0 0!important;font-size:13.5px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center!important}
+#ox.role-student .oxm-lh{padding-top:10px!important}
+/* the bar of a main page fades into the page instead of ending in a hard black edge */
+html #ox.role-student .ox-top.om-frost{background:none!important;border:0!important;box-shadow:none!important}html #ox.role-student .ox-top.om-frost::before{content:"";position:absolute;z-index:-1;inset:0 0 -18px;pointer-events:none;background:linear-gradient(0deg,transparent,var(--ox-bg) 24px)}
+/* a page opened from More: the arrow is on the left where a thumb looks for it, the logo makes room */
+#ox.role-student.sm-from .ox-top .sm-bk{order:-1}}
+/* More: four equal tiles, one word each */
+.sm-more .sm-ts{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sm-more .sm-t,.sm-more .sm-t.w{grid-column:auto;height:104px;border-radius:22px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;background:rgba(127,127,127,.15)}.sm-more .sm-t>span{position:static!important}.sm-more .sm-t b{font:650 17px/1.2 var(--ox-font);letter-spacing:-.012em}.sm-more .sm-t>svg{position:static!important;width:26px;height:26px}
+@media (min-width:640px){.sm-more .sm-ts{grid-template-columns:repeat(4,1fr)}}
+.sm-more .sm-l{min-height:54px}
+/* homes: the label never runs under the heart */
+.hx-card .hx-badge{max-width:calc(100% - 62px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;padding:7px 11px}
+.oc-hph.noimg{background:rgba(127,127,127,.14)!important}
+/* a refund is a page in the portal: the colours of the portal, comes from the side, one arrow back */
+html.ox-on:not([data-theme=light]) #oc-ct{--ct-bg:#000;--ct-card:#000;--ct-tx:#f4f4f5;--ct-dim:#8e8e93;--ct-line:rgba(255,255,255,.12);--ct-opt:#1c1c1e;--ct-acc:#fff;--ct-acc-tx:#000}
+@media (max-width:759px){html.ox-on #oc-ct.ct-rf .ct-card{max-width:none;min-height:100dvh;max-height:none;height:100dvh;border-radius:0;box-shadow:none;padding-top:calc(6px + env(safe-area-inset-top));transform:translateX(100%);transition:transform .42s cubic-bezier(.32,.72,0,1)}html.ox-on #oc-ct.ct-rf.on .ct-card{transform:none}html.ox-on #oc-ct.ct-rf.off .ct-card{transform:translateX(100%);transition-duration:.34s}html.ox-on #oc-ct.ct-rf :is(.ct-grab,.ct-x){display:none}html.ox-on #oc-ct.ct-rf .ct-back{width:44px;height:44px}html.ox-on #oc-ct.ct-rf .ct-top{padding-right:4px}}
+.r3-py .r3-lb{padding-top:6px}.r3-pt{text-align:center;padding:26px 0 30px}.r3-pt b{display:block;font:700 54px/1 var(--ox-font);letter-spacing:-.045em;font-variant-numeric:tabular-nums}.r3-pt small{display:block;margin-top:8px;font:400 16px/1.3 var(--ox-font);color:var(--ox-dim)}
+/* the tabs of the feed borrowed the 60 px foot of the Settings page (same short class name) */
+#ox .fx-tabs.st{padding:0!important}
+@media (max-width:899px){#ox.role-student .ox-top .sm-bk{width:44px;height:44px;margin-left:0!important;border-radius:50%;background:rgba(127,127,127,.17);border:1px solid rgba(127,127,127,.2)}}
+
+/* ===== Tablets with the app on the home screen (25 Dec 2026, owner: "it should fit it all"): the top bar of a page starts below the clock, on every page, as it already did on phones ===== */
+@media (min-width:701px){
+html #ox.role-team .om-stack>.om-page:first-child>.ox-h:not(.ox-h-push),html #ox .om-page .osv-home>.osv-top{border-top:var(--clk,0px) solid transparent!important;box-sizing:content-box}
+html #ox#ox.role-student .om-stack>.om-page+.om-page{padding-top:env(safe-area-inset-top,0px)}
+html #ox .ox-side{border-top:var(--clk,0px) solid transparent!important}html #ox .oxm.two .oxm-h,html #ox .two .oxm-h{border-top:env(safe-area-inset-top,0px) solid transparent!important;box-sizing:content-box}
+}
+#ox .cset-l b:has(+em){flex:1 0 auto}#ox .cset-l b+em{flex:0 1 auto;min-width:0}
+
+/* the small myORBUNI button (like X's Grok button) */
+.my-b,#ox .my-b{all:unset;box-sizing:border-box;position:relative;cursor:pointer;flex:none;display:inline-grid;place-items:center;width:32px;height:32px;margin-left:auto;border-radius:50%;-webkit-tap-highlight-color:transparent;transition:background .16s,transform .16s}.my-b::after{content:"";position:absolute;inset:-6px}.my-b img{width:20px;height:20px;display:block;pointer-events:none}.my-b:active{transform:scale(.88);background:rgba(127,127,127,.2)}@media (hover:hover){.my-b:hover{background:rgba(127,127,127,.16)}}.my-b:focus-visible{outline:2px solid #1d9bf0;outline-offset:1px}
+.my-b.go img{animation:myGo .62s cubic-bezier(.3,.7,.2,1)}@keyframes myGo{0%{transform:none}55%{transform:rotate(200deg) scale(1.14)}to{transform:rotate(360deg)}}
+#ox .fx-who .my-b{margin:-7px 0 -7px auto}#ox .fx-who .my-b::after{inset:-6px 0 -6px -6px}#ox .fx-who:has(.my-b) span{flex:0 1 auto;min-width:0}
+#ox :is(.su-h,.p3-dh) .my-b{width:44px;height:44px;background:rgba(127,127,127,.15)}#ox .su .gp-h,#ox .gp .gp-h{position:relative}#ox .gp-h>.my-b{position:absolute;top:4px;right:0;margin:0}#ox :is(.su-h,.p3-dh) .my-b img{width:25px;height:25px}#ox .p3-dh .my-b{margin-left:0;align-self:center}
+#ox .ld-a .my-b{display:inline-grid;width:36px;height:44px;min-height:44px;margin-left:auto;gap:0}
+.su-app.has-my{position:relative}#ox .su-app .my-b{position:absolute;top:10px;right:10px;width:36px;height:36px}.su-app.has-my b{padding-right:36px}
+@media (prefers-reduced-motion:reduce){.my-b.go img{animation:none}}
+@media (max-width:374px){#ox .ld-a{gap:9px}#ox .ld-a [data-a=more] span{display:none}#ox .ld-a button{gap:6px}#ox .ld-a .my-b{width:32px}}
+#ox .ld-a .my-b::after{inset:0 0 0 -8px}

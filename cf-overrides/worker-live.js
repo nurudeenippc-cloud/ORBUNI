@@ -343,7 +343,7 @@ const __RM=[
  [/(platform|Platform),? based in Istanbul(?:, (?:Türkiye|T\\u00fcrkiye|T&uuml;rkiye))?/g,'$1 serving students worldwide'],
  [/application platform, Istanbul \|/g,'application platform |'],
  [/(#i-pin"[^>]*>(?:\s*<\/use>)?\s*<\/svg>\s*)Istanbul, (?:Türkiye|T&uuml;rkiye|T&#252;rkiye)/g,'$1Serving students worldwide'],
- [/©(\s*\d{4}\s*)ORBUNI Education · Istanbul, Türkiye/g,'©$1ORBUNI'],
+ [/©(\s*\d{4}\s*)(?:my)?ORBUNI(?: Education)?\s*(?:·|&middot;)\s*Istanbul, (?:Türkiye|T&uuml;rkiye)/g,'©$1ORBUNI'],
  [/ORBUNI Education helps students/g,'ORBUNI helps students'],
  [/Orbuni · Istanbul, Türkiye/g,'Orbuni'],
  [/operates the platform at myorbuni\.com from Istanbul, Türkiye\./g,'operates the platform at myorbuni.com.'],

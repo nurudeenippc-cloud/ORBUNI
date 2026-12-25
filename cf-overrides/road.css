@@ -83,3 +83,6 @@ html[data-theme=light] #ox#ox.role-student :is(.r3-b.gd,.id-go){background:#111!
 /* home and journey: the photo speaks, nothing else shines */
 #ox .r3-top{background:none!important}#ox .r3-top::before,#ox .r3-top::after{background:none!important}
 #ox .r3-rd li.d u{background:var(--r-t)!important;color:var(--ox-bg,#000)!important;border-color:transparent!important}#ox .r3-rd li.d:not(:last-child)::before{background:var(--r-l)!important}
+
+/* the smallest phones: the state goes under the name, words never break in two */
+@media (max-width:374px){#ox .r3-dc{grid-template-columns:44px minmax(0,1fr)!important}#ox .r3-dc>.r3-th{grid-row:1/4!important}#ox .r3-dc>em{grid-column:2!important;grid-row:3!important;margin-top:5px!important;justify-self:start}}

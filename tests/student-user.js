@@ -36,7 +36,7 @@ async function run(dev){const tag=dev.replace(/\s+/g,'-').toLowerCase();const {b
  await page.screenshot({path:path.join(OUT,'student-'+tag+'-home.png')});
  // 2. notifications open the right thing
  ok(await openNotif(page,'Payment confirmed'),dev+': tapping the bell lists "Payment confirmed"');
- const h1=await page.evaluate(()=>location.hash);ok(/library\/pay/.test(h1),dev+': payment notification opens payment ('+h1+')');
+ const h1=await page.evaluate(()=>(document.querySelector('.om-page:last-child h1')||{}).innerText||location.hash);ok(/^Payments/.test(h1),dev+': payment notification opens payment ('+h1+')');
  await page.screenshot({path:path.join(OUT,'student-'+tag+'-payment.png')});
  ok(await openNotif(page,'Passport checked'),dev+': "Passport checked" is listed');
  const h2=await page.evaluate(()=>location.hash+' '+(document.querySelector('#lb-scrim.on')?'viewer':'')+' '+document.querySelectorAll('#ox-stack .om-page').length);

@@ -22,3 +22,6 @@
 .osv-com{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border-top:1px solid var(--ox-line,rgba(127,127,127,.22))}.osv-com svg{flex:none;width:24px;height:24px}.osv-com span{flex:1;min-width:0}.osv-com b{display:block;font-size:16px}.osv-com small{display:block;font-size:13.5px;color:var(--ox-mute,#8b98a5)}.osv-com:focus-visible{outline:2px solid #1d9bf0;outline-offset:-2px}
 @media (prefers-reduced-motion:reduce){.ocm-wait i{animation-duration:3s}}
 #ox .osv-cv:empty{display:none}#ox .om-page.ocm-page{overflow:hidden;padding-bottom:0}
+
+/* the name of a room stands in the middle of the screen, not in the middle of what the arrow leaves (owner's picture, 25 Dec 2026) */
+@media (max-width:999px){html #ox.role-team .om-page:has(.ocm)>header.ox-h-push{display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center}html #ox.role-team .om-page:has(.ocm)>header.ox-h-push>div{grid-column:2;grid-row:1;text-align:center!important;min-width:0}html #ox.role-team .om-page:has(.ocm)>header.ox-h-push>div~*{grid-column:3;grid-row:1}}
