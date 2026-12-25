@@ -133,7 +133,7 @@ html[data-theme="light"] #ox.p3 .ox-tabs .ox-bub{background:rgba(0,0,0,.06)!impo
 html[data-theme="light"] .p3-pill.amber{color:#c2620c}html[data-theme="light"] .p3-pill.green{color:#15803d}html[data-theme="light"] .p3-pill.blue{color:#1d5fd1}html[data-theme="light"] .p3-pill.red{color:#c62828}
 .p3-calm{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:26px 10px;color:var(--p3-dim)}
 .p3-calm .oxi{width:30px;height:30px;color:var(--p3-goldtx)}.p3-calm b{color:var(--p3-tx);font:600 16px var(--p3-h)}.p3-calm small{font-size:13.5px;max-width:300px}
-.p3-calm .p3-btn{margin-top:8px}
+.p3-calm .p3-btn{margin-top:8px}.p3-rw[hidden]{display:none!important}
 
 /* link card */
 .p3-link{display:flex;flex-direction:column;gap:12px}
