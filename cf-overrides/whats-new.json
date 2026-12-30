@@ -2,6 +2,28 @@
  "updated": "2026-12-30",
  "items": [
   {
+   "slug": "real-campus-photos",
+   "date": "2026-12-30",
+   "who": "Students, partners and the team",
+   "title": "Real campus photos and new films",
+   "short": "More than twenty universities have a new, sharp photo of their own campus, and nine have a newer official film.",
+   "what": [
+    "The photos come from the universities themselves or from free photo collections. You see the building you will really study in.",
+    "Universities with a campus abroad show that campus: Coventry and Nova in Cairo, Plekhanov and Synergy in Dubai.",
+    "Nine films were replaced by newer official ones, some of them in English."
+   ],
+   "can": [
+    "Compare campuses before you choose",
+    "Watch the official film of a university",
+    "Show a student or a parent where the studies take place"
+   ],
+   "steps": [
+    "Open Universities on the website or in your portal",
+    "Tap a university",
+    "Look at the photo and play the film"
+   ]
+  },
+  {
    "slug": "live-pages",
    "date": "2026-12-30",
    "who": "Students, partners and the team",
