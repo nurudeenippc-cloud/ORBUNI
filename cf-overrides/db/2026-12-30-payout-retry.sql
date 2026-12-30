@@ -1,0 +1,12 @@
+-- Live in the database already (30 Dec 2026, migration payout_retry_after_failure); kept here to read.
+-- A commission payment that the payment company reports as FAILED can be tried again as a new transfer, and the new one takes the place of the failed one.
+-- Never while the first one is on its way: payout_transfer_state answers "another transfer" unless the request is approved, claimed again by finance and its last transfer is failed.
+-- payout_requests.transfer_tries counts the failures; the edge function payout-whop puts it in the key of the next try, so one try can never pay twice.
+alter table public.payout_requests add column if not exists transfer_tries int not null default 0;
+-- the changed lines of public.payout_transfer_state(uuid,text,text,text):
+--   if r.whop_transfer_id is not null and r.whop_transfer_id <> p_transfer then
+--     if r.status='approved' and r.transfer_status='failed' and r.whop_claimed_at is not null and p_request is not null then
+--       update public.payout_requests set whop_transfer_id=p_transfer, transfer_status=null, error=null where id=r.id returning * into r;
+--     else return 'another transfer'; end if;
+--   end if;
+--   ... transfer_tries = transfer_tries + 1 when the state becomes failed (once per transfer)

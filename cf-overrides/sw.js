@@ -12,7 +12,12 @@ const take = (c, u) => fetch(u).then(r => r.ok ? c.put(u, r) : drop(r)).catch(()
 self.addEventListener('install', e => e.waitUntil(caches.open(STATIC).then(c => Promise.all(PRECACHE.map(u => take(c, u)))).catch(() => {}).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k.startsWith('orbuni-') && ![STATIC, SHELL, FILES, MODE].includes(k)) await caches.delete(k);
+  /* 30 Dec 2026: the new assessment took the place of the old start page. A phone that still keeps the page of before forgets it, so nobody sees the old one again */
+  const shell = await caches.open(SHELL), kept = await shell.match('/app/'), old = !!kept && !/__AS=1/.test(await kept.text());
+  if (old) await shell.delete('/app/');
   await self.clients.claim(); /* and no more: while this runs, every request of an open page waits. The app asks for the set itself ('keep') */
+  /* whoever has the old start page open this moment goes on to the new one (the address with ?n= comes from the internet, never from the phone; the new page itself never stands there) */
+  for (const c of await self.clients.matchAll({ type: 'window' })) if (/\/app\/(?:\?source=pwa)?#start$/.test(c.url)) c.navigate('/app/?n=1#start').catch(() => {});
 })()));
 const STATIC_RE = /^\/(assets|vendor)\/|\.(?:css|js|woff2|png|jpg|jpeg|webp|svg|ico)$/i;
 const isApp = u => /^\/app\/(?:index\.html)?$/.test(u.pathname) && (!u.search || /^\?source=pwa$/.test(u.search) || /^\?bye=/.test(u.search));

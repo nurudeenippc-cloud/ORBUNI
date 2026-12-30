@@ -11,6 +11,7 @@
 // v9 (24 Dec 2026, owner: "once per commission"): a commission has its own key for life, so it can never leave twice; it counts as paid only when
 // Whop says the money arrived (payout_transfer_state, also called by whop-webhook), never because the order was accepted.
 // v10 (24 Dec 2026): writes down what the transfer really cost (a real 50 cent transfer cost 0).
+// v14 (30 Dec 2026): a transfer that FAILED can be tried again as a new one (its own key per try). First we ask how the failed one really is; only a sure "failed" is sent again.
 // Auth: the caller's Supabase JWT (verify_jwt) + finance access (can_open('finance')) checked with the caller's own token.
 // Safe to retry: the request id is the Whop idempotence key, so a retry never pays twice.
 // The paid rows and the notification come from the database function. Never returns or logs the Whop key.
@@ -102,6 +103,13 @@ Deno.serve(async (req) => {
   const fail = async (msg: string) => { await svc.from("payout_requests").update({ error: msg.slice(0, 300), whop_claimed_at: null }).eq("id", id); return json(502, { error: msg }); };
   if (!WHOP_KEY) return fail("Whop is not connected (WHOP_API_KEY missing).");
 
+  // a second try: the first transfer must really have failed, otherwise we only write down how it is
+  if (r.whop_transfer_id) {
+    const old = await look(String(r.whop_transfer_id));
+    if (!old.id) return fail("We could not check the first payment. Try again in a minute.");
+    if (old.status !== "failed") return settle(old);
+  }
+
   // resolve the Whop username (or user_ id) the requester gave, unless it is the partner's own biz_ account
   if (!/^biz_[A-Za-z0-9]{6,40}$/.test(dest) && !/^user_[A-Za-z0-9]{6,40}$/.test(dest)) {
     if (!/^[A-Za-z0-9_.-]{2,40}$/.test(dest)) return fail("The Whop username on this request is not valid.");
@@ -115,7 +123,7 @@ Deno.serve(async (req) => {
   const tr = await fetch(API + "/transfers", { method: "POST",
     headers: { Authorization: "Bearer " + WHOP_KEY, "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({ type: "balance", amount: net, currency: "usd", origin_id: ACC, destination_id: dest,
-      idempotence_key: r.commission_tx ? "orbuni-commission-" + r.commission_tx : "orbuni-payout-" + id, notes: r.partner_id ? "myORBUNI commission" : "myORBUNI team pay", metadata: { payout_request: id } }) });
+      idempotence_key: (r.commission_tx ? "orbuni-commission-" + r.commission_tx : "orbuni-payout-" + id) + (Number(r.transfer_tries) > 0 ? "-try" + r.transfer_tries : ""), notes: r.partner_id ? "myORBUNI commission" : "myORBUNI team pay", metadata: { payout_request: id } }) });
   const tj: any = await tr.json().catch(() => ({}));
   if (!tr.ok || !tj.id) return fail("Whop said " + tr.status + ": " + scrub(tj.message || tj.error?.message || JSON.stringify(tj)).slice(0, 200));
   return settle(tj);
