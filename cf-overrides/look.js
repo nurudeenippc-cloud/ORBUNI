@@ -25,10 +25,64 @@
   }
   function step(a, n){ if(a.dataset.lk === String(n)) return; if(n === 2) a.style.setProperty("--lk-mh", a.offsetHeight + "px"); /* the picture above stays where it is */ a.dataset.lk = n; a.classList.remove("lk-f", "lk-b"); void a.offsetWidth; a.classList.add(n === 2 ? "lk-f" : "lk-b"); }
   function mail(a){ return a.querySelector('input[type="email"]'); } function pass(a){ return a.querySelector(".pw input"); }
+  /* ---------- the code, like whop.com (owner's recording of 29 Dec, 30 Dec: "email, then type in code"): email, Continue, "Check your email", six boxes. The password stays as the other way.
+     Supabase sends the code and checks it, with the same robot check as the password. Switched on in the database (app_flags.signin_code) once the email shows a code. ---------- */
+  var CODE = { on:false, t:null }; try{ CODE.on = localStorage.getItem("orb-cdon") === "1"; }catch(e){}
+  function cli(){ return window.orbSB || null; } function app(){ return !!window.__orbApp; }
+  (function ask(n){ var c = cli(); if(!c || !c.from){ if(n < 200) setTimeout(function(){ ask(n + 1); }, 100); return; } if(H.classList.contains("ox-on")) return;
+    c.from("app_flags").select("on_off").eq("key", "signin_code").maybeSingle().then(function(r){ if(!r || r.error || !r.data) return; CODE.on = r.data.on_off === true; try{ localStorage.setItem("orb-cdon", CODE.on ? "1" : "0"); }catch(e){} var a = D.getElementById("acard"); if(a && a.classList.contains("lk-c")) mark(a); }, function(){}); })(0);
+  function mark(a){ if(CODE.on && !CODE.pw) a.setAttribute("data-cd", "1"); else a.removeAttribute("data-cd"); }
+  function box(v){ var m = { gmail:["Gmail", "https://mail.google.com/mail/"], googlemail:["Gmail", "https://mail.google.com/mail/"], outlook:["Outlook", "https://outlook.live.com/mail/"], hotmail:["Outlook", "https://outlook.live.com/mail/"], live:["Outlook", "https://outlook.live.com/mail/"], yahoo:["Yahoo Mail", "https://mail.yahoo.com/"], icloud:["iCloud Mail", "https://www.icloud.com/mail"] }, d = (v.split("@")[1] || "").toLowerCase().split(".")[0]; return m[d] || null; }
+  function keep(o){ try{ if(o) sessionStorage.setItem("orb-cd", JSON.stringify(o)); else sessionStorage.removeItem("orb-cd"); }catch(e){} }
+  function kept(scr){ try{ var o = JSON.parse(sessionStorage.getItem("orb-cd") || "null"); return o && o.s === scr && Date.now() - o.t < 6e5 ? o : null; }catch(e){ return null; } }
+  function say(a, m){ var er = a.querySelector(".lk-cer") || a.querySelector(".lk-er"); if(a.dataset.lk !== "c") er = a.querySelector(".lk-er"); er.textContent = m || ""; er.hidden = !m; }
+  function shake(a){ a.classList.remove("oc-shake"); void a.offsetWidth; a.classList.add("oc-shake"); tap("error"); }
+  /* ask for the code. Whether an email has an account is never told: the next screen is the same */
+  async function send(a, v, again){
+    var c = cli(), go = a.querySelector(".lk-go"); if(!c || CODE.busy) return; CODE.busy = 1; if(!again){ go.classList.add("lk-wait"); go.setAttribute("aria-busy", "true"); }
+    var r; try{ r = await c.auth.signInWithOtp({ email:v, options:{ shouldCreateUser:false, emailRedirectTo:location.origin + "/app/" } }); }catch(e){ r = { error:{ message:"" } }; }
+    CODE.busy = 0; go.classList.remove("lk-wait"); go.removeAttribute("aria-busy"); if(!a.isConnected) return; var e = r && r.error, m = e ? String(e.code || "") + " " + String(e.message || "") : "", w = /after (\d+) second/.exec(m);
+    if(e && !/otp_disabled|signups? not allowed|user_not_found/i.test(m)){
+      if(w || /rate_limit|429/i.test(m)){ if(again || !w || kept(a.getAttribute("data-lkd"))){ if(a.dataset.lk === "c"){ say(a, w ? "" : "Too many emails in a short time. Wait a little, or use your password."); if(w) tick(a, +w[1]); return; } } if(!w){ say(a, "Too many emails in a short time. Wait a little, or use your password."); alt(a); return shake(a); } }
+      else{ say(a, e.__plain ? e.message : /fetch|network|load failed/i.test(m) ? "No connection. Check your internet and try again." : "The code could not be sent. Try again, or use your password."); alt(a); return shake(a); }
+    }
+    keep({ e:v, s:a.getAttribute("data-lkd"), t:Date.now() }); code(a, v, w ? +w[1] : 60); tap("tick");
+  }
+  function alt(a){ var b = a.querySelector(".lk-alt0"); if(b) b.hidden = false; }
+  function tick(a, n){ clearInterval(CODE.t); var b = a.querySelector(".lk-re"); if(!b) return; var end = Date.now() + n * 1000; function f(){ var l = Math.ceil((end - Date.now()) / 1000); if(!b.isConnected) return clearInterval(CODE.t); b.disabled = l > 0; b.textContent = l > 0 ? "Resend in " + l + "s" : "Send a new code"; if(l <= 0){ clearInterval(CODE.t); b.closest(".lk-code").classList.add("lk-late"); } } f(); CODE.t = setInterval(f, 500); }
+  function code(a, v, wait){
+    var o = a.querySelector(".lk-code"), h = a.querySelector(".v2-head"), g = box(v); if(o) o.remove(); o = D.createElement("div"); o.className = "lk-code";
+    o.innerHTML = '<h2>Check your email</h2><p class="lk-c1">Enter the 6-digit code we sent to <b></b></p>' + (app() ? "" : '<p class="lk-c2">Or press the button in that email.</p>') + (g ? '<a class="lk-op" target="_blank" rel="noopener" href="' + g[1] + '">Open ' + g[0] + ' <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l8-8M6 4h6v6"/></svg></a>' : "")
+      + '<label class="lk-bx"><input type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" aria-label="6-digit code" spellcheck="false">' + "<i></i>".repeat(6) + '</label><p class="lk-cer lk-er" role="alert" hidden></p><p class="lk-rs"><button type="button" class="lk-re"></button><span aria-hidden="true">\u00b7</span><button type="button" class="lk-df">Use a different email</button></p><p class="lk-no">Nothing there? Look in spam, and check the spelling of your email.</p><button type="button" class="lk-pw">Use my password instead</button>';
+    o.querySelector("b").textContent = v; h.after(o); var i = o.querySelector("input"), bx = o.querySelectorAll("i");
+    function draw(){ var x = i.value; for(var k = 0; k < 6; k++){ bx[k].textContent = x[k] || ""; bx[k].classList.toggle("on", D.activeElement === i && k === Math.min(x.length, 5)); } }
+    i.addEventListener("input", function(){ i.value = i.value.replace(/\D/g, "").slice(0, 6); say(a, ""); draw(); if(i.value.length === 6) check(a, v, i, o, draw); else if(i.value) tap("key"); }); ["focus", "blur", "click"].forEach(function(k){ i.addEventListener(k, function(){ i.setSelectionRange(i.value.length, i.value.length); draw(); }); });
+    i.addEventListener("paste", function(k){ var t = ((k.clipboardData || {}).getData ? k.clipboardData.getData("text") : "").replace(/\D/g, ""); if(!t) return; k.preventDefault(); i.value = t.slice(0, 6); i.dispatchEvent(new Event("input")); });
+    o.querySelector(".lk-re").onclick = function(){ this.disabled = true; this.textContent = "Sending\u2026"; var me = this; send(a, v, true).then(function(){ if(me.isConnected && /Sending/.test(me.textContent)) tick(a, 10); }); };
+    o.querySelector(".lk-df").onclick = function(){ keep(null); clearInterval(CODE.t); o.remove(); var no = a.querySelector(".si-no"); if(a.classList.contains("si-back") && no) no.click(); else step(a, 1); var e = mail(a); e.focus(); e.select && e.select(); tap("tick"); };
+    o.querySelector(".lk-pw").onclick = function(){ keep(null); CODE.pw = 1; clearInterval(CODE.t); o.remove(); mark(a); mail(a).value = v; a.querySelector(".lk-who b").textContent = v; step(a, 2); pass(a).focus({ preventScroll:true }); tap("tick"); };
+    a.dataset.lk = "c"; a.classList.remove("lk-f", "lk-b"); void a.offsetWidth; a.classList.add("lk-f"); tick(a, wait); draw(); setTimeout(function(){ if(i.isConnected) i.focus({ preventScroll:true }); }, 60);
+    /* "Sign in" pressed in the email, in this same browser: this tab goes along */
+    if(!app()) (function look(){ if(!o.isConnected || CODE.ok) return; for(var k = 0; k < localStorage.length; k++) if(/^sb-.*-auth-token$/.test(localStorage.key(k) || "")){ if(!CODE.chk){ keep(null); return enter(); } } setTimeout(look, 1200); })();
+  }
+  function enter(){ CODE.ok = 1; try{ localStorage.setItem("orb-last-active", String(Date.now())); localStorage.setItem("orb-ofx-t", "0"); }catch(e){} location.replace("/app/?bye=" + Date.now().toString(36) + "#x/home"); }
+  async function check(a, v, i, o, draw){
+    if(CODE.chk) return; CODE.chk = 1; o.classList.add("lk-ck"); i.readOnly = true; var c = cli(), r, m = "";
+    try{ r = await c.auth.verifyOtp({ email:v, token:i.value, type:"email" }); }catch(e){ r = { error:e || {} }; }
+    if(r && !r.error && r.data && r.data.session){
+      var d = a.getAttribute("data-lkd"), q = null; try{ q = await c.from("profiles").select("role").eq("id", r.data.user.id).maybeSingle(); }catch(e){}
+      var bad = q && q.data && window.gDoor ? gDoor(d, q.data.role) : null;
+      if(!bad){ try{ localStorage.removeItem("orb_signin"); }catch(e){} keep(null); o.classList.add("lk-ok"); tap("success"); try{ window.__ofxPlay && window.__ofxPlay(true); }catch(e){} setTimeout(enter, 260); return; }
+      try{ await c.auth.signOut({ scope:"local" }); }catch(e){} CODE.chk = 0; keep(null); clearInterval(CODE.t); o.remove(); step(a, 1); say(a, bad); return shake(a);
+    }
+    CODE.chk = 0; o.classList.remove("lk-ck"); i.readOnly = false; m = String((r && r.error && (r.error.code + " " + r.error.message)) || ""); i.value = ""; draw();
+    say(a, /rate_limit|429/i.test(m) ? "Too many tries. Wait a minute, then ask for a new code." : /fetch|network|load failed/i.test(m) ? "No connection. Check your internet and type the code again." : "That code is not right, or it is too old. Check it, or send a new one."); shake(a); i.focus({ preventScroll:true });
+  }
   function next(a){
     var e = mail(a), v = (e.value || "").trim(), er = a.querySelector(".lk-er");
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)){ er.textContent = v ? "That does not look like a complete email address." : "Type your email address."; er.hidden = false; e.classList.add("lk-bad"); a.classList.remove("oc-shake"); void a.offsetWidth; a.classList.add("oc-shake"); tap("error"); e.focus(); return; }
-    er.hidden = true; a.querySelector(".lk-who b").textContent = v; step(a, 2); tap("tick"); var p = pass(a);
+    er.hidden = true; if(CODE.on && !CODE.pw) return send(a, v);
+    a.querySelector(".lk-who b").textContent = v; step(a, 2); tap("tick"); var p = pass(a);
     if(p.value){ var go = a.querySelector(".btn-p.btn-w"); if(go) return go.click(); } /* the phone filled in both: one tap is enough */
     p.focus({ preventScroll:true });
   }
@@ -38,25 +92,30 @@
     var fe = e.closest(".fld"), fp = p.closest(".fld"); fe.classList.add("lk-e"); fp.classList.add("lk-p"); e.placeholder = "Email address"; e.setAttribute("data-ph-full", "Email address"); e.setAttribute("enterkeyhint", "next");
     var er = D.createElement("p"); er.className = "lk-er"; er.hidden = true; er.setAttribute("role", "alert"); fe.after(er);
     var go = D.createElement("button"); go.type = "button"; go.className = "lk-go"; go.textContent = "Continue"; go.onclick = function(){ next(a); }; er.after(go);
-    var who = D.createElement("p"); who.className = "lk-who"; who.innerHTML = '<button type="button" aria-label="Back">' + IC.back + "</button><span>Signing in as<b></b></span>"; who.querySelector("button").onclick = function(){ step(a, 1); var x = a.querySelector(".err"); if(x) x.remove(); e.focus(); tap("tick"); }; fp.before(who);
+    var who = D.createElement("p"); who.className = "lk-who"; who.innerHTML = '<button type="button" aria-label="Back">' + IC.back + "</button><span>Signing in as<b></b></span>"; who.querySelector("button").onclick = function(){ CODE.pw = 0; mark(a); step(a, 1); var x = a.querySelector(".err"); if(x) x.remove(); e.focus(); tap("tick"); }; fp.before(who);
     e.addEventListener("input", function(){ er.hidden = true; e.classList.remove("lk-bad"); });
     e.addEventListener("keydown", function(k){ if(k.key === "Enter" && a.dataset.lk === "1"){ k.preventDefault(); k.stopImmediatePropagation(); next(a); } }, true);
     if(scr === "partner-in"){ var jn = a.querySelector(".aswap"); if(jn) jn.addEventListener("click", function(k){ if(!k.target.closest("a,button,b")) return; k.preventDefault(); k.stopPropagation(); tap("tick"); location.href = "/partners/apply/"; }, true); } /* the application with the films, not the old form */
     var t = D.createElement("p"); t.className = "lk-legal"; t.innerHTML = 'By continuing you agree to the <a href="/terms/">Terms</a> and the <a href="/privacy/">Privacy Policy</a>.'; var ft = a.querySelector(".v2-foot"); (ft || a.lastElementChild).before(t);
+    /* the other way in, and why somebody has to sign in again */
+    var al = D.createElement("button"); al.type = "button"; al.className = "lk-pw lk-alt0"; al.hidden = true; al.textContent = "Use my password instead"; al.onclick = function(){ var v = (e.value || "").trim(); CODE.pw = 1; mark(a); er.hidden = true; if(a.dataset.lk === "w"){ p.focus({ preventScroll:true }); return; } if(v) next(a); else e.focus(); }; go.after(al);
+    try{ if(Date.now() - (+sessionStorage.getItem("orb-out") || 0) < 6e5){ var nt = D.createElement("p"); nt.className = "lk-out"; nt.setAttribute("role", "status"); nt.textContent = "You were signed out because you left the browser. The myORBUNI app on your home screen keeps you signed in."; h.after(nt); } }catch(x){}
+    mark(a); var cd = CODE.on && kept(scr); if(cd){ e.value = cd.e; setTimeout(function(){ if(a.isConnected && a.dataset.lk !== "c") code(a, cd.e, Math.max(0, 60 - Math.round((Date.now() - cd.t) / 1000))); }, 0); }
     a.dataset.lk = "1"; if(innerWidth > 860) setTimeout(function(){ if(a.dataset.lk === "1" && a.isConnected) e.focus({ preventScroll:true }); }, 400);
   }
   /* a = one of the three doors; without it "card" is another screen of the sign-in (new account, login link, new password): same picture, same style, its own fields and buttons */
   /* this phone knows who signed in last ("Welcome back, Amina"): face, name, password, one tap; "Not you?" goes back to the email */
   function known(a, scr){
-    if(a.dataset.lk === "w") return; a.dataset.lk = "w"; a.classList.remove("lk-f", "lk-b"); var no = a.querySelector(".si-no");
+    if(a.dataset.lk === "w" || a.dataset.lk === "c" || a.dataset.lk === "2") return; a.dataset.lk = "w"; a.classList.remove("lk-f", "lk-b"); var no = a.querySelector(".si-no");
     if(no) no.addEventListener("click", function(){ setTimeout(function(){ var d = DOOR[scr], h = a.querySelector(".v2-head"); h.querySelector("h2").textContent = d[0]; var sub = h.querySelector(".sub"); if(sub) sub.textContent = d[1]; step(a, 1); a.style.removeProperty("--lk-mh"); var er = a.querySelector(".err"); if(er){ var nx = er.nextElementSibling; if(nx && nx.matches("button:not(.btn-p)")) nx.remove(); er.remove(); } tap("tick"); }, 0); });
   }
   L.door = function(a, au, scr, card){
     if(!au){ H.classList.remove("lk-door"); var s = D.getElementById("lk-sc"); if(s) s.remove(); return; }
     H.classList.add("lk-door"); var r = (/^(student|partner|team)/.exec(scr) || [])[1] || L.last || "student"; L.last = r; scene(au, DOOR[r + "-in"]);
+    if(a && a.dataset.lk === "w" && CODE.on){ var ab = a.querySelector(".lk-alt0"); if(ab) ab.hidden = !!CODE.pw; }
     if(!a){ if(!card.classList.contains("lk-s")){ card.classList.remove("lk-f", "lk-b"); card.classList.add("lk-c", "lk-s"); ["data-lk", "data-lkd"].forEach(function(k){ card.removeAttribute(k); }); card.style.removeProperty("--lk-mh"); } return; }
     a.classList.remove("lk-s"); if(a.getAttribute("data-lkd") !== scr || !a.querySelector(".lk-go")) build(a, scr); if(a.classList.contains("si-back")) known(a, scr);
-    var g = a.querySelector(".oc-g"), go = a.querySelector(a.dataset.lk === "w" ? ".btn-p.btn-w" : ".lk-go"); if(a.dataset.lk === "w" && a.querySelector(".err")) go = null; if(g && go && go.nextElementSibling !== g){ go.after(g); var o = g.querySelector(".oc-g-or"); if(o){ g.insertBefore(o, g.firstChild); o.innerHTML = "<span>or</span>"; } }
+    var g = a.querySelector(".oc-g"), go = a.querySelector(a.dataset.lk === "w" && !a.hasAttribute("data-cd") ? ".btn-p.btn-w" : ".lk-alt0") || a.querySelector(".lk-go"); if(a.dataset.lk === "w" && a.querySelector(".err")) go = null; if(g && go && go.nextElementSibling !== g){ go.after(g); var o = g.querySelector(".oc-g-or"); if(o){ g.insertBefore(o, g.firstChild); o.innerHTML = "<span>or</span>"; } }
     var er = a.querySelector(".err"), bp = a.querySelector(".btn-p.btn-w"); if(er && bp && a.dataset.lk === "w" && bp.nextElementSibling !== er){ var nx = er.nextElementSibling; bp.after(er); if(nx && nx.matches("button:not(.btn-p)")) er.after(nx); }
     if(a.dataset.lk === "1" && er){ step(a, /password/i.test(a.querySelector(".err").textContent) && mail(a).value ? 2 : 1); }
   };
@@ -91,6 +150,7 @@
   L.personal = function(){ var c = OX.push("Personal", '<div class="lk-h lk-pp"><small>Total balance</small><b class="lk-n">$0.00</b><div class="lk-tl three"><button type="button" disabled>' + IC.send + "<span>Send</span></button><button type=\"button\" disabled>" + IC.down + "<span>Deposit</span></button><button type=\"button\" disabled>" + IC.up + '<span>Withdraw</span></button></div><div class="lk-new"><b>Your own wallet, next to your agency\u2019s</b><p>Money for you stays here. Money for the agency stays in the agency\u2019s wallet. You move it between the two whenever you like.</p><p class="lk-soon">This opens with the new look.</p></div></div>'); return c; };
   L.transfer = function(){ OX.sheet('<div class="lk-tr"><div><small>From</small>' + '<span class="lk-ic sq">' + MARK + "</span><b>Your agency</b></div><i>" + IC.swap + "</i><div><small>To</small><span class=\"lk-ic\">" + photo() + '</span><b>Personal</b></div><p>Moving money between your two accounts works as soon as your personal account is open.</p><button type="button" class="lk-go" onclick="OX.closeSheet(true);ORBLOOK.personal()">See your personal account</button></div>', { title:"Transfer" }); };
   (function hook(n){
+    if(!H.classList.contains("lk")) return; /* everybody sees the sign-in; the rest of the new look only the owner's own devices, until he launches it */
     try{ if(window.OX && OX.role === "partner" && window.OXP3 && OXP3.lk && OX.R && OX.R.byId && OX.R.byId.overview && !OX.R.byId.overview.__lk){ var s = OX.R.byId.overview; s.__lk = 1; s.render = function(c){ return L.home(c); }; if(OX.cur === "overview") OX.refresh(); } }catch(e){}
     setTimeout(function(){ hook(n + 1); }, n < 200 ? 60 : 1000);
   })(0);

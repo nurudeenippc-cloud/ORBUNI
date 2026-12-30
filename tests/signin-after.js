@@ -14,7 +14,7 @@ async function run(role,vp,tag){const {browser,context,page,log}=await open(role
  // raise the form if the faces screen is up
  await page.evaluate(()=>{const u=document.querySelector('#oc-bw .oc-bw-up');if(u)u.click()});await page.waitForTimeout(900);
  const em=await page.$('#acard input[type=email]')||await page.$('#acard input[name=email]')||await page.$('#acard input:not([type=password])');
- await em.fill('someone@example.com');await page.fill('#acard input[type=password]','correct-horse-9');
+ await em.fill('someone@example.com');const nx=await page.$('.lk-go');if(nx&&await nx.isVisible()){await nx.click();await page.waitForTimeout(500)}await page.fill('#acard input[type=password]','correct-horse-9');
  const t0=Date.now();const btn=await page.evaluateHandle(()=>[...document.querySelectorAll('#acard button')].find(b=>/^\s*sign in\s*$/i.test(b.textContent)));await btn.asElement().click();
  const seen=[];let shots=0;
  for(let i=0;i<50;i++){await page.waitForTimeout(160);
@@ -33,4 +33,4 @@ async function run(role,vp,tag){const {browser,context,page,log}=await open(role
  ok(!stuck,tag+' '+role+': nothing stays over the portal 5s after Sign in'+(stuck?' '+JSON.stringify(stuck):''));
  const errs=log.errors.filter(e=>!/Failed to load|WebSocket|net::|turnstile|ERR_|ViewTransition/i.test(e));ok(!errs.length,tag+' '+role+': no JS errors'+(errs.length?' '+errs[0]:''));
  await browser.close()}
-(async()=>{for(const r of ['partner','student','admin'])await run(r,{width:390,height:844},'iphone')})().catch(e=>{console.error(e);process.exit(1)});
+(async()=>{for(const r of (process.env.ROLE||'partner,student,admin').split(','))await run(r,{width:390,height:844},'iphone')})().catch(e=>{console.error(e);process.exit(1)});

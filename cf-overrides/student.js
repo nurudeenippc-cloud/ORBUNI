@@ -2767,7 +2767,7 @@ function signTick(){var H=document.documentElement;if(H.classList.contains('ox-o
  var pt=document.getElementById('portal');if(pt&&getComputedStyle(pt).display==='none'){H.classList.remove('oc-bub-on');return}
  var scr=a.getAttribute('data-screen');
  /* the new look (private preview, look.js) draws all of these screens itself */
- var LK=H.classList.contains('lk')&&window.ORBLOOK;if(LK)ORBLOOK.door(SI.door[scr]?a:null,au,scr,a);
+ var LK=(H.classList.contains('lk')||H.classList.contains('lkd'))&&window.ORBLOOK;if(LK)ORBLOOK.door(SI.door[scr]?a:null,au,scr,a);
  if(LK){H.classList.remove('oc-bub-on','oc-bi','oc-bi-go','oc-bub-f');['oc-bub','oc-lg','oc-bw'].forEach(function(i){var e=document.getElementById(i);if(e)e.remove()});SI.scr=null}
  else{H.classList.add('oc-bub-on');siBub(au,siSet(scr));}
  if(!LK&&scr!==SI.scr){var first=SI.scr===null;SI.scr=scr;a.classList.remove('oc-rise');void a.offsetWidth;a.classList.add('oc-rise');
@@ -2879,8 +2879,8 @@ function gBack(){var d=null;try{var m=(localStorage.getItem('oc-gdoor')||'').spl
   try{sessionStorage.setItem('oc-gsay',JSON.stringify([d,bad.replace(/\bOrbuni\b/g,'myORBUNI')]))}catch(e){}
   try{await k.auth.signOut({scope:'local'})}catch(e){}try{Object.keys(localStorage).filter(function(x){return /^sb-.*-auth-token/.test(x)}).forEach(function(x){localStorage.removeItem(x)})}catch(e){}
   history.replaceState(null,'','/app/#'+d);location.reload()},120)}
-function gSay(){var s=null;try{s=JSON.parse(sessionStorage.getItem('oc-gsay')||'null')}catch(e){}if(!s)return;var n=0,iv=setInterval(function(){var a=document.getElementById('acard');if(!a||a.getAttribute('data-screen')!==s[0]||!document.documentElement.classList.contains('oc-bub-on')){if(++n>150)clearInterval(iv);return}
-  clearInterval(iv);try{sessionStorage.removeItem('oc-gsay')}catch(e){}setTimeout(function(){biForm();setTimeout(function(){gErr(s[1])},520)},650)},100)}
+function gSay(){var s=null;try{s=JSON.parse(sessionStorage.getItem('oc-gsay')||'null')}catch(e){}if(!s)return;var n=0,iv=setInterval(function(){var a=document.getElementById('acard');if(!a||a.getAttribute('data-screen')!==s[0]||!/oc-bub-on|lk-door/.test(document.documentElement.className)){if(++n>150)clearInterval(iv);return}
+  clearInterval(iv);try{sessionStorage.removeItem('oc-gsay')}catch(e){}setTimeout(function(){if(!document.documentElement.classList.contains('lk-door'))biForm();setTimeout(function(){gErr(s[1])},520)},650)},100)}
 gBack();gSay();
 
 
@@ -2938,7 +2938,7 @@ window.ocConfetti=ocConfetti;
  D.addEventListener('load',function(e){var t=e.target;if(t&&t.tagName==='SCRIPT'&&/challenges\.cloudflare\.com/.test(t.src||''))tsTake()},true);
  (function look(n){tsTake();if(n<2400&&!(window.turnstile&&window.turnstile.__oc))setTimeout(look,n<100?50:250,n+1)})(0);
  function tsFresh(){return TK.tok&&TK.tok!==TK.used&&Date.now()-TK.at<240000?TK.tok:''}
- async function capOnce(show){var T=await Promise.race([tsReady(),new Promise(function(ok,no){setTimeout(function(){no(new Error('ts'))},9000)})]);return await new Promise(function(ok){var a=card(),b=a&&a.offsetParent!==null&&a.querySelector('.btn-p,.oc-fp-go'),box=D.createElement('div');box.className='oc-ts';if(b)b.parentNode.insertBefore(box,b.nextSibling);else{box.classList.add('fl');D.body.appendChild(box)}
+ async function capOnce(show){var T=await Promise.race([tsReady(),new Promise(function(ok,no){setTimeout(function(){no(new Error('ts'))},9000)})]);return await new Promise(function(ok){var a=card(),b=a&&a.offsetParent!==null&&(a.querySelector('.lk-bx')||a.dataset.lk==='1'&&a.querySelector('.lk-go')||a.querySelector('.btn-p,.oc-fp-go')),box=D.createElement('div');box.className='oc-ts';if(b)b.parentNode.insertBefore(box,b.nextSibling);else{box.classList.add('fl');D.body.appendChild(box)}
   var id,t0=Date.now(),fin=0,done=function(v){if(fin)return;fin=1;clearInterval(iv);tsNote(0);setTimeout(function(){try{T.remove(id)}catch(e){}box.remove()},v?500:0);ok(v||'')},iv=setInterval(function(){var d=Date.now()-t0;if(!box.isConnected||d>(TK.open||show?120000:14000))done('')},400),er=0;if(show){box.classList.add('sh');tsNote(1,box)}
   try{id=T.render(box,{sitekey:TSK,appearance:show?'always':'interaction-only',theme:'auto',size:'flexible',callback:done,'error-callback':function(){if(!show||++er>3)done('');return true},'unsupported-callback':function(){done('')}})}catch(e){done('')}})}
  async function cap(){var t=tsFresh();if(t)return t;
@@ -2963,7 +2963,7 @@ window.ocConfetti=ocConfetti;
     if(bad(r)){TK.tok='';opt.captchaToken=await cap();if(!opt.captchaToken)return noCheck();TK.used=opt.captchaToken;r=await o.apply(null,args);if(bad(r))return noCheck()}
     if(name==='signInWithPassword'&&r&&r.error&&/invalid login|invalid_credentials/i.test((r.error.code||'')+' '+(r.error.message||'')))offerReset(x&&x.email);return r}}
   var one=function(x){x=x||{};x.options=x.options||{};return [x.options,[x]]};
-  wrap('signInWithPassword',one);wrap('signUp',one);wrap('resetPasswordForEmail',function(e,opt){opt=opt||{};return [opt,[e,opt]]});
+  wrap('signInWithPassword',one);wrap('signInWithOtp',one);wrap('signUp',one);wrap('resetPasswordForEmail',function(e,opt){opt=opt||{};return [opt,[e,opt]]});
  })();
  /* wrong password: the way out is right under the message, with the email already filled in */
  function offerReset(em){var n=0,iv=setInterval(function(){var a=card(),e=a&&a.querySelector('.err');if(++n>60)return clearInterval(iv);if(!e||!/-in$/.test(scr()))return;clearInterval(iv);if(a.querySelector('.oc-lnk'))return;

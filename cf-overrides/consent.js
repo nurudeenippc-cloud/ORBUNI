@@ -8,21 +8,67 @@
    - Tracker scripts (Meta Pixel, Whop Pixel) that any other code tries to add before a "yes" are held, not loaded,
      and released only if the visitor accepts.
    Public API kept from the old script: window.orbTrack(event, data), window.orbCookieSettings(). */
-/* The new look, private preview (owner, 29 Dec 2026: "I will test it before you launch it"). Only a phone that opened /app/?look=new sees it; /app/?look=old goes
-   back. Nobody else loads a single byte of it. */
+/* The new look. The sign-in is for everybody (30 Dec 2026, owner: "it should be like whop sign in on general browser"; class lkd). The rest (class lk) is still a private preview
+   ("I will test it before you launch it"): only a phone that opened /app/?look=new sees it. /app/?look=old goes back to the old sign-in too. */
 try{(function(){if(!/^\/app\/?/.test(location.pathname))return;var q=/[?&]look=(new|old)\b/.exec(location.search);if(q)localStorage.setItem('orb-look',q[1]);
  /* the owner's own phone and laptop show it without any link (30 Dec: "still the same old ones"): known by the signed-in person, or by the name this phone remembers; ?look=old switches it off */
  if(!localStorage.getItem('orb-look')){var h=function(t){for(var i=0,n=2166136261;i<t.length;i++)n=Math.imul(n^t.charCodeAt(i),16777619)>>>0;return n},me='';for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^sb-.*-auth-token$/.test(k))try{me=JSON.parse(localStorage.getItem(k)).user.id}catch(e){}}var si={};try{si=(JSON.parse(localStorage.getItem('orb-si')||'{}')||{})['team-in']||{}}catch(e){}if(h(String(me))===547827913||h(String(si.n||'')+' '+String(si.l||''))===3029739894)localStorage.setItem('orb-look','new')}
- if(localStorage.getItem('orb-look')!=='new')return;var D=document,v=/[?&]v=[^&]*/.exec((D.currentScript||{}).src||'')||['?v=1'],l=D.createElement('link'),s=D.createElement('script');
- D.documentElement.classList.add('lk');l.rel='stylesheet';l.href='/assets/claude/x/look.css'+v[0];s.src='/assets/claude/x/look.js'+v[0];s.defer=true;(D.head||D.documentElement).append(l,s)})()}catch(e){}
-/* The installed app stays signed in (owner, 30 Dec 2026: "The person using the web app should just stay sign in", like Whop). The quiet-time
-   sign-out (team 20 minutes, students and partners 7 days) reads one stored time in five places; in the app from the home screen that time is
-   always "now", so none of them ever fires. A browser tab keeps the rule. Signing out by hand, "Sign out everywhere" and a removed account still work. */
-try{(function(){var app=navigator.standalone===true||['standalone','fullscreen','minimal-ui','window-controls-overlay'].some(function(m){return window.matchMedia&&matchMedia('(display-mode: '+m+')').matches});
- /* a page put in full screen by a film is not the app */if(!app||document.fullscreenElement)return;window.__orbApp=1;
- /* the icon opens the portal, not the public homepage, for anyone who is signed in */
- if(location.pathname==='/'&&/[?&]source=pwa/.test(location.search))for(var i=0;i<localStorage.length;i++)if(/^sb-.*-auth-token$/.test(localStorage.key(i))){location.replace('/app/#x/home');return}
- var g=Storage.prototype.getItem;Storage.prototype.getItem=function(k){return k==='orb-last-active'?String(Date.now()):g.apply(this,arguments)}})()}catch(e){}
+ var N=localStorage.getItem('orb-look');if(N==='old')return;var D=document,v=/[?&]v=[^&]*/.exec((D.currentScript||{}).src||'')||['?v=1'],l=D.createElement('link'),s=D.createElement('script');
+ D.documentElement.classList.add(N==='new'?'lk':'lkd');l.rel='stylesheet';l.href='/assets/claude/x/look.css'+v[0];s.src='/assets/claude/x/look.js'+v[0];s.defer=true;(D.head||D.documentElement).append(l,s)})()}catch(e){}
+/* The installed app and the browser (owner, 30 Dec 2026: "log out when they left, only the web app alone"; "sometimes it shows the homepage, that is crazy").
+   APP (opened from the home screen): stays signed in for good, always opens in the portal or on the sign-in screen, never on the homepage, and comes back to the page
+   it was on if that was less than half an hour ago. Signing out by hand, "Sign out everywhere" and a removed account still work.
+   BROWSER (Safari, Chrome, ...): signed in only while the person is there. The tab closed = signed out. Away in another app or tab for more than 5 minutes (15 on a
+   computer) = signed out. A payment or a call that is running, a reload, a second tab and coming back from Google, a payment or an email link are not "leaving". */
+try{(function(){var L=location,S=localStorage,P=sessionStorage,now=Date.now,TK=/^sb-.*-auth-token$/,W=window,D=document,X=/^\/app\/?(index\.html)?$/.test(L.pathname),Q=L.search+L.hash;
+ var app=navigator.standalone===true||['standalone','fullscreen','minimal-ui','window-controls-overlay'].some(function(m){return W.matchMedia&&matchMedia('(display-mode: '+m+')').matches});
+ var back=/[?&#](code|access_token|token_hash|payment|payment_id|receipt_id|whop|paystack|paid|reference|trxref|connected|reset|error|error_description)=/.test(Q),classic=/[?&]classic=1/.test(L.search);
+ function toks(){var a=[];for(var i=0;i<S.length;i++)if(TK.test(S.key(i)||''))a.push(S.key(i));return a}
+ function door(){return'#login/'+({pt:'partner',tm:'team'}[S.getItem('orb-ofx-role')]||'student')}
+ function sw(){try{if(navigator.serviceWorker)navigator.serviceWorker.register('/sw.js',{scope:'/'}).then(function(){return navigator.serviceWorker.ready}).then(function(r){if(app&&navigator.standalone===true&&r.active)r.active.postMessage({orbuni:'app'})}).catch(function(){})}catch(e){}}
+ if(X)setTimeout(sw,2500);
+ /* a page put in full screen by a film is not the app */
+ if(app&&!D.fullscreenElement){W.__orbApp=1;
+  var g=Storage.prototype.getItem;Storage.prototype.getItem=function(k){return k==='orb-last-active'?String(now()):g.apply(this,arguments)};
+  if(!toks().length)['orb-me','orb-at'].forEach(function(k){S.removeItem(k)});
+  var to=function(){if(!toks().length)return door();try{var l=JSON.parse(S.getItem('orb-at')||'null');if(l&&now()-l.t<18e5&&/^#x\/[\w\/.-]{1,80}$/.test(l.h))return l.h}catch(e){}return'#x/home'};
+  if((L.pathname==='/'||L.pathname==='/index.html')&&!back){try{D.documentElement.style.visibility='hidden'}catch(e){}L.replace('/app/'+to());return}
+  if(X&&!classic&&!back&&(!L.hash||L.hash==='#home')&&!/[?&](ref|look|fresh)=/.test(L.search))history.replaceState(null,'','/app/'+to());
+  else if(X&&/[?&]source=pwa\b/.test(L.search))history.replaceState(null,'','/app/'+L.hash); /* the old start-up code does not know this mark and waits, then gives up and opens the homepage */
+  if(X){var keep=function(){if(D.hidden&&toks().length&&/^#x\//.test(L.hash))S.setItem('orb-at',JSON.stringify({h:L.hash,t:now()}))};D.addEventListener('visibilitychange',keep);W.addEventListener('pagehide',function(){if(toks().length&&/^#x\//.test(L.hash))S.setItem('orb-at',JSON.stringify({h:L.hash,t:now()}))});me()}
+  return}
+ /* the first thing the portal asks for at every start is the person's own profile. The app already has it: it starts with that copy at once and asks for the new one meanwhile.
+    What a person may see or do is decided by the database, never by this copy. */
+ function me(){var f=W.fetch,used=0,K='orb-me';if(!f)return;W.fetch=function(i,o){var u=typeof i==='string'?i:i&&i.url||'',m=/\/rest\/v1\/profiles\?/.test(u);if(!m)return f.apply(this,arguments);
+   var mt=String(o&&o.method||i&&i.method||'GET').toUpperCase();if(mt!=='GET'&&mt!=='HEAD'){S.removeItem(K);used=1;return f.apply(this,arguments)}
+   var id=(/[?&]select=(?:\*|%2A)&id=eq\.([0-9a-f-]{36})$/.exec(u)||[])[1],t=toks()[0],uid='';if(!id||!t||mt!=='GET')return f.apply(this,arguments);try{uid=JSON.parse(S.getItem(t)).user.id}catch(e){}if(uid!==id)return f.apply(this,arguments);
+   var c=null;if(!used)try{c=JSON.parse(S.getItem(K)||'null')}catch(e){}if(c&&(c.id!==id||now()-c.t>6048e5))c=null;used=1;
+   var r=f.apply(this,arguments).then(function(x){if(x.ok)x.clone().text().then(function(b){try{var n=JSON.parse(b);n=Array.isArray(n)?n[0]:n;if(!n||n.id!==id)return S.removeItem(K);S.setItem(K,JSON.stringify({id:id,t:now(),b:b,ct:x.headers.get('content-type')||'application/json'}));
+     if(c){var q=JSON.parse(c.b);q=Array.isArray(q)?q[0]:q;if(['role','is_owner','must_change_password','partner_id','archived_at','status'].some(function(k){return JSON.stringify(q[k])!==JSON.stringify(n[k])}))L.reload()}}catch(e){}});else if(x.status===401||x.status===403)S.removeItem(K);return x});
+   if(!c)return r;r.catch(function(){});return Promise.resolve(new Response(c.b,{status:200,headers:{'content-type':c.ct}}))}}
+ /* ---- browser ---- */
+ var LIM=(W.matchMedia&&matchMedia('(pointer:coarse)').matches?5:15)*6e4,ID=P.getItem('orb-tab')||String(now())+Math.random().toString(36).slice(2,7);
+ function tabs(){var o={};try{o=JSON.parse(S.getItem('orb-tabs')||'{}')||{}}catch(e){}for(var k in o)if(!(now()-o[k]<LIM))delete o[k];return o}
+ function beat(gone){var o=tabs();if(gone)delete o[ID];else o[ID]=now();S.setItem('orb-tabs',JSON.stringify(o))}
+ function fresh(){return toks().some(function(k){try{var s=JSON.parse(S.getItem(k));return Math.abs(now()/1e3-(s.expires_at-s.expires_in))<180}catch(e){return false}})}
+ function busy(){var w=D.getElementById('wsx');if(W.__orbPayReturn||w&&w.classList.contains('on')||D.getElementById('pay-ov'))return 36e5;return[].some.call(D.querySelectorAll('video,audio'),function(v){return v.srcObject&&v.srcObject.active})?864e5:0}
+ function wipe(){toks().forEach(function(k){S.removeItem(k)});['orb-last-active','orb-me','orb-at'].forEach(function(k){S.removeItem(k)});P.setItem('orb-out',String(now()))}
+ var held=0;function hold(){if(held||!toks().length||!navigator.locks)return;held=1;try{navigator.locks.request('orb-tab',{mode:'shared'},function(){return new Promise(function(){})}).catch(function(){})}catch(e){}}
+ function gone(){var l=+P.getItem('orb-left')||0;return l?now()-l:0}
+ var live0=P.getItem('orb-live')==='1'&&gone()<LIM;
+ if(toks().length&&!back&&!classic){var o=tabs(),live=live0,other=Object.keys(o).some(function(k){return k!==ID}),own=/^https?:\/\/[^\/]+\/(welcome|pay|paid|agreement)\b/.test(D.referrer)&&D.referrer.indexOf(L.origin+'/')===0;
+  /* another tab said it was there a moment ago: is it really? A tab that is closed holds no lock any more */
+  if(!live&&other&&!own&&!fresh()&&navigator.locks&&navigator.locks.query)navigator.locks.query().then(function(q){if(!(q.held||[]).some(function(l){return l.name==='orb-tab'})){S.removeItem('orb-tabs');wipe();if(X)L.replace('/app/?bye='+now().toString(36)+door())}else hold()}).catch(function(){});
+  if(!live&&!other&&!own&&!fresh()){wipe();if(X&&(!L.hash||/^#(x\/|portal=|home)/.test(L.hash)))history.replaceState(null,'','/app/'+door())}}
+ if(X&&/[?&]bye=/.test(L.search))history.replaceState(null,'','/app/'+(L.hash||door()));
+ if(toks().length)P.removeItem('orb-out');P.setItem('orb-live','1');P.setItem('orb-tab',ID);P.removeItem('orb-left');if(!D.hidden)beat();else P.setItem('orb-left',String(now()));if(live0)hold();
+ var leaving=0;function out(){if(leaving)return;leaving=1;var go=function(){wipe();if(X)L.replace('/app/?bye='+now().toString(36)+door());else leaving=0};
+  try{var c=W.orbSB;if(c)return Promise.race([c.auth.signOut({scope:'local'}),new Promise(function(r){setTimeout(r,700)})]).then(go,go)}catch(e){}go()}
+ function look(){if(D.hidden)return;var a=gone();if(a>Math.max(LIM,busy())&&toks().length)return out();P.removeItem('orb-left');beat();hold()}
+ D.addEventListener('visibilitychange',function(){if(D.hidden){P.setItem('orb-left',String(now()));beat()}else look()});
+ W.addEventListener('pagehide',function(){P.setItem('orb-left',String(now()));beat(1)});W.addEventListener('pageshow',function(e){if(e.persisted)look()});
+ setInterval(function(){if(!D.hidden)look();else if(toks().length&&gone()>Math.max(LIM,busy()))out()},15e3)
+ })()}catch(e){}
 /* Portal opening (owner, 9 Dec 2026): decided here because this file is the first thing /app/ runs, so the opening covers
    the very first frame (the portal can be on screen before student.js loads). Every time the app opens while signed in,
    except within 90 seconds of the last opening; never with reduced motion or ?classic=1. student.js plays it. */

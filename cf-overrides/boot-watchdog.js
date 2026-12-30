@@ -50,6 +50,6 @@ var k=0;N.call(window,function(){var on=H.classList.contains('ox-on');if(!on){k=
   if(!signed()||authScreen())return;
   var t=Date.now()-T0;if(t<8000)return;
   var n=0;try{n=+(sessionStorage.getItem(K)||0)}catch(e){n=1}
-  if(n<1){clearInterval(iv);try{sessionStorage.setItem(K,'1')}catch(e){}location.reload();return}
+  if(n<1){clearInterval(iv);try{sessionStorage.setItem(K,'1')}catch(e){}/* never start twice from the same kept copy */try{var go=function(){go=function(){};location.reload()};setTimeout(function(){go()},600);caches.delete('orbuni-shell-1').then(function(){go()},function(){go()})}catch(e){location.reload()}return}
   if(t>9000)show()},500);
 }catch(e){}})();
