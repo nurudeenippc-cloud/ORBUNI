@@ -39,8 +39,9 @@ html.lk-door #acard.lk-c .lk-bx input{position:absolute;inset:0;width:100%;heigh
 .lk-out{margin:0 0 16px;padding:11px 14px;border-radius:12px;background:var(--lk-fill);color:var(--lk-tx);font:400 14px/1.45 var(--lk-f);text-align:center}.lk-c[data-lk="2"] .lk-out{display:none}
 /* this phone knows the person: with the code on, one tap on Continue sends it */
 html.lk-door #auth #acard.lk-c[data-lk="w"][data-cd] :is(.lk-p,.btn-p.btn-w,.si-lb){display:none!important}html.lk-door #auth #acard.lk-c[data-lk="w"][data-cd] .lk-go{display:flex!important}.lk-c[data-lk="2"] .lk-alt0{display:none!important}
+html.lk-door #acard.lk-c,#lk-sc{animation:lkIn .28s ease-out}@keyframes lkIn{from{opacity:0}}@media(prefers-reduced-motion:reduce){html.lk-door #acard.lk-c,#lk-sc{animation:none}}
 /* the old form waited 1.5 s behind a curtain; this one is ready the moment it is drawn (owner's recording, 30 Dec: first the photo alone, then a jump, then the form) */
-html.lk-door:not(.oc-bub-on) #auth #acard:is([data-screen="student-in"],[data-screen="partner-in"],[data-screen="team-in"]){animation:none!important}
+html.lk-door:not(.oc-bub-on) #auth #acard:is([data-screen="student-in"],[data-screen="partner-in"],[data-screen="team-in"]){animation:lkIn .28s ease-out!important}
 .lk-c .v2-head .sub{text-wrap:balance}
 html.lk-door #acard .lk-get{display:block;width:max-content;max-width:100%;margin:6px auto 0;min-height:44px;font:500 14.5px/44px var(--lk-f);color:var(--lk-link)!important;text-decoration:none}.lk-c[data-lk="2"] .lk-get{display:none!important}.lk-out a{color:var(--lk-link)!important;font-weight:600;white-space:nowrap}
 /* the other screens: new account, login link, new password */
