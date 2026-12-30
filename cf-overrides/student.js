@@ -2800,7 +2800,7 @@ function oldTarget(){var H=document.documentElement;if(H.classList.contains('ox-
 function oldOut(){try{if(OLDSKIP.test(location.search)||window.__ocOldGone)return;var u=oldTarget();if(!u)return;
  if(oldSigned()){clearTimeout(window.__ocOldT);window.__ocOldT=setTimeout(function(){var v=oldTarget();if(v&&!window.__ocOldGone){window.__ocOldGone=1;location.replace(oldBack(v))}},4000);return}
  /* an address nobody knows (/app/#anything) opens the assessment, not the homepage; a job opens its own page */
- if(u==='/'&&/^#[\w-]/.test(location.hash)&&!/^#(home|login|signup|roles|(student|partner|team)(-|$)|contact|x\/|access_token|error|(apply|job|role)-)/i.test(location.hash)&&typeof window.go==='function'){try{history.replaceState(null,'',location.pathname+location.search+'#start');window.go('start');return}catch(e){}}
+ if(u==='/'&&/^#[\w-]/.test(location.hash)&&!/^#(home|login|signup|roles|(student|partner|team)(-|$)|contact|x\/|access_token|error|(apply|job|role)-)/i.test(location.hash)&&typeof window.go==='function'){try{if(window.__AS){window.__ocOldGone=1;location.replace('/assessment/'+location.search);return}history.replaceState(null,'',location.pathname+location.search+'#start');window.go('start');return}catch(e){}}
  window.__ocOldGone=1;location.replace(oldBack(u))}catch(e){}}
 function oldBack(u){try{if(u!=='/')return u;var r=document.referrer?new URL(document.referrer):null;if(r&&r.origin===location.origin&&!/^\/app\//.test(r.pathname))return r.pathname+r.search}catch(e){}return u}
 (function wrapGo(){if(typeof window.go!=='function')return setTimeout(wrapGo,40);if(window.go.__oc)return;var g=window.go;

@@ -2,6 +2,28 @@
  "updated": "2026-12-30",
  "items": [
   {
+   "slug": "marketplace-rules",
+   "date": "2026-12-30",
+   "who": "Everyone",
+   "title": "Clear rules for buying and selling",
+   "short": "One page says what you can sell, how you get your money back and what we do when something goes wrong.",
+   "what": [
+    "The marketplace has its own rules, in plain words, for buyers and for sellers.",
+    "They say when you get your money back, who answers and how fast, and what nobody may sell here.",
+    "Sellers accept the rules before a service is sent to us. Things that are not allowed are stopped at once, with the reason."
+   ],
+   "can": [
+    "Read the rules before you buy or sell",
+    "Report a service that is not honest, from the service itself",
+    "See what is not allowed before you write your service"
+   ],
+   "steps": [
+    "Open the marketplace and tap Rules in the menu, or open myorbuni.com/marketplace/terms",
+    "To report a service, open it and tap Report this service",
+    "To sell, write your service, accept the rules once and send it to us"
+   ]
+  },
+  {
    "slug": "app-stays-signed-in",
    "date": "2026-12-30",
    "who": "Everyone",
@@ -9,7 +31,7 @@
    "short": "Open myORBUNI from your home screen and you are straight in, also on a slow connection.",
    "what": [
     "The app now stays on your phone, so it opens in a moment, even when the internet is slow.",
-    "When you are signed in it opens your portal, on the page you were on. When you are not, it opens the homepage, with Sign in at the top.",
+    "When you are signed in it opens your portal, on the page you were on. When you are not, it opens the homepage, and Sign in is in the menu.",
     "In the app you stay signed in until you sign out yourself.",
     "In a browser like Safari or Chrome you are signed out when you close the tab, or when you are away for more than 5 minutes (15 on a computer)."
    ],
@@ -247,12 +269,12 @@
    "short": "The portals do far less work in the background, so phones stay quick. And your phone remembers you: only your password is left.",
    "what": [
     "The portals used to check the whole page many times a second. Now they only look when something has changed.",
-    "Sign in once on your phone and next time you see \u201cWelcome back\u201d. Student, partner and team sign-ins are remembered separately.",
+    "Sign in once on your phone and next time you see “Welcome back”. Student, partner and team sign-ins are remembered separately.",
     "When you do something, the button itself changes at once. No more guessing whether it worked."
    ],
    "can": [
     "Sign in with only your password on your own phone",
-    "Tap \u201cNot you?\u201d to forget an account",
+    "Tap “Not you?” to forget an account",
     "Undo a lead you marked as contacted by mistake"
    ],
    "steps": [
@@ -272,7 +294,7 @@
    "title": "Type your passport details once",
    "short": "One short form with everything the university asks about you. It is checked while you type, so nothing comes back because of one wrong letter.",
    "what": [
-    "When you send an application, we ask for the details printed in your passport, where you live and your parents\u2019 names. What we already know is filled in.",
+    "When you send an application, we ask for the details printed in your passport, where you live and your parents’ names. What we already know is filled in.",
     "Every box is checked at once: a NIN in place of a passport number, a passport that has ended, a date that cannot be right.",
     "No passport yet? Say so and carry on. Home reminds you to add it the day you have it."
    ],
@@ -498,7 +520,7 @@
    "img": "ai",
    "alt": "The myORBUNI AI with a finished bill of $1,500, ready to send",
    "what": [
-    "Write it the way you would write to a colleague: \u201csend Jonah a $150 bill for translation, due next Friday\u201d. The AI fills in the whole thing and shows it as a finished card. Read it, press the button, done.",
+    "Write it the way you would write to a colleague: “send Jonah a $150 bill for translation, due next Friday”. The AI fills in the whole thing and shows it as a finished card. Read it, press the button, done.",
     "It knows your own students, your bills and your wallet, so you can also just ask: who has not paid yet, who still needs a passport, how much came in this month."
    ],
    "can": [
@@ -614,7 +636,7 @@
     "Press Statements and activity to download a month."
    ],
    "know": [
-    "A month\u2019s statement is ready on the first day of the next month."
+    "A month’s statement is ready on the first day of the next month."
    ],
    "qa": []
   },

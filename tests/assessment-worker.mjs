@@ -1,0 +1,18 @@
+// The switch for the new assessment: node assessment-worker.mjs <built worker> on|off
+import {Miniflare,Response} from 'miniflare';import fs from 'fs';const S='/tmp/claude-0/s/262798555277/scratchpad/',ON=process.argv[3]==='on',R='/home/user/ORBUNI/cf-overrides/';let bad=0;const ok=(c,m)=>{console.log((c?'✓ ':'✗ ')+m);if(!c)bad++};
+const P='<!doctype html><html lang="en"><head><title>x</title></head><body><header></header><a class="btn" href="/app/#start">Free assessment</a><a href="https://myorbuni.com/app/#start">Start</a><a href="/app/">Sign in</a><footer><a href="/faq/">Questions</a></div></footer></body></html>',H={headers:{'content-type':'text/html; charset=utf-8'}};
+const mf=new Miniflare({modules:true,script:fs.readFileSync(S+process.argv[2],'utf8'),compatibilityDate:'2025-10-01',d1Databases:{DB:'x'},async outboundService(q){const u=new URL(q.url),j=x=>new Response(JSON.stringify(x),{headers:{'content-type':'application/json'}});
+ if(/ref_code_ok/.test(u.pathname))return j((await q.json()).p_code!=='p-00000000');if(u.pathname.startsWith('/rest/v1/'))return j([]);
+ if(u.hostname==='cdn.jsdelivr.net'){const p=R+u.pathname.split('/cf-overrides/')[1];if(fs.existsSync(p))return new Response(fs.readFileSync(p))}
+ if(u.pathname==='/sitemap.xml')return new Response('<urlset>\n<url><loc>https://myorbuni.com/</loc></url>\n</urlset>',{headers:{'content-type':'application/xml'}});
+ if(u.pathname==='/articles/do-you-need-ielts/')return new Response(fs.readFileSync(S+'ans/site/article.html','utf8'),H);return new Response(P,H)}});
+const g=async(p,h={})=>{const r=await mf.dispatchFetch('https://myorbuni.com'+p,{redirect:'manual',cf:{country:'NG'},headers:{'user-agent':'Mozilla/5.0 (iPhone) Safari','accept':'text/html',...h}});return [r,await r.text()]};
+const T=ON?'/assessment/':'/app/#start';
+for(const p of ['/r/p-1a2b3c4d','/r/s-1a2b3c4d/','/start/p-1a2b3c4d','/START/P-1A2B3C4D/','/?ref=p-1a2b3c4d','/app/?ref=s-1a2b3c4d']){const [r]=await g(p);ok(r.status===302&&r.headers.get('location')===T&&/orb_ref=[ps]-1a2b3c4d;/.test(r.headers.get('set-cookie')||''),p+' opens '+r.headers.get('location')+' and is remembered')}
+{const [r]=await g('/r/p-00000000');ok(r.headers.get('location')===T&&!r.headers.get('set-cookie'),'a made-up link opens the page and is not remembered')}
+for(const p of ['/','/about/','/faq/','/articles/do-you-need-ielts/','/universities/yasar-university/','/study/nursing-in-turkey/','/answers/','/whats-new/','/marketplace/','/marketplace/terms/','/careers/','/get/','/housing/','/partners/']){const [r,t]=await g(p);const old=(t.replace(/<script[\s\S]*?<\/script>/g,'').match(/href="(https:\/\/myorbuni\.com)?\/app\/#(start|quiz|assessment)"/g)||[]).length,nw=(t.match(/href="(https:\/\/myorbuni\.com)?\/assessment\/"/g)||[]).length;ok(r.status===200&&(ON?old===0:nw===0),p+' old links '+old+', new links '+nw)}
+{const [r,t]=await g('/assessment/');ok(r.status===200&&/noindex/.test(t.slice(0,3000))===!ON&&!/\{\{/.test(t)&&/connect\.facebook\.net/.test(r.headers.get('content-security-policy'))&&/x\/consent\.js\?v=[0-9a-f]{8}r"/.test(t),'the page itself, '+(ON?'open to Google':'hidden from Google'))}
+{const [,t]=await g('/app/');ok(/window\.__AS=1/.test(t)===ON&&(!ON||t.indexOf('window.__AS=1')<t.indexOf('x/consent.js')),'the portal page knows the switch before anything runs')}
+{const [,t]=await g('/sitemap.xml');ok(t.includes('/assessment/')===ON,'sitemap')}
+for(const p of ['/fr/','/ar/']){const [r,t]=await g(p);console.log('  ',p,r.status,(t.match(/href="[^"]*(#start|\/assessment\/)"/g)||[]).join(' '))}
+await mf.dispose();console.log(bad?'BAD '+bad:'all good');
