@@ -1,0 +1,4 @@
+-- Applied 30 Dec 2026 as migration "meeting_rooms": two tables that only the edge function meet-room (service role) touches; row security on, no rules, nothing for anon or signed-in people.
+-- meet_rooms(id, code unique, title, host_id, created_at, live_at, last_seen_at, ended_at, ended_by)
+-- meet_people(id, room_id, profile_id, name, photo, key_hash, is_host, sfu_session, tracks, mic, cam, hand, joined_at, last_seen_at, left_at, removed, pulls, rx_bytes, tx_bytes, ip_hash, ua)
+-- sfu_budget() also counts meet_people.rx_bytes, so a month of meetings can never cost money: over the limit it becomes sound only.
