@@ -60,15 +60,17 @@ async function sellerOf(svc: any, x: any): Promise<{ id: string; team: boolean; 
   if (!x?.seller_id) return null;
   const { data: m } = await svc.from("profiles").select("id, first_name, last_name, role, archived_at, is_owner").eq("id", x.seller_id).maybeSingle(); if (!m) return null;
   const own = !!x.company || !!m.is_owner; /* the owner has one account: ours */
-  const { data: w } = own ? { data: { account_id: PLATFORM_BIZ } } : await svc.from("team_wallets").select("account_id").eq("profile_id", m.id).maybeSingle();
-  return { id: m.id, team: true, company: own, name: own ? "myORBUNI" : ((m.first_name || "") + " " + (m.last_name || "")).trim(), ok: ["staff", "admin"].includes(m.role) && !m.archived_at, whop_account_id: w?.account_id || null };
+  const { data: w } = own ? { data: { account_id: PLATFORM_BIZ } } : await svc.from("team_wallets").select("account_id, biz_account_id").eq("profile_id", m.id).maybeSingle();
+  /* a teammate's sales land in the business account once it is open; a service made before that keeps the wallet it was made in */
+  let made: string | null = null; if (!own && w?.biz_account_id) { const sid = x.service_id || (x.product_id ? x.id : null); if (sid) { const { data: q } = await svc.from("market_services").select("product_id, product_account").eq("id", sid).maybeSingle(); if (q?.product_id) made = q.product_account || w.account_id; } }
+  return { id: m.id, team: true, company: own, name: own ? "myORBUNI" : ((m.first_name || "") + " " + (m.last_name || "")).trim(), ok: ["staff", "admin"].includes(m.role) && !m.archived_at, whop_account_id: own ? w?.account_id || null : made || (w as any)?.biz_account_id || w?.account_id || null };
 }
 async function serviceProduct(svc: any, s: any, acc: string): Promise<{ id?: string; error?: string }> {
   const about = { title: String(s.title || "Service").slice(0, 80), headline: String(s.summary || "").slice(0, 80) || null, description: String(s.details || s.summary || "").slice(0, 1500) || null };
   if (s.product_id) { await whopCall("PATCH", "/products/" + s.product_id, about).catch(() => null); return { id: s.product_id }; }
   const pr = await whop("/products", { account_id: acc, ...about, visibility: "hidden", metadata: { orbuni_service_id: s.id, ...(s.partner_id ? { orbuni_partner_id: s.partner_id } : { orbuni_team_id: s.seller_id }), kind: "service", category: s.category || "" } }, "orbuni-svc-" + s.id);
   if (!pr.ok || !/^prod_/.test(String(pr.j?.id || ""))) { const e = whopErr(pr); await svc.from("market_services").update({ product_error: e.slice(0, 300) }).eq("id", s.id); return { error: e }; }
-  await svc.from("market_services").update({ product_id: String(pr.j.id), product_error: null }).eq("id", s.id);
+  await svc.from("market_services").update({ product_id: String(pr.j.id), product_account: acc, product_error: null }).eq("id", s.id);
   return { id: String(pr.j.id) };
 }
 async function serviceSales(svc: any, s: any, acc: string): Promise<{ ok: boolean; seen: number; paid: string[] }> {

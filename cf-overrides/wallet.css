@@ -32,3 +32,7 @@
 .mw-ch .mb-c{width:26px;height:26px}.mw-br>span.mb-c{flex:none!important;display:block!important}
 @media (max-width:359px){.mw-top .mw-lb{display:none}}
 .mw-top .lv-p{height:44px;padding:0 13px 0 9px}
+
+/* two accounts: the sheet of a team member, and the second line in the owner's list */
+.mw-sum{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 6px;padding:0 0 12px;border-bottom:1px solid var(--ox-line,#2f3336)}.mw-sum small{font-size:14px;color:var(--ox-mute,#71767b)}.mw-sum b{font-size:22px;line-height:28px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.mw-ar[data-k]{cursor:pointer}.mw-ar[data-k]>.oxi{width:18px;height:18px;flex:none;color:var(--ox-mute,#71767b)}
+.mw-ar.mw-2{cursor:default;min-height:54px;padding:2px 0 10px 54px;margin-top:-6px}.mw-ar.mw-2 .mw-co{width:30px;height:30px}
