@@ -231,8 +231,9 @@ try{(function(){var L=location;if(!/^\/app\/?(index\.html)?$/.test(L.pathname)||
   function start(){
     fixPolicy();setTimeout(fixPolicy,1500);
     try{if(!/^\/app\//.test(location.pathname))track("page")}catch(e){}
-    if(consent()||gpc())return;
-    setTimeout(function(){if(!consent())show(false)},600)}
+    /* the installed app measures nothing, so it has nothing to ask; and the question never lies over the sign-in button (owner's recording, 30 Dec): it waits until that page is gone */
+    if(consent()||gpc()||window.__orbApp)return;
+    setTimeout(function ask(){if(consent())return;if(document.getElementById("acard")&&/\blk-door\b/.test(document.documentElement.className)||/^#(login|(student|partner|team)-in)/.test(location.hash))return setTimeout(ask,1000);show(false)},600)}
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
 })();
 

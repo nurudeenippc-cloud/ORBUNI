@@ -18,8 +18,8 @@
     "Sign out everywhere from Settings if you lose a phone"
    ],
    "steps": [
-    "Add myORBUNI to your home screen",
-    "Sign in once",
+    "Open myorbuni.com/get on your phone and follow the short steps. No sign-in is needed to install",
+    "Open the app and sign in once. One sign-in works for students and partners",
     "Next time, just open it"
    ]
   },
@@ -247,12 +247,12 @@
    "short": "The portals do far less work in the background, so phones stay quick. And your phone remembers you: only your password is left.",
    "what": [
     "The portals used to check the whole page many times a second. Now they only look when something has changed.",
-    "Sign in once on your phone and next time you see “Welcome back”. Student, partner and team sign-ins are remembered separately.",
+    "Sign in once on your phone and next time you see \u201cWelcome back\u201d. Student, partner and team sign-ins are remembered separately.",
     "When you do something, the button itself changes at once. No more guessing whether it worked."
    ],
    "can": [
     "Sign in with only your password on your own phone",
-    "Tap “Not you?” to forget an account",
+    "Tap \u201cNot you?\u201d to forget an account",
     "Undo a lead you marked as contacted by mistake"
    ],
    "steps": [
@@ -272,7 +272,7 @@
    "title": "Type your passport details once",
    "short": "One short form with everything the university asks about you. It is checked while you type, so nothing comes back because of one wrong letter.",
    "what": [
-    "When you send an application, we ask for the details printed in your passport, where you live and your parents’ names. What we already know is filled in.",
+    "When you send an application, we ask for the details printed in your passport, where you live and your parents\u2019 names. What we already know is filled in.",
     "Every box is checked at once: a NIN in place of a passport number, a passport that has ended, a date that cannot be right.",
     "No passport yet? Say so and carry on. Home reminds you to add it the day you have it."
    ],
@@ -498,7 +498,7 @@
    "img": "ai",
    "alt": "The myORBUNI AI with a finished bill of $1,500, ready to send",
    "what": [
-    "Write it the way you would write to a colleague: “send Jonah a $150 bill for translation, due next Friday”. The AI fills in the whole thing and shows it as a finished card. Read it, press the button, done.",
+    "Write it the way you would write to a colleague: \u201csend Jonah a $150 bill for translation, due next Friday\u201d. The AI fills in the whole thing and shows it as a finished card. Read it, press the button, done.",
     "It knows your own students, your bills and your wallet, so you can also just ask: who has not paid yet, who still needs a passport, how much came in this month."
    ],
    "can": [
@@ -614,7 +614,7 @@
     "Press Statements and activity to download a month."
    ],
    "know": [
-    "A month’s statement is ready on the first day of the next month."
+    "A month\u2019s statement is ready on the first day of the next month."
    ],
    "qa": []
   },

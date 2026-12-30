@@ -71,10 +71,7 @@
     if(CODE.chk) return; CODE.chk = 1; o.classList.add("lk-ck"); i.readOnly = true; var c = cli(), r, m = "";
     try{ r = await c.auth.verifyOtp({ email:v, token:i.value, type:"email" }); }catch(e){ r = { error:e || {} }; }
     if(r && !r.error && r.data && r.data.session){
-      var d = a.getAttribute("data-lkd"), q = null; try{ q = await c.from("profiles").select("role").eq("id", r.data.user.id).maybeSingle(); }catch(e){}
-      var bad = q && q.data && window.gDoor ? gDoor(d, q.data.role) : null;
-      if(!bad){ try{ localStorage.removeItem("orb_signin"); }catch(e){} keep(null); o.classList.add("lk-ok"); tap("success"); try{ window.__ofxPlay && window.__ofxPlay(true); }catch(e){} setTimeout(enter, 260); return; }
-      try{ await c.auth.signOut({ scope:"local" }); }catch(e){} CODE.chk = 0; keep(null); clearInterval(CODE.t); o.remove(); step(a, 1); say(a, bad); return shake(a);
+      { try{ localStorage.removeItem("orb_signin"); }catch(e){} keep(null); o.classList.add("lk-ok"); tap("success"); try{ window.__ofxPlay && window.__ofxPlay(true); }catch(e){} setTimeout(enter, 260); return; } /* every door takes every account: the portal that opens is the person's own (30 Dec) */
     }
     CODE.chk = 0; o.classList.remove("lk-ck"); i.readOnly = false; m = String((r && r.error && (r.error.code + " " + r.error.message)) || ""); i.value = ""; draw();
     say(a, /rate_limit|429/i.test(m) ? "Too many tries. Wait a minute, then ask for a new code." : /fetch|network|load failed/i.test(m) ? "No connection. Check your internet and type the code again." : "That code is not right, or it is too old. Check it, or send a new one."); shake(a); i.focus({ preventScroll:true });
@@ -86,6 +83,12 @@
     a.querySelector(".lk-who b").textContent = v; step(a, 2); tap("tick"); var p = pass(a);
     if(p.value){ var go = a.querySelector(".btn-p.btn-w"); if(go) return go.click(); } /* the phone filled in both: one tap is enough */
     p.focus({ preventScroll:true });
+  }
+  function first(a, h, sub, e){
+    h.querySelector("h2").textContent = "Welcome to myORBUNI"; if(sub) sub.textContent = "Universities, housing, payments and your people, in one app.";
+    var o = D.createElement("div"); o.className = "lk-h0"; o.innerHTML = '<button type="button" class="p">Sign in</button><a class="s" href="/app/?new=1#start">Start my application</a><p><a href="/?site=1">Look around first</a><a href="/partners/apply/">Become a partner</a></p>'; h.after(o);
+    o.querySelector(".p").onclick = function(){ L.seen = 1; o.remove(); h.querySelector("h2").textContent = "Sign in"; if(sub) sub.textContent = "One sign-in for students, partners and the team."; a.dataset.lk = "1"; a.classList.add("lk-u"); tap("tick"); e.focus({ preventScroll:true }); };
+    a.dataset.lk = "0";
   }
   function build(a, scr){
     var d = DOOR[scr], h = a.querySelector(".v2-head"), e = mail(a), p = pass(a); if(!h || !e || !p) return; a.classList.add("lk-c"); a.setAttribute("data-lkd", scr);
@@ -100,8 +103,11 @@
     var t = D.createElement("p"); t.className = "lk-legal"; t.innerHTML = 'By continuing you agree to the <a href="/terms/">Terms</a> and the <a href="/privacy/">Privacy Policy</a>.'; var ft = a.querySelector(".v2-foot"); (ft || a.lastElementChild).before(t);
     /* the other way in, and why somebody has to sign in again */
     var al = D.createElement("button"); al.type = "button"; al.className = "lk-pw lk-alt0"; al.hidden = true; al.textContent = "Use my password instead"; al.onclick = function(){ var v = (e.value || "").trim(); CODE.pw = 1; mark(a); er.hidden = true; if(a.dataset.lk === "w"){ p.focus({ preventScroll:true }); return; } if(v) next(a); else e.focus(); }; go.after(al);
-    try{ if(Date.now() - (+sessionStorage.getItem("orb-out") || 0) < 6e5){ var nt = D.createElement("p"); nt.className = "lk-out"; nt.setAttribute("role", "status"); nt.textContent = "You were signed out because you left the browser. The myORBUNI app on your home screen keeps you signed in."; h.after(nt); } }catch(x){}
+    try{ if(Date.now() - (+sessionStorage.getItem("orb-out") || 0) < 6e5){ var nt = D.createElement("p"); nt.className = "lk-out"; nt.setAttribute("role", "status"); nt.innerHTML = 'You were signed out because you left the browser. The app keeps you signed in. <a href="/get/">Get the app</a>'; h.after(nt); } }catch(x){}
     mark(a); var cd = CODE.on && kept(scr); if(cd){ e.value = cd.e; setTimeout(function(){ if(a.isConnected && a.dataset.lk !== "c") code(a, cd.e, Math.max(0, 60 - Math.round((Date.now() - cd.t) / 1000))); }, 0); }
+    if(!app()){ var ga = D.createElement("a"); ga.className = "lk-get"; ga.href = "/get/"; ga.textContent = "Get the app and stay signed in"; (ft || t).after(ga); }
+    /* the app on a phone that does not know anybody yet opens on its own first page, not on a form (owner, 30 Dec: "the first thing I'm seeing is the sign in page instead of the home screen") */
+    if(app() && !L.seen && !cd && !a.classList.contains("si-back") && !a.querySelector(".err")){ first(a, h, sub, e); return; }
     a.dataset.lk = "1"; if(innerWidth > 860) setTimeout(function(){ if(a.dataset.lk === "1" && a.isConnected) e.focus({ preventScroll:true }); }, 400);
   }
   /* a = one of the three doors; without it "card" is another screen of the sign-in (new account, login link, new password): same picture, same style, its own fields and buttons */
@@ -118,6 +124,7 @@
     a.classList.remove("lk-s"); if(a.getAttribute("data-lkd") !== scr || !a.querySelector(".lk-go")) build(a, scr); if(a.classList.contains("si-back")) known(a, scr);
     var g = a.querySelector(".oc-g"), go = a.querySelector(a.dataset.lk === "w" && !a.hasAttribute("data-cd") ? ".btn-p.btn-w" : ".lk-alt0") || a.querySelector(".lk-go"); if(a.dataset.lk === "w" && a.querySelector(".err")) go = null; if(g && go && go.nextElementSibling !== g){ go.after(g); var o = g.querySelector(".oc-g-or"); if(o){ g.insertBefore(o, g.firstChild); o.innerHTML = "<span>or</span>"; } }
     var er = a.querySelector(".err"), bp = a.querySelector(".btn-p.btn-w"); if(er && bp && a.dataset.lk === "w" && bp.nextElementSibling !== er){ var nx = er.nextElementSibling; bp.after(er); if(nx && nx.matches("button:not(.btn-p)")) er.after(nx); }
+    if(a.dataset.lk === "0" && er){ var p0 = a.querySelector(".lk-h0 .p"); if(p0) p0.click(); }
     if(a.dataset.lk === "1" && er){ step(a, /password/i.test(a.querySelector(".err").textContent) && mail(a).value ? 2 : 1); }
   };
 

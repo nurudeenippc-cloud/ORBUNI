@@ -2868,14 +2868,14 @@ function gTick(){var a=document.getElementById('acard');if(!a)return;var scr=a.g
 setInterval(gTick,300);
 /* back from Google: the door has to match the account, exactly like the password form. The page may already be opening the portal by
    the time this file arrives, so it watches for the account instead of wrapping the opening. */
-function gDoor(d,r){var ok={'student-in':/^student$/,'partner-in':/^(partner|admin|staff)$/,'team-in':/^(admin|staff)$/}[d];if(!ok||ok.test(r))return null;return r==='partner'?'That is a partner account. Use Partner sign-in, at the bottom of this screen.':r==='student'?'That is a student account. Use Student sign-in, at the bottom of this screen.':'That is a myORBUNI team account. Use Team sign-in, at the bottom of this screen.'}
 function gErr(m){var a=document.getElementById('acard');if(!a)return;var o=a.querySelector('.err');if(o)o.remove();var d=document.createElement('div');d.className='err';d.setAttribute('role','alert');d.textContent=m;var b=a.querySelector('.oc-g');if(b)b.insertBefore(d,b.querySelector('.oc-g-or'));else{b=a.querySelector('.btn-w');if(b)b.parentNode.insertBefore(d,b.nextSibling);else a.appendChild(d)}}
 function gBack(){var d=null;try{var m=(localStorage.getItem('oc-gdoor')||'').split('|');if(m[1]&&Date.now()-m[1]<15*60e3)d=m[0];else if(m[0])localStorage.removeItem('oc-gdoor')}catch(e){}if(!d)return;var n=0,iv=setInterval(async function(){
   var pr=null;try{pr=(typeof PROF!=='undefined'&&PROF)||(window.OX&&OX.prof&&OX.prof())||null}catch(e){}if(!pr||!pr.role){if(++n>400)clearInterval(iv);return}
-  clearInterval(iv);try{localStorage.removeItem('oc-gdoor')}catch(e){}var bad=gDoor(d,pr.role);if(!bad)return;
+  clearInterval(iv);try{localStorage.removeItem('oc-gdoor')}catch(e){}if(pr.role!=='student'||d==='student-in')return;var bad=null; /* 30 Dec: every door takes every account and opens the person's own portal; only a brand-new Google account made by mistake at the partner or team door is still explained */
   var H=document.documentElement,k=gCli(),em=pr.email||'this Google account';H.classList.add('oc-gwait');
   if(pr.role==='student'){var fresh=false;try{var q=await k.rpc('google_wrong_door');fresh=!!(q&&!q.error&&q.data===true)}catch(e){}
    if(fresh)bad=d==='team-in'?'There is no team account for '+em+'. Use the Google account your invite was sent to.':'There is no partner account for '+em+' yet. Use the email you applied with, or apply to become a partner.'}
+  if(!bad){H.classList.remove('oc-gwait');return}
   try{sessionStorage.setItem('oc-gsay',JSON.stringify([d,bad.replace(/\bOrbuni\b/g,'myORBUNI')]))}catch(e){}
   try{await k.auth.signOut({scope:'local'})}catch(e){}try{Object.keys(localStorage).filter(function(x){return /^sb-.*-auth-token/.test(x)}).forEach(function(x){localStorage.removeItem(x)})}catch(e){}
   history.replaceState(null,'','/app/#'+d);location.reload()},120)}
