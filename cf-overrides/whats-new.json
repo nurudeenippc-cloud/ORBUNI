@@ -2,6 +2,30 @@
  "updated": "2026-12-30",
  "items": [
   {
+   "slug": "meetings-with-a-link",
+   "date": "2026-12-30",
+   "who": "The team and everyone they invite",
+   "title": "Meetings with a link",
+   "short": "The team starts a video meeting in Space and sends the link. Whoever opens it joins at once, without an account.",
+   "what": [
+    "A camera button in Space starts a meeting and gives you a link.",
+    "Send the link to WhatsApp, copy it, or ask the whole team with one tap.",
+    "Guests type their name and they are in. No account and no download.",
+    "Camera, microphone and, on a laptop, the shared screen.",
+    "The person who started it can end it for everyone. Nothing is recorded."
+   ],
+   "can": [
+    "Meet the team or a partner face to face",
+    "Show your screen from a laptop",
+    "Make the meeting small and keep using the app"
+   ],
+   "steps": [
+    "Open Space and tap the camera at the top",
+    "Tap Start a meeting",
+    "Send the link, then tap Join now"
+   ]
+  },
+  {
    "slug": "calm-opening",
    "date": "2026-12-30",
    "who": "Students, partners and the team",

@@ -27,3 +27,5 @@ async function leads(){if(role()!=='team'||D.hidden||!/^(leads|home)$/.test(OX.c
 setInterval(function(){start();if(FOR)leads()},1500);start();
 D.addEventListener('visibilitychange',function(){if(!D.hidden&&want)ask()});window.addEventListener('online',function(){if(FOR)ask()});
 window.ORBFAR={got:got,n:N,tables:TB}})();
+/* meetings with a link (meets.js): the button in Space, the room on top of the app */
+(function(){var q=document.querySelector('script[src*="live.js"]'),l=document.createElement('script');l.src=(q?q.src:'/assets/claude/x/live.js').replace('live.js','meets.js');l.async=true;document.head.appendChild(l)})();

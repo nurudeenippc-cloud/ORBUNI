@@ -2149,6 +2149,7 @@ function appsBarLegend(){try{var t=document.getElementById('ox-apps-t');if(!t)re
    nothing): WhatsApp hand-over, enquiries, payments, system alerts, "leads waiting"; students' payment receipts go to
    Payments & receipts. Students also get a bell with an unread count (top bar on phones, sidebar on laptops). ===== */
 function nxRoute(n){var r=OX.role,et=n.entity_type||'',k=n.kind||'',t=String(n.title||''),p=n.payload||{};
+ if(et==='meet'&&p.code&&window.orbMeet){orbMeet(p.code);return true}
  if(p.go==='wallet'&&r==='partner'){OX.go('wallet','wallet');return true}
  if(p.go==='team_wallet'&&r==='team'){orbWallet();return true}
  if(et==='bill'&&p.code){if(r==='partner'&&window.OXP3&&OXP3.bill){setTimeout(function(){OXP3.bill(p.code)},80);return true}if(/^[a-z0-9]{6,20}$/.test(p.code)){location.href='/pay/'+p.code;return true}}

@@ -245,7 +245,8 @@ async function sendPush(sb: any, profileId: string, title: string, body: string 
 
   const payload = JSON.stringify({
     title, body: body || "", kind,
-    url: staff ? portalUrl(kind) : PORTAL, tag: kind,
+    /* "started a meeting": the tap opens the meeting itself */
+    url: (/https:\/\/myorbuni\.com\/meet\/[a-z]{3}-[a-z]{4}-[a-z]{3}/.exec(body || "") || [])[0] || (staff ? portalUrl(kind) : PORTAL), tag: kind,
     important: kind === "application_submitted" || kind === "message_received" || kind === "payment_received"
   });
 

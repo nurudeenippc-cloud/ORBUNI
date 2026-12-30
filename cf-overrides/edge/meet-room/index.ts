@@ -73,11 +73,22 @@ export async function act(b: any, auth: string, ip: string, ua: string): Promise
       const out = []; for (const x of r) { const l = await live(x.id); if (l.length || x.host_id === u!.id) out.push({ code: x.code, title: x.title, link: SITE + x.code, host: x.host?.first_name || "", me: x.host_id === u!.id, people: l.length, faces: l.slice(0, 4).map((p: any) => ({ name: p.name, photo: p.photo })), at: x.created_at }); }
       return { rooms: out };
     }
+    case "planned": { /* the Join button of a planned meeting: the same room for everybody who belongs to it */
+      const u = await who(auth); if (!u) no(401, "auth"); if (!UUID.test(String(b.meeting))) no(400, "meeting");
+      const m = (await db("meetings?select=id,title,channel_id,host_id,guest_id,invitees,status,starts_at,ends_at&id=eq." + b.meeting))[0] || no(404, "nolink");
+      const inside = u!.id === m.host_id || u!.id === m.guest_id || (m.invitees || []).includes(u!.id) || (m.channel_id && (await db("channel_members?select=profile_id&channel_id=eq." + m.channel_id + "&profile_id=eq." + u!.id)).length > 0); if (!inside) no(403, "team");
+      if (m.status !== "scheduled") no(410, "ended"); if (Date.parse(m.starts_at) - Date.now() > 900000) no(425, "early");
+      let r = (await db("meet_rooms?select=code,ended_at&meeting_id=eq." + m.id))[0];
+      if (!r) try { r = (await db("meet_rooms?select=code,ended_at", "POST", { code: newCode(), title: clean(m.title, 80) || "Team meeting", host_id: m.host_id || u!.id, meeting_id: m.id }, true))[0]; } catch { r = (await db("meet_rooms?select=code,ended_at&meeting_id=eq." + m.id))[0]; }
+      return r.ended_at ? no(410, "ended") : { code: r.code };
+    }
     case "call_team": {
       const u = await who(auth); if (!u?.team) no(403, "team"); const r = await roomBy(b.code); if (r.ended_at) no(410, "ended");
       const t = (await db("profiles?select=id&role=in.(admin,staff)&id=neq." + u!.id)).map((x: any) => x.id); if (!t.length) return { ok: true, sent: 0 };
       const ago = await db("notifications?select=id&entity_type=eq.meet&entity_id=eq." + r.id + "&created_at=gt." + encodeURIComponent(iso(-60000))); if (ago.length) no(429, "wait");
       await db("rpc/notify_people", "POST", { p_people: t, p_kind: "message_received", p_title: (u!.first_name || "Your team") + " started a meeting", p_body: r.title + "\nJoin now: " + SITE + r.code, p_entity_type: "meet", p_entity_id: r.id, p_payload: { url: "/meet/" + r.code, code: r.code, critical: true } });
+      /* the phones ring now, not at the next two-minute round */
+      later(fetch(URL_ + "/functions/v1/send-alerts", { method: "POST", headers: { apikey: ANON, "content-type": "application/json", "x-orb-secret": env("ORB_CRON_SECRET") }, body: "{}" }));
       return { ok: true, sent: t.length };
     }
     case "info": { const r = await roomBy(b.code); if (r.ended_at) return { ended: true, title: r.title }; const l = await live(r.id); return { title: r.title, people: l.length, faces: l.slice(0, 5).map((p: any) => ({ name: p.name.split(" ")[0], photo: p.photo })) }; }
