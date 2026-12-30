@@ -41,3 +41,15 @@ export async function readAll(svc: any, email: string, password: string) {
   const by: Record<string, number> = {}; for (const a of apps) { const k = String(a.application_status?.label); by[k] = (by[k] || 0) + 1; }
   return { ok: true, applications: apps.length, commissions: com.length, new_ones: apps.filter((a: any) => !was.has(Number(a.id))).length, changed: changed.length, linked, asked, by, seasons: [...new Set(apps.map((a: any) => a.season?.name))] };
 }
+
+/* How files, notes and missing documents are built at ASKUNI, for our own linked applications. Only GET. Values are kept for labels only; names, texts and links become their kind. */
+export async function shape(svc: any, email: string, password: string) {
+  const one = async (path: string, init: RequestInit = {}) => { const r = await fetch(BASE + path, { ...init, headers: { accept: "application/json", "content-type": "application/json", ...(init.headers || {}) }, signal: AbortSignal.timeout(25000) }); return { s: r.status, j: await r.json().catch(() => null) as any }; };
+  const li = await one("/login/?role=3", { method: "POST", body: JSON.stringify({ email, password }) }); if (li.s !== 200 || !li.j?.token) return { ok: false, step: "sign in", status: li.s };
+  const h = { authorization: "Token " + li.j.token }, KEEP = /^(label|type|status|file_type|document_type|doc_type|extension|category|is_[a-z_]+|key|field|action|required)$/;
+  const mask = (v: any, k = "", d = 0): any => v == null ? null : Array.isArray(v) ? v.slice(0, 12).map((x) => mask(x, k, d + 1)) : typeof v === "object" ? (d > 6 ? "…" : Object.fromEntries(Object.entries(v).map(([a, b]) => [a, mask(b, a, d + 1)]))) : KEEP.test(k) || typeof v === "boolean" ? v : typeof v === "number" ? "number" : /^https?:/.test(v) ? "link ." + String(v).split("?")[0].split(".").pop()!.slice(0, 5) + " @" + new URL(v).host : /^\//.test(v) ? "path ." + String(v).split("?")[0].split(".").pop()!.slice(0, 5) : "text " + String(v).length;
+  const { data: L } = await svc.from("askuni_applications").select("askuni_app_id,application_id,askuni_status").order("askuni_app_id", { ascending: false }).limit(60);
+  const pick = [...(L || []).filter((x: any) => x.application_id).slice(0, 1), ...(L || []).filter((x: any) => x.askuni_status === "Offer sent").slice(0, 1), ...(L || []).filter((x: any) => x.askuni_status === "Acceptance letter sent").slice(0, 1)], out: any = {};
+  for (const a of pick) { const id = a.askuni_app_id, o: any = {}; for (const p of ["", "files/", "logs/", "chats/", "next_status/"]) { const r = await one("/application/" + id + "/" + p, { headers: h }); o[p || "app"] = [r.s, mask(r.j)]; } out[a.askuni_status + (a.application_id ? " (ours)" : "")] = o; }
+  return { ok: true, out };
+}
