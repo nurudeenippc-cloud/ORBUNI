@@ -2,6 +2,28 @@
  "updated": "2026-12-30",
  "items": [
   {
+   "slug": "your-country",
+   "date": "2026-12-30",
+   "who": "Everyone",
+   "title": "myORBUNI speaks the language of your country",
+   "short": "Arabic in Arab countries, French in French-speaking countries, English in English-speaking countries. And every country has its own marketplace.",
+   "what": [
+    "The website opens in the language of the country you are in. In other countries it uses the language of your phone.",
+    "If you choose a language yourself, we remember it and never change it.",
+    "In the marketplace you only see services in the country you are in. Somebody in Nigeria sees Nigeria, somebody in Türkiye sees Türkiye."
+   ],
+   "can": [
+    "Read the start page and the free assessment in Arabic, French or English",
+    "Change the language at any time with the globe",
+    "Sell to the people around you"
+   ],
+   "steps": [
+    "Open myorbuni.com",
+    "To change the language, tap the globe or the language at the bottom of the page",
+    "Open the marketplace: the name of your country is at the top"
+   ]
+  },
+  {
    "slug": "marketplace-rules",
    "date": "2026-12-30",
    "who": "Everyone",

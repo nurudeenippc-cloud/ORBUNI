@@ -30,9 +30,9 @@ try{(function(){var L=location,S=localStorage,P=sessionStorage,now=Date.now,TK=/
  function door(){return'#login/'+({pt:'partner',tm:'team'}[S.getItem('orb-ofx-role')]||'student')}
  function sw(){try{if(navigator.serviceWorker)navigator.serviceWorker.register('/sw.js',{scope:'/'}).then(function(){return navigator.serviceWorker.ready}).then(function(r){if(!r.active)return;r.active.postMessage({orbuni:'keep'});if(app&&navigator.standalone===true)r.active.postMessage({orbuni:'app'})}).catch(function(){})}catch(e){}}
  if(X)setTimeout(sw,2500);
- /* the new assessment took the place of the old start page (30 Dec 2026): every old address of it leads there, with the advert's marks; __AS comes from the worker. Signed-in people,
-    a payment on its way back and French or Arabic readers stay */
- function toAs(){try{if(!W.__AS||!X||!/^#(start|quiz|assessment)\b/.test(L.hash)||toks().length||classic||back||/[?&](buy|webinar|look)=/.test(L.search)||/^(fr|ar)/.test(S.getItem('orb-lang')||''))return false;try{D.documentElement.style.visibility='hidden'}catch(e){}L.replace('/assessment/'+L.search);return true}catch(e){return false}}
+ /* the new assessment took the place of the old start page (30 Dec 2026): every old address of it leads there, with the advert's marks; __AS comes from the worker. Signed-in people
+    and a payment on its way back stay */
+ function toAs(){try{if(!W.__AS||!X||!/^#(start|quiz|assessment)\b/.test(L.hash)||toks().length||classic||back||/[?&](buy|webinar|look)=/.test(L.search))return false;try{D.documentElement.style.visibility='hidden'}catch(e){}L.replace('/assessment/'+L.search);return true}catch(e){return false}}
  if(toAs())return;W.addEventListener('hashchange',toAs);
  /* a page put in full screen by a film is not the app */
  if(app&&!D.fullscreenElement){W.__orbApp=1;

@@ -14,7 +14,7 @@
     l.href = 'https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&display=swap';
     var s = D.createElement('style'); s.id = 'wm2-css';
     s.textContent =
-      '.wm-top{position:relative;display:inline-block;line-height:1}' +
+      '.wm-in,.wm-top{direction:ltr;unicode-bidi:isolate}.wm-top{position:relative;display:inline-block;line-height:1}' +
       '.wm-top>.wm-my{position:absolute;left:.02em;bottom:74%;font:italic 400 1em/1 "Instrument Serif",Georgia,"Times New Roman",serif;color:var(--gold,#F2B544);' +
       'transform:rotate(-7deg);transform-origin:left bottom;pointer-events:none;white-space:nowrap;letter-spacing:0;text-transform:none}' +
       '.wm-y{color:#F2B544!important;font-family:"Instrument Serif",Georgia,"Times New Roman",serif!important;font-style:italic!important;font-weight:400!important}html[data-theme=light] .wm-y,[data-t=light] .wm-y{color:#B8791A!important}:is(.btn,.ox-btn,.p3-btn,.p3-cd-c) .wm-y{color:inherit!important}.p3-cd-c .wm-y{color:#F2B544!important}' +
