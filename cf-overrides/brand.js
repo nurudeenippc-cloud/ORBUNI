@@ -171,9 +171,12 @@
   };
   /* ---- sounds: made by the phone itself (nothing to download), soft, and only for something that happened, never for a plain press.
      window.orbSound('success'|'error'|'money'|'notify'|'send'); off with "Sounds" in the menu; an iPhone on silent stays silent and music keeps playing. */
+  /* 30 Dec, owner on his iPhone: "I click on unmute, it's not even unmuting". An iPhone refuses the microphone while the page's sound is 'ambient' (set below for these small sounds):
+     whoever asks for the microphone gets the normal mode first, everywhere in the app */
+  try { var md = navigator.mediaDevices, gu = md && md.getUserMedia; if (gu && navigator.audioSession && !md.__orb) { md.__orb = 1; md.getUserMedia = function (q) { if (q && q.audio) { window.__orbMic = 1; try { navigator.audioSession.type = 'auto'; } catch (e) {} } return gu.apply(md, arguments); }; } } catch (e) {}
   var AC = null, sl = 0, sk = '';
   function heard() { try { return localStorage.getItem('orb-sounds') !== 'off'; } catch (e) { return true; } }
-  function ctx() { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; if (!AC) { try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) {} AC = new C(); } if (AC.state === 'suspended') AC.resume(); return AC; }
+  function ctx() { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; if (!AC) { try { if (navigator.audioSession && !window.__orbMic && !document.getElementById('orbmeet')) navigator.audioSession.type = 'ambient'; } catch (e) {} AC = new C(); } if (AC.state === 'suspended') AC.resume(); return AC; }
   function note(c, f, at, len, vol, type, to) { var o = c.createOscillator(), g = c.createGain(), t = c.currentTime + at; o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0006, t + len); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + len + .03); }
   var SO = {
     success: function (c) { note(c, 659.3, 0, .16, .07); note(c, 987.8, .09, .3, .08); },

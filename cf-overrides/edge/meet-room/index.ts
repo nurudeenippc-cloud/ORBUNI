@@ -71,7 +71,7 @@ export async function act(b: any, auth: string, ip: string, ua: string): Promise
     }
     case "mine": {
       const u = await who(auth); if (!u?.team) no(403, "team");
-      const r = await db("meet_rooms?select=id,code,title,host_id,created_at,live_at,host:profiles!meet_rooms_host_id_fkey(first_name)&ended_at=is.null&last_seen_at=gt." + encodeURIComponent(iso(-43200000)) + "&order=created_at.desc&limit=20");
+      const r = await db("meet_rooms?select=id,code,title,host_id,created_at,live_at,host:profiles!meet_rooms_host_id_fkey(first_name)&ended_at=is.null&code=not.like.tst-*&last_seen_at=gt." + encodeURIComponent(iso(-43200000)) + "&order=created_at.desc&limit=20");
       const out = []; for (const x of r) { const l = await live(x.id); if (l.length || x.host_id === u!.id) out.push({ code: x.code, title: x.title, link: SITE + x.code, host: x.host?.first_name || "", me: x.host_id === u!.id, people: l.length, faces: l.slice(0, 4).map((p: any) => ({ name: p.name, photo: p.photo })), at: x.created_at }); }
       return { rooms: out };
     }
