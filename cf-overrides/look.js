@@ -84,12 +84,6 @@
     if(p.value){ var go = a.querySelector(".btn-p.btn-w"); if(go) return go.click(); } /* the phone filled in both: one tap is enough */
     p.focus({ preventScroll:true });
   }
-  function first(a, h, sub, e){
-    h.querySelector("h2").textContent = "Welcome to myORBUNI"; if(sub) sub.textContent = "Universities, housing, payments and your people, in one app.";
-    var o = D.createElement("div"); o.className = "lk-h0"; o.innerHTML = '<button type="button" class="p">Sign in</button><a class="s" href="/app/?new=1#start">Start my application</a><p><a href="/?site=1">Look around first</a><a href="/partners/apply/">Become a partner</a></p>'; h.after(o);
-    o.querySelector(".p").onclick = function(){ L.seen = 1; o.remove(); h.querySelector("h2").textContent = "Sign in"; if(sub) sub.textContent = "One sign-in for students, partners and the team."; a.dataset.lk = "1"; a.classList.add("lk-u"); tap("tick"); e.focus({ preventScroll:true }); };
-    a.dataset.lk = "0";
-  }
   function build(a, scr){
     var d = DOOR[scr], h = a.querySelector(".v2-head"), e = mail(a), p = pass(a); if(!h || !e || !p) return; a.classList.add("lk-c"); a.setAttribute("data-lkd", scr);
     var sub = h.querySelector(".sub"); if(!a.classList.contains("si-back")){ h.querySelector("h2").textContent = d[0]; if(sub) sub.textContent = d[1]; }
@@ -106,8 +100,7 @@
     try{ if(Date.now() - (+sessionStorage.getItem("orb-out") || 0) < 6e5){ var nt = D.createElement("p"); nt.className = "lk-out"; nt.setAttribute("role", "status"); nt.innerHTML = 'You were signed out because you left the browser. The app keeps you signed in. <a href="/get/">Get the app</a>'; h.after(nt); } }catch(x){}
     mark(a); var cd = CODE.on && kept(scr); if(cd){ e.value = cd.e; setTimeout(function(){ if(a.isConnected && a.dataset.lk !== "c") code(a, cd.e, Math.max(0, 60 - Math.round((Date.now() - cd.t) / 1000))); }, 0); }
     if(!app()){ var ga = D.createElement("a"); ga.className = "lk-get"; ga.href = "/get/"; ga.textContent = "Get the app and stay signed in"; (ft || t).after(ga); }
-    /* the app on a phone that does not know anybody yet opens on its own first page, not on a form (owner, 30 Dec: "the first thing I'm seeing is the sign in page instead of the home screen") */
-    if(app() && !L.seen && !cd && !a.classList.contains("si-back") && !a.querySelector(".err")){ first(a, h, sub, e); return; }
+    if(app() && !a.classList.contains("si-back")){ h.querySelector("h2").textContent = "Sign in"; if(sub) sub.textContent = "One sign-in for students, partners and the team."; }
     a.dataset.lk = "1"; if(innerWidth > 860) setTimeout(function(){ if(a.dataset.lk === "1" && a.isConnected) e.focus({ preventScroll:true }); }, 400);
   }
   /* a = one of the three doors; without it "card" is another screen of the sign-in (new account, login link, new password): same picture, same style, its own fields and buttons */
@@ -124,7 +117,6 @@
     a.classList.remove("lk-s"); if(a.getAttribute("data-lkd") !== scr || !a.querySelector(".lk-go")) build(a, scr); if(a.classList.contains("si-back")) known(a, scr);
     var g = a.querySelector(".oc-g"), go = a.querySelector(a.dataset.lk === "w" && !a.hasAttribute("data-cd") ? ".btn-p.btn-w" : ".lk-alt0") || a.querySelector(".lk-go"); if(a.dataset.lk === "w" && a.querySelector(".err")) go = null; if(g && go && go.nextElementSibling !== g){ go.after(g); var o = g.querySelector(".oc-g-or"); if(o){ g.insertBefore(o, g.firstChild); o.innerHTML = "<span>or</span>"; } }
     var er = a.querySelector(".err"), bp = a.querySelector(".btn-p.btn-w"); if(er && bp && a.dataset.lk === "w" && bp.nextElementSibling !== er){ var nx = er.nextElementSibling; bp.after(er); if(nx && nx.matches("button:not(.btn-p)")) er.after(nx); }
-    if(a.dataset.lk === "0" && er){ var p0 = a.querySelector(".lk-h0 .p"); if(p0) p0.click(); }
     if(a.dataset.lk === "1" && er){ step(a, /password/i.test(a.querySelector(".err").textContent) && mail(a).value ? 2 : 1); }
   };
 

@@ -16,7 +16,7 @@ try{(function(){if(!/^\/app\/?/.test(location.pathname))return;var q=/[?&]look=(
  var N=localStorage.getItem('orb-look');if(N==='old')return;var D=document,v=/[?&]v=[^&]*/.exec((D.currentScript||{}).src||'')||['?v=1'],l=D.createElement('link'),s=D.createElement('script');
  D.documentElement.classList.add(N==='new'?'lk':'lkd');l.rel='stylesheet';l.href='/assets/claude/x/look.css'+v[0];s.src='/assets/claude/x/look.js'+v[0];s.defer=true;(D.head||D.documentElement).append(l,s)})()}catch(e){}
 /* The installed app and the browser (owner, 30 Dec 2026: "log out when they left, only the web app alone"; "sometimes it shows the homepage, that is crazy").
-   APP (opened from the home screen): stays signed in for good, always opens in the portal or on the sign-in screen, never on the homepage, and comes back to the page
+   APP (opened from the home screen): stays signed in for good and always opens in the portal, never on the homepage; signed out it opens on the homepage. It comes back to the page
    it was on if that was less than half an hour ago. Signing out by hand, "Sign out everywhere" and a removed account still work.
    BROWSER (Safari, Chrome, ...): signed in only while the person is there. The tab closed = signed out. Away in another app or tab for more than 5 minutes (15 on a
    computer) = signed out. A payment or a call that is running, a reload, a second tab and coming back from Google, a payment or an email link are not "leaving". */
@@ -31,11 +31,13 @@ try{(function(){var L=location,S=localStorage,P=sessionStorage,now=Date.now,TK=/
  if(app&&!D.fullscreenElement){W.__orbApp=1;
   var g=Storage.prototype.getItem;Storage.prototype.getItem=function(k){return k==='orb-last-active'?String(now()):g.apply(this,arguments)};
   if(!toks().length)['orb-me','orb-at'].forEach(function(k){S.removeItem(k)});
-  var to=function(){if(!toks().length)return door();try{var l=JSON.parse(S.getItem('orb-at')||'null');if(l&&now()-l.t<18e5&&/^#x\/[\w\/.-]{1,80}$/.test(l.h))return l.h}catch(e){}return'#x/home'};
+  var to=function(){try{var l=JSON.parse(S.getItem('orb-at')||'null');if(l&&now()-l.t<18e5&&/^#x\/[\w\/.-]{1,80}$/.test(l.h))return l.h}catch(e){}return'#x/home'};
   /* the homepage only when the person asks for it: "Back to myORBUNI" (?site=1), or a link on another page of the website */
   var asked=/[?&]site=1\b/.test(L.search)||(D.referrer.indexOf(L.origin+'/')===0&&!/^\/app\b/.test(D.referrer.slice(L.origin.length)));
-  if((L.pathname==='/'||L.pathname==='/index.html')&&!back&&!asked){try{D.documentElement.style.visibility='hidden'}catch(e){}L.replace('/app/'+to());return}
-  if(X&&!classic&&!back&&(!L.hash||L.hash==='#home')&&!/[?&](ref|look|fresh)=/.test(L.search))history.replaceState(null,'','/app/'+to());
+  if((L.pathname==='/'||L.pathname==='/index.html')&&!back&&!asked&&toks().length){try{D.documentElement.style.visibility='hidden'}catch(e){}L.replace('/app/'+to());return}
+  /* nobody signed in: the app opens on the homepage, with Sign in at the top (owner, 30 Dec: "the first thing I'm seeing is the sign in page instead of the home screen") */
+  if(X&&!classic&&!back&&(!L.hash||L.hash==='#home')&&!/[?&](ref|look|fresh)=/.test(L.search)){if(!toks().length){try{D.documentElement.style.visibility='hidden'}catch(e){}L.replace('/?site=1');return}history.replaceState(null,'','/app/'+to())}
+  else if(X&&L.hash==='#login')history.replaceState(null,'','/app/'+L.search.replace(/[?&]source=pwa\b/,'')+door()); /* the door this phone used last */
   else if(X&&/[?&]source=pwa\b/.test(L.search))history.replaceState(null,'','/app/'+L.hash); /* the old start-up code does not know this mark and waits, then gives up and opens the homepage */
   if(X){var keep=function(){if(D.hidden&&toks().length&&/^#x\//.test(L.hash))S.setItem('orb-at',JSON.stringify({h:L.hash,t:now()}))};D.addEventListener('visibilitychange',keep);W.addEventListener('pagehide',function(){if(toks().length&&/^#x\//.test(L.hash))S.setItem('orb-at',JSON.stringify({h:L.hash,t:now()}))});me()}
   return}

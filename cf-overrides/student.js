@@ -3085,7 +3085,7 @@ window.ocConfetti=ocConfetti;
      below follow along, and a tap on a line shows that step again. */
  function steps(){
   if(iosOther())return [['Copy the link','This app cannot add myORBUNI to your home screen. Safari can.','copy'],['Open <b>Safari</b> and paste it','Then sign in and come back to this guide.','safari'],['Tap <b>Share</b>, then <b>Add to Home Screen</b>','myORBUNI appears on your home screen like any app.','add']];
-  if(ios())return [['Tap <b>Share</b>','The square with an arrow, at the bottom of Safari. On newer iPhones tap <b>\u2022\u2022\u2022</b> first.','share'],['Tap <b>Add to Home Screen</b>','Scroll down a little to find it, then tap <b>Add</b>.','add'],['Open <b>myORBUNI</b> from your home screen','Sign in there once. After that it stays signed in.','home']];
+  if(ios())return [['Tap <b>Share</b>','The square with an arrow, at the bottom of Safari. On newer iPhones first tap the three lines or dots next to the address.','share'],['Tap <b>Add to Home Screen</b>','Scroll down a little to find it, then tap <b>Add</b>.','add'],['Open <b>myORBUNI</b> from your home screen','Sign in there once. After that it stays signed in.','home']];
   if(android())return [['Tap the <b>three dots</b>','At the top right of Chrome.','dots'],['Tap <b>Install app</b>','Or <b>Add to Home screen</b> on some phones, then <b>Install</b>.','menu'],['Open <b>myORBUNI</b> from your home screen','It opens like any other app.','home']];
   return null}
  function lap(){return [['Click the <b>install icon</b>','At the right of the address bar in Chrome or Edge.',DL],['Or open the <b>menu</b>','Then <b>Cast, save and share</b> \u203a <b>Install page as app</b>.',DOTS],['Pin it','Pin myORBUNI to your taskbar or dock so it is one click away.',PL]]}
