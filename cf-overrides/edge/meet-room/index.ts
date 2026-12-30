@@ -82,17 +82,16 @@ export async function act(b: any, auth: string, ip: string, ua: string): Promise
     }
     case "info": { const r = await roomBy(b.code); if (r.ended_at) return { ended: true, title: r.title }; const l = await live(r.id); return { title: r.title, people: l.length, faces: l.slice(0, 5).map((p: any) => ({ name: p.name.split(" ")[0], photo: p.photo })) }; }
     case "join": {
-      const r = await roomBy(b.code); if (r.ended_at) no(410, "ended");
-      const u = await who(auth), name = u ? u.name : clean(b.name, 40); if (!name) no(400, "name");
-      const h = (await sha(SERVICE.slice(-24) + ip)).slice(0, 32), hour = await db("meet_people?select=id,room_id,removed,ua,profile_id&ip_hash=eq." + h + "&joined_at=gt." + encodeURIComponent(iso(-600000)) + "&limit=80"); if (hour.length >= 60) no(429, "slow");
+      const [r, u] = await Promise.all([roomBy(b.code), who(auth)]); if (r.ended_at) no(410, "ended");
+      const name = u ? u.name : clean(b.name, 40); if (!name) no(400, "name");
+      const h = (await sha(SERVICE.slice(-24) + ip)).slice(0, 32), [hour, bd, l] = await Promise.all([db("meet_people?select=id,room_id,removed,ua,profile_id&ip_hash=eq." + h + "&joined_at=gt." + encodeURIComponent(iso(-600000)) + "&limit=80"), budget(), live(r.id)]); if (hour.length >= 60) no(429, "slow");
       if (hour.some((x: any) => x.room_id === r.id && x.removed && x.ua === ua && (x.profile_id || null) === (u?.id || null))) no(403, "removed");
-      const bd = await budget(); if (bd.mode === "off") no(503, "off"); const l = await live(r.id); if (l.length >= MAX_PEOPLE) no(409, "full");
+      if (bd.mode === "off") no(503, "off"); if (l.length >= MAX_PEOPLE) no(409, "full");
       const key = hex(crypto.getRandomValues(new Uint8Array(24))), [s, photo] = await Promise.all([session(), face(u?.photo_path || null)]), host = !!u && (u.id === r.host_id || u.role === "admin");
       const p = (await db("meet_people?select=id", "POST", { room_id: r.id, profile_id: u?.id || null, name, photo, key_hash: await sha(key), is_host: host, sfu_session: s, mic: b.mic === true, cam: b.cam === true, ip_hash: h, ua }, true))[0];
       /* the same signed-in person who comes back (a refresh, a second phone) is one person, not two */
-      if (u) await db("meet_people?room_id=eq." + r.id + "&profile_id=eq." + u.id + "&id=neq." + p.id + "&left_at=is.null", "PATCH", { left_at: iso() });
-      await db("meet_rooms?id=eq." + r.id, "PATCH", { last_seen_at: iso(), ...(r.live_at ? {} : { live_at: iso() }) }); poke(r.id);
-      return { sid: p.id, key, room: r.id, title: r.title, host, team: !!u?.team, name, session: s, mode: bd.mode, since: r.live_at || iso(), people: (await live(r.id)).map(seen) };
+      await Promise.all([u ? db("meet_people?room_id=eq." + r.id + "&profile_id=eq." + u.id + "&id=neq." + p.id + "&left_at=is.null", "PATCH", { left_at: iso() }) : null, db("meet_rooms?id=eq." + r.id, "PATCH", { last_seen_at: iso(), ...(r.live_at ? {} : { live_at: iso() }) })]); poke(r.id);
+      return { sid: p.id, key, room: r.id, title: r.title, host, team: !!u?.team, name, session: s, mode: bd.mode, since: r.live_at || iso(), people: l.filter((x: any) => x.id !== p.id).map(seen) };
     }
   }
   /* ---- from here on: only with the pass ---- */

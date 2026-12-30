@@ -2,7 +2,7 @@
    Sound and pictures go through Cloudflare's meeting server: each person sends one copy, and receives only what is on their screen. Nothing is recorded. */
 (function(){
 "use strict";
-var B="https://ytsebzdykfeiiuxbdtvr.supabase.co",FN=B+"/functions/v1/meet-room",TURN="https://orbuni-turn.orbuni.workers.dev",AK="sb_publishable_mG66ec2eJvB1MCkfVTI8vA_6b-cZYmG";
+var B="https://ytsebzdykfeiiuxbdtvr.supabase.co",FN=B+"/functions/v1/meet-room?forceFunctionRegion=eu-central-1",TURN="https://orbuni-turn.orbuni.workers.dev",AK="sb_publishable_mG66ec2eJvB1MCkfVTI8vA_6b-cZYmG";
 var D=document,H=D.documentElement,box=D.getElementById("m"),IN=self!==top,code=(/\/meet\/([a-z]{3}-[a-z]{4}-[a-z]{3})/i.exec(location.pathname)||[])[1]||"";code=code.toLowerCase();
 var PH=matchMedia("(pointer:coarse)").matches,SHARE=!!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia)&&!PH;
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
