@@ -129,15 +129,15 @@ try{(function(){var L=location;if(!/^\/app\/?(index\.html)?$/.test(L.pathname)||
 
   /* ---- words ---- */
   var T={
-    en:{t:"Your privacy, your choice",p:"We use cookies to keep you signed in, make the site work, and see which of our adverts help students find us (Meta and Whop). Accept all, or reject the ones that are not needed.",sA:"You have accepted all cookies.",sR:"You have rejected the cookies that are not needed. The site still works.",sN:"You have not chosen yet.",
+    en:{t:"Your privacy, your choice",s:"We use cookies to keep you signed in and to see which adverts bring students to us (Meta and Whop).",p:"We use cookies to keep you signed in, make the site work, and see which of our adverts help students find us (Meta and Whop). Accept all, or reject the ones that are not needed.",sA:"You have accepted all cookies.",sR:"You have rejected the cookies that are not needed. The site still works.",sN:"You have not chosen yet.",
       yes:"Accept all",no:"Reject all",more:"Choose",st:"Cookie settings",nec:"Necessary",necS:"Sign-in, light or dark mode, language, the robot check and payments. The site cannot work without them.",on:"Always on",
       ad:"Ad measurement",adS:"Meta Pixel and Whop Pixel: which adverts brought you here. Never used to see your documents or messages.",save:"Save my choices",gp:"Your browser sends Global Privacy Control, so only the cookies the site needs are used.",
       pol:"Privacy policy",ck:"Cookie policy",foot:"Change your mind any time from Cookie settings at the bottom of every page.",done:"Saved"},
-    fr:{t:"Votre vie privée, votre choix",p:"Nous utilisons des cookies pour vous garder connecté, faire fonctionner le site et savoir quelles publicités aident les étudiants à nous trouver (Meta et Whop). Acceptez tout, ou refusez ceux qui ne sont pas nécessaires.",sA:"Vous avez accepté tous les cookies.",sR:"Vous avez refusé les cookies non nécessaires. Le site fonctionne quand même.",sN:"Vous n'avez pas encore choisi.",
+    fr:{t:"Votre vie privée, votre choix",s:"Des cookies pour vous garder connecté et savoir quelles publicités nous amènent des étudiants (Meta et Whop).",p:"Nous utilisons des cookies pour vous garder connecté, faire fonctionner le site et savoir quelles publicités aident les étudiants à nous trouver (Meta et Whop). Acceptez tout, ou refusez ceux qui ne sont pas nécessaires.",sA:"Vous avez accepté tous les cookies.",sR:"Vous avez refusé les cookies non nécessaires. Le site fonctionne quand même.",sN:"Vous n'avez pas encore choisi.",
       yes:"Tout accepter",no:"Tout refuser",more:"Choisir",st:"Paramètres des cookies",nec:"Nécessaires",necS:"Connexion, mode clair ou sombre, langue, vérification anti-robot et paiements. Le site ne fonctionne pas sans eux.",on:"Toujours actifs",
       ad:"Mesure publicitaire",adS:"Pixel Meta et pixel Whop : quelles publicités vous ont amené ici. Jamais utilisés pour voir vos documents ou messages.",save:"Enregistrer mes choix",gp:"Votre navigateur envoie Global Privacy Control : cette option reste désactivée.",
       pol:"Politique de confidentialité",ck:"Politique cookies",foot:"Changez d'avis à tout moment depuis « Paramètres des cookies » en bas de chaque page.",done:"Enregistré"},
-    ar:{t:"خصوصيتك، اختيارك",p:"نستخدم ملفات تعريف الارتباط لإبقائك مسجّل الدخول وليعمل الموقع ولمعرفة أي إعلاناتنا تساعد الطلاب على إيجادنا (Meta وWhop). اقبل الكل، أو ارفض غير الضروري منها.",sA:"لقد قبلت كل ملفات تعريف الارتباط.",sR:"لقد رفضت ملفات تعريف الارتباط غير الضرورية. الموقع يعمل كالمعتاد.",sN:"لم تختر بعد.",
+    ar:{t:"خصوصيتك، اختيارك",s:"نستخدم ملفات تعريف الارتباط لإبقائك مسجّل الدخول ولمعرفة أي إعلانات تجلب الطلاب إلينا (Meta وWhop).",p:"نستخدم ملفات تعريف الارتباط لإبقائك مسجّل الدخول وليعمل الموقع ولمعرفة أي إعلاناتنا تساعد الطلاب على إيجادنا (Meta وWhop). اقبل الكل، أو ارفض غير الضروري منها.",sA:"لقد قبلت كل ملفات تعريف الارتباط.",sR:"لقد رفضت ملفات تعريف الارتباط غير الضرورية. الموقع يعمل كالمعتاد.",sN:"لم تختر بعد.",
       yes:"قبول الكل",no:"رفض الكل",more:"اختيار",st:"إعدادات ملفات الارتباط",nec:"ضرورية",necS:"تسجيل الدخول، الوضع الفاتح أو الداكن، اللغة، التحقق من الروبوت والمدفوعات. لا يعمل الموقع بدونها.",on:"مفعّلة دائمًا",
       ad:"قياس الإعلانات",adS:"بكسل Meta وبكسل Whop: أي إعلان أوصلك إلينا. لا تُستخدم أبدًا للاطلاع على مستنداتك أو رسائلك.",save:"حفظ اختياراتي",gp:"متصفحك يرسل إشارة Global Privacy Control، لذا يبقى هذا الخيار متوقفًا.",
       pol:"سياسة الخصوصية",ck:"سياسة ملفات الارتباط",foot:"يمكنك تغيير رأيك في أي وقت من «إعدادات ملفات الارتباط» أسفل كل صفحة.",done:"تم الحفظ"}};
@@ -184,6 +184,8 @@ try{(function(){var L=location;if(!/^\/app\/?(index\.html)?$/.test(L.pathname)||
   +"#oc-ck .ck-c{position:relative}"
   +"#oc-ck[dir=rtl] .ck-x{right:auto;left:14px}#oc-ck[dir=rtl] .ck-tg::after{left:auto;right:2px}#oc-ck[dir=rtl] .ck-tg[aria-checked=true]::after{transform:translateX(-20px)}"
   +"#oc-ck .ck-toast{text-align:center;font-weight:600;padding:6px 0 2px}"
+  /* the first question is small (30 Dec 2026: it covered half of a phone): two lines, two equal buttons */
+  +"#oc-ck .ck-mini{padding:14px 14px 10px;border-radius:22px}#oc-ck .ck-mini .ck-ic{display:none}#oc-ck .ck-mini h2{font-size:15.5px;margin:0 2px 3px}#oc-ck .ck-mini p{font-size:13px;line-height:1.4;margin:0 2px}#oc-ck .ck-mini .ck-bt{margin-top:11px;gap:8px}#oc-ck .ck-mini .ck-b{min-height:44px;border-radius:12px;font-size:15px}#oc-ck .ck-mini .ck-ft{margin-top:5px;font-size:12.5px;gap:0 14px}"
   +"@media (prefers-reduced-motion:reduce){#oc-ck .ck-c,#oc-ck .ck-tg,#oc-ck .ck-tg::after{transition:none}}"
   /* the old banners never show again */
   +"#orb-cc,#orb-ck,#orb-cks,#orb-ck-dim{display:none!important}";
@@ -206,14 +208,14 @@ try{(function(){var L=location;if(!/^\/app\/?(index\.html)?$/.test(L.pathname)||
 
   function show(detail){var L=T[lang()],r=root(),g=gpc(),c=consent(),on=!g&&!!(c&&c.marketing===true);
     r.setAttribute("dir",lang()==="ar"?"rtl":"ltr");
-    r.innerHTML='<div class="ck-c" role="dialog" aria-modal="false" aria-labelledby="oc-ck-h" aria-describedby="oc-ck-p">'
+    r.innerHTML='<div class="ck-c'+(detail?'':' ck-mini')+'" role="dialog" aria-modal="false" aria-labelledby="oc-ck-h" aria-describedby="oc-ck-p">'
       +(detail?'<button type="button" class="ck-x" data-ck="close" aria-label="Close">'+X+'</button>':'')
       +'<div class="ck-ic" aria-hidden="true">'+IC+'</div>'
       +(detail
         ?'<h2 id="oc-ck-h">'+esc(L.st)+'</h2><p id="oc-ck-p">'+esc(L.p)+'</p>'
           +'<p class="ck-st">'+esc(g?L.gp:!c?L.sN:on?L.sA:L.sR)+'</p>'
           +'<div class="ck-bt"><button type="button" class="ck-b" data-ck="no">'+esc(L.no)+'</button><button type="button" class="ck-b y" data-ck="yes"'+(g?' disabled':'')+'>'+esc(L.yes)+'</button></div>'
-        :'<h2 id="oc-ck-h">'+esc(L.t)+'</h2><p id="oc-ck-p">'+esc(L.p)+'</p>'
+        :'<h2 id="oc-ck-h">'+esc(L.t)+'</h2><p id="oc-ck-p">'+esc(L.s||L.p)+'</p>'
           +'<div class="ck-bt"><button type="button" class="ck-b" data-ck="no">'+esc(L.no)+'</button><button type="button" class="ck-b y" data-ck="yes">'+esc(L.yes)+'</button></div>')
       +'<div class="ck-ft">'
       +'<a class="ck-l" href="/privacy/">'+esc(L.pol)+'</a><a class="ck-l" href="/privacy/#cookies">'+esc(L.ck)+'</a></div>'
