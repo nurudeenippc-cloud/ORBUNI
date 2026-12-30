@@ -53,7 +53,9 @@ async function pass(b: any) {
 }
 const back = async (p: any) => { if (p.left_at) { await db("meet_people?id=eq." + p.id, "PATCH", { left_at: null, last_seen_at: iso() }); p.left_at = null; poke(p.room_id); } };
 const live = (room: string) => db("meet_people?select=id,name,photo,is_host,mic,cam,hand,tracks,sfu_session,joined_at&room_id=eq." + room + "&left_at=is.null&last_seen_at=gt." + encodeURIComponent(iso(-GONE)) + "&order=joined_at.asc&limit=" + MAX_PEOPLE);
-const seen = (p: any) => ({ id: p.id, name: p.name, photo: p.photo, host: p.is_host, mic: p.mic, cam: p.cam && !!p.tracks?.cam, hand: p.hand, s: p.sfu_session, t: Object.keys(p.tracks || {}) });
+const seen = (p: any) => ({ id: p.id, name: p.name, photo: p.photo, host: p.is_host, mic: p.mic, cam: p.cam && !!p.tracks?.cam, hand: p.hand, s: p.sfu_session, t: Object.keys(p.tracks || {}), v: Object.fromEntries(Object.entries(p.tracks || {}).map(([k, x]: any) => [k, x.m])) });
+/* every publication gets its own name: a camera that is switched off and on again is a new one (the meeting server forgets a track after 30 seconds without pictures) */
+const base = (n: unknown) => String(n || "").split("-")[0];
 const simul = (rid: unknown) => ({ preferredRid: RIDS.includes(String(rid)) ? rid : "h", priorityOrdering: "asciibetical", ridNotAvailable: "asciibetical" });
 const newCode = () => { const a = crypto.getRandomValues(new Uint32Array(10)), s = [...a].map((x) => "abcdefghijkmnopqrstuvwxyz"[x % 25]).join(""); return s.slice(0, 3) + "-" + s.slice(3, 7) + "-" + s.slice(7); };
 const face = async (path: string | null) => { if (!path) return null; try { const r = await fetch(URL_ + "/storage/v1/object/sign/avatars/" + path.split("/").map(encodeURIComponent).join("/"), { method: "POST", headers: { apikey: SERVICE, authorization: "Bearer " + SERVICE, "content-type": "application/json" }, body: JSON.stringify({ expiresIn: 28800 }) }); const j = await r.json(); return r.ok && j.signedURL ? URL_ + "/storage/v1" + j.signedURL : null; } catch { return null; } };
@@ -121,28 +123,30 @@ export async function act(b: any, auth: string, ip: string, ua: string): Promise
     case "publish": {
       await back(p); const offer = sdp(b.offer, "offer"), t = (Array.isArray(b.tracks) ? b.tracks : []).slice(0, 3); if (!t.length || new Set(t.map((x: any) => x?.name)).size !== t.length || t.some((x: any) => !NAMES.includes(x?.name) || !MID.test(String(x?.mid)))) no(400, "tracks");
       if (t.some((x: any) => x.name !== "mic")) { if ((await budget()).mode === "audio") no(409, "video_off"); if (t.some((x: any) => x.name === "cam") && !p.tracks.cam && (await live(p.room_id)).filter((x: any) => x.id !== p.id && x.tracks.cam).length >= MAX_CAMS) no(409, "video_full"); }
-      const r = await cf("POST", S + "/tracks/new", { sessionDescription: offer, tracks: t.map((x: any) => ({ location: "local", mid: String(x.mid), trackName: x.name })) });
+      const r = await cf("POST", S + "/tracks/new", { sessionDescription: offer, tracks: t.map((x: any) => ({ location: "local", mid: String(x.mid), trackName: x.name + "-" + hex(crypto.getRandomValues(new Uint8Array(4))) })) });
       /* read again just before writing: a camera and a screen can be published right after each other */
-      const now = (await db(me + "&select=tracks"))[0].tracks || {}; for (const x of r.tracks || []) if (!x.errorCode && NAMES.includes(x.trackName)) now[x.trackName] = x.mid;
-      await db(me, "PATCH", { tracks: now, last_seen_at: iso() }); poke(p.room_id); return { answer: r.sessionDescription, tracks: (r.tracks || []).map((x: any) => ({ name: x.trackName, error: x.errorCode || null })) };
+      const now = (await db(me + "&select=tracks"))[0].tracks || {}; for (const x of r.tracks || []) if (!x.errorCode && NAMES.includes(base(x.trackName))) now[base(x.trackName)] = { m: String(x.mid), n: x.trackName };
+      await db(me, "PATCH", { tracks: now, last_seen_at: iso() }); poke(p.room_id); return { answer: r.sessionDescription, tracks: (r.tracks || []).map((x: any) => ({ name: base(x.trackName), error: x.errorCode || null })) };
     }
     case "pull": {
       const list = (Array.isArray(b.tracks) ? b.tracks : []).slice(0, 48), by = await others(list), m = (await budget()).mode;
-      const ok = list.filter((t: any) => { const o = by[String(t?.session)]; return o && o.id !== p.id && NAMES.includes(t.name) && o.tracks?.[t.name] && !(m === "audio" && t.name !== "mic"); }).map((t: any) => ({ location: "remote", sessionId: t.session, trackName: t.name, ...(t.name === "cam" ? { simulcast: simul(m === "low" ? "q" : t.rid) } : {}) }));
+      const ok = list.filter((t: any) => { const o = by[String(t?.session)]; return o && o.id !== p.id && NAMES.includes(t.name) && o.tracks?.[t.name] && !(m === "audio" && t.name !== "mic"); }).map((t: any) => ({ location: "remote", sessionId: t.session, trackName: by[t.session].tracks[t.name].n, ...(t.name === "cam" ? { simulcast: simul(m === "low" ? "q" : t.rid) } : {}) }));
       if (!ok.length) return { tracks: [] };
       const r = await cf("POST", S + "/tracks/new", { tracks: ok }); later(db(me, "PATCH", { pulls: p.pulls + ok.length }));
-      return { offer: r.sessionDescription || null, tracks: (r.tracks || []).map((t: any) => ({ mid: t.mid, session: t.sessionId, name: t.trackName, error: t.errorCode || null })) };
+      return { offer: r.sessionDescription || null, tracks: (r.tracks || []).map((t: any) => ({ mid: t.mid, session: t.sessionId, name: base(t.trackName), error: t.errorCode || null })) };
     }
     case "answer": await cf("PUT", S + "/renegotiate", { sessionDescription: sdp(b.answer, "answer") }); return { ok: true };
     case "layer": {
-      const list = (Array.isArray(b.tracks) ? b.tracks : []).slice(0, 48), by = await others(list), m = (await budget()).mode, ok = list.filter((t: any) => by[String(t?.session)]?.tracks?.cam && MID.test(String(t.mid))).map((t: any) => ({ location: "remote", sessionId: t.session, trackName: "cam", mid: String(t.mid), simulcast: simul(m === "low" ? "q" : t.rid) }));
+      const list = (Array.isArray(b.tracks) ? b.tracks : []).slice(0, 48), by = await others(list), m = (await budget()).mode, ok = list.filter((t: any) => by[String(t?.session)]?.tracks?.cam && MID.test(String(t.mid))).map((t: any) => ({ location: "remote", sessionId: t.session, trackName: by[t.session].tracks.cam.n, mid: String(t.mid), simulcast: simul(m === "low" ? "q" : t.rid) }));
       if (!ok.length) return { ok: true }; const r = await cf("PUT", S + "/tracks/update", { tracks: ok }); return { offer: r.sessionDescription || null };
     }
-    case "close": {
-      const mids = (Array.isArray(b.mids) ? b.mids : []).map(String).filter((x: string) => MID.test(x)).slice(0, 64); if (!mids.length) no(400, "mids");
-      const r = await cf("PUT", S + "/tracks/close", { tracks: mids.map((mid: string) => ({ mid })), ...(b.offer ? { sessionDescription: sdp(b.offer, "offer"), force: false } : { force: true }) });
-      const now = (await db(me + "&select=tracks"))[0].tracks || {}, k = Object.keys(now).filter((x) => mids.includes(String(now[x]))); if (k.length) { for (const x of k) delete now[x]; await db(me, "PATCH", { tracks: now }); poke(p.room_id); }
-      return { answer: r.sessionDescription || null, offer: null };
+    case "close": { /* stop receiving */
+      const own = Object.values(p.tracks || {}).map((x: any) => x.m), mids = (Array.isArray(b.mids) ? b.mids : []).map(String).filter((x: string) => MID.test(x) && !own.includes(x)).slice(0, 64); if (!mids.length) no(400, "mids");
+      await cf("PUT", S + "/tracks/close", { tracks: mids.map((mid: string) => ({ mid })), force: true }); return { ok: true };
+    }
+    case "unpublish": { /* stop sending the camera or the screen */
+      const now = (await db(me + "&select=tracks"))[0].tracks || {}, x = NAMES.includes(b.name) && now[b.name]; if (!x) return { ok: true };
+      delete now[b.name]; await db(me, "PATCH", { tracks: now }); poke(p.room_id); await cf("PUT", S + "/tracks/close", { tracks: [{ mid: x.m }], force: true }).catch(() => {}); return { ok: true };
     }
     case "leave": await db(me, "PATCH", { left_at: iso(), tracks: {}, mic: false, cam: false, hand: false }); poke(p.room_id); return { ok: true };
     case "end": if (!p.is_host) no(403, "host"); await db("meet_rooms?id=eq." + p.room_id, "PATCH", { ended_at: iso(), ended_by: p.profile_id }); await db("meet_people?room_id=eq." + p.room_id + "&left_at=is.null", "PATCH", { left_at: iso(), tracks: {} }); poke(p.room_id, "end"); return { ok: true };
