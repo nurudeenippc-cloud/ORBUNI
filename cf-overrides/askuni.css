@@ -16,4 +16,4 @@
 .ak-lb{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.ak-let .ak-lb :is(.ak-go,.ak-b){margin:0;width:100%;min-height:48px}.ak-let .ak-t{grid-column:1/-1;margin:2px auto 0;min-height:44px}
 .ak-bk{margin:10px 0 0;padding:11px 13px;border-radius:14px;background:rgba(127,135,145,.13);font-size:15px;line-height:1.4}.ak-bk b{display:block;font-weight:600;font-size:15px!important}.ak-bk span{display:block;overflow-wrap:anywhere}.ak-bk small{display:block;margin-top:3px;font-size:13.5px;color:var(--ox-dim,#8b98a5)}
 @media(max-width:350px){.ak-lb{grid-template-columns:1fr}}
-.ak-let~.su-next{display:none}
+
