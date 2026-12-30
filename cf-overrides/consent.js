@@ -8,6 +8,11 @@
    - Tracker scripts (Meta Pixel, Whop Pixel) that any other code tries to add before a "yes" are held, not loaded,
      and released only if the visitor accepts.
    Public API kept from the old script: window.orbTrack(event, data), window.orbCookieSettings(). */
+/* The new look, private preview (owner, 29 Dec 2026: "I will test it before you launch it"). Only a phone that opened /app/?look=new sees it; /app/?look=old goes
+   back. Nobody else loads a single byte of it. */
+try{(function(){if(!/^\/app\/?/.test(location.pathname))return;var q=/[?&]look=(new|old)\b/.exec(location.search);if(q){if(q[1]==='new')localStorage.setItem('orb-look','new');else localStorage.removeItem('orb-look')}
+ if(localStorage.getItem('orb-look')!=='new')return;var D=document,v=/[?&]v=[^&]*/.exec((D.currentScript||{}).src||'')||['?v=1'],l=D.createElement('link'),s=D.createElement('script');
+ D.documentElement.classList.add('lk');l.rel='stylesheet';l.href='/assets/claude/x/look.css'+v[0];s.src='/assets/claude/x/look.js'+v[0];s.defer=true;(D.head||D.documentElement).append(l,s)})()}catch(e){}
 /* The installed app stays signed in (owner, 30 Dec 2026: "The person using the web app should just stay sign in", like Whop). The quiet-time
    sign-out (team 20 minutes, students and partners 7 days) reads one stored time in five places; in the app from the home screen that time is
    always "now", so none of them ever fires. A browser tab keeps the rule. Signing out by hand, "Sign out everywhere" and a removed account still work. */

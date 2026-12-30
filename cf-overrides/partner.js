@@ -1222,6 +1222,8 @@
     ["https://images.unsplash.com/photo-1738334383330-cce0db3cdee1?auto=format&fit=crop&w=1400&q=72"],
     ["https://images.unsplash.com/photo-1623439845420-6eb167001b2a?auto=format&fit=crop&w=1400&q=72"]
   ];
+  /* what the new Home (look.js, private preview) needs; it reads, it never changes anything */
+  X.lk = { ready:async function(){ await load(true); await plan(); return { ok:approved(), ag:C.ag || {}, students:C.students, need:C.students.filter(needs), com:await moneyLoad(true) }; }, row:rowHtml, ask:setup, moves:moves, mv:mvRow, mvOpen:mvSheet, after:after, locked:locked };
   X.hero = function(){ var i = Math.floor(Date.now() / (2 * 864e5)) % HERO.length; return HERO[i]; };
   /* ---------- First open: a short guided tour, one card at a time (phone first). Once per person; replay from You. ---------- */
   X.tour = async function(force){
