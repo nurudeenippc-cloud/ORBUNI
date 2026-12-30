@@ -3269,7 +3269,7 @@ window.ocConfetti=ocConfetti;
    - anything else (a student, an application, a document, a lead, a partner): the open page and the list behind it are read again quietly,
      without a flash and without losing your place;
    - when you come back to the app after a while, it reads everything again, so nobody has to sign out or refresh. ===== */
-(function(){var D=document,dirty=0,busy=false,away=0,SKIP=/^(messages|message_|feed_|notification|channel_members$|search_|page_|push_|ui_|client_|error_|wa_|ai_|story|user_events|analytics|events$|visits?$|leads_public)/,QUIET=/^(ui_seen|last_seen|last_active|onboarded_at|onboarding_step|updated_at|push_token|lang|theme|must_change_password)$/,RW=/^(set|save|update|add|remove|approve|accept|reject|assign|move|claim|delete|create|cancel|invite|revoke|archive|restore|request|decide|pay|confirm|reserve|change|grant|partner_(approve|accept|set|add|remove)|admin)_/;
+(function(){var D=document,dirty=0,busy=false,away=0,OWN={},SKIP=/^(messages|message_|feed_|notification|channel_members$|search_|page_|push_|ui_|client_|error_|wa_|ai_|story|user_events|analytics|events$|visits?$|leads_public)/,QUIET=/^(ui_seen|last_seen|last_active|onboarded_at|onboarding_step|updated_at|push_token|lang|theme|must_change_password)$/,RW=/^(set|save|update|add|remove|approve|accept|reject|assign|move|claim|delete|create|cancel|invite|revoke|archive|restore|request|decide|pay|confirm|reserve|change|grant|partner_(approve|accept|set|add|remove)|admin)_/;
  function myId(){try{return (OX.me()||{}).id}catch(e){return null}}
  function full(p){return ((p.first_name||'')+' '+(p.last_name||'')).trim()}
  /* your own details, on the screen now */
@@ -3279,12 +3279,12 @@ window.ocConfetti=ocConfetti;
   var seen=new Set();function sw(el){if(!el||seen.has(el)||el.classList.contains('grp'))return;seen.add(el);var h=D.createElement('div'),sz=['xs','sm','md','lg','xl'].filter(function(k){return el.classList.contains(k)})[0]||'';h.innerHTML=OX.face(n.n,n.ph,sz,null,el.dataset.pid||'');var nw=h.firstChild;el.classList.forEach(function(k){if(!/^(p\d|pic|dz|xs|sm|md|lg|xl)$/.test(k))nw.classList.add(k)});el.replaceWith(nw)}
   D.querySelectorAll('.ox-top-me .ox-av,.ox-me .ox-av,.cx-me .ox-av,.p3-top .ox-av,.p3-hme-ph .ox-av,.pf-ph .ox-av,.cset-ph .ox-av,.ox-me-card .ox-av,.ox-hero .ox-av[data-pid="'+id+'"],.ox-av[data-pid="'+id+'"]'+(o.ph?',.ox-av[data-pp="'+CSS.escape(o.ph)+'"]':'')).forEach(sw);try{ORBX.pin(D)}catch(e){}
   try{D.dispatchEvent(new CustomEvent('orb:me',{detail:p}))}catch(e){}}
- function note(table,kind,url,vals){if(SKIP.test(table))return;var rows=[].concat(vals||[]),keys=rows.length?Object.keys(rows[0]||{}):[];if(table==='profiles'&&kind==='update'){if(keys.length&&keys.every(function(k){return QUIET.test(k)}))return;var m=/[?&]id=eq\.([0-9a-f-]{36})/.exec(decodeURIComponent(String(url||''))),id=m&&m[1];if(id){if(id===myId())mine(rows[0]||{});try{window.OXL&&OXL.ping(id)}catch(e){}}}
+ function note(table,kind,url,vals){OWN[table]=Date.now();if(SKIP.test(table))return;var rows=[].concat(vals||[]),keys=rows.length?Object.keys(rows[0]||{}):[];if(table==='profiles'&&kind==='update'){if(keys.length&&keys.every(function(k){return QUIET.test(k)}))return;var m=/[?&]id=eq\.([0-9a-f-]{36})/.exec(decodeURIComponent(String(url||''))),id=m&&m[1];if(id){if(id===myId())mine(rows[0]||{});try{window.OXL&&OXL.ping(id)}catch(e){}}}
   dirty=Date.now()}
  function hook(){var s=window.orbSB;if(!s||s.__live)return;s.__live=1;var from=s.from,rpc=s.rpc;
   function wrap(b,cb){var th=b.then;b.then=function(ok,bad){return th.call(b,function(r){try{if(r&&!r.error)cb(b)}catch(e){}return ok?ok(r):r},bad)};return b}
   s.from=function(t){var q=from.apply(s,arguments);['insert','update','upsert','delete'].forEach(function(k){var f=q[k];if(typeof f!=='function')return;q[k]=function(v){return wrap(f.apply(q,arguments),function(b){note(t,k,b.url,k==='delete'?null:v)})}});return q};
-  s.rpc=function(n){var b=rpc.apply(s,arguments);return RW.test(n)&&!/^(request_otp|claim_referral|set_seen|mark_)/.test(n)?wrap(b,function(){dirty=Date.now()}):b}}
+  s.rpc=function(n){var b=rpc.apply(s,arguments);return RW.test(n)&&!/^(request_otp|claim_referral|set_seen|mark_)/.test(n)?wrap(b,function(){OWN.x=dirty=Date.now()}):b}}
  function top(){var s=D.getElementById('ox-stack');return s&&s.children.length>1?s.lastElementChild:null}
  function typing(root){var a=D.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='checkbox'&&a.type!=='search')return true;return [].some.call(root.querySelectorAll('input:not([type=search]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]),textarea'),function(i){return i.getClientRects().length&&i.value!==i.defaultValue})}
  function calm(){return !!(window.OX&&OX.el)&&!D.hidden&&!D.getElementById('ox-sheet')&&!D.querySelector('#om-menu-ov,.ox-drawer.on,dialog[open],#wsx,.oc-story,.fx-cpx,.vx.on')&&!D.documentElement.classList.contains('ox-hosting')&&!D.documentElement.classList.contains('oxm-on')}
@@ -3301,7 +3301,7 @@ window.ocConfetti=ocConfetti;
  var was=0;setInterval(function(){hook();if(!window.OX||!OX.el)return;var t=!!top();if(was&&!t&&fresh.under){dirty=dirty||Date.now()-600}was=t;if(dirty&&!busy&&Date.now()-dirty>450&&calm())fresh()},300);
  D.addEventListener('visibilitychange',function(){if(D.hidden){away=Date.now();return}if(away&&Date.now()-away>45000&&window.OX&&OX.el){try{window.OXL&&OXL.ping(myId())}catch(e){}dirty=Date.now()-300}away=0});
  window.addEventListener('pageshow',function(e){if(e.persisted&&window.OX&&OX.el){try{OXL.ping(myId())}catch(x){}dirty=Date.now()}});
- window.ORBLIVE={mine:mine,fresh:function(){dirty=Date.now()-1000},state:function(){return{dirty:dirty,busy:busy,calm:calm()}}}})();
+ window.ORBLIVE={own:function(t){return Math.max(OWN[t]||0,OWN.x||0)},under:function(){fresh.under=true},mine:mine,fresh:function(){dirty=Date.now()-1000},state:function(){return{dirty:dirty,busy:busy,calm:calm()}}};var q=D.querySelector('script[src*="/x/student.js"],script[src*="/claude/student.js"]'),l=D.createElement('script');l.src=(q?q.src:'/assets/claude/x/student.js').replace('student.js','live.js');l.async=true;D.head.appendChild(l)})();
 
 /* ===== Team: draw the page down to refresh it, like the Whop app (23 Dec 2026, owner: "the feel is parallel to you drawing it ... you release it, you go back").
    The bar and the tabs stay; the page opens under them, the spokes appear one by one, and every step of the way is one tick (orbDraw in brand.js). Only the team. */
