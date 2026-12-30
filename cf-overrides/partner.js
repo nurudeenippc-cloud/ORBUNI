@@ -1699,7 +1699,7 @@
     /* phone, scrolling down: the tab bar shrinks to its icons and, once the big amount has scrolled away, the amount moves into
        the pill at the top. Scrolling up (or the top of the page) brings the labels and the name back. Nothing disappears. */
     var ly = scrollY, tbar = OX.el.querySelector(".ox-tabs"), pill = top.querySelector(".p3-swt"), mt = 0;
-    function slim(on){ if(!tbar || tbar.classList.contains("p3-min") === on) return; tbar.classList.toggle("p3-min", on); clearInterval(mt); var t0 = Date.now(); mt = setInterval(function(){ if(OX.bub) OX.bub(true); if(Date.now() - t0 > 460) clearInterval(mt); }, 16); }
+    function slim(on){ if(document.documentElement.classList.contains("lk")) on = false; if(!tbar || tbar.classList.contains("p3-min") === on) return; tbar.classList.toggle("p3-min", on); clearInterval(mt); var t0 = Date.now(); mt = setInterval(function(){ if(OX.bub) OX.bub(true); if(Date.now() - t0 > 460) clearInterval(mt); }, 16); }
     function pillAmt(){ var b = innerWidth < 900 && OX.el && OX.el.getAttribute("data-sec") === "overview" ? OX.el.querySelector(".p3-total b[data-count]") : null, on = !!b && b.getBoundingClientRect().bottom < 62;
       if(on){ var a = pill.querySelector(".p3-swt-a"); if(!a){ a = document.createElement("b"); a.className = "p3-swt-a"; pill.insertBefore(a, pill.querySelector(".p3-swt-ch")); } a.textContent = money(Number(b.getAttribute("data-count")) || 0, b.getAttribute("data-cur")); }
       pill.classList.toggle("amt", on); }

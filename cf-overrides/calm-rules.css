@@ -1,0 +1,34 @@
+/* ---- the rules; calm.css is made from this file and the list of keyframes ---- */
+html.lk{--om-spring:cubic-bezier(.25,.1,.25,1);--p3-sp:cubic-bezier(.25,.1,.25,1)}
+html.lk :is(.ox,.ox-sheetwrap,.ox-drawer){--om-spring:cubic-bezier(.25,.1,.25,1)!important;--p3-sp:cubic-bezier(.25,.1,.25,1)!important}
+/* the bottom bar: always there, always the same size, nothing in it moves */
+html.lk #ox#ox .ox-tabs a,html.lk #ox#ox .ox-tabs a *{transform:none!important;transition:none!important}
+html.lk #ox#ox .ox-tabs .ox-bub{transition:none!important}
+html.lk.fx-bars-off:not(.ox-deep):not(.aix-on):not(.p3-deep):not(.bk-in) #ox#ox:not(.p3) .ox-tabs{transform:none!important;opacity:1!important;pointer-events:auto!important}
+html.lk.fx-bars-off:not(.ox-deep):not(.aix-on) #ox#ox:not(.p3) :is(.ox-fab,.fx-fab){transform:none!important;opacity:1!important;pointer-events:auto!important}
+html.lk #ox#ox .ox-tabs a:active{opacity:.55}
+html.lk:not(.ox-deep):not(.aix-on):not(.bk-in) #ox#ox .ox-tabs.np-hide{transform:none!important;opacity:1!important;pointer-events:auto!important}
+/* what used to float in is simply there */
+html.lk #ox .p3-r{opacity:1!important;transform:none!important;transition:none!important}
+/* a tap is answered by the colour, not by shrinking */
+html.lk :is(#ox,.ox-sheetwrap,.ox-drawer) :is(.ox-btn,.p3-btn,.lk-w,.lk-r,.ta-tpl,.gp-ps button):active{transform:none!important;filter:brightness(.88)}
+/* short messages: X's small bar above the tabs. No shake, no jump */
+html.lk .ox-toast{animation:none!important;transition:opacity .15s linear!important;transform:translateX(-50%)!important;border:0!important;border-radius:6px!important;font:400 15px/1.35 var(--ox-font,system-ui)!important;box-shadow:none!important}
+html.lk .ox-toast:not(.bad){background:#1d9bf0!important;color:#fff!important}
+/* tips over a list: X has none */
+html.lk #oc-tip,html.lk .oc-tip{display:none!important}
+@media(max-width:700px){
+/* a menu: X's action sheet. Full width, only the lines, big enough for a thumb */
+html.lk .ox-sheet{left:0!important;right:0!important;width:100%!important;max-width:none!important;margin:0!important;border:0!important;border-radius:16px 16px 0 0!important;box-shadow:none!important;transition-duration:.26s!important;transition-timing-function:cubic-bezier(.32,.72,0,1)!important}
+html.lk .ox-sheet.lk-menu .ox-sh-h{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%);padding:0!important;border:0!important;min-height:0!important}
+html.lk .ox-sheet.lk-menu .ox-sh-b{padding:10px 0 12px!important}
+html.lk .ox-sheet.lk-menu .ox-sh-b button{display:flex!important;align-items:center;gap:16px;width:100%!important;min-height:56px!important;padding:0 20px!important;margin:0!important;border:0!important;border-radius:0!important;background:none!important;font:400 17px/1.3 var(--ox-font)!important;color:var(--ox-tx)!important;text-align:start;justify-content:flex-start!important}
+html.lk .ox-sheet.lk-menu .ox-sh-b button:active{background:var(--ox-p2)!important;filter:none}
+html.lk .ox-sheet.lk-menu .gp-i{background:none!important;color:var(--ox-tx)!important;width:24px!important;height:24px!important}html.lk .ox-sheet.lk-menu .gp-i svg{width:22px!important;height:22px!important}
+/* something to choose or to write: its own page, like X's compose, never a half window over the list */
+html.lk .ox-sheet.lk-page{height:100%!important;max-height:none!important;border-radius:0!important;background:var(--ox-bg)!important;padding-top:env(safe-area-inset-top)!important}
+html.lk .ox-sheet.lk-page .ox-sh-b{padding-top:14px!important;max-height:none!important}html.lk .ox-sheet.lk-page .om-grab{display:none!important}html.lk .ox-sheet.lk-page .ox-sh-h{min-height:53px!important;border-bottom:.5px solid var(--ox-line)!important}
+html.lk .ox-sheet.lk-page .ta-tpls{display:block!important;margin:0 -16px!important}html.lk .ox-sheet.lk-page .ta-tpl{border:0!important;border-bottom:.5px solid var(--ox-line)!important;border-radius:0!important;background:none!important;padding:16px!important;margin:0!important;width:100%!important}
+}
+html.lk #ox#ox .ox-tabs,html.lk #ox#ox :is(.ox-fab,.fx-fab){transition:none!important}
+html.lk .myc-c{transition:transform .26s cubic-bezier(.32,.72,0,1)!important}

@@ -6,7 +6,7 @@
 const V = 'v13', STATIC = 'orbuni-static-' + V, SHELL = 'orbuni-shell-1', FILES = 'orbuni-files-1', MODE = 'orbuni-mode-1';
 const OFFLINE_URL = '/offline.html';
 const PRECACHE = [OFFLINE_URL, '/assets/v3.css', '/assets/orb-public.css', '/assets/orb-boot.js', '/assets/brand/orbuni-mark-transparent-112.png', '/assets/brand/orbuni-mark-256.png', '/assets/brand/app-icon-192.png'];
-const LATER = ['look.css', 'look.js']; /* files the app asks for by itself, not written in the page */
+const LATER = ['look.css', 'look.js', 'calm.css']; /* files the app asks for by itself, not written in the page */
 const drop = r => { try { if (r && r.body) r.body.cancel(); } catch (e) {} }; /* an answer nobody reads keeps the line busy */
 const take = (c, u) => fetch(u).then(r => r.ok ? c.put(u, r) : drop(r)).catch(() => {});
 self.addEventListener('install', e => e.waitUntil(caches.open(STATIC).then(c => Promise.all(PRECACHE.map(u => take(c, u)))).catch(() => {}).then(() => self.skipWaiting())));

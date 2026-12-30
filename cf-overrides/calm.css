@@ -1,0 +1,211 @@
+/* made by tests/tools-calm.py, do not edit by hand. Only in the new look (look.js adds it last). */
+@keyframes aixFloat{}
+@keyframes aixIn{}
+@keyframes apin{}
+@keyframes axGrow{}
+@keyframes axW{}
+@keyframes bargrow{}
+@keyframes bmPop{from,to{transform:scale(1)}}
+@keyframes bmPulse{from,to{box-shadow:0 0 0 14px rgba(48,209,88,0)}}
+@keyframes cssub{}
+@keyframes ctFade{from,to{opacity:1;transform:none}}
+@keyframes ctInL{from,to{transform:none;opacity:1}}
+@keyframes ctInR{from,to{transform:none;opacity:1}}
+@keyframes ctPop{from,to{transform:scale(1)}}
+@keyframes ctShake{}
+@keyframes cxhB{}
+@keyframes cxhIn{}
+@keyframes cxhOut{from,to{opacity:0}}
+@keyframes cxhP{}
+@keyframes cxin{}
+@keyframes cxpop{}
+@keyframes cxtm{}
+@keyframes dbfade{}
+@keyframes dlift{}
+@keyframes doIn{}
+@keyframes doOk{}
+@keyframes dvHop{from,to{transform:none;opacity:1}}
+@keyframes dvPop{from,to{transform:none}}
+@keyframes dvShake{}
+@keyframes dvUp{}
+@keyframes dxIn{}
+@keyframes dxOk{from,to{transform:none}}
+@keyframes dxPulse{from,to{background:transparent}}
+@keyframes f7fl{from,to{box-shadow:0 0 0 0 rgba(79,140,255,0)}}
+@keyframes f7pop{from,to{transform:scale(1)}}
+@keyframes fd{}
+@keyframes fxDrop{}
+@keyframes fxIn{}
+@keyframes fxPop{from,to{transform:scale(1)}}
+@keyframes fxVpDn{}
+@keyframes fxVpUp{}
+@keyframes gbar{from,to{width:100%}}
+@keyframes gdPop{}
+@keyframes gdraw{from,to{stroke-dashoffset:0}}
+@keyframes ghalo{from,to{opacity:.35}}
+@keyframes gpop{from,to{opacity:1;transform:scale(1)}}
+@keyframes gr{}
+@keyframes gup{from,to{opacity:1;transform:none}}
+@keyframes gw{}
+@keyframes hxFade{from,to{opacity:1;transform:none}}
+@keyframes hxIn{from,to{opacity:1;transform:none}}
+@keyframes hxPop{from,to{transform:scale(1)}}
+@keyframes hxRise{from,to{transform:none;opacity:1}}
+@keyframes hxSettle{from,to{transform:none}}
+@keyframes hxUp{from,to{transform:none}}
+@keyframes hxZoom{from,to{transform:scale(1)}}
+@keyframes iDraw{from,to{stroke-dashoffset:0}}
+@keyframes iaIn{}
+@keyframes iaNo{}
+@keyframes iaTk{from,to{stroke-dashoffset:0}}
+@keyframes lbin{}
+@keyframes ldIn{}
+@keyframes lkB{}
+@keyframes lkF{}
+@keyframes lkIn{}
+@keyframes lpFloat{from,to{transform:translateY(0)}}
+@keyframes lpfIn{from,to{opacity:1;transform:none}}
+@keyframes mbin{}
+@keyframes mrdn{}
+@keyframes mrls{}
+@keyframes mrnew{}
+@keyframes mrup{}
+@keyframes msin{}
+@keyframes mwDn{}
+@keyframes mwMc{}
+@keyframes mwin{from,to{opacity:1}}
+@keyframes mwln{from,to{stroke-dashoffset:0}}
+@keyframes mwno{}
+@keyframes myGo{from,to{transform:rotate(360deg)}}
+@keyframes mycIn{from,to{opacity:1;transform:none}}
+@keyframes npInL{from,to{transform:none;opacity:1}}
+@keyframes npInR{from,to{transform:none;opacity:1}}
+@keyframes npPop{from,to{transform:scale(1);opacity:1}}
+@keyframes ocBubIn{from,to{transform:scale(1);opacity:1}}
+@keyframes ocCkD{from,to{stroke-dashoffset:0}}
+@keyframes ocCkP{}
+@keyframes ocCkR{from,to{transform:scale(1.55);opacity:0}}
+@keyframes ocCurShake{}
+@keyframes ocDrop{from,to{transform:none;opacity:1}}
+@keyframes ocErrIn{from,to{opacity:1;transform:none}}
+@keyframes ocEye{from,to{transform:scale(1)}}
+@keyframes ocFloat{from,to{transform:translate3d(calc(var(--fx,7px)*-1),-6px,0) scale(1.02)}}
+@keyframes ocFly{from,to{transform:translateY(0)}}
+@keyframes ocGuard{from,to{opacity:1}}
+@keyframes ocIn{}
+@keyframes ocKen{from,to{transform:scale(1)}}
+@keyframes ocNudge{from,to{transform:translateY(3px);opacity:.7}}
+@keyframes ocPop{from,to{transform:none;opacity:1}}
+@keyframes ocRing{from,to{stroke-dashoffset:0}}
+@keyframes ocRise{from,to{transform:none;opacity:1}}
+@keyframes ocSgShake{}
+@keyframes ocShake{from,to{transform:translateX(0)}}
+@keyframes ocSwRing{from,to{opacity:0;transform:scale(1.35)}}
+@keyframes ocTick{from,to{stroke-dashoffset:0}}
+@keyframes ocUp{from,to{opacity:1;transform:none}}
+@keyframes ocWl{}
+@keyframes ofx1in{}
+@keyframes ofxPop{from,to{transform:scale(2.6);opacity:0}}
+@keyframes ofxRise{from,to{opacity:1;transform:none}}
+@keyframes ofxRise2{from,to{opacity:1;transform:none}}
+@keyframes ofxThreads{from,to{transform:scale(2.4) rotate(360deg);opacity:0}}
+@keyframes ofxThrough{from,to{opacity:1;transform:none}}
+@keyframes ofxZoom{from,to{opacity:1;transform:none;border-radius:0;filter:none}}
+@keyframes ogk{}
+@keyframes orbHint{}
+@keyframes osvkd{}
+@keyframes osvup{}
+@keyframes oxmflash{}
+@keyframes oxvI{}
+@keyframes p3amt{from,to{opacity:1;transform:none;filter:none}}
+@keyframes p3bar{}
+@keyframes p3bk{}
+@keyframes p3ckd{from,to{stroke-dashoffset:0}}
+@keyframes p3ckp{}
+@keyframes p3ckr{from,to{transform:scale(1.55);opacity:0}}
+@keyframes p3coin{from,to{transform:translateY(calc(min(62vh,520px) - 70px)) scale(var(--s)) rotate(calc(var(--r) + 330deg));opacity:.0}}
+@keyframes p3fade{}
+@keyframes p3fd{from,to{opacity:1}}
+@keyframes p3kb{from,to{transform:scale(1);filter:none}}
+@keyframes p3line{from,to{transform:scaleX(1)}}
+@keyframes p3ln{from,to{stroke-dashoffset:0}}
+@keyframes p3plnr{}
+@keyframes p3pop{from,to{transform:scale(1)}}
+@keyframes p3rise{from,to{opacity:1;transform:none}}
+@keyframes p3sentIn{from,to{opacity:1;transform:none}}
+@keyframes p3shake{}
+@keyframes p3sheen{from,to{background-position:0 0,-60% 0}}
+@keyframes p3swap{from,to{opacity:1;transform:none}}
+@keyframes p3task{from,to{opacity:1;transform:none}}
+@keyframes p3web{}
+@keyframes p3word{from,to{opacity:1;filter:none;transform:none}}
+@keyframes pkDr{}
+@keyframes pkDr2{}
+@keyframes pkIn{}
+@keyframes pkSh{}
+@keyframes pkUp{}
+@keyframes pp{}
+@keyframes ppIn{}
+@keyframes pthshake{}
+@keyframes pydr{from,to{stroke-dashoffset:0}}
+@keyframes pyin{}
+@keyframes pypop{}
+@keyframes pyrg{from,to{transform:scale(1.55);opacity:0}}
+@keyframes r24in{}
+@keyframes r24slide{}
+@keyframes r6rise{from,to{opacity:1;transform:translate(-50%,0)}}
+@keyframes r7rise{from,to{opacity:1;transform:none}}
+@keyframes rfFly{from,to{transform:none}}
+@keyframes smIn{from,to{opacity:1;transform:none}}
+@keyframes stq{}
+@keyframes swL{}
+@keyframes swR{}
+@keyframes sxIn{}
+@keyframes tpFd{}
+@keyframes tpIn{}
+@keyframes tpUp{}
+@keyframes twShake{}
+@keyframes up{}
+@keyframes vxDn{}
+@keyframes vxHeart{}
+@keyframes vxPop{from,to{opacity:0;transform:scale(1.15)}}
+@keyframes vxUp{}
+@keyframes waHi{}
+@keyframes waIn{}
+@keyframes waNew{}
+@keyframes waOut{from,to{transform:translateY(30px) scale(.95);opacity:0;border-radius:38px}}
+@keyframes wzFade{}
+/* ---- the rules; calm.css is made from this file and the list of keyframes ---- */
+html.lk{--om-spring:cubic-bezier(.25,.1,.25,1);--p3-sp:cubic-bezier(.25,.1,.25,1)}
+html.lk :is(.ox,.ox-sheetwrap,.ox-drawer){--om-spring:cubic-bezier(.25,.1,.25,1)!important;--p3-sp:cubic-bezier(.25,.1,.25,1)!important}
+/* the bottom bar: always there, always the same size, nothing in it moves */
+html.lk #ox#ox .ox-tabs a,html.lk #ox#ox .ox-tabs a *{transform:none!important;transition:none!important}
+html.lk #ox#ox .ox-tabs .ox-bub{transition:none!important}
+html.lk.fx-bars-off:not(.ox-deep):not(.aix-on):not(.p3-deep):not(.bk-in) #ox#ox:not(.p3) .ox-tabs{transform:none!important;opacity:1!important;pointer-events:auto!important}
+html.lk.fx-bars-off:not(.ox-deep):not(.aix-on) #ox#ox:not(.p3) :is(.ox-fab,.fx-fab){transform:none!important;opacity:1!important;pointer-events:auto!important}
+html.lk #ox#ox .ox-tabs a:active{opacity:.55}
+html.lk:not(.ox-deep):not(.aix-on):not(.bk-in) #ox#ox .ox-tabs.np-hide{transform:none!important;opacity:1!important;pointer-events:auto!important}
+/* what used to float in is simply there */
+html.lk #ox .p3-r{opacity:1!important;transform:none!important;transition:none!important}
+/* a tap is answered by the colour, not by shrinking */
+html.lk :is(#ox,.ox-sheetwrap,.ox-drawer) :is(.ox-btn,.p3-btn,.lk-w,.lk-r,.ta-tpl,.gp-ps button):active{transform:none!important;filter:brightness(.88)}
+/* short messages: X's small bar above the tabs. No shake, no jump */
+html.lk .ox-toast{animation:none!important;transition:opacity .15s linear!important;transform:translateX(-50%)!important;border:0!important;border-radius:6px!important;font:400 15px/1.35 var(--ox-font,system-ui)!important;box-shadow:none!important}
+html.lk .ox-toast:not(.bad){background:#1d9bf0!important;color:#fff!important}
+/* tips over a list: X has none */
+html.lk #oc-tip,html.lk .oc-tip{display:none!important}
+@media(max-width:700px){
+/* a menu: X's action sheet. Full width, only the lines, big enough for a thumb */
+html.lk .ox-sheet{left:0!important;right:0!important;width:100%!important;max-width:none!important;margin:0!important;border:0!important;border-radius:16px 16px 0 0!important;box-shadow:none!important;transition-duration:.26s!important;transition-timing-function:cubic-bezier(.32,.72,0,1)!important}
+html.lk .ox-sheet.lk-menu .ox-sh-h{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%);padding:0!important;border:0!important;min-height:0!important}
+html.lk .ox-sheet.lk-menu .ox-sh-b{padding:10px 0 12px!important}
+html.lk .ox-sheet.lk-menu .ox-sh-b button{display:flex!important;align-items:center;gap:16px;width:100%!important;min-height:56px!important;padding:0 20px!important;margin:0!important;border:0!important;border-radius:0!important;background:none!important;font:400 17px/1.3 var(--ox-font)!important;color:var(--ox-tx)!important;text-align:start;justify-content:flex-start!important}
+html.lk .ox-sheet.lk-menu .ox-sh-b button:active{background:var(--ox-p2)!important;filter:none}
+html.lk .ox-sheet.lk-menu .gp-i{background:none!important;color:var(--ox-tx)!important;width:24px!important;height:24px!important}html.lk .ox-sheet.lk-menu .gp-i svg{width:22px!important;height:22px!important}
+/* something to choose or to write: its own page, like X's compose, never a half window over the list */
+html.lk .ox-sheet.lk-page{height:100%!important;max-height:none!important;border-radius:0!important;background:var(--ox-bg)!important;padding-top:env(safe-area-inset-top)!important}
+html.lk .ox-sheet.lk-page .ox-sh-b{padding-top:14px!important;max-height:none!important}html.lk .ox-sheet.lk-page .om-grab{display:none!important}html.lk .ox-sheet.lk-page .ox-sh-h{min-height:53px!important;border-bottom:.5px solid var(--ox-line)!important}
+html.lk .ox-sheet.lk-page .ta-tpls{display:block!important;margin:0 -16px!important}html.lk .ox-sheet.lk-page .ta-tpl{border:0!important;border-bottom:.5px solid var(--ox-line)!important;border-radius:0!important;background:none!important;padding:16px!important;margin:0!important;width:100%!important}
+}
+html.lk #ox#ox .ox-tabs,html.lk #ox#ox :is(.ox-fab,.fx-fab){transition:none!important}
+html.lk .myc-c{transition:transform .26s cubic-bezier(.32,.72,0,1)!important}

@@ -38,7 +38,10 @@ try{(function(){var L=location,S=localStorage,P=sessionStorage,now=Date.now,TK=/
  if(app&&!D.fullscreenElement){W.__orbApp=1;
   var g=Storage.prototype.getItem;Storage.prototype.getItem=function(k){return k==='orb-last-active'?String(now()):g.apply(this,arguments)};
   if(!toks().length)['orb-me','orb-at'].forEach(function(k){S.removeItem(k)});
-  var to=function(){try{var l=JSON.parse(S.getItem('orb-at')||'null');if(l&&now()-l.t<18e5&&/^#x\/[\w\/.-]{1,80}$/.test(l.h))return l.h}catch(e){}return'#x/home'};
+  var to=function(){try{var l=JSON.parse(S.getItem('orb-at')||'null');if(l&&now()-l.t<432e5&&/^#x\/[\w\/.%-]{1,120}$/.test(l.h)){if(l.y>0&&X)place(l);return l.h}}catch(e){}return'#x/home'};
+  /* opened again: the same page AND the same place on it, before the logo goes away (owner, 30 Dec: "pages don't stay where I left them"). A finger, or another page, and it stops */
+  function place(l){var t0=now(),fx=0,stop=0,iv,st=W.scrollTo;W.scrollTo=function(a,b){/* the start-up code goes to the top a few times: not over this */if(fx&&!stop&&(a&&typeof a==='object'?a.top:b)===0)return;return st.apply(W,arguments)};function off(){if(stop)return;stop=1;W.scrollTo=st;clearInterval(iv);D.removeEventListener('touchstart',off,true);D.removeEventListener('wheel',off,true)}D.addEventListener('touchstart',off,true);D.addEventListener('wheel',off,true);
+   iv=setInterval(function(){if(stop||now()-t0>12e3||(D.documentElement.classList.contains('ox-on')&&L.hash!==l.h))return off();if(!D.documentElement.classList.contains('ox-on')||D.documentElement.scrollHeight-innerHeight<l.y-2)return;if(Math.abs(scrollY-l.y)>2){fx=1;st.call(W,{top:l.y,behavior:'instant'});fx=now();D.documentElement.classList.remove('fx-bars-off');return}if(now()-fx<900)D.documentElement.classList.remove('fx-bars-off');if(!fx)fx=now();if(now()-fx>4000&&!D.getElementById('ofx'))off()},30)}
   /* the homepage only when the person asks for it: "Back to myORBUNI" (?site=1), or a link on another page of the website */
   var asked=/[?&]site=1\b/.test(L.search)||(D.referrer.indexOf(L.origin+'/')===0&&!/^\/app\b/.test(D.referrer.slice(L.origin.length)));
   if((L.pathname==='/'||L.pathname==='/index.html')&&!back&&!asked&&toks().length){try{D.documentElement.style.visibility='hidden'}catch(e){}L.replace('/app/'+to());return}
@@ -46,7 +49,7 @@ try{(function(){var L=location,S=localStorage,P=sessionStorage,now=Date.now,TK=/
   if(X&&!classic&&!back&&(!L.hash||L.hash==='#home')&&!/[?&](ref|look|fresh)=/.test(L.search)){if(!toks().length){try{D.documentElement.style.visibility='hidden'}catch(e){}L.replace('/?site=1');return}history.replaceState(null,'','/app/'+to())}
   else if(X&&L.hash==='#login')history.replaceState(null,'','/app/'+L.search.replace(/[?&]source=pwa\b/,'')+door()); /* the door this phone used last */
   else if(X&&/[?&]source=pwa\b/.test(L.search))history.replaceState(null,'','/app/'+L.hash); /* the old start-up code does not know this mark and waits, then gives up and opens the homepage */
-  if(X){var keep=function(){if(D.hidden&&toks().length&&/^#x\//.test(L.hash))S.setItem('orb-at',JSON.stringify({h:L.hash,t:now()}))};D.addEventListener('visibilitychange',keep);W.addEventListener('pagehide',function(){if(toks().length&&/^#x\//.test(L.hash))S.setItem('orb-at',JSON.stringify({h:L.hash,t:now()}))});me()}
+  if(X){var keep=function(){if(toks().length&&/^#x\//.test(L.hash))S.setItem('orb-at',JSON.stringify({h:L.hash,t:now(),y:Math.round(W.scrollY||0)}))};D.addEventListener('visibilitychange',function(){if(D.hidden)keep()});W.addEventListener('pagehide',keep);me()}
   return}
  /* the first thing the portal asks for at every start is the person's own profile. The app already has it: it starts with that copy at once and asks for the new one meanwhile.
     What a person may see or do is decided by the database, never by this copy. */

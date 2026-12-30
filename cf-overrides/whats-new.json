@@ -2,6 +2,27 @@
  "updated": "2026-12-30",
  "items": [
   {
+   "slug": "calm-opening",
+   "date": "2026-12-30",
+   "who": "Students, partners and the team",
+   "title": "The app opens calmly, where you left it",
+   "short": "One still logo, then your page. Closed for a while? You come back to the same page and the same place on it.",
+   "what": [
+    "When you open the app you see one logo, and then the finished page. Nothing flashes or slides in between.",
+    "The bar at the bottom no longer moves up and down when you only move the page a little.",
+    "If you close the app and open it again within twelve hours, you are back on the same page, at the same place."
+   ],
+   "can": [
+    "Go on reading where you stopped",
+    "Open the app without anything jumping"
+   ],
+   "steps": [
+    "Open a list and scroll down",
+    "Close the app",
+    "Open it again: you are at the same place"
+   ]
+  },
+  {
    "slug": "real-campus-photos",
    "date": "2026-12-30",
    "who": "Students, partners and the team",

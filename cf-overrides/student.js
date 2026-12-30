@@ -2226,8 +2226,8 @@ window.__ofxPlay=function openFx(force){try{var H=document.documentElement;var p
   q=new MutationObserver(function(l){for(var i=0;i<l.length;i++)for(var a=l[i].addedNodes,k=0;k<a.length;k++)if(a[k].nodeType===1&&a[k].offsetHeight>14){last=Date.now();return}});q.observe(document.getElementById('ox')||document.body,{childList:true,subtree:true})}
  var mo=new MutationObserver(function(){if(H.classList.contains('ox-on'))start();else if(!force&&!H.classList.contains('ox-restoring')){var a=document.getElementById('acard');if(a&&a.hasAttribute('data-screen'))bye()}});
  mo.observe(H,{attributes:true,attributeFilter:['class']});
- function busy(){var X=window.OX;for(var L=document.querySelectorAll('#ox .ox-skel,#ox .ox-ld'),i=0;i<L.length;i++){var r=L[i].getBoundingClientRect();if(r.height&&r.top<innerHeight&&r.bottom>0&&r.left<innerWidth-8&&r.right>8)return true}return !!(X&&X.role==='team'&&X.cur==='home'&&!document.querySelector('#ox .fx-tabs'))}
- var iv=setInterval(function(){if(H.classList.contains('ox-on'))start();if(on){var n=Date.now();if(n-on>1500||n-on>260&&n-last>240&&!busy())go()}},40);setTimeout(go,force?10000:4500);
+ function busy(){var X=window.OX;for(var L=document.querySelectorAll('#ox .ox-skel,#ox .ox-ld'),i=0;i<L.length;i++){var r=L[i].getBoundingClientRect();if(r.height&&r.top<innerHeight&&r.bottom>0&&r.left<innerWidth-8&&r.right>8)return true}var g=[].slice.call(document.querySelectorAll('#ox .om-page')).pop();return !!(X&&X.role==='team'&&X.cur==='home'&&!document.querySelector('#ox .fx-tabs'))||!!g&&(g.innerText||'').length<90}
+ var iv=setInterval(function(){if(H.classList.contains('ox-on'))start();if(on){var n=Date.now();if(n-on>2600||n-on>260&&n-last>240&&!busy())go()}},40);setTimeout(go,force?10000:4500);
  if(H.classList.contains('ox-on'))start()}catch(e){}};window.__ofxPlay(false);
 /* ===== Withdrawals. Partners and the team ask for what ORBUNI owes them (the whole available balance); finance approves;
    ORBUNI pays through Whop (edge function payout-whop) or by bank / mobile money and marks it paid. Every rule lives in the
@@ -3138,12 +3138,13 @@ window.ocConfetti=ocConfetti;
 /* ===== Team portal, bars like X's app (22 Dec 2026, owner's recording). Going down, the bottom bar slides off with the finger and the round
    button drops into its place (the top bar already leaves). The first move up brings them back. If the finger stops half way it settles
    to the nearer state. At the very top and the very end of a page they are there. ===== */
-(function(){var p=0,last=0,t=null,D=document;
+(function(){var p=0,last=0,D=document;
  function team(){return window.OX&&OX.role==='team'&&window.innerWidth<700}
  function put(v,ease){p=Math.max(0,Math.min(1,v));var o=D.getElementById('ox');if(!o)return;o.style.setProperty('--xb',p.toFixed(3));o.classList.toggle('xb-ease',!!ease)}
- function on(){if(!team())return;var y=window.scrollY||0,d=y-last;last=y;if(y<24)return put(0,true);var end=D.documentElement.scrollHeight-innerHeight;if(y>=end-1)return put(0,true);
-  if(Math.abs(d)>260)return; /* a jump, not a finger */
-  put(p+d/64,false);clearTimeout(t);t=setTimeout(function(){put(p>.45?1:0,true)},130)}
+ /* 30 Dec (owner: "the logo at the bottom keeps shaking"): never half way, never on a short page, never for a small move. One slide off, one slide back; in the new look the bar stands still */
+ var run=0;function on(){if(!team())return;var y=window.scrollY||0,d=y-last,end=D.documentElement.scrollHeight-innerHeight;last=y;if(Math.abs(d)>260)return;run=d>0===run>0?run+d:d;
+  if(y<24||end<500||y>=end-1||D.documentElement.classList.contains('lk')){if(p)put(0,true);return}
+  if(!p&&run>70)put(1,true);else if(p&&run<-20)put(0,true)}
  window.addEventListener('scroll',on,{passive:true});
  window.addEventListener('hashchange',function(){last=window.scrollY||0;put(0,true)});
  D.addEventListener('focusin',function(){if(team())put(0,true)});

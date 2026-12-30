@@ -1586,8 +1586,8 @@ html.ofx-pt #ox{animation:ofxRise .55s cubic-bezier(.2,.9,.1,1) .08s both}
    the feed rises in) · team = X (the mark grows towards you and the portal appears through it). */
 html.ofx-pre body::before{content:"";position:fixed;inset:0;z-index:2147483599;pointer-events:none;
  background:#000 url("/assets/brand/orbuni-mark-256.png") center/84px 84px no-repeat;
- opacity:0;animation:ofxPre 3.5s linear both}
-@keyframes ofxPre{0%{opacity:1}92%{opacity:1}100%{opacity:0}}
+ opacity:0;animation:ofxPre 12s step-end both}
+@keyframes ofxPre{0%{opacity:1}100%{opacity:0}}/* never half see-through: on a slow start the blue + button shone through it (30 Dec) */
 html[data-theme=light].ofx-pre body::before{background-color:#f5f5f7}
 /* Threads (partner): press, one full spin, pop; the feed rises */
 #ofx.go.pt .ofx-logo{animation:ofxThreads .72s cubic-bezier(.45,0,.2,1) both!important}
@@ -3542,7 +3542,7 @@ html #ox.p3.role-partner.role-partner .ox-tabs{height:46px!important;width:340px
 @media (max-width:700px){.lp-top .lp-top-r .lp-link{display:inline-flex!important;align-items:center;min-height:44px;font-size:15px}.lp-top .lp-top-r .lp-pill{display:none!important}}
 /* 30 Dec 2026: the opening is one still logo and a soft fade; the look of the cover itself is in the first lines of /app/ (__OP in the worker) */
 #ofx.ofx1{transition:none!important;opacity:1}#ofx.ofx1.in{animation:ofx1in .16s ease both}@keyframes ofx1in{from{opacity:0}}
-#ofx.ofx1.go{opacity:0!important;transition:opacity .24s ease!important;animation:none}
+#ofx.ofx1.go{opacity:0!important;transition:none!important;animation:none}/* a clean cut: a fade let the blue + button glow through first */
 @media (prefers-reduced-motion:reduce){#ofx.ofx1{display:block}#ofx.ofx1.in{animation:none}}
 /* 30 Dec 2026: the assessment film is a wide one now (1276 x 718), so it may be as wide as the page allows */
 /* Finance: what myORBUNI earned (30 Dec 2026) */
@@ -3556,3 +3556,9 @@ html #ox.p3.role-partner.role-partner .ox-tabs{height:46px!important;width:340px
 @media (min-width:1001px){#ox#ox.role-partner .tx :is(.xp-top,.xp-tabs){background:var(--pth-s1,#121212)!important}#ox.role-partner .xp-top>.xp-me{display:none}}
 #ox .np-sbar span{line-height:1.35!important}
 @media(min-width:701px) and (max-width:899px){#ox.ox.role-student .oxm-page .oxm-lh{padding-top:28px!important}}
+/* the logo in the bottom bar stands still: no tilt, no spring (owner, 30 Dec) */
+#ox .ox-tabs .ox-tab-orb img,#ox .ox-tabs a.on .ox-tab-orb img{transform:none!important;transition:none!important}
+/* while the logo covers the opening, the bar underneath takes its place without moving (30 Dec) */
+html:is(.ofx-pre,:has(>body>#ofx)) #ox#ox :is(.ox-tabs,.ox-tabs *,.ox-fab,.fx-fab){transition:none!important}
+/* the first cover of the page (html::after) goes away in one cut too, never see-through */
+html.ox-on:not(.orb-splash)::after{transition:none!important}
