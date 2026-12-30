@@ -10,7 +10,9 @@
    Public API kept from the old script: window.orbTrack(event, data), window.orbCookieSettings(). */
 /* The new look, private preview (owner, 29 Dec 2026: "I will test it before you launch it"). Only a phone that opened /app/?look=new sees it; /app/?look=old goes
    back. Nobody else loads a single byte of it. */
-try{(function(){if(!/^\/app\/?/.test(location.pathname))return;var q=/[?&]look=(new|old)\b/.exec(location.search);if(q){if(q[1]==='new')localStorage.setItem('orb-look','new');else localStorage.removeItem('orb-look')}
+try{(function(){if(!/^\/app\/?/.test(location.pathname))return;var q=/[?&]look=(new|old)\b/.exec(location.search);if(q)localStorage.setItem('orb-look',q[1]);
+ /* the owner's own phone and laptop show it without any link (30 Dec: "still the same old ones"): known by the signed-in person, or by the name this phone remembers; ?look=old switches it off */
+ if(!localStorage.getItem('orb-look')){var h=function(t){for(var i=0,n=2166136261;i<t.length;i++)n=Math.imul(n^t.charCodeAt(i),16777619)>>>0;return n},me='';for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^sb-.*-auth-token$/.test(k))try{me=JSON.parse(localStorage.getItem(k)).user.id}catch(e){}}var si={};try{si=(JSON.parse(localStorage.getItem('orb-si')||'{}')||{})['team-in']||{}}catch(e){}if(h(String(me))===547827913||h(String(si.n||'')+' '+String(si.l||''))===3029739894)localStorage.setItem('orb-look','new')}
  if(localStorage.getItem('orb-look')!=='new')return;var D=document,v=/[?&]v=[^&]*/.exec((D.currentScript||{}).src||'')||['?v=1'],l=D.createElement('link'),s=D.createElement('script');
  D.documentElement.classList.add('lk');l.rel='stylesheet';l.href='/assets/claude/x/look.css'+v[0];s.src='/assets/claude/x/look.js'+v[0];s.defer=true;(D.head||D.documentElement).append(l,s)})()}catch(e){}
 /* The installed app stays signed in (owner, 30 Dec 2026: "The person using the web app should just stay sign in", like Whop). The quiet-time

@@ -15,13 +15,13 @@
   var F = "/assets/claude/feed/", DOOR = {
     "student-in":["Your future is open.", "Apply, follow every step and pay in one place.", "door-student", 1],
     "partner-in":["Your students. Our universities.", "Students, commission and your wallet.", "door-partner", 1],
-    "team-in":["Good to see you.", "The myORBUNI team portal.", "door-team"] };
-  /* the picture melts into the page (look.css): beside the form on a laptop, above it on a phone. The team door is the photo of the three founders, the other two are short silent films */
+    "team-in":["Good to see you.", "The myORBUNI team portal.", "door-team", 1] };
+  /* the picture melts into the page (look.css): beside the form on a laptop, above it on a phone. Three short silent films; the team one starts with the photo of the three founders and goes on with scenes of each of them (his own videos) */
   function scene(au, d){
     var k = d[2], s = D.getElementById("lk-sc"); if(s && s.dataset.k === k) return; if(s) s.remove();
     s = D.createElement("div"); s.id = "lk-sc"; s.dataset.k = k; s.setAttribute("aria-hidden", "true"); var n = navigator.connection || {}, img = "/assets/claude/x/img/brand/" + k + ".webp", film = d[3] && !calm() && !n.saveData;
     s.innerHTML = '<div><img src="' + img + '" alt="">' + (film ? '<video src="' + F + k + '.mp4" poster="' + img + '" muted autoplay loop playsinline></video>' : "") + "</div>";
-    au.insertBefore(s, au.firstChild); var v = s.querySelector("video"); if(v){ v.muted = true; var p = v.play(); if(p && p.catch) p.catch(function(){}); }
+    au.insertBefore(s, au.firstChild); var v = s.querySelector("video"); if(v){ v.muted = true; if(k === "door-team") v.ontimeupdate = function(){ /* the photo of the three sits low in the picture, the scenes after it high: on a short phone the film moves with them */ var t = v.currentTime; v.style.objectPosition = t < 4.2 || t > 13.5 ? "50% 100%" : "50% 22%"; }; var p = v.play(); if(p && p.catch) p.catch(function(){}); }
   }
   function step(a, n){ if(a.dataset.lk === String(n)) return; if(n === 2) a.style.setProperty("--lk-mh", a.offsetHeight + "px"); /* the picture above stays where it is */ a.dataset.lk = n; a.classList.remove("lk-f", "lk-b"); void a.offsetWidth; a.classList.add(n === 2 ? "lk-f" : "lk-b"); }
   function mail(a){ return a.querySelector('input[type="email"]'); } function pass(a){ return a.querySelector(".pw input"); }
@@ -34,7 +34,7 @@
   }
   function build(a, scr){
     var d = DOOR[scr], h = a.querySelector(".v2-head"), e = mail(a), p = pass(a); if(!h || !e || !p) return; a.classList.add("lk-c"); a.setAttribute("data-lkd", scr);
-    h.querySelector("h2").textContent = d[0]; var sub = h.querySelector(".sub"); if(sub) sub.textContent = d[1];
+    var sub = h.querySelector(".sub"); if(!a.classList.contains("si-back")){ h.querySelector("h2").textContent = d[0]; if(sub) sub.textContent = d[1]; }
     var fe = e.closest(".fld"), fp = p.closest(".fld"); fe.classList.add("lk-e"); fp.classList.add("lk-p"); e.placeholder = "Email address"; e.setAttribute("data-ph-full", "Email address"); e.setAttribute("enterkeyhint", "next");
     var er = D.createElement("p"); er.className = "lk-er"; er.hidden = true; er.setAttribute("role", "alert"); fe.after(er);
     var go = D.createElement("button"); go.type = "button"; go.className = "lk-go"; go.textContent = "Continue"; go.onclick = function(){ next(a); }; er.after(go);
@@ -46,13 +46,19 @@
     a.dataset.lk = "1"; if(innerWidth > 860) setTimeout(function(){ if(a.dataset.lk === "1" && a.isConnected) e.focus({ preventScroll:true }); }, 400);
   }
   /* a = one of the three doors; without it "card" is another screen of the sign-in (new account, login link, new password): same picture, same style, its own fields and buttons */
+  /* this phone knows who signed in last ("Welcome back, Amina"): face, name, password, one tap; "Not you?" goes back to the email */
+  function known(a, scr){
+    if(a.dataset.lk === "w") return; a.dataset.lk = "w"; a.classList.remove("lk-f", "lk-b"); var no = a.querySelector(".si-no");
+    if(no) no.addEventListener("click", function(){ setTimeout(function(){ var d = DOOR[scr], h = a.querySelector(".v2-head"); h.querySelector("h2").textContent = d[0]; var sub = h.querySelector(".sub"); if(sub) sub.textContent = d[1]; step(a, 1); a.style.removeProperty("--lk-mh"); var er = a.querySelector(".err"); if(er){ var nx = er.nextElementSibling; if(nx && nx.matches("button:not(.btn-p)")) nx.remove(); er.remove(); } tap("tick"); }, 0); });
+  }
   L.door = function(a, au, scr, card){
     if(!au){ H.classList.remove("lk-door"); var s = D.getElementById("lk-sc"); if(s) s.remove(); return; }
     H.classList.add("lk-door"); var r = (/^(student|partner|team)/.exec(scr) || [])[1] || L.last || "student"; L.last = r; scene(au, DOOR[r + "-in"]);
     if(!a){ if(!card.classList.contains("lk-s")){ card.classList.remove("lk-f", "lk-b"); card.classList.add("lk-c", "lk-s"); ["data-lk", "data-lkd"].forEach(function(k){ card.removeAttribute(k); }); card.style.removeProperty("--lk-mh"); } return; }
-    a.classList.remove("lk-s"); if(a.getAttribute("data-lkd") !== scr || !a.querySelector(".lk-go")) build(a, scr);
-    var g = a.querySelector(".oc-g"), go = a.querySelector(".lk-go"); if(g && go && go.nextElementSibling !== g){ go.after(g); var o = g.querySelector(".oc-g-or"); if(o){ g.insertBefore(o, g.firstChild); o.innerHTML = "<span>or</span>"; } }
-    if(a.dataset.lk === "1" && a.querySelector(".err")){ step(a, /password/i.test(a.querySelector(".err").textContent) && mail(a).value ? 2 : 1); }
+    a.classList.remove("lk-s"); if(a.getAttribute("data-lkd") !== scr || !a.querySelector(".lk-go")) build(a, scr); if(a.classList.contains("si-back")) known(a, scr);
+    var g = a.querySelector(".oc-g"), go = a.querySelector(a.dataset.lk === "w" ? ".btn-p.btn-w" : ".lk-go"); if(a.dataset.lk === "w" && a.querySelector(".err")) go = null; if(g && go && go.nextElementSibling !== g){ go.after(g); var o = g.querySelector(".oc-g-or"); if(o){ g.insertBefore(o, g.firstChild); o.innerHTML = "<span>or</span>"; } }
+    var er = a.querySelector(".err"), bp = a.querySelector(".btn-p.btn-w"); if(er && bp && a.dataset.lk === "w" && bp.nextElementSibling !== er){ var nx = er.nextElementSibling; bp.after(er); if(nx && nx.matches("button:not(.btn-p)")) er.after(nx); }
+    if(a.dataset.lk === "1" && er){ step(a, /password/i.test(a.querySelector(".err").textContent) && mail(a).value ? 2 : 1); }
   };
 
   /* ---------- 2. the partner's Home ---------- */

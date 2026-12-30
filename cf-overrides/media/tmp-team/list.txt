@@ -1,6 +1,0 @@
-1.mp4, IMG_1399.MOV, 6.0 s, Lenns (houndstooth jacket, black roll neck), landscape, face centre-left of middle, upper third (x~44% y~42%)
-2.mp4, IMG_1414.MOV, 2.0 s, Nurudeen (black jacket, white T-shirt), landscape, face right of centre (x~57% y~30-40%)
-3.mp4, IMG_1402.MOV, 1.5 s, Godfrey (brown jacket), walks to the chair and sits, landscape, face moves from left of centre to right (x~45-65% y~15-45%)
-4.mp4, IMG_1390.MOV, 3.5 s, Lenns presenting beside the screen, landscape, face in profile at centre (x~47% y~28%)
-5.mp4, IMG_7253.MOV, 5.5 s, Nurudeen (HDR converted to SDR), landscape, face at centre (x~44% y~57%)
-Notes: encoded at crf 22, not 19, to stay under 18 MB. Ibrahim is in none of the 14 files looked at. No group, rooftop or laughing-together shots in them. A framed quote on the wall (text) is visible in clips 2-5.
