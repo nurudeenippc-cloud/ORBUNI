@@ -32,7 +32,9 @@ try{(function(){var L=location,S=localStorage,P=sessionStorage,now=Date.now,TK=/
   var g=Storage.prototype.getItem;Storage.prototype.getItem=function(k){return k==='orb-last-active'?String(now()):g.apply(this,arguments)};
   if(!toks().length)['orb-me','orb-at'].forEach(function(k){S.removeItem(k)});
   var to=function(){if(!toks().length)return door();try{var l=JSON.parse(S.getItem('orb-at')||'null');if(l&&now()-l.t<18e5&&/^#x\/[\w\/.-]{1,80}$/.test(l.h))return l.h}catch(e){}return'#x/home'};
-  if((L.pathname==='/'||L.pathname==='/index.html')&&!back){try{D.documentElement.style.visibility='hidden'}catch(e){}L.replace('/app/'+to());return}
+  /* the homepage only when the person asks for it: "Back to myORBUNI" (?site=1), or a link on another page of the website */
+  var asked=/[?&]site=1\b/.test(L.search)||(D.referrer.indexOf(L.origin+'/')===0&&!/^\/app\b/.test(D.referrer.slice(L.origin.length)));
+  if((L.pathname==='/'||L.pathname==='/index.html')&&!back&&!asked){try{D.documentElement.style.visibility='hidden'}catch(e){}L.replace('/app/'+to());return}
   if(X&&!classic&&!back&&(!L.hash||L.hash==='#home')&&!/[?&](ref|look|fresh)=/.test(L.search))history.replaceState(null,'','/app/'+to());
   else if(X&&/[?&]source=pwa\b/.test(L.search))history.replaceState(null,'','/app/'+L.hash); /* the old start-up code does not know this mark and waits, then gives up and opens the homepage */
   if(X){var keep=function(){if(D.hidden&&toks().length&&/^#x\//.test(L.hash))S.setItem('orb-at',JSON.stringify({h:L.hash,t:now()}))};D.addEventListener('visibilitychange',keep);W.addEventListener('pagehide',function(){if(toks().length&&/^#x\//.test(L.hash))S.setItem('orb-at',JSON.stringify({h:L.hash,t:now()}))});me()}

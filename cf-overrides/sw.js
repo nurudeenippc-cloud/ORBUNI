@@ -65,7 +65,7 @@ self.addEventListener('fetch', event => {
       return fetch(req).then(r => { if (r.ok && !r.redirected) event.waitUntil(renew(r.clone()).catch(() => {})); return r; }).catch(() => caches.match(OFFLINE_URL));
     })()); return; }
     /* the installed app on an iPhone never opens the homepage (only it writes this mark: Safari has its own, separate store) */
-    if (url.pathname === '/' && !/[?&](?:whop|paystack|reference|trxref|pkg|back|ref|reset|buy|payment|payment_id|receipt_id|paid|ask|code|classic|token_hash|connected|error|error_description)=/.test(url.search)) /* a payment or a link that comes back keeps its answer: the page itself passes it on */ { event.respondWith((async () => {
+    if (url.pathname === '/' && !/[?&]site=1/.test(url.search) && !(req.referrer && req.referrer.startsWith(self.location.origin + '/') && !req.referrer.startsWith(self.location.origin + '/app')) && !/[?&](?:whop|paystack|reference|trxref|pkg|back|ref|reset|buy|payment|payment_id|receipt_id|paid|ask|code|classic|token_hash|connected|error|error_description)=/.test(url.search)) /* a payment or a link that comes back keeps its answer: the page itself passes it on */ { event.respondWith((async () => {
       const app = await caches.open(MODE).then(c => c.match('/app')).catch(() => null);
       return app ? Response.redirect('/app/', 302) : fetch(req).catch(() => caches.match(OFFLINE_URL));
     })()); return; }

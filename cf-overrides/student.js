@@ -2784,7 +2784,7 @@ function signTick(){var H=document.documentElement;if(H.classList.contains('ox-o
  if(!/-in$|^roles$|^team-link$/.test(scr)){var pw=a.querySelector('input[autocomplete="new-password"]:not([data-sg]),#np1:not([data-sg]),#fp1:not([data-sg])')||(/-up$/.test(scr)?a.querySelector('input[type=password]:not([data-sg])'):null);
   if(pw&&!a.querySelector('.oc-sg')){pw.setAttribute('data-sg','1');siGuide(pw)}}}
 /* "Back to ORBUNI" always goes to the new homepage, never to an old in-app page (owner, 9 Dec) */
-document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('#portal > button.exit');if(!b||document.documentElement.classList.contains('ox-on'))return;e.preventDefault();e.stopImmediatePropagation();location.href='/'},true);
+document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('#portal > button.exit');if(!b||document.documentElement.classList.contains('ox-on'))return;e.preventDefault();e.stopImmediatePropagation();location.href=window.__orbApp?'/?site=1':'/'},true);
 /* Old in-app pages never show (owner, 9 Dec): the /app/ file still holds the old site's pages (home, programmes, universities ...).
    Whatever opens one (a button calling go(), the back gesture, a link, a typed URL, closing the portal), the visitor goes to the
    same page on the new site instead. The funnels (start, webinar, arts) and the portal itself stay. Payment / sign-in returns are left alone. */
