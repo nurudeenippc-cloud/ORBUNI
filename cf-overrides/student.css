@@ -3540,3 +3540,6 @@ html #ox.p3.role-partner.role-partner .ox-tabs{height:46px!important;width:340px
 #ox.p3 .ox-tabs a{gap:0!important}#ox.p3 .ox-tabs .p3-tl{display:none!important}#ox.p3 .ox-tabs .ox-bub{height:38px!important;top:3px!important}
 }
 @media (min-width:1000px) and (max-width:1300px){#ox:not(.p3) .ox-side{padding-right:18px!important;box-sizing:border-box}}
+/* the assessment page: the same small WhatsApp button as the website, and Sign in on a phone (the big start button is right below) */
+#orb-wa.orb-wa{padding:14px;gap:0;transition:transform .32s cubic-bezier(.22,1,.36,1),opacity .2s}#orb-wa.orb-wa span{display:none}#orb-wa.orb-wa.away{transform:translateY(130px);opacity:0;pointer-events:none}
+@media (max-width:700px){.lp-top .lp-top-r .lp-link{display:inline-flex!important;align-items:center;min-height:44px;font-size:15px}.lp-top .lp-top-r .lp-pill{display:none!important}}

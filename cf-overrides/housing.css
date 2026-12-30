@@ -124,3 +124,7 @@ html:not([data-theme=light]) .hx-seg button[aria-selected=true]{background:#3a3a
 .hx a.hx-card,.hx a.hx-card b{color:var(--hx-t)!important}
 .hx-btn{white-space:nowrap}
 .hx-hero h1,.hx-cta h2{color:#fff!important}
+/* 30 Dec 2026: the numbers and the first line stay on the dark part of the photo, in light mode too */
+.hx-hero:after{background:linear-gradient(180deg,rgba(0,0,0,.4) 0%,rgba(0,0,0,.12) 30%,rgba(0,0,0,.62) 58%,rgba(0,0,0,.86) 80%,var(--hx-bg) 100%)}
+[data-theme=light] .hx-hero:after{background:linear-gradient(180deg,rgba(0,0,0,.4) 0%,rgba(0,0,0,.12) 30%,rgba(0,0,0,.62) 58%,rgba(0,0,0,.86) 80%,rgba(0,0,0,.9) 100%)}
+.hx-hero-in p{text-shadow:0 1px 14px rgba(0,0,0,.6)}
