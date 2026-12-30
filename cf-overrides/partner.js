@@ -178,7 +178,7 @@
     var d = new Date().toLocaleDateString(undefined, { weekday:"short", month:"short", day:"numeric" }), r = rate();
     var asks = ["“Who is missing documents?”", "“How are my students doing?”", "“Find a cheap English-taught bachelor”"];
     box.innerHTML = '<div class="p3-pg p3-ov">'
-      + '<section class="p3-hero"><div class="p3-hero-bg" aria-hidden="true" style="background-image:url(' + X.hero()[0] + ')"></div>' + (X.hero()[1] ? '<a class="p3-hero-cr" target="_blank" rel="noopener" href="https://unsplash.com/?utm_source=myorbuni&utm_medium=referral">Photo: ' + E(X.hero()[1]) + ' / Unsplash</a>' : '') + '<div class="p3-hero-in">'
+      + '<section class="p3-hero"><div class="p3-hero-bg" aria-hidden="true" style="background-image:url(' + X.hero()[0] + ')"></div>' + '<div class="p3-hero-in">'
       + '<div class="p3-hero-top"><small>' + E(d) + " · " + E(ag.agency_name || "") + '</small><button class="p3-btn glass sm" onclick="OXP3.withdraw()">Withdraw</button></div>'
       + '<h1 class="p3-greet">' + words(hello() + ", " + first()) + X.tick() + "</h1>"
       + '<div class="p3-money"><div class="p3-total"><small>Commission' + (r != null ? " · " + E(r) + "% rate" : "") + ' <button class="p3-info" aria-label="How commission works" onclick="event.stopPropagation();OXP3.info(\'commission\')">i</button></small><b data-count="' + m.total + '" data-cur="' + E(m.cur) + '">' + E(money(m.total, m.cur)) + "</b></div>"
@@ -1216,11 +1216,11 @@
 
   /* ---------- Overview photo: five, one every two days ---------- */
   var HERO = [
-    ["/assets/img/hd/c-istanbul-p1200.webp", ""],
-    ["https://images.unsplash.com/photo-1623613229313-5e59f698526f?auto=format&fit=crop&w=1400&q=72", "Ibrahim Uzun"],
-    ["https://images.unsplash.com/photo-1627556704290-2b1f5853ff78?auto=format&fit=crop&w=1400&q=72", "RUT MIIT"],
-    ["https://images.unsplash.com/photo-1738334383330-cce0db3cdee1?auto=format&fit=crop&w=1400&q=72", "Ahmet Kahveci"],
-    ["https://images.unsplash.com/photo-1623439845420-6eb167001b2a?auto=format&fit=crop&w=1400&q=72", "Ibrahim Uzun"]
+    ["/assets/img/hd/c-istanbul-p1200.webp"],
+    ["https://images.unsplash.com/photo-1623613229313-5e59f698526f?auto=format&fit=crop&w=1400&q=72"],
+    ["https://images.unsplash.com/photo-1627556704290-2b1f5853ff78?auto=format&fit=crop&w=1400&q=72"],
+    ["https://images.unsplash.com/photo-1738334383330-cce0db3cdee1?auto=format&fit=crop&w=1400&q=72"],
+    ["https://images.unsplash.com/photo-1623439845420-6eb167001b2a?auto=format&fit=crop&w=1400&q=72"]
   ];
   X.hero = function(){ var i = Math.floor(Date.now() / (2 * 864e5)) % HERO.length; return HERO[i]; };
   /* ---------- First open: a short guided tour, one card at a time (phone first). Once per person; replay from You. ---------- */

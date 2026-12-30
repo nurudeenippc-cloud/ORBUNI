@@ -844,10 +844,31 @@ function fxMount(pane,post){pane.classList.add('fx-pane');setTimeout(function(){
   var z=t.closest('[data-zoom]');if(z){fxZoom(fxFind(art.dataset.id)||{},Number(z.dataset.zoom));return}
   if(t.closest('a,button,video'))return;var pz=fxFind(art.dataset.id);if(pz)fxPostPage(pz,false);};
  pane.addEventListener('dblclick',function(e){var art=e.target.closest('.fx-post');if(!art)return;var lb=art.querySelector('[data-a=like]');if(lb&&!lb.classList.contains('on'))fxAct(lb,art)});}
-/* videos play by themselves (muted) while on screen, like X; tap = full-screen player with sound */
-function fxVids(list){if(!('IntersectionObserver' in window))return;if(!FX.vio)FX.vio=new IntersectionObserver(function(es){es.forEach(function(e){var v=e.target.querySelector('video');if(!v)return;if(e.isIntersecting&&e.intersectionRatio>=.6){var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}else v.pause()})},{threshold:[0,.6]});
- list.querySelectorAll('.fx-v:not([data-w])').forEach(function(d){d.dataset.w=1;FX.vio.observe(d);var v=d.querySelector('video'),t=d.querySelector('.fx-vt');v.addEventListener('timeupdate',function(){var r=Math.max(0,(v.duration||0)-(v.currentTime||0));if(isFinite(r)&&t)t.textContent=Math.floor(r/60)+':'+String(Math.floor(r%60)).padStart(2,'0')})});}
-function fxSound(btn){var v=btn.parentNode.querySelector('video');if(!v)return;v.muted=!v.muted;btn.innerHTML=v.muted?FXI.mute:FXI.sound;if(!v.muted){var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}}
+/* videos play by themselves while on screen, like X; tap = full-screen player.
+   Sound is ONE choice for the whole feed: once it is on, every next video has it too, until it is switched off again.
+   Only one video plays at a time (the one you see most of), and a video under another page is silent.
+   iPhones only allow sound for a video that a finger has touched, so every tap quietly opens the other videos too (fxBless);
+   if the phone still says no, the video plays silent and the very next tap brings the sound back. */
+FX.snd=false;FX.want=false;
+function fxHasSound(v){if(typeof v.mozHasAudio==='boolean')return v.mozHasAudio;if(v.audioTracks&&v.readyState>0)return v.audioTracks.length>0;if('webkitAudioDecodedByteCount' in v&&v.currentTime>.6&&!v.muted)return v.webkitAudioDecodedByteCount>0;return true}
+function fxAllV(){return [].slice.call(document.querySelectorAll('.fx-v[data-w] video'))}
+function fxSndIcons(){fxAllV().forEach(function(v){var b=v.parentNode.querySelector('.fx-mute');if(!b)return;var on=!v.muted;if(b.dataset.on===String(on))return;b.dataset.on=String(on);b.innerHTML=on?FXI.sound:FXI.mute;b.setAttribute('aria-label',on?'Sound on. Tap to switch it off':'Sound off. Tap to switch it on');b.setAttribute('aria-pressed',on?'true':'false')})}
+function fxPlay(v){v.muted=!FX.snd;var pr=v.play();if(pr&&pr.catch)pr.catch(function(er){if(FX.on!==v||!er||er.name!=='NotAllowedError'||v.muted)return;v.muted=true;FX.want=true;fxSndIcons();var p2=v.play();if(p2&&p2.catch)p2.catch(function(){})});fxSndIcons()}
+function fxSeenPart(v){var r=v.getBoundingClientRect(),w=Math.min(r.right,innerWidth)-Math.max(r.left,0),h=Math.min(r.bottom,innerHeight)-Math.max(r.top,0);if(w<=0||h<=0||!r.width||!r.height)return 0;var cy=Math.max(r.top,0)+h/2,cx=Math.max(r.left,0)+w/2,top=document.elementFromPoint(cx,cy);if(top&&!v.parentNode.contains(top)&&!top.contains(v))return 0;return w*h/Math.min(r.width*r.height,innerWidth*innerHeight)}
+function fxPick(){if(document.hidden||document.querySelector('.fx-vp'))return fxOne(null);var best=null,m=-9;fxAllV().forEach(function(v){var p=fxSeenPart(v);if(p<.5)return;var r=v.getBoundingClientRect();p-=Math.abs(r.top+r.height/2-innerHeight*.42)/innerHeight*.7;if(v===FX.on)p+=.08;if(p>m){m=p;best=v}});fxOne(best)}
+function fxOne(v){fxAllV().forEach(function(x){if(x!==v&&!x.paused)x.pause()});var same=FX.on===v;FX.on=v;if(v&&(!same||v.paused))fxPlay(v)}
+/* a page opened on top, or a way back to the feed, moves nothing on the feed itself: look twice a second while there are videos */
+function fxTick(){if(!fxAllV().length){clearInterval(FX.vt);FX.vt=0;return}if(document.hidden)return;var v=FX.on;if(!v||!v.isConnected||v.paused||fxSeenPart(v)<.3)fxPick()}
+function fxBless(){fxAllV().forEach(function(v){if(v.dataset.ok||v===FX.on)return;v.dataset.ok=1;v.muted=false;var pr=v.play();v.pause();v.muted=!FX.snd;if(pr&&pr.catch)pr.catch(function(){})})}
+function fxVids(list){if(!('IntersectionObserver' in window))return;if(!FX.vio){FX.vio=new IntersectionObserver(function(){fxPick()},{threshold:[0,.25,.5,.75,1]});
+  document.addEventListener('visibilitychange',function(){fxPick()});
+  /* two films can both be fully on screen: after every scroll the one in the middle wins */
+  window.addEventListener('scroll',function(){clearTimeout(FX.st);FX.st=setTimeout(fxPick,130)},{passive:true,capture:true});
+  /* the old portal stops every sounding video as soon as ANY video starts, silent ones too: a silent feed film may not reach that rule */
+  window.addEventListener('play',function(e){var v=e.target;if(v&&v.closest&&v.closest('.fx-v')&&(v.muted||v!==FX.on))e.stopPropagation()},true);
+  document.addEventListener('click',function(e){if(!FX.snd&&!FX.want||e.target.closest&&e.target.closest('.fx-mute,.fx-vp'))return;if(FX.want){FX.want=false;FX.snd=true;if(FX.on)fxPlay(FX.on)}fxBless()},true)}
+ list.querySelectorAll('.fx-v:not([data-w])').forEach(function(d){d.dataset.w=1;FX.vio.observe(d);var v=d.querySelector('video'),t=d.querySelector('.fx-vt');v.addEventListener('timeupdate',function(){var r=Math.max(0,(v.duration||0)-(v.currentTime||0));if(isFinite(r)&&t)t.textContent=Math.floor(r/60)+':'+String(Math.floor(r%60)).padStart(2,'0')})});fxSndIcons();if(!FX.vt&&fxAllV().length)FX.vt=setInterval(fxTick,500)}
+function fxSound(btn){var v=btn.parentNode.querySelector('video');if(!v)return;FX.want=false;FX.snd=v.muted;if(FX.on!==v)fxOne(v);else fxPlay(v);if(FX.snd){fxBless();setTimeout(function(){if(FX.on===v&&!v.muted&&!fxHasSound(v))try{OX.toast('This video has no sound')}catch(e){}},900)}else fxAllV().forEach(function(x){x.muted=true});fxSndIcons()}
 /* X-style post page: the post large, its time and views, a full action row, replies sorted by Relevant or Newest, each reply with its own
    like and reply, and "Post your reply" fixed at the bottom */
 async function fxPostPage(p,focus){var c=OX.push('Post','');if(!c)return;var pf={};try{pf=OX.prof()||{}}catch(e){}var uid=(me()||{}).id;if(!fxFind(p.id))FX.posts.push(p);
@@ -884,7 +905,7 @@ async function fxPostPage(p,focus){var c=OX.push('Post','');if(!c)return;var pf=
 /* X-style full-screen video: back and more at the top, the author with Follow and the caption at the bottom, pill buttons for reply,
    repost, like and share, then a progress bar and play, time left, speed, sound and full screen. Swipe up or down for the next video. */
 function fxPlayer(id){var list=[];FX.posts.forEach(function(p){(p.images||[]).forEach(function(m){if(m&&m.type==='video'&&m.src)list.push({p:p,m:m})})});var k=Math.max(0,list.findIndex(function(x){return x.p.id===id}));if(!list.length)return;
- document.querySelectorAll('#ox .fx-v video').forEach(function(v){v.pause()});var uid=(me()||{}).id,speeds=[1,1.5,2,0.5],si=0,hideT=null;
+ fxOne(null);FX.want=false;var uid=(me()||{}).id,quiet=false,speeds=[1,1.5,2,0.5],si=0,hideT=null;
  var I={back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 5l-7 7 7 7"/></svg>',dots:'<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg>',
   play:'<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>',pause:'<svg viewBox="0 0 24 24"><rect x="6" y="4.5" width="4" height="15" rx="1" fill="currentColor"/><rect x="14" y="4.5" width="4" height="15" rx="1" fill="currentColor"/></svg>',
   full:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>'};
@@ -894,7 +915,7 @@ function fxPlayer(id){var list=[];FX.posts.forEach(function(p){(p.images||[]).fo
  document.body.appendChild(d);document.documentElement.style.overflow='hidden';var v=d.querySelector('video'),P=function(){return list[k].p};
  function fmt(s){s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
  function acts(){var p=P();d.querySelector('.vx-acts').innerHTML='<button type="button" data-v="reply">'+FXI.reply+'<span>'+(fxNum(p.comment_count)||'0')+'</span></button><button type="button" data-v="repost" class="'+(p.reposted?'on rp':'rp')+'">'+FXI.repost+'<span>'+(fxNum(p.repost_count)||'0')+'</span></button><button type="button" data-v="like" class="'+(p.liked?'on lk':'lk')+'">'+FXI.like+'<span>'+(fxNum(p.like_count)||'0')+'</span></button><button type="button" data-v="share">'+FXI.share+'</button>'}
- function show(dir){var x=list[k],p=x.p;v.src=fxSrc(x.m.src);if(x.m.poster)v.poster=fxSrc(x.m.poster);v.playbackRate=speeds[si];v.muted=false;var pr=v.play();if(pr&&pr.catch)pr.catch(function(){v.muted=true;snd();v.play().catch(function(){})});
+ function show(dir){var x=list[k],p=x.p;v.src=fxSrc(x.m.src);if(x.m.poster)v.poster=fxSrc(x.m.poster);v.playbackRate=speeds[si];v.muted=quiet;var pr=v.play();if(pr&&pr.catch)pr.catch(function(er){if(!er||er.name!=='NotAllowedError')return;v.muted=true;snd();v.play().catch(function(){})});
   d.querySelector('.vx-who').innerHTML=fxAv(p,'vx-av')+'<div><b data-pid="'+E(p.author_id||'')+'">'+E(p.author_name||'Orbuni')+(p.author_role==='student'?'':FXI.tick)+'</b><span>'+E(fxHandle(p.author_name))+'</span></div>'+(p.author_id&&p.author_id!==uid?'<button type="button" class="vx-fol" data-fol="'+E(p.author_id)+'">Follow</button>':'');
   var cap=String(p.title||p.body||'');d.querySelector('.vx-cap').textContent=cap;d.querySelector('.vx-cap').classList.remove('open');acts();var n=d.querySelector('.vx-n');if(n)n.textContent=(k+1)+' / '+list.length;
   if(dir){v.classList.remove('up','dn');void v.offsetWidth;v.classList.add(dir>0?'up':'dn')}wake()}
@@ -904,14 +925,14 @@ function fxPlayer(id){var list=[];FX.posts.forEach(function(p){(p.images||[]).fo
  v.addEventListener('timeupdate',function(){var t=v.duration?v.currentTime/v.duration:0;d.querySelector('.vx-prog i').style.width=(t*100)+'%';d.querySelector('.vx-time').textContent='-'+fmt((v.duration||0)-v.currentTime)});
  v.addEventListener('play',pp);v.addEventListener('pause',function(){pp();wake()});v.addEventListener('volumechange',snd);
  show(0);requestAnimationFrame(function(){d.classList.add('on')});
- function close(){d.classList.remove('on');v.pause();document.documentElement.style.overflow='';try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}setTimeout(function(){d.remove()},280);document.removeEventListener('keydown',key)}
+ function close(){d.classList.remove('on');v.pause();document.documentElement.style.overflow='';try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}fxBless();setTimeout(function(){d.remove();fxPick()},280);document.removeEventListener('keydown',key)}
  function key(e){if(e.key==='Escape')close();if(e.key===' '){e.preventDefault();v.paused?v.play():v.pause()}}document.addEventListener('keydown',key);
  var prog=d.querySelector('.vx-prog');prog.addEventListener('click',function(e){var r=prog.getBoundingClientRect();if(v.duration)v.currentTime=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*v.duration});
  d.addEventListener('click',async function(e){var t=e.target,b;wake();
   if(t.closest('.vx-back'))return close();
   if(t.closest('.vx-pp')||t===v||t.closest('.vx-mid')){v.paused?v.play():v.pause();var m=d.querySelector('.vx-mid');m.innerHTML=v.paused?I.pause:I.play;m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop');return}
   if(t.closest('.vx-sp')){si=(si+1)%speeds.length;v.playbackRate=speeds[si];t.closest('.vx-sp').textContent=speeds[si]+'x';return}
-  if(t.closest('.vx-snd')){v.muted=!v.muted;return}
+  if(t.closest('.vx-snd')){v.muted=!v.muted;quiet=v.muted;FX.snd=!quiet;if(!v.muted&&v.paused)v.play().catch(function(){});return}
   if(t.closest('.vx-fs')){try{if(document.fullscreenElement)document.exitFullscreen();else if(d.requestFullscreen)d.requestFullscreen();else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen()}catch(_){}return}
   if(t.closest('.vx-cap')){t.closest('.vx-cap').classList.toggle('open');return}
   if((b=t.closest('[data-fol]'))){var on=!b.classList.contains('on');b.classList.toggle('on',on);b.textContent=on?'Following':'Follow';var q=await sb().rpc('toggle_follow',{p_id:b.dataset.fol});if(q.error){b.classList.toggle('on',!on);b.textContent=!on?'Following':'Follow';try{OX.toast(OX.err(q.error),true)}catch(_){}}return}

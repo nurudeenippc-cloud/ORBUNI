@@ -1,6 +1,47 @@
 {
- "updated": "2026-12-25",
+ "updated": "2026-12-30",
  "items": [
+  {
+   "slug": "app-stays-signed-in",
+   "date": "2026-12-30",
+   "who": "Everyone",
+   "title": "The app keeps you signed in",
+   "short": "Open myORBUNI from your home screen and you are straight in.",
+   "what": [
+    "In the app on your home screen you stay signed in until you sign out yourself.",
+    "The icon opens your portal, not the public website.",
+    "In a browser tab we still sign you out after a quiet while, to keep your account safe."
+   ],
+   "can": [
+    "Open the app and carry on where you were",
+    "Sign out everywhere from Settings if you lose a phone"
+   ],
+   "steps": [
+    "Add myORBUNI to your home screen",
+    "Sign in once",
+    "Next time, just open it"
+   ]
+  },
+  {
+   "slug": "feed-sound",
+   "date": "2026-12-30",
+   "who": "Everyone",
+   "title": "Sound that stays on in the feed",
+   "short": "Turn the sound on once and the next videos have it too.",
+   "what": [
+    "One tap on the speaker switches the sound on for the whole feed.",
+    "Only the video in front of you plays."
+   ],
+   "can": [
+    "Watch one video after the other with sound",
+    "Switch it off again with one tap"
+   ],
+   "steps": [
+    "Open the feed",
+    "Tap the speaker on a video",
+    "Keep scrolling"
+   ]
+  },
   {
    "slug": "ask-about-anything",
    "date": "2026-12-25",

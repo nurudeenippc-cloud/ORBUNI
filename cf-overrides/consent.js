@@ -8,6 +8,14 @@
    - Tracker scripts (Meta Pixel, Whop Pixel) that any other code tries to add before a "yes" are held, not loaded,
      and released only if the visitor accepts.
    Public API kept from the old script: window.orbTrack(event, data), window.orbCookieSettings(). */
+/* The installed app stays signed in (owner, 30 Dec 2026: "The person using the web app should just stay sign in", like Whop). The quiet-time
+   sign-out (team 20 minutes, students and partners 7 days) reads one stored time in five places; in the app from the home screen that time is
+   always "now", so none of them ever fires. A browser tab keeps the rule. Signing out by hand, "Sign out everywhere" and a removed account still work. */
+try{(function(){var app=navigator.standalone===true||['standalone','fullscreen','minimal-ui','window-controls-overlay'].some(function(m){return window.matchMedia&&matchMedia('(display-mode: '+m+')').matches});
+ /* a page put in full screen by a film is not the app */if(!app||document.fullscreenElement)return;window.__orbApp=1;
+ /* the icon opens the portal, not the public homepage, for anyone who is signed in */
+ if(location.pathname==='/'&&/[?&]source=pwa/.test(location.search))for(var i=0;i<localStorage.length;i++)if(/^sb-.*-auth-token$/.test(localStorage.key(i))){location.replace('/app/#x/home');return}
+ var g=Storage.prototype.getItem;Storage.prototype.getItem=function(k){return k==='orb-last-active'?String(Date.now()):g.apply(this,arguments)}})()}catch(e){}
 /* Portal opening (owner, 9 Dec 2026): decided here because this file is the first thing /app/ runs, so the opening covers
    the very first frame (the portal can be on screen before student.js loads). Every time the app opens while signed in,
    except within 90 seconds of the last opening; never with reduced motion or ?classic=1. student.js plays it. */
