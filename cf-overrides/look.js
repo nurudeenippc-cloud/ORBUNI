@@ -13,16 +13,17 @@
 
   /* ---------- 1. sign-in ---------- */
   var F = "/assets/claude/feed/", DOOR = {
-    "student-in":["Your future is open.", "Apply, follow every step and pay in one place.", "hero-meeting"],
-    "partner-in":["Your students. Our universities.", "Students, commission and your wallet.", "hero-meeting"],
-    "team-in":["Good to see you.", "The myORBUNI team portal.", "apply-team"] };
-  function scene(au, k){
-    var s = D.getElementById("lk-sc"); if(s && s.dataset.k === k) return; if(s) s.remove();
-    s = D.createElement("div"); s.id = "lk-sc"; s.dataset.k = k; s.setAttribute("aria-hidden", "true"); var n = navigator.connection || {}, still = calm() || n.saveData, ph = innerWidth < 861, img = "/assets/claude/x/img/brand/" + k + (ph ? "-m" : "") + ".webp", mv = F + k + (ph && k === "hero-meeting" ? "-m" : "") + ".mp4";
-    s.innerHTML = '<div><img src="' + img + '" alt="">' + (still ? "" : '<video src="' + mv + '" poster="' + img + '" muted autoplay loop playsinline></video>') + "</div>";
+    "student-in":["Your future is open.", "Apply, follow every step and pay in one place.", "door-student", 1],
+    "partner-in":["Your students. Our universities.", "Students, commission and your wallet.", "door-partner", 1],
+    "team-in":["Good to see you.", "The myORBUNI team portal.", "door-team"] };
+  /* the picture melts into the page (look.css): beside the form on a laptop, above it on a phone. The team door is the photo of the three founders, the other two are short silent films */
+  function scene(au, d){
+    var k = d[2], s = D.getElementById("lk-sc"); if(s && s.dataset.k === k) return; if(s) s.remove();
+    s = D.createElement("div"); s.id = "lk-sc"; s.dataset.k = k; s.setAttribute("aria-hidden", "true"); var n = navigator.connection || {}, img = "/assets/claude/x/img/brand/" + k + ".webp", film = d[3] && !calm() && !n.saveData;
+    s.innerHTML = '<div><img src="' + img + '" alt="">' + (film ? '<video src="' + F + k + '.mp4" poster="' + img + '" muted autoplay loop playsinline></video>' : "") + "</div>";
     au.insertBefore(s, au.firstChild); var v = s.querySelector("video"); if(v){ v.muted = true; var p = v.play(); if(p && p.catch) p.catch(function(){}); }
   }
-  function step(a, n){ if(a.dataset.lk === String(n)) return; a.dataset.lk = n; a.classList.remove("lk-f", "lk-b"); void a.offsetWidth; a.classList.add(n === 2 ? "lk-f" : "lk-b"); }
+  function step(a, n){ if(a.dataset.lk === String(n)) return; if(n === 2) a.style.setProperty("--lk-mh", a.offsetHeight + "px"); /* the picture above stays where it is */ a.dataset.lk = n; a.classList.remove("lk-f", "lk-b"); void a.offsetWidth; a.classList.add(n === 2 ? "lk-f" : "lk-b"); }
   function mail(a){ return a.querySelector('input[type="email"]'); } function pass(a){ return a.querySelector(".pw input"); }
   function next(a){
     var e = mail(a), v = (e.value || "").trim(), er = a.querySelector(".lk-er");
@@ -40,12 +41,16 @@
     var who = D.createElement("p"); who.className = "lk-who"; who.innerHTML = '<button type="button" aria-label="Back">' + IC.back + "</button><span>Signing in as<b></b></span>"; who.querySelector("button").onclick = function(){ step(a, 1); var x = a.querySelector(".err"); if(x) x.remove(); e.focus(); tap("tick"); }; fp.before(who);
     e.addEventListener("input", function(){ er.hidden = true; e.classList.remove("lk-bad"); });
     e.addEventListener("keydown", function(k){ if(k.key === "Enter" && a.dataset.lk === "1"){ k.preventDefault(); k.stopImmediatePropagation(); next(a); } }, true);
+    if(scr === "partner-in"){ var jn = a.querySelector(".aswap"); if(jn) jn.addEventListener("click", function(k){ if(!k.target.closest("a,button,b")) return; k.preventDefault(); k.stopPropagation(); tap("tick"); location.href = "/partners/apply/"; }, true); } /* the application with the films, not the old form */
     var t = D.createElement("p"); t.className = "lk-legal"; t.innerHTML = 'By continuing you agree to the <a href="/terms/">Terms</a> and the <a href="/privacy/">Privacy Policy</a>.'; var ft = a.querySelector(".v2-foot"); (ft || a.lastElementChild).before(t);
     a.dataset.lk = "1"; if(innerWidth > 860) setTimeout(function(){ if(a.dataset.lk === "1" && a.isConnected) e.focus({ preventScroll:true }); }, 400);
   }
-  L.door = function(a, au, scr){
-    if(!a){ H.classList.remove("lk-door"); var s = D.getElementById("lk-sc"); if(s) s.remove(); return; }
-    H.classList.add("lk-door"); scene(au, DOOR[scr][2]); if(a.getAttribute("data-lkd") !== scr || !a.querySelector(".lk-go")) build(a, scr);
+  /* a = one of the three doors; without it "card" is another screen of the sign-in (new account, login link, new password): same picture, same style, its own fields and buttons */
+  L.door = function(a, au, scr, card){
+    if(!au){ H.classList.remove("lk-door"); var s = D.getElementById("lk-sc"); if(s) s.remove(); return; }
+    H.classList.add("lk-door"); var r = (/^(student|partner|team)/.exec(scr) || [])[1] || L.last || "student"; L.last = r; scene(au, DOOR[r + "-in"]);
+    if(!a){ if(!card.classList.contains("lk-s")){ card.classList.remove("lk-f", "lk-b"); card.classList.add("lk-c", "lk-s"); ["data-lk", "data-lkd"].forEach(function(k){ card.removeAttribute(k); }); card.style.removeProperty("--lk-mh"); } return; }
+    a.classList.remove("lk-s"); if(a.getAttribute("data-lkd") !== scr || !a.querySelector(".lk-go")) build(a, scr);
     var g = a.querySelector(".oc-g"), go = a.querySelector(".lk-go"); if(g && go && go.nextElementSibling !== g){ go.after(g); var o = g.querySelector(".oc-g-or"); if(o){ g.insertBefore(o, g.firstChild); o.innerHTML = "<span>or</span>"; } }
     if(a.dataset.lk === "1" && a.querySelector(".err")){ step(a, /password/i.test(a.querySelector(".err").textContent) && mail(a).value ? 2 : 1); }
   };

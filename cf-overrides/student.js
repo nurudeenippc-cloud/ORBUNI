@@ -2762,12 +2762,12 @@ function siClean(){var a=document.getElementById('acard'),scr=a&&a.getAttribute(
   w.innerHTML='<span class="si-fc">'+E(ini)+(L.f?'<img src="'+E(L.f)+'" alt="" onerror="this.remove()">':'')+'</span>';hd.insertBefore(w,h);h.textContent='Welcome back'+(L.n?', '+L.n.split(' ')[0]:'');if(sb){sb.innerHTML='<span>'+E(siMask(L.e))+'</span><button type="button" class="si-no">Not you?</button>';sb.querySelector('.si-no').onclick=function(){siPut(scr,null);a.classList.remove('si-back');w.remove();fl.classList.remove('si-em');em.value='';h.textContent=W[0];sb.textContent=W[1];try{em.focus()}catch(e){}}}}
  setTimeout(function(){try{var ae=document.activeElement;if(ae&&ae.matches&&ae.matches('#portal>.exit')){ae.blur();if(!siPhone()&&em.offsetWidth)em.focus({preventScroll:true})}}catch(e){}},60)}
 (function siWatch(){var a=document.getElementById('acard');if(!a)return setTimeout(siWatch,120);new MutationObserver(siClean).observe(a,{childList:true,attributes:true,attributeFilter:['data-screen']});siClean()})();
-function signTick(){var H=document.documentElement;if(H.classList.contains('ox-on')){if(H.classList.contains('oc-bub-on'))H.classList.remove('oc-bub-on','oc-bi','oc-bi-go','oc-bub-f');siKeep();return}
+function signTick(){var H=document.documentElement;if(H.classList.contains('ox-on')){if(H.classList.contains('lk-door')&&window.ORBLOOK)ORBLOOK.door();if(H.classList.contains('oc-bub-on'))H.classList.remove('oc-bub-on','oc-bi','oc-bi-go','oc-bub-f');siKeep();return}
  var a=document.getElementById('acard'),au=document.getElementById('auth');if(!a||!au||!a.hasAttribute('data-screen')){H.classList.remove('oc-bub-on');return}
  var pt=document.getElementById('portal');if(pt&&getComputedStyle(pt).display==='none'){H.classList.remove('oc-bub-on');return}
  var scr=a.getAttribute('data-screen');
- /* the new look (private preview, look.js) draws these three doors itself */
- var LK=H.classList.contains('lk')&&window.ORBLOOK&&SI.door[scr];if(H.classList.contains('lk')&&window.ORBLOOK)ORBLOOK.door(LK?a:null,au,scr);
+ /* the new look (private preview, look.js) draws all of these screens itself */
+ var LK=H.classList.contains('lk')&&window.ORBLOOK;if(LK)ORBLOOK.door(SI.door[scr]?a:null,au,scr,a);
  if(LK){H.classList.remove('oc-bub-on','oc-bi','oc-bi-go','oc-bub-f');['oc-bub','oc-lg','oc-bw'].forEach(function(i){var e=document.getElementById(i);if(e)e.remove()});SI.scr=null}
  else{H.classList.add('oc-bub-on');siBub(au,siSet(scr));}
  if(!LK&&scr!==SI.scr){var first=SI.scr===null;SI.scr=scr;a.classList.remove('oc-rise');void a.offsetWidth;a.classList.add('oc-rise');
