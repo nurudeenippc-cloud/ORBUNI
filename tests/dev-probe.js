@@ -1,0 +1,9 @@
+/* Measure parts of one section on one screen: WHO W H THEME SEC SEL SHOT */
+const {open,waitOn}=require('./harness/browser.js');const path=require('path'),fs=require('fs');const W=+(process.env.W||1366),HT=+(process.env.H||(W>900?768:W>700?1180:844)),R=process.env.WHO||'admin',O=process.env.OUTDIR||path.join(__dirname,'out');fs.mkdirSync(O,{recursive:true});
+const INJ=process.env.ORB_MIRROR?(process.env.WHO==='partner'?'<link rel="stylesheet" href="/assets/claude/partner.css"><script src="/assets/claude/partner.js?v=test"></script>':'')+'<link rel="stylesheet" href="/assets/claude/student.css"><script src="/assets/claude/student.js?v=test"></script><script src="/assets/claude/brand.js?v=test"></script>':'';
+(async()=>{const {browser,page,log}=await open(R,{width:W,height:HT},{inject:INJ});await page.addInitScript(()=>{try{localStorage.setItem('p3-tour-v1','1');localStorage.setItem('oc-app-later',String(Date.now()))}catch(e){}});await page.goto('https://myorbuni.com/app/',{waitUntil:'domcontentloaded'});await waitOn(page,25000);await page.waitForTimeout(2500);if(process.env.THEME)await page.evaluate(t=>document.documentElement.setAttribute('data-theme',t),process.env.THEME);
+ const s=process.env.SEC||'home';await page.evaluate(x=>OX.go(x),s);await page.waitForTimeout(1500);
+ console.log((await page.evaluate(q=>q.split(',').flatMap(s=>[...document.querySelectorAll(s)].slice(0,4).map(e=>{const b=e.getBoundingClientRect(),c=getComputedStyle(e);return s+' <'+e.tagName+' '+(e.className.baseVal||e.className||'')+'> x'+Math.round(b.x)+' y'+Math.round(b.y)+' w'+Math.round(b.width)+' h'+Math.round(b.height)+' '+c.display+' '+c.position+' ov:'+c.overflowY+' pad:'+c.padding})),process.env.SEL||'#ox')).join('\n'));
+ if(process.env.JS)console.log(await page.evaluate(process.env.JS));
+ if(process.env.SHOT)await page.screenshot({path:process.env.SHOT});
+ await browser.close()})().catch(e=>{console.error(e);process.exit(1)});

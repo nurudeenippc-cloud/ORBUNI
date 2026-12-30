@@ -80,3 +80,4 @@ html.wx-in :is(.tv-fab,.ox-fab){display:none!important}html.wx-in .oc-tip{displa
 @media (hover:hover){.wx-l a:hover{background:rgba(127,127,127,.1)}}
 /* an empty list says so quietly (24 Dec 2026) */
 .wz-0{display:flex;flex-direction:column;align-items:center;gap:6px;padding:18vh 28px 40px;text-align:center;font-size:15px;line-height:21px}.wz-0 svg{width:44px;height:44px;opacity:.45;margin-bottom:8px}.wz-0 b{font-size:18px;line-height:24px;font-weight:700}.wz-0 p{margin:0;max-width:260px;color:var(--ox-dim,#8b98a5)}
+@media (max-height:480px) and (min-width:560px) and (max-width:999px){.wz-bar{height:44px;left:50%;right:auto;width:min(420px,calc(100% - 28px));transform:translateX(-50%);bottom:calc(6px + env(safe-area-inset-bottom))}.wz .wz-bar button{flex-direction:row;gap:6px}.wz-0{padding-top:4vh}}
