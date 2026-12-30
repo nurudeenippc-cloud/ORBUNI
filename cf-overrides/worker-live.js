@@ -100,7 +100,7 @@ function __pw(s){if(s&&s.indexOf('Whop')>-1)for(const [a,b] of __PW)s=s.split(a)
 function __js(path,t){if(path.indexOf('orb-i18n')>0)return __bn(__pw(__fix(t)));
  if(path.indexOf('orb-ui')>0)return t.replace('setTimeout(function(){location.href=href},RM?0:200)','setTimeout(function(){location.href=href},RM?0:70)');
  if(path.indexOf('orb-v6')>0)return t.replace('Math.min(1,(n-t0)/1100)','Math.max(0,Math.min(1,(n-t0)/1100))');
- return t.replace('feedsHtml(){','feedsHtml(){if(window.OXP3&&OXP3.drawerHtml)return OXP3.drawerHtml();')}
+ return t.replace('feedsHtml(){','feedsHtml(){if(window.OXP3&&OXP3.drawerHtml)return OXP3.drawerHtml();').replace('Your counsellor and the partner team in Space','Write to our team in Space')}
 async function __facts(res,url){try{const ct=res.headers.get('content-type')||'';
  if(/text\/plain/i.test(ct)&&/\.txt$/i.test(url.pathname)){const t=await res.text();const v=__fix(t);const r=new Response(v,res);r.headers.delete('content-length');return r}
  if(/javascript/i.test(ct)&&res.status===200&&/^\/assets\/orb-(i18n|i18n-new|v6|x-pth|ui)\.js$/.test(url.pathname)){const r=new Response(__js(url.pathname,await res.text()),res);r.headers.delete('content-length');r.headers.delete('etag');return r}

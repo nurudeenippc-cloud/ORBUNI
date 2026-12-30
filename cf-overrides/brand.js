@@ -18,7 +18,7 @@
       '.wm-top>.wm-my{position:absolute;left:.02em;bottom:74%;font:italic 400 1em/1 "Instrument Serif",Georgia,"Times New Roman",serif;color:var(--gold,#F2B544);' +
       'transform:rotate(-7deg);transform-origin:left bottom;pointer-events:none;white-space:nowrap;letter-spacing:0;text-transform:none}' +
       '.wm-y{color:#F2B544!important;font-family:"Instrument Serif",Georgia,"Times New Roman",serif!important;font-style:italic!important;font-weight:400!important}html[data-theme=light] .wm-y,[data-t=light] .wm-y{color:#B8791A!important}:is(.btn,.ox-btn,.p3-btn,.p3-cd-c) .wm-y{color:inherit!important}.p3-cd-c .wm-y{color:#F2B544!important}' +
-      '.wm-in{white-space:nowrap}' +
+      '.wm-in{white-space:nowrap;display:inline!important}' +
       '.wm-in>.wm-i{font-family:"Instrument Serif",Georgia,"Times New Roman",serif;font-style:italic;font-weight:400;font-size:1.12em;line-height:1;' +
       'color:var(--gold,#F2B544);letter-spacing:0;text-transform:none;margin:0 .1em 0 .02em;padding-right:.02em;display:inline-block}' +
       ':is(button,.btn,[role=button]) .wm-in>.wm-i{color:inherit}' +
