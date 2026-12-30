@@ -1284,7 +1284,7 @@ button.p3-rp-open{width:100%}
 .cx-pp .cx-sr i{font:600 14px/34px var(--ox-font,system-ui);padding:0 16px;border-radius:999px;background:rgba(127,127,127,.18);color:var(--ox-tx)}
 .p3-nc-q{margin:0 0 8px!important;height:44px!important;border-radius:999px!important}.p3-nc{min-height:46dvh}
 @media(min-width:700px) and (max-width:899px){#ox.p3 .oxm-page.cx-pp{margin-inline:-28px}#ox.p3 .cx-pp .oxm-lh{padding-inline:28px!important}#ox.p3 .cx-pp .oxm-search{margin-inline:28px}#ox.p3 .cx-pp .oxm-rin,#ox.p3 .cx-pp .cx-sr,#ox.p3 .cx-pp .cx-sug header{padding-inline:28px}}
-@media(min-width:700px) and (max-width:899px){html[data-theme=light] #ox.p3 :is(.cx-pp .oxm-rin,.og-top){background:rgb(245,245,245)!important}html:not([data-theme=light]) #ox.p3 .cx-pp .oxm-rin,html:not([data-theme=light]) #ox.p3 .bk-u,html.bk-on:not([data-theme=light]):not(.bk-chat) body #ox.p3.ox.ox.ox.ox #ox-stack>#ox-col{background:rgb(18,18,18)!important}}
+@media(min-width:700px) and (max-width:899px){html[data-theme=light] #ox.p3 :is(.cx-pp .oxm-rin,.og-top,.xp-top,.xp-tabs){background:rgb(245,245,245)!important}html:not([data-theme=light]) #ox.p3 :is(.xp-top,.xp-tabs),html:not([data-theme=light]) #ox.p3 .cx-pp .oxm-rin,html:not([data-theme=light]) #ox.p3 .bk-u,html.bk-on:not([data-theme=light]):not(.bk-chat) body #ox.p3.ox.ox.ox.ox #ox-stack>#ox-col{background:rgb(18,18,18)!important}}
 /* Readable everywhere (design skills, 23 Dec 2026; measured by tests/measure.js) */
 html[data-theme="light"] #ox.p3,html.p3-on[data-theme="light"]{--p3-dim:#64646c}
 #ox.p3 .ox-tabs .p3-tl:not(.on){color:color-mix(in srgb,var(--p3-tx) 58%,transparent)}html[data-theme="light"] #ox.p3 .ox-tabs .p3-tl:not(.on){color:#64646c}

@@ -3555,3 +3555,4 @@ html #ox.p3.role-partner.role-partner .ox-tabs{height:46px!important;width:340px
 @media (min-width:701px){#ox.role-team .xp-top>.xp-me{display:none}}
 @media (min-width:1001px){#ox#ox.role-partner .tx :is(.xp-top,.xp-tabs){background:var(--pth-s1,#121212)!important}#ox.role-partner .xp-top>.xp-me{display:none}}
 #ox .np-sbar span{line-height:1.35!important}
+@media(min-width:701px) and (max-width:899px){#ox.ox.role-student .oxm-page .oxm-lh{padding-top:28px!important}}
