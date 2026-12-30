@@ -2,6 +2,28 @@
  "updated": "2026-12-30",
  "items": [
   {
+   "slug": "new-free-assessment",
+   "date": "2026-12-30",
+   "who": "Students and parents",
+   "title": "The new free assessment",
+   "short": "Ten short questions, one at a time, with real student films behind them. Then you see where you stand and your account is ready.",
+   "what": [
+    "Every question has its own full screen. You tap one answer and the next one comes.",
+    "At the end you see where you stand and what to do next, and you can choose a time for a call.",
+    "It works in English, French and Arabic, for the student and for a parent."
+   ],
+   "can": [
+    "Stop at any moment and go on later where you left",
+    "Add your passport and results at once, or later",
+    "Finish with one link or code from your email, no second form"
+   ],
+   "steps": [
+    "Tap Free assessment on myorbuni.com",
+    "Watch the short film or start at once",
+    "Answer the ten questions and open the email we send you"
+   ]
+  },
+  {
    "slug": "your-country",
    "date": "2026-12-30",
    "who": "Everyone",
