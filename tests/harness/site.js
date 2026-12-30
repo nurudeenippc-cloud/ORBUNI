@@ -12,6 +12,6 @@ const s=http.createServer(async(q,r)=>{const u=new URL(q.url,'http://x');const p
  if(p==='/assets/orb-consent.js')return send(fs.readFileSync(O+'consent.js'),CT['.js'],'public, max-age=3600');if(p==='/version.txt')return send(N.ver+'r','text/plain','no-store');
  if(p==='/app/')return send(N.broken?'<!doctype html>broken':app(),CT['.html'],'no-cache');
  let f=null,cc='public, max-age=0, must-revalidate';if(p.startsWith('/assets/claude/feed/'))f=O+'media/feed/'+p.slice(20);else if(p.startsWith('/assets/claude/')){f=O+p.slice(15).replace(/^x\//,'');const v=u.searchParams.get('v')||'';cc=(v.slice(0,8)===N.ver||/x\/app\//.test(p))?'public, max-age=31536000, immutable':v?'no-store':'public, max-age=86400'}else f=MIR+p;
- if(N.half&&/student\.js/.test(p))return send('no','text/plain','no-store',503);
- if(f&&fs.existsSync(f)&&fs.statSync(f).isFile())return send(fs.readFileSync(f),CT[path.extname(f)]||'application/octet-stream',cc);send('nf','text/plain','no-store',404)});
+ if(N.miss&&/partner\.js/.test(p))return send('nf','text/plain','no-store',404);if(N.half&&/student\.js/.test(p))return send('no','text/plain','no-store',503);
+ if(f&&fs.existsSync(f)&&fs.statSync(f).isFile())return send(fs.readFileSync(f),CT[path.extname(f)]||'application/octet-stream',cc);if(/\.(js|css)$/.test(p)&&!N.miss)return send('/* not in the copy */',CT[path.extname(p)],cc);send('nf','text/plain','no-store',404)});
 s.listen(+process.env.PORT||8790,()=>console.log('up'));

@@ -5,12 +5,13 @@
    "slug": "app-stays-signed-in",
    "date": "2026-12-30",
    "who": "Everyone",
-   "title": "The app keeps you signed in",
-   "short": "Open myORBUNI from your home screen and you are straight in.",
+   "title": "The app opens at once and keeps you signed in",
+   "short": "Open myORBUNI from your home screen and you are straight in, also on a slow connection.",
    "what": [
-    "In the app on your home screen you stay signed in until you sign out yourself.",
-    "The icon opens your portal, not the public website.",
-    "In a browser tab we still sign you out after a quiet while, to keep your account safe."
+    "The app now stays on your phone, so it opens in a moment, even when the internet is slow.",
+    "It always opens your portal, on the page you were on, never the public website.",
+    "In the app you stay signed in until you sign out yourself.",
+    "In a browser like Safari or Chrome you are signed out when you close the tab, or when you are away for more than 5 minutes (15 on a computer)."
    ],
    "can": [
     "Open the app and carry on where you were",

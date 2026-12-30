@@ -12,8 +12,7 @@ const take = (c, u) => fetch(u).then(r => r.ok ? c.put(u, r) : drop(r)).catch(()
 self.addEventListener('install', e => e.waitUntil(caches.open(STATIC).then(c => Promise.all(PRECACHE.map(u => take(c, u)))).catch(() => {}).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k.startsWith('orbuni-') && ![STATIC, SHELL, FILES, MODE].includes(k)) await caches.delete(k);
-  await self.clients.claim();
-  await renew().catch(() => {});
+  await self.clients.claim(); /* and no more: while this runs, every request of an open page waits. The app asks for the set itself ('keep') */
 })()));
 const STATIC_RE = /^\/(assets|vendor)\/|\.(?:css|js|woff2|png|jpg|jpeg|webp|svg|ico)$/i;
 const isApp = u => /^\/app\/(?:index\.html)?$/.test(u.pathname) && (!u.search || /^\?source=pwa$/.test(u.search) || /^\?bye=/.test(u.search));
@@ -35,21 +34,22 @@ async function _renew(given) {
   if (!r.ok || r.redirected || !/text\/html/i.test(r.headers.get('content-type') || '')) { drop(r); return false; }
   const html = await r.clone().text(), { list, v } = filesOf(html);
   if (!v || list.length < 20) return false; /* not the page we know: never keep it */
-  const shell = await caches.open(SHELL), files = await caches.open(FILES), old = await shell.match('/app/'), same = old && (await old.text()) === html;
+  const shell = await caches.open(SHELL), files = await caches.open(FILES), old = await shell.match('/app/'), was = old ? await old.text() : '', same = was === html;
   const last = await files.match('/__checked'), day = !last || Date.now() - Number(await last.text()) > 432e5;
   if (same && !day) return true;
   const have = new Set((await files.keys()).map(q => { const u = new URL(q.url); return u.pathname + u.search; }));
   /* what this person has opened before (wallet, market, chat ...) comes along in the new version too */
-  for (const p of have) { const m = /^(\/assets\/claude\/x\/[a-z0-9.-]+\.(?:js|css))\?v=[0-9a-f]{8}r$/.exec(p); if (m && !list.includes(m[1] + '?v=' + v)) list.push(m[1] + '?v=' + v); }
+  const extra = new Set(); for (const p of have) { const m = /^(\/assets\/claude\/x\/[a-z0-9.-]+\.(?:js|css))\?v=[0-9a-f]{8}r$/.exec(p); if (m && !list.includes(m[1] + '?v=' + v)) { list.push(m[1] + '?v=' + v); extra.add(m[1] + '?v=' + v); } }
   let ok = true; const todo = list.filter(u => !have.has(u) || (day && !/^\/assets\/claude\//.test(u)));
   const one = async u => { try {
     const x = await fetch(u, { cache: have.has(u) ? 'no-cache' : 'default', credentials: 'same-origin' });
-    if (x.status === 404) return drop(x); if (!keepable(x)) { drop(x); if (!have.has(u)) ok = false; return; } await files.put(u, x);
+    if (x.status === 404 && extra.has(u)) return drop(x); if (!keepable(x)) { drop(x); if (!have.has(u)) ok = false; return; } await files.put(u, x);
   } catch (e) { if (!have.has(u)) ok = false; } };
   for (let i = 0; i < todo.length; i += 8) await Promise.all(todo.slice(i, i + 8).map(one));
   if (!ok) return false; /* a release is on its way, or the line dropped: the old set stays */
   await shell.put('/app/', r); await files.put('/__checked', new Response(String(Date.now())));
-  const now = new Set(list); for (const q of await files.keys()) { const u = new URL(q.url), p = u.pathname + u.search; if (p === '/__checked' || now.has(p)) continue; if (/^\/assets\/claude\//.test(p) ? (u.searchParams.get('v') || '') !== v : true) await files.delete(q); }
+  /* the page that is open now still runs the version before: its files stay until the release after this one */
+  const prev = was ? filesOf(was) : { list: [], v }, now = new Set([...list, ...prev.list]); for (const q of await files.keys()) { const u = new URL(q.url), p = u.pathname + u.search; if (p === '/__checked' || now.has(p)) continue; if (/^\/assets\/claude\//.test(p) ? ![v, prev.v].includes(u.searchParams.get('v') || '') : true) await files.delete(q); }
   return true;
 }
 self.addEventListener('fetch', event => {
@@ -65,7 +65,7 @@ self.addEventListener('fetch', event => {
       return fetch(req).then(r => { if (r.ok && !r.redirected) event.waitUntil(renew(r.clone()).catch(() => {})); return r; }).catch(() => caches.match(OFFLINE_URL));
     })()); return; }
     /* the installed app on an iPhone never opens the homepage (only it writes this mark: Safari has its own, separate store) */
-    if (url.pathname === '/' && !/[?&](ref|reset)=/.test(url.search)) { event.respondWith((async () => {
+    if (url.pathname === '/' && !/[?&](?:whop|paystack|reference|trxref|pkg|back|ref|reset|buy|payment|payment_id|receipt_id|paid|ask|code|classic|token_hash|connected|error|error_description)=/.test(url.search)) /* a payment or a link that comes back keeps its answer: the page itself passes it on */ { event.respondWith((async () => {
       const app = await caches.open(MODE).then(c => c.match('/app')).catch(() => null);
       return app ? Response.redirect('/app/', 302) : fetch(req).catch(() => caches.match(OFFLINE_URL));
     })()); return; }
@@ -86,7 +86,7 @@ self.addEventListener('fetch', event => {
     return hit || net;
   }));
 });
-self.addEventListener('message', e => { if (e.data && e.data.orbuni === 'app') e.waitUntil(caches.open(MODE).then(c => c.put('/app', new Response('1')))); });
+self.addEventListener('message', e => { if (e.data && e.data.orbuni === 'keep') e.waitUntil(renew().catch(() => {})); if (e.data && e.data.orbuni === 'app') e.waitUntil(caches.open(MODE).then(c => c.put('/app', new Response('1')))); });
 
 self.addEventListener('push', event => {
   let d = {};

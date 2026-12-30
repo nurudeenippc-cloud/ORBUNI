@@ -39,15 +39,16 @@
   function shake(a){ a.classList.remove("oc-shake"); void a.offsetWidth; a.classList.add("oc-shake"); tap("error"); }
   /* ask for the code. Whether an email has an account is never told: the next screen is the same */
   async function send(a, v, again){
-    var c = cli(), go = a.querySelector(".lk-go"); if(!c || CODE.busy) return; CODE.busy = 1; if(!again){ go.classList.add("lk-wait"); go.setAttribute("aria-busy", "true"); }
+    var c = cli(), go = a.querySelector(".lk-go"); if(!c || CODE.busy) return; var my = CODE.n = (CODE.n || 0) + 1; CODE.busy = 1; if(!again){ go.classList.add("lk-wait"); go.setAttribute("aria-busy", "true"); }
     var r; try{ r = await c.auth.signInWithOtp({ email:v, options:{ shouldCreateUser:false, emailRedirectTo:location.origin + "/app/" } }); }catch(e){ r = { error:{ message:"" } }; }
-    CODE.busy = 0; go.classList.remove("lk-wait"); go.removeAttribute("aria-busy"); if(!a.isConnected) return; var e = r && r.error, m = e ? String(e.code || "") + " " + String(e.message || "") : "", w = /after (\d+) second/.exec(m);
+    if(my !== CODE.n) return; /* "Use a different email" or the password was chosen meanwhile */ CODE.busy = 0; go.classList.remove("lk-wait"); go.removeAttribute("aria-busy"); if(!a.isConnected) return; var e = r && r.error, m = e ? String(e.code || "") + " " + String(e.message || "") : "", w = /after (\d+) second/.exec(m);
     if(e && !/otp_disabled|signups? not allowed|user_not_found/i.test(m)){
       if(w || /rate_limit|429/i.test(m)){ if(again || !w || kept(a.getAttribute("data-lkd"))){ if(a.dataset.lk === "c"){ say(a, w ? "" : "Too many emails in a short time. Wait a little, or use your password."); if(w) tick(a, +w[1]); return; } } if(!w){ say(a, "Too many emails in a short time. Wait a little, or use your password."); alt(a); return shake(a); } }
       else{ say(a, e.__plain ? e.message : /fetch|network|load failed/i.test(m) ? "No connection. Check your internet and try again." : "The code could not be sent. Try again, or use your password."); alt(a); return shake(a); }
     }
     keep({ e:v, s:a.getAttribute("data-lkd"), t:Date.now() }); code(a, v, w ? +w[1] : 60); tap("tick");
   }
+  function stop(a){ CODE.n = (CODE.n || 0) + 1; CODE.busy = 0; clearInterval(CODE.t); keep(null); var g = a.querySelector(".lk-go"); if(g){ g.classList.remove("lk-wait"); g.removeAttribute("aria-busy"); } }
   function alt(a){ var b = a.querySelector(".lk-alt0"); if(b) b.hidden = false; }
   function tick(a, n){ clearInterval(CODE.t); var b = a.querySelector(".lk-re"); if(!b) return; var end = Date.now() + n * 1000; function f(){ var l = Math.ceil((end - Date.now()) / 1000); if(!b.isConnected) return clearInterval(CODE.t); b.disabled = l > 0; b.textContent = l > 0 ? "Resend in " + l + "s" : "Send a new code"; if(l <= 0){ clearInterval(CODE.t); b.closest(".lk-code").classList.add("lk-late"); } } f(); CODE.t = setInterval(f, 500); }
   function code(a, v, wait){
@@ -59,8 +60,8 @@
     i.addEventListener("input", function(){ i.value = i.value.replace(/\D/g, "").slice(0, 6); say(a, ""); draw(); if(i.value.length === 6) check(a, v, i, o, draw); else if(i.value) tap("key"); }); ["focus", "blur", "click"].forEach(function(k){ i.addEventListener(k, function(){ i.setSelectionRange(i.value.length, i.value.length); draw(); }); });
     i.addEventListener("paste", function(k){ var t = ((k.clipboardData || {}).getData ? k.clipboardData.getData("text") : "").replace(/\D/g, ""); if(!t) return; k.preventDefault(); i.value = t.slice(0, 6); i.dispatchEvent(new Event("input")); });
     o.querySelector(".lk-re").onclick = function(){ this.disabled = true; this.textContent = "Sending\u2026"; var me = this; send(a, v, true).then(function(){ if(me.isConnected && /Sending/.test(me.textContent)) tick(a, 10); }); };
-    o.querySelector(".lk-df").onclick = function(){ keep(null); clearInterval(CODE.t); o.remove(); var no = a.querySelector(".si-no"); if(a.classList.contains("si-back") && no) no.click(); else step(a, 1); var e = mail(a); e.focus(); e.select && e.select(); tap("tick"); };
-    o.querySelector(".lk-pw").onclick = function(){ keep(null); CODE.pw = 1; clearInterval(CODE.t); o.remove(); mark(a); mail(a).value = v; a.querySelector(".lk-who b").textContent = v; step(a, 2); pass(a).focus({ preventScroll:true }); tap("tick"); };
+    o.querySelector(".lk-df").onclick = function(){ stop(a); o.remove(); var no = a.querySelector(".si-no"); if(a.classList.contains("si-back") && no) no.click(); else step(a, 1); var e = mail(a); e.focus(); e.select && e.select(); tap("tick"); };
+    o.querySelector(".lk-pw").onclick = function(){ stop(a); CODE.pw = 1; o.remove(); mark(a); mail(a).value = v; a.querySelector(".lk-who b").textContent = v; step(a, 2); pass(a).focus({ preventScroll:true }); tap("tick"); };
     a.dataset.lk = "c"; a.classList.remove("lk-f", "lk-b"); void a.offsetWidth; a.classList.add("lk-f"); tick(a, wait); draw(); setTimeout(function(){ if(i.isConnected) i.focus({ preventScroll:true }); }, 60);
     /* "Sign in" pressed in the email, in this same browser: this tab goes along */
     if(!app()) (function look(){ if(!o.isConnected || CODE.ok) return; for(var k = 0; k < localStorage.length; k++) if(/^sb-.*-auth-token$/.test(localStorage.key(k) || "")){ if(!CODE.chk){ keep(null); return enter(); } } setTimeout(look, 1200); })();

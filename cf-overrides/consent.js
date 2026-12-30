@@ -22,10 +22,10 @@ try{(function(){if(!/^\/app\/?/.test(location.pathname))return;var q=/[?&]look=(
    computer) = signed out. A payment or a call that is running, a reload, a second tab and coming back from Google, a payment or an email link are not "leaving". */
 try{(function(){var L=location,S=localStorage,P=sessionStorage,now=Date.now,TK=/^sb-.*-auth-token$/,W=window,D=document,X=/^\/app\/?(index\.html)?$/.test(L.pathname),Q=L.search+L.hash;
  var app=navigator.standalone===true||['standalone','fullscreen','minimal-ui','window-controls-overlay'].some(function(m){return W.matchMedia&&matchMedia('(display-mode: '+m+')').matches});
- var back=/[?&#](code|access_token|token_hash|payment|payment_id|receipt_id|whop|paystack|paid|reference|trxref|connected|reset|error|error_description)=/.test(Q),classic=/[?&]classic=1/.test(L.search);
+ var back=/[?&#](code|access_token|token_hash|payment|payment_id|receipt_id|whop|paystack|paid|pkg|buy|ask|ref|reference|trxref|connected|reset|error|error_description)=/.test(Q),classic=/[?&]classic=1/.test(L.search);
  function toks(){var a=[];for(var i=0;i<S.length;i++)if(TK.test(S.key(i)||''))a.push(S.key(i));return a}
  function door(){return'#login/'+({pt:'partner',tm:'team'}[S.getItem('orb-ofx-role')]||'student')}
- function sw(){try{if(navigator.serviceWorker)navigator.serviceWorker.register('/sw.js',{scope:'/'}).then(function(){return navigator.serviceWorker.ready}).then(function(r){if(app&&navigator.standalone===true&&r.active)r.active.postMessage({orbuni:'app'})}).catch(function(){})}catch(e){}}
+ function sw(){try{if(navigator.serviceWorker)navigator.serviceWorker.register('/sw.js',{scope:'/'}).then(function(){return navigator.serviceWorker.ready}).then(function(r){if(!r.active)return;r.active.postMessage({orbuni:'keep'});if(app&&navigator.standalone===true)r.active.postMessage({orbuni:'app'})}).catch(function(){})}catch(e){}}
  if(X)setTimeout(sw,2500);
  /* a page put in full screen by a film is not the app */
  if(app&&!D.fullscreenElement){W.__orbApp=1;
@@ -40,34 +40,34 @@ try{(function(){var L=location,S=localStorage,P=sessionStorage,now=Date.now,TK=/
  /* the first thing the portal asks for at every start is the person's own profile. The app already has it: it starts with that copy at once and asks for the new one meanwhile.
     What a person may see or do is decided by the database, never by this copy. */
  function me(){var f=W.fetch,used=0,K='orb-me';if(!f)return;W.fetch=function(i,o){var u=typeof i==='string'?i:i&&i.url||'',m=/\/rest\/v1\/profiles\?/.test(u);if(!m)return f.apply(this,arguments);
-   var mt=String(o&&o.method||i&&i.method||'GET').toUpperCase();if(mt!=='GET'&&mt!=='HEAD'){S.removeItem(K);used=1;return f.apply(this,arguments)}
+   var mt=String(o&&o.method||i&&i.method||'GET').toUpperCase();if(mt!=='GET'&&mt!=='HEAD'){used=1;/* a change of the own profile goes into the copy too; anything unclear empties it */try{var w=JSON.parse(S.getItem(K)||'null'),e=(/[?&]id=eq\.([0-9a-f-]{36})/.exec(u)||[])[1];if(w&&e===w.id){var y=JSON.parse(w.b),z=Array.isArray(y)?y[0]:y;Object.assign(z,JSON.parse(o.body));w.b=JSON.stringify(y);S.setItem(K,JSON.stringify(w))}else if(!e)S.removeItem(K)}catch(x){S.removeItem(K)}return f.apply(this,arguments)}
    var id=(/[?&]select=(?:\*|%2A)&id=eq\.([0-9a-f-]{36})$/.exec(u)||[])[1],t=toks()[0],uid='';if(!id||!t||mt!=='GET')return f.apply(this,arguments);try{uid=JSON.parse(S.getItem(t)).user.id}catch(e){}if(uid!==id)return f.apply(this,arguments);
    var c=null;if(!used)try{c=JSON.parse(S.getItem(K)||'null')}catch(e){}if(c&&(c.id!==id||now()-c.t>6048e5))c=null;used=1;
-   var r=f.apply(this,arguments).then(function(x){if(x.ok)x.clone().text().then(function(b){try{var n=JSON.parse(b);n=Array.isArray(n)?n[0]:n;if(!n||n.id!==id)return S.removeItem(K);S.setItem(K,JSON.stringify({id:id,t:now(),b:b,ct:x.headers.get('content-type')||'application/json'}));
-     if(c){var q=JSON.parse(c.b);q=Array.isArray(q)?q[0]:q;if(['role','is_owner','must_change_password','partner_id','archived_at','status'].some(function(k){return JSON.stringify(q[k])!==JSON.stringify(n[k])}))L.reload()}}catch(e){}});else if(x.status===401||x.status===403)S.removeItem(K);return x});
+   var r=f.apply(this,arguments).then(function(x){if(x.ok)x.clone().text().then(function(b){try{var n=JSON.parse(b);n=Array.isArray(n)?n[0]:n;if(!n||n.id!==id){S.removeItem(K);if(c)L.reload();return} /* the account is gone: start again without the copy */S.setItem(K,JSON.stringify({id:id,t:now(),b:b,ct:x.headers.get('content-type')||'application/json'}));
+     if(c){var q=JSON.parse(c.b);q=Array.isArray(q)?q[0]:q;if(['role','is_owner','must_change_password','partner_id','archived_at','status'].some(function(k){return JSON.stringify(q[k])!==JSON.stringify(n[k])}))L.reload()}}catch(e){}});else if(x.status===401||x.status===403){S.removeItem(K);if(c)L.reload()}return x});
    if(!c)return r;r.catch(function(){});return Promise.resolve(new Response(c.b,{status:200,headers:{'content-type':c.ct}}))}}
  /* ---- browser ---- */
  var LIM=(W.matchMedia&&matchMedia('(pointer:coarse)').matches?5:15)*6e4,ID=P.getItem('orb-tab')||String(now())+Math.random().toString(36).slice(2,7);
  function tabs(){var o={};try{o=JSON.parse(S.getItem('orb-tabs')||'{}')||{}}catch(e){}for(var k in o)if(!(now()-o[k]<LIM))delete o[k];return o}
  function beat(gone){var o=tabs();if(gone)delete o[ID];else o[ID]=now();S.setItem('orb-tabs',JSON.stringify(o))}
- function fresh(){return toks().some(function(k){try{var s=JSON.parse(S.getItem(k));return Math.abs(now()/1e3-(s.expires_at-s.expires_in))<180}catch(e){return false}})}
+ function others(){var o=tabs();return Object.keys(o).some(function(k){return k!==ID})}
  function busy(){var w=D.getElementById('wsx');if(W.__orbPayReturn||w&&w.classList.contains('on')||D.getElementById('pay-ov'))return 36e5;return[].some.call(D.querySelectorAll('video,audio'),function(v){return v.srcObject&&v.srcObject.active})?864e5:0}
  function wipe(){toks().forEach(function(k){S.removeItem(k)});['orb-last-active','orb-me','orb-at'].forEach(function(k){S.removeItem(k)});P.setItem('orb-out',String(now()))}
  var held=0;function hold(){if(held||!toks().length||!navigator.locks)return;held=1;try{navigator.locks.request('orb-tab',{mode:'shared'},function(){return new Promise(function(){})}).catch(function(){})}catch(e){}}
  function gone(){var l=+P.getItem('orb-left')||0;return l?now()-l:0}
  var live0=P.getItem('orb-live')==='1'&&gone()<LIM;
- if(toks().length&&!back&&!classic){var o=tabs(),live=live0,other=Object.keys(o).some(function(k){return k!==ID}),own=/^https?:\/\/[^\/]+\/(welcome|pay|paid|agreement)\b/.test(D.referrer)&&D.referrer.indexOf(L.origin+'/')===0;
+ if(toks().length&&!back&&!classic){var live=live0,other=others(),own=/^https?:\/\/[^\/]+\/(welcome|pay|paid|agreement)\b/.test(D.referrer)&&D.referrer.indexOf(L.origin+'/')===0;
   /* another tab said it was there a moment ago: is it really? A tab that is closed holds no lock any more */
-  if(!live&&other&&!own&&!fresh()&&navigator.locks&&navigator.locks.query)navigator.locks.query().then(function(q){if(!(q.held||[]).some(function(l){return l.name==='orb-tab'})){S.removeItem('orb-tabs');wipe();if(X)L.replace('/app/?bye='+now().toString(36)+door())}else hold()}).catch(function(){});
-  if(!live&&!other&&!own&&!fresh()){wipe();if(X&&(!L.hash||/^#(x\/|portal=|home)/.test(L.hash)))history.replaceState(null,'','/app/'+door())}}
+  if(!live&&other&&!own&&navigator.locks&&navigator.locks.query)navigator.locks.query().then(function(q){if(!(q.held||[]).some(function(l){return l.name==='orb-tab'})){S.removeItem('orb-tabs');wipe();if(X)L.replace('/app/?bye='+now().toString(36)+door())}else hold()}).catch(function(){});
+  if(!live&&!other&&!own){wipe();if(X&&(!L.hash||/^#(x\/|portal=|home)/.test(L.hash)))history.replaceState(null,'','/app/'+door())}}
  if(X&&/[?&]bye=/.test(L.search))history.replaceState(null,'','/app/'+(L.hash||door()));
  if(toks().length)P.removeItem('orb-out');P.setItem('orb-live','1');P.setItem('orb-tab',ID);P.removeItem('orb-left');if(!D.hidden)beat();else P.setItem('orb-left',String(now()));if(live0)hold();
  var leaving=0;function out(){if(leaving)return;leaving=1;var go=function(){wipe();if(X)L.replace('/app/?bye='+now().toString(36)+door());else leaving=0};
   try{var c=W.orbSB;if(c)return Promise.race([c.auth.signOut({scope:'local'}),new Promise(function(r){setTimeout(r,700)})]).then(go,go)}catch(e){}go()}
- function look(){if(D.hidden)return;var a=gone();if(a>Math.max(LIM,busy())&&toks().length)return out();P.removeItem('orb-left');beat();hold()}
+ function look(){if(D.hidden)return;var a=gone();/* working in another tab of ours is not leaving */if(a>Math.max(LIM,busy())&&toks().length&&!others())return out();P.removeItem('orb-left');beat();hold()}
  D.addEventListener('visibilitychange',function(){if(D.hidden){P.setItem('orb-left',String(now()));beat()}else look()});
  W.addEventListener('pagehide',function(){P.setItem('orb-left',String(now()));beat(1)});W.addEventListener('pageshow',function(e){if(e.persisted)look()});
- setInterval(function(){if(!D.hidden)look();else if(toks().length&&gone()>Math.max(LIM,busy()))out()},15e3)
+ setInterval(function(){if(!D.hidden)look();else if(toks().length&&gone()>Math.max(LIM,busy())&&!others())out()},15e3)
  })()}catch(e){}
 /* Portal opening (owner, 9 Dec 2026): decided here because this file is the first thing /app/ runs, so the opening covers
    the very first frame (the portal can be on screen before student.js loads). Every time the app opens while signed in,
