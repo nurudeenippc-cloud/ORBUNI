@@ -1,0 +1,41 @@
+Second live test of myorbuni.com, 30 December 2026
+Version 9f92871br was live when the test started.
+8 sizes: laptop, desktop, tablet standing and lying, iPhone, small iPhone, Android, phone lying. Dark and light.
+Nobody was signed in, no form was sent, nothing was paid.
+
+RESULT: 191 of 197 checks passed.
+  sign-in: 24 of 24 (no old design seen on any device)
+  public pages: 128 of 128 (no sideways scrolling, no broken pictures, no errors)
+  homepage to sign-in and back: 39 of 45. The 6 that failed are all the same small thing, see number 9.
+
+REAL PROBLEMS, most important first
+
+1. /app/#start, phone lying (844x390), dark and light: the wide green "Chat on WhatsApp" button touches the end of the headline "in two minutes" on the first screen.
+2. /app/#start, all devices: this page still has the OLD WhatsApp button. Tablet and laptop: the wide one with words, not the small round one. Phones: round, but already there on the first screen; on the small iPhone (320, dark) it covers the video's menu button. Tablet standing: it covers "Cookie settings" on the first screen (free again after scrolling to the end).
+3. /app/#start, phones standing (390, 440, 360, 320): there is no "Sign in" in the header or anywhere else visible on the page, only the gold "Take the assessment". Tablet, laptop and phone lying do show "Sign in".
+4. /housing/, light, phone, tablet and laptop: the three number boxes (35 residences, 17 districts, 3 women/men/mixed) stand where the photo fades to white. The small white words under the numbers are hard to read. Dark is fine.
+5. /housing/, phone (390), dark and light: the first line of the text "Furnished residences for women, men and" runs over the bright lights of the bridge and is hard to read.
+6. Homepage, city cards, phone (390), light: the link "See universities" is dark brown on the blue-grey sky and hard to read. In dark on laptop it is white and fine.
+7. /careers/, tablet lying (1180), dark: the round WhatsApp button covers the end of the line next to "Open roles" ("...also when the answer is no") on the first screen. On tablet and laptop the button stays while scrolling down; only phones hide it.
+8. /team/, tablet standing (820) and phones, light: a white strip lies between the photo and the black part below it. It looks like a mistake. Dark is fine.
+9. Homepage to sign-in: the browser reports "Transition was skipped" on laptop, desktop, both tablets, iPhone and phone lying (dark). A visitor sees nothing wrong; it is only a message in the background.
+10. Bottom of the homepage (dark) and /partners/ (dark and light), laptop: "English / Français / Arabic" stands a little lower than the System/Dark/Light switch next to it. On /housing/, /marketplace/ and /careers/ they are level.
+11. Bottom of all pages looked at: the small mail and WhatsApp icons stick to the words "hello@myorbuni.com" and "WhatsApp +1..." and stand a little too high.
+12. /universities/, Istanbul Galata University card: "1 programmes" must be "1 programme". /scholarships/ has the same words.
+13. /app/#start, small iPhone (320): the gold header button breaks into two lines.
+14. /search/, /universities/ and /study/, small phones: the grey hint in the search field is cut off ("Programmes, universities", "Search a university or cou", "Try nursing, law, softw").
+
+JUST FIXED, checked on phone, tablet and laptop in dark and light
+  OK      /how-it-works/, /whats-new/, /careers/: words on the photo are easy to read
+  OK      /scholarships/: graduation photo, no other logo in it
+  OK      /careers/: the path says "Careers"
+  OK      /universities/: "3,000+ programmes" (the homepage ends on 3,000+ too)
+  OK      WhatsApp button on /housing/ and /study/: small and round; on the phone not on the first screen, away while scrolling down, back when scrolling up and at the end
+  NOT YET WhatsApp button on /app/#start: see 1 and 2
+  PARTLY  /app/#start header: "Sign in" and the gold button on tablet and laptop; no "Sign in" on phones, see 3
+  OK      /partners/: air between the small label and the headline
+
+LOOKED WRONG, BUT IS FINE (opened again, slowly)
+  The homepage photo is dark for about a second and then fades in. Empty city cards, videos, "0" numbers and blurred marketplace words were only seen when the test scrolled very fast. /get/ shows the right steps on a real iPhone and Android.
+
+NOT TESTED: the robot check and pictures from pexels cannot be reached from the test computer, so the logo in the marketplace's big top picture may only be its stand-in. Signing in for real was not tested.
