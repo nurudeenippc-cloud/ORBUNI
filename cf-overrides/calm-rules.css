@@ -27,6 +27,8 @@ html.lk .ox-sheet.lk-menu .ox-sh-b button:active{background:var(--ox-p2)!importa
 html.lk .ox-sheet.lk-menu .gp-i{background:none!important;color:var(--ox-tx)!important;width:24px!important;height:24px!important}html.lk .ox-sheet.lk-menu .gp-i svg{width:22px!important;height:22px!important}
 /* something to choose or to write: its own page, like X's compose, never a half window over the list */
 html.lk .ox-sheet.lk-page{height:100%!important;max-height:none!important;border-radius:0!important;background:var(--ox-bg)!important;padding-top:env(safe-area-inset-top)!important}
+/* 30 Dec, owner on his iPhone: "I can't go back. There's no X". The X was under the clock: #ox-sheet has its own top space (8px) that won */
+html.lk #ox-sheet .ox-sheet.lk-page{padding-top:env(safe-area-inset-top)!important}
 html.lk .ox-sheet.lk-page .ox-sh-b{padding-top:14px!important;max-height:none!important}html.lk .ox-sheet.lk-page .om-grab{display:none!important}html.lk .ox-sheet.lk-page .ox-sh-h{min-height:53px!important;border-bottom:.5px solid var(--ox-line)!important}
 html.lk .ox-sheet.lk-page .ta-tpls{display:block!important;margin:0 -16px!important}html.lk .ox-sheet.lk-page .ta-tpl{border:0!important;border-bottom:.5px solid var(--ox-line)!important;border-radius:0!important;background:none!important;padding:16px!important;margin:0!important;width:100%!important}
 }
