@@ -5,6 +5,7 @@ movements X itself has (a page sliding in, a sheet coming up: those are transiti
 import re,glob,sys,os
 R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','cf-overrides')
 files=sorted(glob.glob(R+'/*.css')+glob.glob(R+'/app/*.css'))
+if len(sys.argv)<2: sys.exit('Give the folder with the orb-x*.css of the live app, or six movements come back (30 Dec)')
 if len(sys.argv)>1: files+=sorted(glob.glob(sys.argv[1]+'/orb-x*.css'))
 STILL={'npInL','npInR','aixFloat','lpFloat','ocFloat','ocFly','ocNudge'}  # loops or renamed ones that only decorate
 KEEP={'ofxPre'}  # the logo while the app opens
