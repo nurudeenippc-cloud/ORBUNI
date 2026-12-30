@@ -99,6 +99,7 @@ export async function act(b: any, auth: string, ip: string, ua: string): Promise
   const p = await pass(b), me = "meet_people?id=eq." + p.id, S = "/sessions/" + p.sfu_session;
   const others = async (list: any[]) => { const ids = [...new Set(list.map((t) => String(t?.session || "")).filter((x) => CFID.test(x)))].slice(0, 64), by: Record<string, any> = {}; if (ids.length) for (const x of await db("meet_people?select=id,sfu_session,tracks&room_id=eq." + p.room_id + "&left_at=is.null&sfu_session=in.(" + ids.join(",") + ")")) by[x.sfu_session] = x; return by; };
   switch (b.action) {
+    case "check": return { ok: true };
     case "sync": {
       const c: any = { last_seen_at: iso() }; for (const k of ["mic", "cam", "hand"]) if (typeof b[k] === "boolean") c[k] = b[k]; for (const [k, f] of [["rx", "rx_bytes"], ["tx", "tx_bytes"]]) { const n = Math.min(Math.floor(Number(b[k]) || 0), 2e11); if (n > Number(p[f])) c[f] = n; }
       const news = p.left_at || ["mic", "cam", "hand"].some((k) => k in c && c[k] !== p[k]); if (p.left_at) c.left_at = null;
