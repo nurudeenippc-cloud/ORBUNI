@@ -20,7 +20,7 @@ const sha = async (s: string) => hex(new Uint8Array(await crypto.subtle.digest("
 const later = (p: Promise<unknown>) => { const q = p.catch(() => {}); try { (globalThis as any).EdgeRuntime.waitUntil(q); } catch { /* runs on by itself */ } };
 
 async function db(path: string, method = "GET", body?: unknown, back = false) {
-  const r = await fetch(URL_ + "/rest/v1/" + path, { method, headers: { apikey: SERVICE, authorization: "Bearer " + SERVICE, "content-type": "application/json", prefer: back ? "return=representation" : "return=minimal" }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const r = await fetch(URL_ + "/rest/v1/" + path, { method, signal: AbortSignal.timeout(7000), headers: { apikey: SERVICE, authorization: "Bearer " + SERVICE, "content-type": "application/json", prefer: back ? "return=representation" : "return=minimal" }, body: body === undefined ? undefined : JSON.stringify(body) });
   const t = await r.text(); if (!r.ok) throw new Error("db " + r.status + " " + t.slice(0, 160)); return t ? JSON.parse(t) : null;
 }
 async function who(auth: string) {
