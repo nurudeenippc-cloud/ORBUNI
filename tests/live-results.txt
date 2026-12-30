@@ -1,0 +1,90 @@
+Live test of myorbuni.com, 30 December 2026
+
+== signin ==
+✓ sign-in team laptop dark: "Good to see you." ready in 2186 ms, old design seen in 0 frames 
+✓ sign-in partner laptop light: "Your students. Our universities." ready in 1739 ms, old design seen in 0 frames 
+✓ sign-in student laptop dark: "Your future is open." ready in 1873 ms, old design seen in 0 frames 
+✓ sign-in partner tablet light: "Your students. Our universities." ready in 1586 ms, old design seen in 0 frames 
+✓ sign-in student tablet dark: "Your future is open." ready in 1784 ms, old design seen in 0 frames 
+✓ sign-in team tablet dark: "Good to see you." ready in 2047 ms, old design seen in 0 frames 
+✓ sign-in partner phone light: "Your students. Our universities." ready in 1485 ms, old design seen in 0 frames 
+✓ sign-in team phone dark: "Good to see you." ready in 1638 ms, old design seen in 0 frames 
+✓ sign-in student phone dark: "Your future is open." ready in 1765 ms, old design seen in 0 frames 
+✓ signin all good
+
+== flow ==
+✓ laptop: from the homepage to Sign in, no old design
+✓ laptop: empty email is explained
+✓ laptop: half an email is explained
+✓ laptop: Back to myORBUNI opens the homepage
+✓ laptop: no errors 
+✓ tablet: Get the app is in the menu
+✓ tablet: from the homepage to Sign in, no old design
+✓ tablet: empty email is explained
+✓ tablet: half an email is explained
+✓ tablet: Back to myORBUNI opens the homepage
+✓ tablet: no errors 
+✓ phone: Get the app is in the menu
+✓ phone: from the homepage to Sign in, no old design
+✓ phone: empty email is explained
+✓ phone: half an email is explained
+✓ phone: Back to myORBUNI opens the homepage
+✓ phone: no errors 
+✓ flow all good
+
+== public ==
+✓ /get/ phone dark: "Get the myORBUNI app"  
+✓ /get/ laptop light: "Get the myORBUNI app"  
+✓ / phone light: "Study abroad. By your side."  
+✓ / laptop dark: "Study abroad. By your side."  
+✓ /partners/ laptop dark: "Place students abroad. Get paid without the chase."  
+✓ /team/ phone dark: "One workspace. Every student answered."  
+✓ /team/ laptop light: "One workspace. Every student answered."  
+✓ /partners/ phone light: "Place students abroad. Get paid without the chase."  
+✓ /study/ phone light: "What do you want to study?"  
+✓ /study/ laptop dark: "What do you want to study?"  
+✓ /universities/ phone dark: "49 universities. One application."  
+✓ /universities/ laptop light: "49 universities. One application."  
+✓ /scholarships/ phone light: "Discounts that cut your tuition."  
+✓ /scholarships/ laptop dark: "Discounts that cut your tuition."  
+✓ /housing/ phone dark: "A real room, before you fly."  
+✓ /housing/ laptop light: "A real room, before you fly."  
+✓ /how-it-works/ laptop light: "From first message to first lecture."  
+✓ /how-it-works/ phone dark: "From first message to first lecture."  
+✓ /marketplace/ laptop dark: "Buy and sell with students in Türkiye Beta · Comin"  
+✓ /marketplace/ phone light: "Buy and sell with students in Türkiye Beta · Comin"  
+✓ /search/ laptop dark: "Search"  
+✓ /search/ phone light: "Search"  
+✓ /careers/ laptop light: "Help students get from a dream to a lecture hall."  
+✓ /careers/ phone dark: "Help students get from a dream to a lecture hall."  
+✓ /faq/ laptop light: "Straight answers to common questions"  
+✓ /faq/ phone dark: "Straight answers to common questions"  
+✓ /whats-new/ phone light: "What’s new."  
+✓ /whats-new/ laptop dark: "What’s new."  
+✓ /partners/apply/ phone light: "Your students. Our universities. Your students. Ou"  
+✓ /partners/apply/ laptop dark: "Become a partner"  
+✓ /app/#start laptop light: "We don't sell dreams.We place students."  
+✓ /app/#start phone dark: "We don't sell dreams.We place students."  
+✓ public all good
+
+== Real problems seen in the pictures ==
+(Pictures show the first screen of each page only. All automatic checks passed; these were found by eye.)
+1. /how-it-works/, laptop (phone milder): white text on a very bright photo. The small "How it works" label is almost unreadable and the headline runs over the students' faces.
+2. /scholarships/, laptop: the header photo has a Sabanci University logo in its corner; "Sign in" and "Start application" sit on top of it. The photo is also blurry.
+3. /whats-new/, phone (laptop milder): breadcrumb and "Last updated" lines run over a man's face and are hard to read.
+4. /careers/, phone: the breadcrumb and "Careers at myORBUNI" run over a busy photo and are hard to read. On phone and laptop the breadcrumb repeats the whole headline instead of saying "Careers".
+5. Programme count differs: /study/ and /partners/ say "3,000+ programmes", /universities/ says "2,698 programmes" (laptop and phone).
+6. WhatsApp button covers content on the first screen: Open roles text on /careers/ (laptop and phone), step 2 text on /housing/ (phone), end of the search box on /marketplace/ (phone), a card's date line on /whats-new/ (laptop).
+7. /app/#start (assessment), laptop and phone: different header from the rest of the site. No normal menu; laptop says "Log in" where the site says "Sign in", with a black button instead of gold.
+8. /partners/, laptop and phone: the "myORBUNI for partner agencies" badge almost touches the headline.
+9. Small: partner sign-in, laptop, light: a lamp in the photo shows as a faded white circle beside the form, and the gold logo is pale on white.
+10. Small: homepage, phone: "49 universities in 6 countries." is hard to read over the stone building.
+
+== Checked again, not a problem ==
+- /get/ showed computer instructions in the phone pictures because the test browser did not identify itself as a phone. Opened as an iPhone and as an Android phone it shows the right steps for each.
+
+== Could not be tested from here ==
+- The robot check on sign-in (challenges.cloudflare.com is blocked by the test computer's network).
+- Marketplace header photos and videos (images.pexels.com and videos.pexels.com are blocked by the test computer's network); only the logo placeholder was seen.
+- The handwritten web font from Google (fonts.googleapis.com failed to load), so the exact look of "my" on some pages.
+- Anything behind sign-in, sending a form, and the lower parts of the pages by eye.
