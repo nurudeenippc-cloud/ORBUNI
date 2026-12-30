@@ -63,7 +63,7 @@ try{(function(){var L=location,S=localStorage,P=sessionStorage,now=Date.now,TK=/
  var held=0;function hold(){if(held||!toks().length||!navigator.locks)return;held=1;try{navigator.locks.request('orb-tab',{mode:'shared'},function(){return new Promise(function(){})}).catch(function(){})}catch(e){}}
  function gone(){var l=+P.getItem('orb-left')||0;return l?now()-l:0}
  var live0=P.getItem('orb-live')==='1'&&gone()<LIM;
- if(toks().length&&!back&&!classic){var live=live0,other=others(),own=/^https?:\/\/[^\/]+\/(welcome|pay|paid|agreement)\b/.test(D.referrer)&&D.referrer.indexOf(L.origin+'/')===0;
+ if(toks().length&&!back&&!classic){var live=live0,other=others(),own=/^https?:\/\/[^\/]+\/(welcome|pay|paid|agreement|assessment)\b/.test(D.referrer)&&D.referrer.indexOf(L.origin+'/')===0;
   /* another tab said it was there a moment ago: is it really? A tab that is closed holds no lock any more */
   if(!live&&other&&!own&&navigator.locks&&navigator.locks.query)navigator.locks.query().then(function(q){if(!(q.held||[]).some(function(l){return l.name==='orb-tab'})){S.removeItem('orb-tabs');wipe();if(X)L.replace('/app/?bye='+now().toString(36)+door())}else hold()}).catch(function(){});
   if(!live&&!other&&!own){wipe();if(X&&(!L.hash||/^#(x\/|portal=|home)/.test(L.hash)))history.replaceState(null,'','/app/'+door())}}
