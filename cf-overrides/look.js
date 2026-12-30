@@ -121,7 +121,7 @@
   };
 
   /* ---------- 2. the partner's Home ---------- */
-  var W = { d:null, at:0, x:null };
+  var W = { d:null, at:0, x:null, me:null };
   function usd(n){ n = Number(n) || 0; return (n < 0 ? "\u2212" : "") + "$" + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits:2, maximumFractionDigits:2 }); }
   function cash(n, c){ try{ return new Intl.NumberFormat("en-US", { style:"currency", currency:c || "USD", maximumFractionDigits:n % 1 ? 2 : 0 }).format(n || 0); }catch(e){ return usd(n); } }
   function photo(){ try{ var p = OX.prof() || {}; return OX.face(OX.name(p), p.photo_path, "sm", null, p.id); }catch(e){ return MARK; } }
@@ -131,13 +131,13 @@
   function row(o){ return '<button type="button" class="lk-r" data-go="' + o.go + '"><span class="lk-ic' + (o.sq ? " sq" : "") + '">' + o.ic + "</span><span class=\"lk-t\"><b>" + o.t + "</b>" + (o.s ? "<small>" + o.s + "</small>" : "") + '</span><span class="lk-v"><b>' + o.v + "</b>" + (o.vs ? "<small>" + o.vs + "</small>" : "") + "</span>" + IC.chev + "</button>"; }
   function bone(){ return '<div class="lk-h"><i class="lk-k" style="width:130px"></i><i class="lk-k big"></i><div class="lk-tl">' + "<i class=\"lk-k t\"></i>".repeat(4) + '</div><i class="lk-k c"></i><i class="lk-k r"></i><i class="lk-k r"></i><i class="lk-k r"></i></div>'; }
   L.home = async function(box){
-    var P = OXP3.lk; if(!W.d) box.innerHTML = bone(); var got = await Promise.all([P.ready(), W.d && Date.now() - W.at < 45000 ? { again:1 } : P.ask({ action:"wallet", range:"1M" })]); if(!box.isConnected) return; var r = got[0], w = got[1]; if(!r.ok) return P.locked(box);
+    var P = OXP3.lk; if(!W.d) box.innerHTML = bone(); var got = await Promise.all([P.ready(), W.d && Date.now() - W.at < 45000 ? { again:1 } : P.ask({ action:"wallet", range:"1M" }), W.me && Date.now() - W.at < 45000 ? W.me : P.ask({ action:"pp_mine" })]); if(!box.isConnected) return; var r = got[0], w = got[1], own = got[2] || {}; if(own.ok || own.member) W.me = own; else own = W.me || {}; var me = own.personal || {}; if(!r.ok) return P.locked(box);
     if(!w.again){ if(w.ok){ W.d = w; W.at = Date.now(); W.bad = 0; }else W.bad = w.setup ? 2 : 1; } var d = W.d || { total:0, act:[] }, ag = r.ag, n = r.need.length, mv = P.moves(d);
-    var tot = W.d ? usd(d.total) : W.bad === 2 ? usd(0) : "\u2014";
-    box.innerHTML = '<div class="lk-h"><section class="lk-top"><div><small>Total balance <em>\u00b7 All accounts</em></small><b class="lk-n">' + tot + "</b>" + (W.bad === 1 && !W.d ? '<button type="button" class="lk-ag" data-go="again">It didn\u2019t load. Try again</button>' : change(d.line)) + "</div>" + spark(d.line) + "</section>"
-      + '<div class="lk-tl">' + [["send", IC.send, "Send"], ["request", IC.qr, "Request"], ["deposit", IC.down, "Deposit"], ["transfer", IC.swap, "Transfer"]].map(function(t){ return '<button type="button" data-go="' + t[0] + '">' + t[1] + "<span>" + t[2] + "</span></button>"; }).join("") + "</div>"
+    var all = usd((Number(d.total) || 0) + (me.total || 0)), tot = W.d ? usd(d.total) : W.bad === 2 ? usd(0) : "\u2014";
+    box.innerHTML = '<div class="lk-h"><section class="lk-top"><div><small>Total balance <em>\u00b7 All accounts</em></small><b class="lk-n">' + (W.d ? all : tot) + "</b>" + (W.bad === 1 && !W.d ? '<button type="button" class="lk-ag" data-go="again">It didn\u2019t load. Try again</button>' : change(d.line)) + "</div>" + spark(d.line) + "</section>"
+      + '<div class="lk-tl' + (own.member ? " three" : "") + '">' + [["send", IC.send, "Send"], ["request", IC.qr, "Request"], ["deposit", IC.down, "Deposit"], own.member ? null : ["transfer", IC.swap, "Transfer"]].filter(Boolean).map(function(t){ return '<button type="button" data-go="' + t[0] + '">' + t[1] + "<span>" + t[2] + "</span></button>"; }).join("") + "</div>"
       + '<button type="button" class="lk-tip" data-go="' + (n ? "need" : "share") + '"><b>' + (n ? n + (n === 1 ? " student is" : " students are") + " waiting <em>for you</em>." : "Bring your <em>next student</em> with your own link.") + "</b><span>" + IC.bolt + (n ? "See what is needed" : "Share your link") + IC.chev + "</span></button>"
-      + "<h2>Accounts</h2>" + row({ go:"personal", ic:photo(), t:"Personal", s:"Only for you", v:"Set up", vs:"" })
+      + "<h2>Accounts</h2>" + (own.member ? "" : row({ go:"personal", ic:photo(), t:"Personal", s:"Only for you", v:me.open ? me.total == null ? "\u2014" : usd(me.total) : me.asked ? "On its way" : own.ok ? "Set up" : "", vs:"" }))
       + row({ go:"wallet", ic:MARK, sq:1, t:E(ag.agency_name || "Your agency"), s:"Business", v:tot, vs:"" })
       + row({ go:"commission", ic:IC.pct, sq:1, t:"Commission", s:cash(r.com.pending, r.com.cur) + " on the way", v:cash(r.com.total, r.com.cur), vs:cash(r.com.paid, r.com.cur) + " paid" })
       + '<button type="button" class="lk-w" data-go="add">' + IC.plus + "<span>Add a student</span></button>"
@@ -145,10 +145,11 @@
       + '<h2><button type="button" data-go="wallet">Activity' + IC.chev + "</button></h2>" + (mv.length ? '<div class="lk-mv">' + mv.slice(0, 5).map(P.mv).join("") + "</div>" : '<p class="lk-e0">' + IC.clock + "<b>No activity yet</b>Payments, transfers and withdrawals land here.</p>") + "</div>";
     box.querySelector(".lk-h").onclick = function(e){ var m = e.target.closest("[data-m]"); if(m){ tap("tick"); return P.mvOpen(mv[+m.getAttribute("data-m")]); } var b = e.target.closest("[data-go]"); if(!b) return; tap("tick"); go(b.getAttribute("data-go"), box); };
   };
+  L.moved = function(){ W.at = 0; };
   function go(k, box){ var X = OXP3; ({ send:function(){ X.pay(); }, request:function(){ X.request(); }, deposit:function(){ X.deposit(); }, transfer:function(){ L.transfer(); }, need:function(){ OX.go("students", "~need"); }, share:function(){ X.share(); }, wallet:function(){ OX.go("wallet"); }, commission:function(){ OX.go("wallet", "commission"); }, personal:function(){ L.personal(); }, add:function(){ X.add(); }, students:function(){ OX.go("students"); }, again:function(){ W.at = 0; L.home(box); } }[k] || function(){})(); }
-  /* the personal account: the page is here; the wallet itself opens when the owner has said yes to launching it */
-  L.personal = function(){ var c = OX.push("Personal", '<div class="lk-h lk-pp"><small>Total balance</small><b class="lk-n">$0.00</b><div class="lk-tl three"><button type="button" disabled>' + IC.send + "<span>Send</span></button><button type=\"button\" disabled>" + IC.down + "<span>Deposit</span></button><button type=\"button\" disabled>" + IC.up + '<span>Withdraw</span></button></div><div class="lk-new"><b>Your own wallet, next to your agency\u2019s</b><p>Money for you stays here. Money for the agency stays in the agency\u2019s wallet. You move it between the two whenever you like.</p><p class="lk-soon">This opens with the new look.</p></div></div>'); return c; };
-  L.transfer = function(){ OX.sheet('<div class="lk-tr"><div><small>From</small>' + '<span class="lk-ic sq">' + MARK + "</span><b>Your agency</b></div><i>" + IC.swap + "</i><div><small>To</small><span class=\"lk-ic\">" + photo() + '</span><b>Personal</b></div><p>Moving money between your two accounts works as soon as your personal account is open.</p><button type="button" class="lk-go" onclick="OX.closeSheet(true);ORBLOOK.personal()">See your personal account</button></div>', { title:"Transfer" }); };
+  /* the personal account and Transfer live in wallet.js, the same screens the team has */
+  L.personal = function(){ orbPersonal(); };
+  L.transfer = function(){ orbTransfer("business"); };
   (function hook(n){
     if(!H.classList.contains("lk")) return; /* everybody sees the sign-in; the rest of the new look only the owner's own devices, until he launches it */
     try{ if(window.OX && OX.role === "partner" && window.OXP3 && OXP3.lk && OX.R && OX.R.byId && OX.R.byId.overview && !OX.R.byId.overview.__lk){ var s = OX.R.byId.overview; s.__lk = 1; s.render = function(c){ return L.home(c); }; if(OX.cur === "overview") OX.refresh(); } }catch(e){}

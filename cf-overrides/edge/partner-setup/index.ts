@@ -391,6 +391,20 @@ async function teamWallet(svc: any, uid: string, action: string, body: any): Pro
     if (!me.is_owner) return { status: 403, body: { error: "Only the owner can see the team's wallets." } };
     if (action === "tw_open") {
       const pid = String(body.profile_id || ""); if (!UUID.test(pid)) return { status: 400, body: { error: "Whose wallet?" } };
+      if (body.kind === "partner") {
+        const x = (await agencyOwners(svc)).find((y: any) => y.o.id === pid); if (!x || !x.o.email) return { status: 400, body: { error: "Personal accounts are for the owner of an approved agency." } };
+        const { data: h } = await svc.from("partner_personal").select("account_id").eq("profile_id", pid).maybeSingle();
+        if (!h?.account_id) {
+          const nm = ((x.o.first_name || "") + " " + (x.o.last_name || "")).trim() || x.o.email;
+          const w = await whop("/accounts", { email: x.o.email, title: (nm + " \u00b7 Personal").slice(0, 80), external_id: "partner_personal_" + pid, metadata: { orbuni_profile_id: pid, kind: "personal" } }, "orbuni-partner-personal-" + pid), id = String(w.j?.id || "");
+          if (!w.ok || !/^biz_/.test(id)) { console.warn("partner personal", whopErr(w)); return { status: 502, body: { error: "The account couldn't be opened right now. Try again in a minute." } }; }
+          if (id === x.p.whop_account_id || id === PLATFORM_BIZ) { console.error("partner personal: the same account came back", id); return { status: 409, body: { error: "That would be the agency's account again, so nothing was changed. Tell support." } }; }
+          const { error } = await svc.from("partner_personal").upsert({ profile_id: pid, partner_id: x.p.id, account_id: id, opened_at: new Date().toISOString(), opened_by: uid }, { onConflict: "profile_id" });
+          if (error) { console.error("partner personal save", error.message, id); return { status: 500, body: { error: "The account was made but not saved. Tell support." } }; }
+          await svc.rpc("notify_one", { p_to: pid, p_kind: "system_alert", p_title: "Your personal account is open", p_body: "Keep your own money apart from the agency's, and move it between the two whenever you like.", p_entity_type: "team_wallet", p_entity_id: null, p_payload: { go: "wallet" } });
+        }
+        return teamWallet(svc, uid, "tw_list", {});
+      }
       const { data: p } = await svc.from("profiles").select("id, first_name, last_name, email, role, job_title, archived_at, is_owner").eq("id", pid).maybeSingle(); if (p?.is_owner) return { status: 409, body: { error: "Your wallet is My Orbuni. It is already open." } }; if (!p || !["staff", "admin"].includes(p.role) || p.archived_at || !p.email) return { status: 400, body: { error: "Wallets are for the team." } };
       const { data: h } = await svc.from("team_wallets").select("account_id, biz_account_id").eq("profile_id", pid).maybeSingle();
       if (body.kind === "business") {
@@ -416,15 +430,18 @@ async function teamWallet(svc: any, uid: string, action: string, body: any): Pro
     const [{ data: ppl }, { data: tw }, co] = await Promise.all([svc.from("profiles").select("id, first_name, last_name, photo_path, job_title, is_owner").in("role", ["staff", "admin"]).is("archived_at", null).not("is_owner", "is", true).order("created_at"), svc.from("team_wallets").select("profile_id, account_id, asked_at, biz_account_id, biz_asked_at"), whopCall("GET", "/accounts/" + PLATFORM_BIZ)]);
     const by: Record<string, any> = {}; for (const x of tw || []) by[x.profile_id] = x;
     const list = await Promise.all((ppl || []).map(async (p: any) => { const w = by[p.id], [a, b] = await Promise.all([w?.account_id ? whopCall("GET", "/accounts/" + w.account_id) : null, w?.biz_account_id ? whopCall("GET", "/accounts/" + w.biz_account_id) : null]); return { id: p.id, name: ((p.first_name || "") + " " + (p.last_name || "")).trim(), photo: p.photo_path || null, job: p.job_title || "", label: jobLabel(p.job_title), me: p.id === uid, open: !!w?.account_id, asked: !!w?.asked_at && !w?.account_id, total: a && a.ok ? cash(a.j?.total_usd) : null, biz: { open: !!w?.biz_account_id, asked: !!w?.biz_asked_at && !w?.biz_account_id, total: b && b.ok ? cash(b.j?.total_usd) : null } }; }));
-    return { status: 200, body: { ok: true, company: co.ok ? cash(co.j?.total_usd) : null, list } };
+    const own = await agencyOwners(svc), { data: pp } = own.length ? await svc.from("partner_personal").select("profile_id, account_id, asked_at").in("profile_id", own.map((x: any) => x.o.id)) : { data: [] };
+    const partners = await Promise.all(own.map(async (x: any) => { const w = (pp || []).find((y: any) => y.profile_id === x.o.id), a = w?.account_id ? await whopCall("GET", "/accounts/" + w.account_id) : null; return { id: x.o.id, name: ((x.o.first_name || "") + " " + (x.o.last_name || "")).trim() || x.p.agency_name, agency: x.p.agency_name || "", photo: x.o.photo_path || null, open: !!w?.account_id, asked: !!w?.asked_at && !w?.account_id, total: a && a.ok ? cash(a.j?.total_usd) : null }; }));
+    return { status: 200, body: { ok: true, company: co.ok ? cash(co.j?.total_usd) : null, list, partners } };
   }
   /* the company's own account: the owner looks at it here, moving its money stays with the approval rules */
   const company = body.of === "company" || !!me.is_owner; if (company && !me.is_owner) return { status: 403, body: { error: "Only the owner can see this." } };
   if (action === "tw_mine") { /* both accounts at a glance, for the switch at the top of the wallet */
-    const one = async (id: string | null | undefined, asked: any) => { const a = id ? await whopCall("GET", "/accounts/" + id) : null; return { open: !!id, asked: !!asked && !id, total: a && a.ok ? cash(a.j?.total_usd) : null }; };
+    const one = async (id: string | null | undefined, asked: any) => { const a = id ? await whopCall("GET", "/accounts/" + id) : null; return { open: !!id, asked: !!asked && !id, total: a && a.ok ? cash(a.j?.total_usd) : null, free: a && a.ok ? cash(((a.j?.balances || []) as any[]).find((x) => String(x.symbol) === "USD")?.breakdown?.available) : null }; };
     const [p1, b1] = await Promise.all([one(mine?.account_id, mine?.asked_at), me.is_owner ? null : one(mine?.biz_account_id, mine?.biz_asked_at)]);
     return { status: 200, body: { ok: true, owner: !!me.is_owner, personal: p1, business: b1 } };
   }
+  if (action === "move_own") return me.is_owner ? { status: 403, body: { error: "You have one account, the company's. Its money leaves through Withdrawals." } } : moveOwn(svc, uid, { personal: mine?.account_id || null, business: mine?.biz_account_id || null }, body);
   const acc = company ? PLATFORM_BIZ : openAcc;
   if (!acc) return { status: 409, body: { error: biz ? "Your business account isn't open yet." : "Your wallet isn't open yet.", setup: true, business: biz, asked: !!askedAt, owner: !!me.is_owner, label: jobLabel(me.job_title) } };
   if (action === "wallet") { const r = await walletHome(acc, String(body.range || "1M")); if (r.body?.ok) Object.assign(r.body, { label: company ? "Company" : biz ? "Business" : jobLabel(me.job_title), owner: !!me.is_owner }); return r; }
@@ -433,6 +450,82 @@ async function teamWallet(svc: any, uid: string, action: string, body: any): Pro
   if (action === "token") { if (company) return { status: 403, body: { error: "View only." } }; const t = await walletPass(acc); return t ? { status: 200, body: { ready: true, account_id: acc, token: t.token, expires_at: t.expires_at, caps: { send: ["plus", "full", "send"].includes(t.tier), convert: ["plus", "full"].includes(t.tier) } } } : { status: 502, body: { error: "Your wallet couldn't open. Try again in a minute." } }; }
   if (MONEYX.includes(action)) { /* the rules of a wallet are set by whoever it belongs to; the company's by the owner */ const r = await moneyX(acc, action, body, XD, null); if (action === "statement" && r.body?.ok) r.body.since = company ? null : (biz ? mine?.biz_opened_at : mine?.opened_at) || null; return r; }
   return { status: 400, body: { error: "Unknown action." } };
+}
+
+/* ---------- Two accounts of one person, and Transfer between them (30 Dec 2026, owner: a partner has their agency and their own personal account, like the team).
+   PARTNER: the agency's wallet is the one they have; the personal one belongs to the agency's owner alone and opens only with OUR owner's own double tap (tw_open, kind "partner").
+   TRANSFER (move_own): only ever between these two accounts of the same person, never to anybody else. `key` comes from the screen: a second tap or a retry gives back the first transfer. ---------- */
+type Two = { personal: string | null; business: string | null };
+async function moveOwn(svc: any, uid: string, a: Two, body: any): Promise<{ status: number; body: any }> {
+  const from = body.from === "personal" ? "personal" : body.from === "business" ? "business" : "", amount = Math.round(Number(body.amount) * 100) / 100, key = String(body.key || "");
+  if (!from) return { status: 400, body: { error: "From which account?" } };
+  if (!UUID.test(key)) return { status: 400, body: { error: "Close this and open Transfer again." } };
+  if (!(amount >= 1 && amount <= 25000)) return { status: 400, body: { error: "Enter an amount between $1 and $25,000." } };
+  const o = from === "personal" ? a.personal : a.business, d = from === "personal" ? a.business : a.personal;
+  if (!o || !d || o === d) return { status: 409, body: { error: "Both accounts have to be open first.", setup: true } };
+  const { data: was } = await svc.from("own_moves").select("*").eq("key", key).maybeSingle();
+  if (was && (was.profile_id !== uid || was.from_account !== o || was.to_account !== d || Number(was.amount) !== amount)) return { status: 409, body: { error: "Close this and open Transfer again." } };
+  const done = (st: string, more: any = {}) => ({ status: st === "failed" ? 502 : 200, body: st === "failed" ? { error: "The transfer didn't go through. Nothing left your account.", failed: true, ...more } : { ok: true, state: st, amount, ...more } });
+  if (was && ["succeeded", "failed"].includes(was.status)) return done(was.status);
+  const settle = async (t: any) => {
+    let x = t; for (let i = 0; i < 3 && !["succeeded", "failed"].includes(String(x?.status)); i++) { if (i) await new Promise((r) => setTimeout(r, 900)); const g = await whopCall("GET", "/transfers/" + encodeURIComponent(String(t.id))); if (g.ok) x = g.j; }
+    const st = ["succeeded", "failed"].includes(String(x?.status)) ? String(x.status) : "processing";
+    const { error } = await svc.from("own_moves").update({ status: st, transfer_id: String(t.id), fee: cash(x?.fee), done_at: st === "processing" ? null : new Date().toISOString() }).eq("key", key); if (error) console.error("own move save", error.message, t.id);
+    return done(st);
+  };
+  if (was?.transfer_id) return settle({ id: was.transfer_id });
+  const b = await whopCall("GET", "/accounts/" + o); if (!b.ok) return { status: 502, body: { error: "Your balance couldn't be read right now. Try again in a minute." } };
+  const free = cash(((b.j?.balances || []) as any[]).find((x) => String(x.symbol) === "USD")?.breakdown?.available);
+  if (!was && amount > free) return { status: 402, body: { error: free > 0 ? "You have " + usd(free) + " ready to move." : "There is no money ready to move in this account yet.", free } };
+  if (((b.j?.required_actions || []) as any[]).some((x) => x.action === "verify_identity" && x.status === "required" && (x.blocked_capabilities || []).includes("transfer"))) return { status: 409, body: { error: "Verify your identity first. Then you can move money.", verify: true, from } };
+  if (!was) { const { error } = await svc.from("own_moves").insert({ key, profile_id: uid, direction: from === "personal" ? "to_business" : "to_personal", from_account: o, to_account: d, amount, status: "started" }); if (error) return { status: 409, body: { error: "This transfer is already on its way. Wait a moment." } }; }
+  /* a pass for this one account that can do nothing but this, for ten minutes */
+  const t = await whop("/access_tokens", { account_id: o, scoped_actions: ["company:balance:read", "payout:transfer_funds", "payout:transfer:read"], expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString() });
+  if (!t.ok || !t.j?.token) return { status: 502, body: { error: "The transfer couldn't start. Try again in a minute." } };
+  const r = await fetch(API + "/transfers", { method: "POST", headers: { Authorization: "Bearer " + t.j.token, "Content-Type": "application/json", Accept: "application/json", "Api-Version-Date": "2026-12-18" }, body: JSON.stringify({ type: "balance", amount, currency: "usd", origin_id: o, destination_id: d, idempotence_key: "orbuni-own-" + key, notes: from === "personal" ? "From personal" : "To personal", metadata: { own_move: key } }) });
+  const j: any = await r.json().catch(() => ({}));
+  if (r.ok && j.id) return settle(j);
+  const m = scrub(j?.error?.message || j?.message || "").slice(0, 200); console.warn("move_own", r.status, m);
+  if (r.status >= 400 && r.status < 500 && r.status !== 409 && r.status !== 429) await svc.from("own_moves").update({ status: "failed", note: m, done_at: new Date().toISOString() }).eq("key", key); /* a clear no: nothing moved. Anything else stays open and the same key asks again */
+  if (/insufficient|balance|enough|funds/i.test(m)) return { status: 402, body: { error: "There isn't enough ready in this account.", failed: true } };
+  if (/verif|identity|kyc|two.?factor|2fa/i.test(m)) return { status: 409, body: { error: "Verify your identity first. Then you can move money.", verify: true, from, failed: true } };
+  return { status: 502, body: { error: "The transfer didn't go through. Nothing left your account.", failed: r.status < 500 } };
+}
+async function partnerOwn(svc: any, asUser: any, me: any, action: string, body: any): Promise<{ status: number; body: any }> {
+  if (me.role !== "partner" || !me.partner_id) return { status: 403, body: { error: "Partners only." } };
+  const [{ data: p }, { data: t }, { data: w }, { data: pr }] = await Promise.all([svc.from("partners").select("id, status, agency_name, whop_account_id").eq("id", me.partner_id).maybeSingle(), asUser.rpc("my_partner_team"), svc.from("partner_personal").select("account_id, asked_at, opened_at").eq("profile_id", me.id).maybeSingle(), svc.from("profiles").select("first_name, last_name").eq("id", me.id).maybeSingle()]);
+  if (!p || p.status !== "approved") return { status: 409, body: { error: "Your agency is not approved yet." } };
+  if (!t?.is_owner) return { status: 403, body: { error: "The personal account belongs to the owner of the agency.", member: true } };
+  if (action === "pp_mine") {
+    const one = async (id: string | null | undefined, asked: any) => { const a = id ? await whopCall("GET", "/accounts/" + id) : null; return { open: !!id, asked: !!asked && !id, total: a && a.ok ? cash(a.j?.total_usd) : null, free: a && a.ok ? cash(((a.j?.balances || []) as any[]).find((x) => String(x.symbol) === "USD")?.breakdown?.available) : null }; };
+    const [b1, p1] = await Promise.all([one(p.whop_account_id, null), one(w?.account_id, w?.asked_at)]);
+    return { status: 200, body: { ok: true, agency: p.agency_name || "", business: b1, personal: p1 } };
+  }
+  if (action === "pp_ask") {
+    if (w?.account_id) return { status: 200, body: { ok: true, already: true } };
+    if (!p.whop_account_id) return { status: 409, body: { error: "Your agency's wallet opens first." } };
+    if (w?.asked_at && Date.now() - new Date(w.asked_at).getTime() < 24 * 36e5) return { status: 200, body: { ok: true, asked: true } };
+    await svc.from("partner_personal").upsert({ profile_id: me.id, partner_id: p.id, asked_at: new Date().toISOString() }, { onConflict: "profile_id" });
+    const { data: o } = await svc.from("profiles").select("id").eq("is_owner", true).limit(3);
+    if (!/demo|not real/i.test(p.agency_name || "")) for (const x of o || []) await svc.rpc("notify_one", { p_to: x.id, p_kind: "system_alert", p_title: (pr?.first_name || "A partner") + " asks for a personal account", p_body: (p.agency_name || "Their agency") + ". Open it from More tools, My wallet.", p_entity_type: "team_wallet", p_entity_id: null, p_payload: { go: "team_wallet" } });
+    return { status: 200, body: { ok: true, asked: true } };
+  }
+  if (action === "move_own") return moveOwn(svc, me.id, { personal: w?.account_id || null, business: p.whop_account_id || null }, body);
+  const acc = w?.account_id; if (!acc) return { status: 409, body: { error: "Your personal account isn't open yet.", setup: true, asked: !!w?.asked_at } };
+  if (action === "wallet") return walletHome(acc, String(body.range || "1M"));
+  if (action === "wallet_line") { const l = await balanceLine(acc, String(body.range || "1M")); return l ? { status: 200, body: { ok: true, line: l } } : { status: 502, body: { error: "That couldn't be read right now." } }; }
+  if (action === "wallet_moves") { const c = String(body.cursor || ""); if (c.length > 600) return { status: 400, body: { error: "Nothing more to show." } }; const m = await moneyMoves(acc, c, String(body.dir || "")); return m.ok ? { status: 200, body: m } : { status: 502, body: { error: "That couldn't be read right now." } }; }
+  if (action === "token") { const k = await walletPass(acc); return k ? { status: 200, body: { ready: true, account_id: acc, token: k.token, expires_at: k.expires_at, caps: { send: ["plus", "full", "send"].includes(k.tier), convert: ["plus", "full"].includes(k.tier) } } } : { status: 502, body: { error: "Your account couldn't open. Try again in a minute." } }; }
+  if (MONEYX.includes(action)) { const r = await moneyX(acc, action, body, XD, null); if (action === "statement" && r.body?.ok) r.body.since = w?.opened_at || null; return r; }
+  return { status: 400, body: { error: "Unknown action." } };
+}
+/* the people who own an approved agency: the only partners who can have a personal account */
+async function agencyOwners(svc: any): Promise<any[]> {
+  const { data: ps } = await svc.from("partners").select("id, agency_name, email, owner_id, whop_account_id").eq("status", "approved").not("whop_account_id", "is", null).order("created_at");
+  const ids = (ps || []).map((x: any) => x.id); if (!ids.length) return [];
+  const [{ data: pr }, { data: mem }] = await Promise.all([svc.from("profiles").select("id, first_name, last_name, photo_path, email, partner_id").eq("role", "partner").is("archived_at", null).in("partner_id", ids), svc.from("partner_members").select("profile_id").in("partner_id", ids)]);
+  const m = new Set((mem || []).map((x: any) => x.profile_id));
+  return (ps || []).map((p: any) => { const l = (pr || []).filter((x: any) => x.partner_id === p.id), o = l.find((x: any) => String(x.email || "").toLowerCase() === String(p.email || "").toLowerCase()) || l.find((x: any) => !m.has(x.id)); return o ? { p, o } : null; }).filter(Boolean);
 }
 
 /* welcome gift (18 Dec 2026): the database gives every approved partner Growth free for 14 days (partner_gifts, on approval);
@@ -552,6 +645,14 @@ Deno.serve(async (req) => {
       const l = await teamWallet(svc0, o?.id, "tw_list", {}), c = await teamWallet(svc0, o?.id, "wallet", { of: "company", range: "1M" });
       return json(200, { list: { status: l.status, company: l.body.company, list: (l.body.list || []).map((x: any) => [x.label, x.open, x.asked, x.total]) }, company: { status: c.status, total: c.body.total, label: c.body.label, pts: c.body.line?.pts?.length, acts: c.body.act?.length },
         member: { list: (await teamWallet(svc0, m?.id, "tw_list", {})).status, open: (await teamWallet(svc0, m?.id, "tw_open", { profile_id: m?.id })).status, company: (await teamWallet(svc0, m?.id, "wallet", { of: "company" })).status, own: (await teamWallet(svc0, m?.id, "wallet", {})).body } });
+    }
+    /* "own_test": the demo agency's owner only. Reads both accounts, asks, and tries a transfer that must be refused (no second account, or no ID check). Opens nothing */
+    if (b.action === "own_test") {
+      const { data: d } = await svc0.from("profiles").select("id, role, partner_id").eq("id", "45aebbf1-414b-42db-8d5e-d18a1232516f").maybeSingle(), { data: pa } = await svc0.from("partners").select("agency_name").eq("id", d?.partner_id).maybeSingle(); if (!/demo|not real/i.test(pa?.agency_name || "")) return json(400, { error: "demo only" });
+      const as = (o: boolean) => ({ rpc: () => Promise.resolve({ data: { is_owner: o } }) }), k = crypto.randomUUID(), { data: ow } = await svc0.from("profiles").select("id").eq("is_owner", true).limit(1).maybeSingle();
+      const l = await teamWallet(svc0, ow?.id, "tw_list", {});
+      return json(200, { mine: await partnerOwn(svc0, as(true), d, "pp_mine", {}), member: await partnerOwn(svc0, as(false), d, "pp_mine", {}), closed: await partnerOwn(svc0, as(true), d, "wallet", { of: "personal" }), move: await partnerOwn(svc0, as(true), d, "move_own", { from: "business", amount: 1, key: k }),
+        idcheck: await moveOwn(svc0, d.id, { business: "biz_VkRCRlIWv7hkGY", personal: PLATFORM_BIZ }, { from: "business", amount: 1, key: k }), partner_opens: (await teamWallet(svc0, d.id, "tw_open", { profile_id: d.id, kind: "partner" })).status, owner_list: (l.body.partners || []).map((x: any) => [x.agency, x.open, x.asked]), rows: (await svc0.from("own_moves").select("key, status, note").eq("profile_id", d.id)).data });
     }
     /* "tw_remove_owner": takes away the extra business once made for the owner by mistake; only that one, only while it is empty and unused */
     if (b.action === "tw_remove_owner") {
@@ -724,7 +825,10 @@ const pay = /^pay_[A-Za-z0-9]{4,40}$/.test(String(body.payment || "")) ? String(
   if (!me) return json(403, { error: "No profile." });
 
   /* ---------- our own team's personal wallets ---------- */
-  if (["tw_list", "tw_open", "tw_ask", "tw_mine"].includes(action) || (["staff", "admin"].includes(me.role) && ["wallet", "wallet_line", "wallet_moves", "token", ...MONEYX].includes(action))) { if (!WHOP_KEY) return json(503, { error: "Payments are not connected right now." }); const r = await teamWallet(svc, me.id, action, body); return json(r.status, r.body); }
+  if (["tw_list", "tw_open", "tw_ask", "tw_mine"].includes(action) || (["staff", "admin"].includes(me.role) && ["wallet", "wallet_line", "wallet_moves", "token", "move_own", ...MONEYX].includes(action))) { if (!WHOP_KEY) return json(503, { error: "Payments are not connected right now." }); const r = await teamWallet(svc, me.id, action, body); return json(r.status, r.body); }
+
+  /* ---------- a partner's own personal account, next to the agency's ---------- */
+  if (["pp_mine", "pp_ask", "move_own"].includes(action) || (me.role === "partner" && body.of === "personal")) { if (!WHOP_KEY) return json(503, { error: "Payments are not connected right now." }); const r = await partnerOwn(svc, asUser, me, action, body); return json(r.status, r.body); }
 
   /* ---------- Team: the agency owner adds up to their level's seats (max 5), sets what each person can do, removes them ---------- */
   const PERMS = ["students", "messages", "links", "money", "ai"];
