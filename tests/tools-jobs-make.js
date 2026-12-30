@@ -66,7 +66,17 @@ const roles=[
  tools:['Your own myORBUNI link','WhatsApp','Instagram'],
  not:['You would send the same message to 500 people.','You would promise a place or a visa.','You are not enrolled any more.','You take feedback personally.','You cannot reply on the same day.'],
  q:[S('groups','Which campus groups or student communities are you active in?',{max:300}),L('spam','How would you tell students on your campus about myORBUNI without spamming them?'),L('many','How many students could you bring this semester, and how?')]}
+,/* not in the list of jobs: the door for everybody who does not see their job (30 Dec 2026) */
+{slug:'open-application',any:1,title:'Open Application',team:'Any team',loc:'Remote',place:'remote',hours:0,pay:'We agree on it together, in writing, before you start',photo:'x/img/brand/apply-team.webp',
+ short:'You do not see your job in the list. Tell us what you are good at.',
+ intro:['We grow with good people, not only with open jobs. If you can do something that helps students get to a university, we want to know you.','Your application stays with us for 12 months. When a job opens that fits you, we write to you first.'],
+ do:[['Show us what you do well','Design, code, languages, sales, events, anything that helps a student.'],['Tell us where you fit','You know your strengths better than we do.'],['Start small','Most people begin with one clear task.'],['Grow with us','More work and more responsibility when it goes well.']],
+ who:['You finish what you start.','You learn quickly.','You are honest about what you can and cannot do.','You care about students.'],
+ need:['Good English.','A phone or a laptop and a stable internet connection.','You are 18 or older.'],
+ tools:['WhatsApp','Google Workspace'],
+ not:['You want a job, but it does not matter which one.','You take feedback personally.','You cannot reply on the same day.'],
+ q:[L('what','What would you like to do at myORBUNI?'),L('proof','Tell us about something you made or did that you are proud of.'),U('see','A link where we can see your work, if you have one.',{opt:1}),L('first','What would you change about myORBUNI first?')]}
 ];
-const J={updated:'2026-12-25',terms,hiring,train,roles};
+const J={updated:'2026-12-30',terms,hiring,train,roles};
 require('fs').writeFileSync('/home/user/ORBUNI/cf-overrides/jobs.json',JSON.stringify(J,null,1)+'\n');
 const ids=roles.map(r=>r.q.map(q=>q.id));console.log(roles.length,ids.map(x=>x.length).join(),ids.every(x=>new Set(x).size===x.length),JSON.stringify(J).length);

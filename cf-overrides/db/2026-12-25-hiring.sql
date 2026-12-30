@@ -86,3 +86,5 @@ revoke all on function public.job_review(uuid,jsonb,text) from public, anon; gra
 create or replace function public.set_job_stage(p_id uuid, p_stage text) returns void language plpgsql security definer set search_path to 'public' as $f$
 begin if not public.is_staff() or public.is_limited_staff() then raise exception 'Only the people who hire can move applicants.' using errcode = '42501'; end if;
  update job_applications set stage = p_stage, stage_at = now() where id = p_id; if not found then raise exception 'That application was not found.'; end if; end $f$;
+-- 30 Dec 2026: the door for people who do not see their job in the list
+insert into public.job_roles(slug,title,min_hours,need_student,place,status) values ('open-application','Open Application',0,false,'remote','open') on conflict (slug) do nothing;
