@@ -3169,14 +3169,14 @@ html .lpq-f .lq-tel #lq-num{flex:1 1 0!important;width:auto!important;min-width:
 .lq .lpq-nav .lp-pill{white-space:nowrap}
 /* a box that only says "your video is being recorded" is a dead end: not shown until there is a video */
 .lpf-vsl:has(.lp-vsl-hold){display:none!important}
-.lp-vsl-hero video{object-position:50% 16%}
+
 .lq-m p{font-size:14px;line-height:1.5;opacity:.8;margin:14px 0}.lq-m p button{all:unset;cursor:pointer;font-weight:600;text-decoration:underline;text-underline-offset:3px}.lq-m a.btn{display:flex;justify-content:center;text-decoration:none;margin-top:14px}#acard .lq-2nd{background:rgba(127,127,127,.18)!important;color:inherit!important;box-shadow:none!important}
 .lq .lpq-f{grid-template-columns:minmax(0,1fr)!important;display:grid}.lq .lpq-f label,.lq .lq-tel{min-width:0;max-width:100%}
 /* the masterclass list was a white card with pale words in dark mode; the result's label was too dark to read */
 html:not([data-theme=light]) #pg-start .lp-master-list{background:rgba(255,255,255,.06);color:#f5f5f7}html:not([data-theme=light]) #pg-start .lp-master-list b{color:#f5f5f7}html:not([data-theme=light]) #pg-start .lp-master-list span{color:rgba(245,245,247,.66)}html:not([data-theme=light]) #pg-start .lp-master-list li+li{border-top-color:rgba(255,255,255,.1)}html:not([data-theme=light]) #pg-start .lp-master-list li::before{background:rgba(244,183,64,.18);color:#f4b740}
 html:not([data-theme=light]) #pg-start .lpq-tag.higher{background:rgba(31,169,113,.22);color:#5fe0a8}html:not([data-theme=light]) #pg-start .lpq-tag.medium{background:rgba(244,183,64,.2);color:#ffd27a}html:not([data-theme=light]) #pg-start .lpq-tag.lower{background:rgba(59,139,212,.24);color:#8cc6ff}
 @media(max-width:360px){.lq .lpq-nav{gap:6px}.lq .lpq-nav .lp-pill{padding-inline:15px;font-size:15px}}
-@media(min-width:900px){#pg-start .lp-vsl-hero{max-width:min(720px,70vh);margin-inline:auto}}
+@media(min-width:900px){#pg-start .lp-vsl-hero{max-width:min(860px,96vh);margin-inline:auto}}
 /* Automations: what works by itself */
 .au{padding:8px 16px calc(40px + env(safe-area-inset-bottom));max-width:680px;margin:0 auto}
 .au-h{padding:14px 4px 20px}.au-h strong{display:block;font-size:46px;line-height:1;font-weight:750;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.au-h span{display:block;margin-top:8px;opacity:.66;font-size:15px;line-height:1.4;max-width:34ch}
@@ -3543,3 +3543,8 @@ html #ox.p3.role-partner.role-partner .ox-tabs{height:46px!important;width:340px
 /* the assessment page: the same small WhatsApp button as the website, and Sign in on a phone (the big start button is right below) */
 #orb-wa.orb-wa{padding:14px;gap:0;transition:transform .32s cubic-bezier(.22,1,.36,1),opacity .2s}#orb-wa.orb-wa span{display:none}#orb-wa.orb-wa.away{transform:translateY(130px);opacity:0;pointer-events:none}
 @media (max-width:700px){.lp-top .lp-top-r .lp-link{display:inline-flex!important;align-items:center;min-height:44px;font-size:15px}.lp-top .lp-top-r .lp-pill{display:none!important}}
+/* 30 Dec 2026: the opening is one still logo and a soft fade; the look of the cover itself is in the first lines of /app/ (__OP in the worker) */
+#ofx.ofx1{transition:none!important;opacity:1}#ofx.ofx1.in{animation:ofx1in .16s ease both}@keyframes ofx1in{from{opacity:0}}
+#ofx.ofx1.go{opacity:0!important;transition:opacity .24s ease!important;animation:none}
+@media (prefers-reduced-motion:reduce){#ofx.ofx1{display:block}#ofx.ofx1.in{animation:none}}
+/* 30 Dec 2026: the assessment film is a wide one now (1276 x 718), so it may be as wide as the page allows */

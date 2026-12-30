@@ -2212,21 +2212,21 @@ function swipeBack(){if(swipeBack.on||!('ontouchstart' in window))return;swipeBa
    Student + team, Apple-style: the orbit mark draws itself, then the app zooms up from the centre like an iPhone app opening.
    Partner, Threads-style: the mark sits centred, gives a small press and pops away as the feed rises in.
    Once per visit, never with reduced motion, and never blocks: it lets go after 4s whatever happens. */
-/* 18 Dec (owner): also right after Sign in, the logo opening plays (window.__ofxPlay(true)), never a check mark */
+/* 30 Dec 2026 (owner: "it is glitching and the logo moves around, not like Whop"): one still logo, the same as on the start picture of the phone, until the page
+   underneath is finished (tabs in place, nothing more arriving), then it fades. No zoom, no spin. Also right after Sign in: window.__ofxPlay(true) */
 window.__ofxPlay=function openFx(force){try{var H=document.documentElement;var pre=H.classList.contains('ofx-pre');if(document.getElementById('ofx'))return;
- /* 9 Dec: every app open (consent.js decides it in the head, so it covers the first frame), not once per session */
- if(!force&&!pre&&(H.classList.contains('ox-on')||!H.classList.contains('ox-restoring')))return;
- if(!force&&!pre){try{if(Date.now()-(+localStorage.getItem('orb-ofx-t')||0)<90000)return}catch(e){}}
- if(/[?&]classic=1/.test(location.search)){H.classList.remove('ofx-pre');return}try{if(matchMedia('(prefers-reduced-motion: reduce)').matches){H.classList.remove('ofx-pre');return}localStorage.setItem('orb-ofx-t',String(Date.now()))}catch(e){}
- var dark=H.getAttribute('data-theme')!=='light';var w=document.createElement('div');w.id='ofx';w.setAttribute('aria-hidden','true');if(!dark)w.className='lt';
- w.innerHTML='<img class="ofx-logo" src="/assets/brand/orbuni-mark-256.png" alt="" width="84" height="84" decoding="async">';
- if(pre&&!force)w.classList.add('draw');(document.body||H).appendChild(w);H.classList.remove('ofx-pre','ofx-r-st','ofx-r-pt','ofx-r-tm');var t0=Date.now(),done=false;requestAnimationFrame(function(){w.classList.add('draw')});
- function bye(){if(done)return;done=true;mo.disconnect();clearInterval(iv);if(w.parentNode)w.remove();['ofx-st','ofx-pt','ofx-tm'].forEach(function(c){H.classList.remove(c)})}
- function go(){if(done||w.classList.contains('go'))return;var role=(window.OX&&OX.role)||'student',k=role==='partner'?'pt':(role==='team'||role==='admin'||role==='staff')?'tm':'st';try{localStorage.setItem('orb-ofx-role',k)}catch(e){}
-  var wait=Math.max(0,240-(Date.now()-t0));setTimeout(function(){if(done)return;w.classList.add('go',k);H.classList.add('ofx-'+k);setTimeout(bye,620)},wait)}
- var mo=new MutationObserver(function(){if(H.classList.contains('ox-on'))go();else if(!force&&!H.classList.contains('ox-restoring')){var a=document.getElementById('acard');if(a&&a.hasAttribute('data-screen'))bye()}});
- mo.observe(H,{attributes:true,attributeFilter:['class']});var iv=setInterval(function(){if(H.classList.contains('ox-on'))go()},200);setTimeout(bye,force?10000:4000);
- if(H.classList.contains('ox-on'))go()}catch(e){}};window.__ofxPlay(false);
+ if(!force&&!pre)return;
+ if(/[?&]classic=1/.test(location.search)){H.classList.remove('ofx-pre');return}
+ var w=document.createElement('div');w.id='ofx';w.className='ofx1'+(force?' in':'');w.setAttribute('aria-hidden','true');(document.body||H).appendChild(w);H.classList.remove('ofx-pre','ofx-r-st','ofx-r-pt','ofx-r-tm');var done=false,on=0,last=0,q=null;
+ function bye(){if(done)return;done=true;mo.disconnect();if(q)q.disconnect();clearInterval(iv);if(w.parentNode)w.remove()}
+ function go(){if(done||w.classList.contains('go'))return;w.classList.add('go');setTimeout(bye,280)}
+ function start(){if(on)return;on=last=Date.now();var role=(window.OX&&OX.role)||'student';try{localStorage.setItem('orb-ofx-role',role==='partner'?'pt':(role==='team'||role==='admin'||role==='staff')?'tm':'st')}catch(e){}
+  q=new MutationObserver(function(l){for(var i=0;i<l.length;i++)for(var a=l[i].addedNodes,k=0;k<a.length;k++)if(a[k].nodeType===1&&a[k].offsetHeight>14){last=Date.now();return}});q.observe(document.getElementById('ox')||document.body,{childList:true,subtree:true})}
+ var mo=new MutationObserver(function(){if(H.classList.contains('ox-on'))start();else if(!force&&!H.classList.contains('ox-restoring')){var a=document.getElementById('acard');if(a&&a.hasAttribute('data-screen'))bye()}});
+ mo.observe(H,{attributes:true,attributeFilter:['class']});
+ function busy(){var X=window.OX;for(var L=document.querySelectorAll('#ox .ox-skel,#ox .ox-ld'),i=0;i<L.length;i++){var r=L[i].getBoundingClientRect();if(r.height&&r.top<innerHeight&&r.bottom>0&&r.left<innerWidth-8&&r.right>8)return true}return !!(X&&X.role==='team'&&X.cur==='home'&&!document.querySelector('#ox .fx-tabs'))}
+ var iv=setInterval(function(){if(H.classList.contains('ox-on'))start();if(on){var n=Date.now();if(n-on>1500||n-on>260&&n-last>240&&!busy())go()}},40);setTimeout(go,force?10000:4500);
+ if(H.classList.contains('ox-on'))start()}catch(e){}};window.__ofxPlay(false);
 /* ===== Withdrawals. Partners and the team ask for what ORBUNI owes them (the whole available balance); finance approves;
    ORBUNI pays through Whop (edge function payout-whop) or by bank / mobile money and marks it paid. Every rule lives in the
    database functions (payout_balance, request_payout, cancel_payout, decide_payout, mark_payout_paid); this is only the screen. */

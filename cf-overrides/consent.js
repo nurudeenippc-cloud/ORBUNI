@@ -77,12 +77,11 @@ try{(function(){var L=location,S=localStorage,P=sessionStorage,now=Date.now,TK=/
  setInterval(function(){if(!D.hidden)look();else if(toks().length&&gone()>Math.max(LIM,busy())&&!others())out()},15e3)
  })()}catch(e){}
 /* Portal opening (owner, 9 Dec 2026): decided here because this file is the first thing /app/ runs, so the opening covers
-   the very first frame (the portal can be on screen before student.js loads). Every time the app opens while signed in,
-   except within 90 seconds of the last opening; never with reduced motion or ?classic=1. student.js plays it. */
+   the very first frame (the portal can be on screen before student.js loads). Every time the app opens while signed in;
+   never with reduced motion or ?classic=1. 30 Dec: one still logo until the page is finished, like Whop. student.js takes it away. */
 try{(function(){var L=location;if(!/^\/app\/?(index\.html)?$/.test(L.pathname)||/[?&]classic=1/.test(L.search))return;
  var s=false;for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i)||'')){s=true;break}}if(!s)return;
  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- if(Date.now()-(+localStorage.getItem('orb-ofx-t')||0)<90000)return;
  var r=localStorage.getItem('orb-ofx-role');if(!/^(st|pt|tm)$/.test(r||''))r='st';
  document.documentElement.classList.add('ofx-pre','ofx-r-'+r)})()}catch(e){}
 

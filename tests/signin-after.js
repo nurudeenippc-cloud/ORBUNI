@@ -22,12 +22,12 @@ async function run(role,vp,tag){const {browser,context,page,log}=await open(role
    const cover=[...document.querySelectorAll('body > *')].filter(e=>{const c=getComputedStyle(e);const r=e.getBoundingClientRect();return (c.position==='fixed')&&r.width>=innerWidth*.9&&r.height>=innerHeight*.9&&vis(e)&&+c.zIndex>100&&!/^(ox|oc-bw|oc-bub|acard|portal)$/.test(e.id)}).map(e=>e.id||e.className||e.tagName);
    const pre=H.classList.contains('ofx-pre')&&getComputedStyle(document.body,'::before').opacity>0.05;
    const logos=[...document.querySelectorAll('img[src*="orbuni-mark"],svg.ofx-logo,.oxo-logo')].filter(e=>{const r=e.getBoundingClientRect();return vis(e)&&r.width>=56&&Math.abs(r.left+r.width/2-innerWidth/2)<30&&Math.abs(r.top+r.height/2-innerHeight/2)<innerHeight*.3}).map(e=>e.className||e.tagName);
-   return {on:H.classList.contains('ox-on'),cover,pre,logos,tick:!!document.getElementById('oc-in'),ofx:!!document.querySelector('#ofx img.ofx-logo[src*="orbuni-mark"]')}});
+   return {on:H.classList.contains('ox-on'),cover,pre,logos,tick:!!document.getElementById('oc-in'),ofx:!!document.querySelector('#ofx.ofx1')}});
   seen.push(s);
   if((i===8||i===20||i===40)&&shots<3){shots++;await page.screenshot({path:path.join(OUT,tag+'-'+role+'-'+i+'.png')})}}
  const last=seen.slice(-6);
  ok(!seen.some(s=>s.tick),tag+' '+role+': no check-mark "You’re in" screen');
- ok(seen.some(s=>s.ofx),tag+' '+role+': the ORBUNI logo opening plays after Sign in');
+ ok(seen.some(s=>s.ofx),tag+' '+role+': the still logo is there after Sign in');
  ok(last.every(s=>s.on),tag+' '+role+': signed in, the portal is up');
  const stuck=last.find(s=>s.cover.length||s.pre||s.logos.length);
  ok(!stuck,tag+' '+role+': nothing stays over the portal 5s after Sign in'+(stuck?' '+JSON.stringify(stuck):''));
