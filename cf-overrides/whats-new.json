@@ -31,8 +31,8 @@
    "short": "Deposit now shows both ways at once: crypto or a bank transfer.",
    "what": [
     "Deposit opens with two clear choices.",
-    "Crypto goes straight to your own address and its QR code.",
-    "A bank transfer opens once your identity is verified."
+    "Crypto shows your own address and its QR code at once.",
+    "Choose the coin and the network. The page always says which one to send."
    ],
    "can": [
     "Add USDT, USDC, Bitcoin, Ethereum, Solana and more, from $10",
@@ -41,7 +41,7 @@
    "steps": [
     "Open Earnings and press Deposit.",
     "Choose Crypto, then the coin and the network.",
-    "Send to the address on the screen, on the same network."
+    "Scan the code or copy the address, and send on that same network."
    ]
   },
   {

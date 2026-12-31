@@ -75,7 +75,8 @@ self.addEventListener('fetch', event => {
       return app ? Response.redirect('/app/', 302) : fetch(req).catch(() => caches.match(OFFLINE_URL));
     })()); return; }
     if (/^\/app\/$/.test(url.pathname)) event.waitUntil(renew().catch(() => {}));
-    event.respondWith(fetch(req).catch(() => caches.match(OFFLINE_URL)));
+    /* a reload without a line opens the kept app instead of the "no internet" page */
+    event.respondWith(fetch(req).catch(async () => (isApp(url) && await (await caches.open(SHELL)).match('/app/')) || caches.match(OFFLINE_URL)));
     return;
   }
   if (req.headers.has('range') || /\.(?:mp4|webm|mov|m4v)$/i.test(url.pathname)) return; // video: let the browser stream it

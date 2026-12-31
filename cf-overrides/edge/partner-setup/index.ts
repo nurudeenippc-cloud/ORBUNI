@@ -940,8 +940,8 @@ const pay = /^pay_[A-Za-z0-9]{4,40}$/.test(String(body.payment || "")) ? String(
     return json(200, { ok: true, found: alive, tier: pp?.tier || "", price: cash(m.j?.renewal_price ?? w?.[0]?.amount), until: m.j?.current_period_end || m.j?.renewal_period_end || null, stopping: !!m.j?.cancel_at_period_end || m.j?.status === "canceling" });
   }
   /* money screens: only the owner and members with "money" (links also allow "links") */
-  if ([...PAY_ACTIONS, "token", "request", "links", "claim_link", "bill_act", "report", "report_more", "wallet", "wallet_line", "wallet_moves", "wallet_stats", ...MONEYX].includes(action) && me.role === "partner") {
-    const need = PAY_ACTIONS.includes(action) || ["token", "claim_link", "report", "report_more", "wallet", "wallet_line", "wallet_moves", "wallet_stats", ...MONEYX].includes(action) ? ["money"] : ["money", "links"];
+  if ([...PAY_ACTIONS, "token", "request", "links", "claim_link", "bill_act", "report", "report_more", "wallet", "wallet_line", "wallet_moves", "wallet_stats", "deposit_ways", ...MONEYX].includes(action) && me.role === "partner") {
+    const need = PAY_ACTIONS.includes(action) || ["token", "claim_link", "report", "report_more", "wallet", "wallet_line", "wallet_moves", "wallet_stats", "deposit_ways", ...MONEYX].includes(action) ? ["money"] : ["money", "links"];
     let ok = false;
     for (const n of need) { const { data } = await asUser.rpc("partner_can", { p_perm: n }); if (data) { ok = true; break; } }
     if (!ok) return json(403, { error: "Ask your agency owner for money access." });
@@ -951,7 +951,7 @@ const pay = /^pay_[A-Za-z0-9]{4,40}$/.test(String(body.payment || "")) ? String(
   if (PAY_ACTIONS.includes(action)) { if (me.role !== "partner" || !me.partner_id) return json(403, { error: "Partners only." }); const r = await payAction(svc, me, body); return json(r.status, r.body); }
 
   /* ---------- Request payment: a payment link on the partner's own account (myorbuni.com/pay/<code>) ---------- */
-  if (["request", "links", "bill_act", "report", "report_more", "wallet", "wallet_line", "wallet_moves", "wallet_stats", ...MONEYX].includes(action)) {
+  if (["request", "links", "bill_act", "report", "report_more", "wallet", "wallet_line", "wallet_moves", "wallet_stats", "deposit_ways", ...MONEYX].includes(action)) {
     /* 23 Dec 2026: myORBUNI sends bills too, from the company's own account. Only the owner, or whoever manages Finance */
     const co = ["staff", "admin"].includes(me.role) && ["request", "links", "bill_act"].includes(action);
     /* bills of a teammate wait for the owner's answer (23 Dec): switch TEAM_BILLS on, and show the row in wallet.js */ const TEAM_BILLS = false, own = TEAM_BILLS && co && body.of !== "company" ? await teamPayer(svc, me.id) : null;
@@ -966,6 +966,14 @@ const pay = /^pay_[A-Za-z0-9]{4,40}$/.test(String(body.payment || "")) ? String(
     if (action === "links") {
       const { data: l } = await svc.from("pay_links").select(COLS).eq(...mineBy(p)).is("service_id", null).order("created_at", { ascending: false }).limit(200);
       return json(200, { links: await full(l || []) });
+    }
+    /* 31 Dec 2026: where crypto can be sent to fill this wallet: one address per network, and the coins each network takes. Always the caller's own account, never one named in the request */
+    if (action === "deposit_ways") {
+      if (!p.whop_account_id) return json(409, { error: "Your wallet is still being set up.", setup: true });
+      const r = await whop("/deposits", { destination: p.whop_account_id });
+      if (!r.ok || r.j?.account_id !== p.whop_account_id) return json(502, { error: "The addresses couldn't be read right now. Try again in a minute." });
+      const ways = ((r.j?.methods?.crypto || []) as any[]).map((m) => ({ net: String(m.name || "").slice(0, 40), address: String(m.deposit_address || ""), coins: ((m.supported_currencies || []) as any[]).map((c) => String(c.name || "").slice(0, 12)).filter(Boolean) })).filter((m) => m.net && /^[A-Za-z0-9:]{20,120}$/.test(m.address) && m.coins.length);
+      return json(200, { ok: true, ways, min: 10 });
     }
     if (["wallet", "wallet_line", "wallet_moves", "wallet_stats"].includes(action)) {
       if (!p.whop_account_id) return json(409, { error: "Your wallet is still being set up.", setup: true });

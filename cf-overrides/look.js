@@ -161,12 +161,11 @@
     var mo = new MutationObserver(function(ms){ for(var i = 0; i < ms.length; i++) for(var a = ms[i].addedNodes, k = 0; k < a.length; k++) if(a[k].nodeType === 1 && (a[k].id === "ox-sheet" || (a[k].closest && a[k].closest("#ox-sheet")))){ kind(); return; } });
     (function go(){ if(!D.body) return setTimeout(go, 30); mo.observe(D.body, { childList:true, subtree:true }); })();
   })();
-  /* the partner portal is the real one again on the owner's devices too (31 Dec: "there are some animations that have been removed, especially the partners"): same screens, moving bar and
-     animations as every partner sees. The preview Home for partners stays reachable: localStorage orb-look-partner = new */
-  function side(){ var w = true; try{ if(window.OX && OX.role === "partner" && localStorage.getItem("orb-look-partner") !== "new") w = false; }catch(e){} if(H.classList.contains("lk") !== w){ H.classList.toggle("lk", w); H.classList.toggle("lkd", !w); } if(CALM && CALM.disabled === w) CALM.disabled = !w; return w; }
+  /* partner: the Home of his references stays; the still look is off there, so the bar and every animation move as they do for all partners (31 Dec: "there are some animations that have been removed, especially the partners") */
+  function side(){ var still = !(window.OX && OX.role === "partner"); if(CALM && CALM.disabled === still) CALM.disabled = !still; }
   (function hook(n){
     if(!ON) return; /* everybody sees the sign-in; the rest of the new look only the owner's own devices, until he launches it */
-    try{ if(side() && window.OX && OX.role === "partner" && window.OXP3 && OXP3.lk && OX.R && OX.R.byId && OX.R.byId.overview && !OX.R.byId.overview.__lk){ var s = OX.R.byId.overview; s.__lk = 1; s.render = function(c){ return L.home(c); }; if(OX.cur === "overview") OX.refresh(); } }catch(e){}
+    try{ side(); if(window.OX && OX.role === "partner" && window.OXP3 && OXP3.lk && OX.R && OX.R.byId && OX.R.byId.overview && !OX.R.byId.overview.__lk){ var s = OX.R.byId.overview; s.__lk = 1; s.render = function(c){ return L.home(c); }; if(OX.cur === "overview") OX.refresh(); } }catch(e){}
     setTimeout(function(){ hook(n + 1); }, n < 200 ? 60 : 1000);
   })(0);
 })();
