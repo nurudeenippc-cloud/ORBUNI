@@ -2,6 +2,28 @@
  "updated": "2026-12-30",
  "items": [
   {
+   "slug": "withdraw-and-send-made-simple",
+   "date": "2026-12-31",
+   "who": "Partners",
+   "title": "Withdraw and Send, made simple",
+   "short": "Type the amount, choose where it goes. And Pay a bill sits right at the top of Send.",
+   "what": [
+    "Withdraw opens with a number pad and shows how much you can take out.",
+    "Withdraw to shows your own accounts and the ways to add one: bank, mobile money, crypto wallet or PayPal.",
+    "Send starts with two choices: a link, or a bill to any bank account.",
+    "If your identity is not verified yet, the screen says so and takes you there."
+   ],
+   "can": [
+    "Withdraw everything with Max",
+    "Pay a landlord, a school or a supplier straight to their bank"
+   ],
+   "steps": [
+    "Open Earnings and press Withdraw.",
+    "Verify your identity once, with your passport or ID.",
+    "Type the amount, choose your account and confirm."
+   ]
+  },
+  {
    "slug": "add-money-with-crypto",
    "date": "2026-12-31",
    "who": "Partners",
