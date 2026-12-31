@@ -2,6 +2,26 @@
  "updated": "2026-12-30",
  "items": [
   {
+   "slug": "account-from-assessment",
+   "date": "2026-12-31",
+   "who": "Students",
+   "title": "Your account is ready after the free assessment",
+   "short": "Finish the assessment once and your account is made for you. Nothing is asked twice.",
+   "what": [
+    "Your name, email, WhatsApp number and answers go straight into your account.",
+    "You sign in with a code we send to your email, and go on where you stopped."
+   ],
+   "can": [
+    "Leave at any moment and come back later, also on another phone or laptop.",
+    "Add your passport and school papers in your portal whenever you have them."
+   ],
+   "steps": [
+    "Take the free assessment.",
+    "Tap Start my free application.",
+    "Type the code from your email."
+   ]
+  },
+  {
    "slug": "calmer-money-screens",
    "date": "2026-12-31",
    "who": "Partners",
