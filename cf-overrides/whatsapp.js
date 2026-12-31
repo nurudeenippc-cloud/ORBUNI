@@ -43,7 +43,7 @@
     if(q[0].error) throw q[0].error; S.rows = q[0].data || []; S.guard = ((q[1] && q[1].data) || [])[0] || null;
     if(q[2]) (q[2].data || []).forEach(function(p){ S.team[p.id] = p; });
     var pi = S.rows.map(function(c){ return c.profile_id; }).filter(function(x){ return x && !S.ppl[x]; }), li = S.rows.map(function(c){ return c.lead_id; }).filter(function(x){ return x && !S.leads[x]; });
-    var w = await Promise.all([pi.length ? sb().from("profiles").select("id,first_name,last_name,photo_path,email,counsellor_id,role").in("id", pi.slice(0, 300)) : null, li.length ? sb().from("leads").select("id,name,owner_id,status").in("id", li.slice(0, 300)) : null]);
+    var w = await Promise.all([pi.length ? sb().from("profiles").select("id,first_name,last_name,photo_path,email,counsellor_id,role").in("id", pi.slice(0, 300)) : null, li.length ? sb().from("leads").select("id,name,owner_id,stage").in("id", li.slice(0, 300)) : null]);
     ((w[0] && w[0].data) || []).forEach(function(p){ S.ppl[p.id] = p; }); ((w[1] && w[1].data) || []).forEach(function(l){ S.leads[l.id] = l; });
     K.badge(); }
   K.badge = function(){ var n = (S.rows || []).filter(function(c){ return mine(c) && (c.unread || needs(c)); }).length; D.querySelectorAll("[data-wx-n]").forEach(function(b){ b.textContent = n > 99 ? "99+" : n; b.hidden = !n; }); return n; };
