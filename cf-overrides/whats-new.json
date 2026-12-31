@@ -2,6 +2,28 @@
  "updated": "2026-12-30",
  "items": [
   {
+   "slug": "calmer-money-screens",
+   "date": "2026-12-31",
+   "who": "Partners",
+   "title": "Calmer money screens",
+   "short": "Deposit opens in one smooth window, and numbers change softly.",
+   "what": [
+    "Deposit, crypto and amount pages move as one window.",
+    "The crypto page is there at once, and only the code itself loads.",
+    "Digits change softly, and totals no longer count up from zero."
+   ],
+   "can": [
+    "Go from Add money to your crypto address without the window closing in between.",
+    "Pick another coin or network from a list that rises over the page.",
+    "Type an amount and see each digit appear softly."
+   ],
+   "steps": [
+    "Open Earnings and tap Deposit.",
+    "Choose Bank transfer or Crypto.",
+    "For crypto, check the coin and the network, then copy the address or scan the code."
+   ]
+  },
+  {
    "slug": "withdraw-and-send-made-simple",
    "date": "2026-12-31",
    "who": "Partners",

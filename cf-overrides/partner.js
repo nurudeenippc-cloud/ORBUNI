@@ -120,10 +120,7 @@
   function countUp(root){
     (root || document).querySelectorAll("[data-count]:not([data-counted])").forEach(function(el){
       el.setAttribute("data-counted", "1");
-      var to = Number(el.getAttribute("data-count")) || 0, cur = el.getAttribute("data-cur") || "", fmt = function(v){ return cur ? money(v, cur) : String(Math.round(v)); };
-      if(reduced() || to === 0){ el.textContent = fmt(to); return; }
-      var t0 = performance.now(), d = Math.min(1400, 700 + String(Math.round(to)).length * 90);
-      (function step(now){ var p = Math.max(0, Math.min(1, (now - t0) / d)), e = 1 - Math.pow(2, -10 * p); el.textContent = fmt(to * (p >= 1 ? 1 : e)); if(p < 1) requestAnimationFrame(step); })(t0);
+      var to = Number(el.getAttribute("data-count")) || 0, cur = el.getAttribute("data-cur") || ""; el.textContent = cur ? money(to, cur) : String(Math.round(to)); /* the number is simply there, as in his recording: nothing counts up from 0 (31 Dec 2026) */
     });
   }
   function words(t){ return String(t).split(" ").map(function(w, i){ return '<span class="p3-w" style="--i:' + i + '">' + E(w) + "</span>"; }).join(" "); }
@@ -675,7 +672,7 @@
       if(!d.ok || !d.hold){ if(WH.d) return; if(d.setup){ WH.d = { total:0, hold:[] }; WH.more[""] = { act:[], fees:[], next:"" }; head(); hold(); acts(); WH.d = null; box.classList.add("p3-b-new"); return msg("Your wallet is being set up", "It opens here as soon as it is ready, usually the same day you are approved."); }
         N.textContent = "\u2014"; M.innerHTML = ""; q(".p3-b-l").innerHTML = ""; return msg("Your balance didn\u2019t load", d.error || "Check your internet and try again.", true); }
       box.classList.remove("p3-b-new"); var first = !WH.d; WH.d = d; WH.at = Date.now(); WH.lines = {}; if(d.line) WH.lines[r] = d.line; WH.more = { "":{ act:d.act || [], fees:d.fees || [], next:d.next, bad:d.act_ok === false } }; if(dir) { more().then(acts); }
-      paint(); if(CUR && CUR.el.isConnected) CUR.draw(); if(first && !reduced() && d.total){ var t0 = performance.now(); (function up(n){ var p = Math.min(1, (n - t0) / 700), e = 1 - Math.pow(1 - p, 4); if(g.classList.contains("rd") || !N.isConnected) return; N.textContent = usd2(p < 1 ? d.total * e : d.total); if(p < 1) requestAnimationFrame(up); })(t0); }
+      paint(); if(CUR && CUR.el.isConnected) CUR.draw();
     }
     box.addEventListener("click", async function(e){ var r = e.target.closest("[data-rg]"), m = e.target.closest("[data-m]"), f = e.target.closest(".p3-b-f"), d = e.target.closest("[data-d]"), mo = e.target.closest("[data-more]");
       if(e.target.closest("[data-again]")) return get(); if(m) { cue("tick"); return mvSheet(rows[+m.getAttribute("data-m")]); }
@@ -916,7 +913,7 @@
     var fx = q.dest_currency && q.dest_currency !== "usd", tell = true, full = r.first_name + " " + r.last_name;
     var p = F.page("Confirm payment", '<div class="p3-am-sm">' + amount("sm") + "<small>" + E(rcName(r)) + " \u00b7 " + E(r.method_name) + '</small></div><div class="p3-gr p3-inf"><div class="p3-rw"><span>' + E(r.first_name) + " receives</span><em>" + E(fx && q.dest_amount ? cash2(q.dest_amount, q.dest_currency) : cash2(q.amount, "usd")) + (fx ? "<small>$1 = " + E(Number(q.rate).toLocaleString("en-US", { maximumFractionDigits:q.rate > 20 ? 2 : 4 })) + " " + E(q.dest_currency.toUpperCase()) + "</small>" : "") + '</em></div><div class="p3-rw"><span>Fee</span><em>' + (q.fee ? E(cash2(q.fee, "usd")) : "Free") + '</em></div><div class="p3-rw"><span>Total</span><em>' + E(cash2(q.total, "usd")) + "</em></div>" + (q.eta ? '<div class="p3-rw"><span>Arrives</span><em>' + E(when(q.eta)) + "</em></div>" : "")
       + '</div><div class="p3-gr" style="margin-top:12px"><label class="p3-rw p3-rw-n">' + SV.edit + '<textarea class="p3-rq-n" maxlength="140" rows="1" placeholder="Add a note"></textarea></label><div class="p3-rw" data-tell>' + SV.tag.replace(/<path[\s\S]*<\/svg>/, '<rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="m4.5 7.5 7.5 6 7.5-6"/></svg>') + "<span>Email " + E(r.first_name) + "<small>" + E(r.email) + "</small></span>" + sw(true, "tell", "Email them") + '</div></div><div class="p3-fw-ft"><button type="button" class="p3-btn p3-blue full bp-go"><span>Pay ' + E(full) + "</span></button></div>", { cls:"p3-fw-more bp-cf" });
-    roll(p.querySelector(".p3-am"), String(q.total)); var go = p.querySelector(".bp-go"), ta = p.querySelector("textarea"), dead = Date.now() + (q.good_for || 60) * 1000; ta.oninput = function(){ this.style.height = "auto"; this.style.height = this.scrollHeight + "px"; };
+    roll(p.querySelector(".p3-am"), String(q.total), true); var go = p.querySelector(".bp-go"), ta = p.querySelector("textarea"), dead = Date.now() + (q.good_for || 60) * 1000; ta.oninput = function(){ this.style.height = "auto"; this.style.height = this.scrollHeight + "px"; };
     p.querySelector("[data-tell]").style.cursor = "pointer"; p.querySelector("[data-tell]").onclick = function(){ tell = !tell; flip(p.querySelector("[data-sw]"), tell); cue("tick"); };
     async function again(){ busy(go, true, "Refreshing the price"); var d = await setup({ action:"pay_quote", recipient:r.id, amount:asked }); busy(go, false); if(!d.ok){ OX.toast(d.error || "Try again.", true); return false; } var nt = ta.value, same = d.quote.total === q.total && d.quote.dest_amount === q.dest_amount; q = d.quote; dead = Date.now() + (q.good_for || 60) * 1000; if(same) return true; F.swap(function(){ var n = bpConfirm(F, r, q, asked); n.querySelector("textarea").value = nt; }); OX.toast("The price changed a little. Check it once more."); return false; }
     go.onclick = async function(){ if(Date.now() > dead - 4000 && !(await again())) return; busy(go, true, "Sending\u2026"); if(sh()) sh().style.pointerEvents = "none"; var d = await setup({ action:"pay_send", id:q.id, note:ta.value.trim(), tell:tell }); if(sh()) sh().style.pointerEvents = ""; busy(go, false);
@@ -1322,9 +1319,9 @@
     try{ if(localStorage.getItem("p3-ads-wait")) done(b, "You\u2019re on the list"); }catch(e){}
     b.onclick = async function(){ busy(b, true, "Saving\u2026"); try{ var r = await sb().rpc("join_waitlist", { p_feature:"ads" }); if(r.error) throw r.error; try{ localStorage.setItem("p3-ads-wait", "1"); }catch(_){} b.classList.remove("p3-busy"); b.innerHTML = I("check") + "<span>You\u2019re on the list</span>"; b.disabled = true; try{ orbTap("tick"); }catch(_){} }catch(e){ busy(b, false); OX.toast("That didn\u2019t save. Try again.", true); } };
   };
-  async function wsheet(title, kind, opts){
+  async function wsheet(title, kind, opts, F){
     if(!approved()) return OX.toast("Your agency is still being checked. This opens once you are approved.", true);
-    OX.sheet('<div id="p3-ws" class="p3-wslot tall"><div class="p3-wload"><span class="p3-spin"></span><div><b>Opening securely</b></div></div></div>', { title:title });
+    var hold = '<div id="p3-ws" class="p3-wslot tall"><div class="p3-wload"><span class="p3-spin"></span><div><b>Opening securely</b></div></div></div>'; if(F) F.page(title, hold); else OX.sheet(hold, { title:title });
     var slot = [].slice.call(document.querySelectorAll("#p3-ws")).pop();
     if(!WL.w){ var pg = document.getElementById("p3-w-act"); if(!pg){ OX.closeSheet(true); return X.go2(kind === "withdraw" ? "withdrawW" : kind === "deposit" && opts ? opts.initialStep ? "dep_crypto" : "dep_bank" : kind); } await walletEls(pg.parentNode); }
     else try{ await freshToken(); }catch(e){}
@@ -1339,18 +1336,19 @@
   var COINS = CO("#26a17b", CT("\u20ae")) + CO("#2775ca", CT("$")) + CO("#f7931a", CT("\u20bf")) + CO("#627eea", '<path d="M12 4.500 7.500 12.200 12 14.900l4.500-2.700zM7.500 13.300 12 19.500l4.500-6.200L12 16z" fill="#fff"/>') + CO("#111", '<path d="M8.600 7h8.400l-1.800 2H6.800zM6.800 11h8.400l1.800 2H8.600zM8.600 15h8.400l-1.800 2H6.800z" fill="#4fe3b2"/>') + CO("#e5232b", '<path d="m6.500 7 11 2-5.500 9.500zM12 18.500l1-7.500 4.500-2M13 11 6.500 7" fill="none" stroke="#fff" stroke-width="1.300" stroke-linejoin="round"/>');
   /* our own crypto page (31 Dec 2026, "the deposit of crypto is still not working"): the addresses come from our server, so nothing of another window has to load. Coin and network, QR code, the whole
      address, copy. A coin sent on the wrong network is lost, so the network is named three times. */
-  var DW = null, DWP = [["USDT","Tron"],["USDT","Ethereum"],["USDT","BNB Smart Chain"],["USDC","Solana"],["USDC","Base"],["BTC","Bitcoin"],["ETH","Ethereum"],["SOL","Solana"]], CICO = { USDT:0, USDC:1, BTC:2, ETH:3, SOL:4, TRX:5 };
+  var DW = null, DWQ = null, DWP = [["USDT","Tron"],["USDT","Ethereum"],["USDT","BNB Smart Chain"],["USDC","Solana"],["USDC","Base"],["BTC","Bitcoin"],["ETH","Ethereum"],["SOL","Solana"]], CICO = { USDT:0, USDC:1, BTC:2, ETH:3, SOL:4, TRX:5 };
   function coinIc(c){ var l = COINS.split(/(?=<svg)/); return CICO[c] != null ? l[CICO[c]] : CO("#3a3a42", CT(E(c.charAt(0)))); }
-  X.dep_crypto = async function(){
+  X.dep_crypto = async function(F0){
     if(!approved()) return OX.toast("Your agency is still being checked. This opens once you are approved.", true);
-    var F = flow("Deposit crypto"), p = F.page("Deposit crypto", '<div class="p3-wload p3-dc-w"><span class="p3-spin"></span><div><b>Getting your address</b></div></div>', { cls:"p3-dc" }), pick = null;
-    try{ pick = JSON.parse(localStorage.getItem("p3-dep-coin")); }catch(e){}
-    async function get(){ var d = DW && Date.now() - DW.at < 6e5 ? DW : await setup({ action:"deposit_ways" }); if(!p.isConnected) return; if(!d.ok || !(d.ways || []).length){ p.innerHTML = '<div class="p3-calm"><b>' + E(d.error || "Your address didn\u2019t load. Check your internet and try again.") + '</b><button type="button" class="p3-btn soft"><span>Try again</span></button></div>'; p.querySelector("button").onclick = function(){ p.innerHTML = '<div class="p3-wload p3-dc-w"><span class="p3-spin"></span><div><b>Getting your address</b></div></div>'; get(); }; return; } d.at = d.at || Date.now(); DW = d; if(!pick || !way(pick)) pick = DWP.filter(way)[0] || [d.ways[0].coins[0], d.ways[0].net]; draw(); }
+    var F = F0 && F0.page ? F0 : flow("Deposit crypto"), pick = null, p; F.el.classList.add("tall"); try{ pick = JSON.parse(localStorage.getItem("p3-dep-coin")); }catch(e){} if(!(pick && pick[0] && pick[1])) pick = null;
+    /* the whole page is there at once, only the code itself is still loading: nothing jumps when it arrives */
+    function face(a){ var n = pick ? pick[0] + " on " + pick[1] : "Loading\u2026"; return '<button type="button" class="p3-dc-p"' + (a ? "" : " disabled") + ' data-net aria-label="Coin and network: ' + E(n) + '. Change">' + (pick ? coinIc(pick[0]) : "") + "<span>" + E(n) + "</span>" + chev() + '</button><div class="p3-qr p3-dc-q' + (a ? " in" : "") + '"><span class="p3-spin"></span></div><button type="button" class="p3-dc-a"' + (a ? "" : " disabled") + ' data-copy><code>' + (a ? E(a) : "&nbsp;") + "</code><span>" + I("copy") + "<b>Copy address</b></span></button>"
+        + '<div class="p3-gr p3-inf"><div class="p3-rw"><span>Send only</span><em>' + E(pick ? pick[0] : "\u2026") + '</em></div><div class="p3-rw"><span>Network</span><em>' + E(pick ? pick[1] : "\u2026") + '</em></div><div class="p3-rw"><span>Smallest amount</span><em>' + E(usd(DW && DW.min || 10)) + '</em></div><div class="p3-rw"><span>Arrives</span><em>Usually in a few minutes</em></div></div><p class="p3-hint">Another coin or another network can be lost for good. Check both before you send.</p><div class="p3-fw-ft"><button type="button" class="p3-btn p3-blue full"' + (a ? "" : " disabled") + ' data-sent><span>I have sent it</span></button></div>'; }
+    p = F.page("Deposit crypto", face(), { cls:"p3-dc" });
+    async function get(){ var ask = DWQ; DWQ = null; var d = DW && Date.now() - DW.at < 6e5 ? DW : await (ask || setup({ action:"deposit_ways" })); if(!p.isConnected) return; if(!d.ok || !(d.ways || []).length){ p.innerHTML = '<div class="p3-calm"><b>' + E(d.error || "Your address didn\u2019t load. Check your internet and try again.") + '</b><button type="button" class="p3-btn soft"><span>Try again</span></button></div>'; p.querySelector("button").onclick = function(){ p.innerHTML = face(); get(); }; return; } d.at = d.at || Date.now(); DW = d; if(!pick || !way(pick)) pick = DWP.filter(way)[0] || [d.ways[0].coins[0], d.ways[0].net]; draw(); }
     function way(x){ return DW.ways.filter(function(w){ return w.net === x[1] && w.coins.indexOf(x[0]) > -1; })[0]; }
     function draw(){
-      var w = way(pick), a = w.address, n = pick[0] + " on " + pick[1];
-      p.innerHTML = '<button type="button" class="p3-dc-p" data-net aria-label="Coin and network: ' + E(n) + '. Change">' + coinIc(pick[0]) + "<span>" + E(n) + "</span>" + chev() + '</button><div class="p3-qr p3-dc-q"><span class="p3-spin"></span></div><button type="button" class="p3-dc-a" data-copy><code>' + E(a) + "</code><span>" + I("copy") + "<b>Copy address</b></span></button>"
-        + '<div class="p3-gr p3-inf"><div class="p3-rw"><span>Send only</span><em>' + E(pick[0]) + '</em></div><div class="p3-rw"><span>Network</span><em>' + E(pick[1]) + '</em></div><div class="p3-rw"><span>Smallest amount</span><em>' + E(usd(DW.min || 10)) + '</em></div><div class="p3-rw"><span>Arrives</span><em>Usually in a few minutes</em></div></div><p class="p3-hint">Another coin or another network can be lost for good. Check both before you send.</p><div class="p3-fw-ft"><button type="button" class="p3-btn p3-blue full" data-sent><span>I have sent it</span></button></div>';
+      var a = way(pick).address; p.innerHTML = face(a);
       var q = p.querySelector(".p3-dc-q"); qrLib().then(function(Q){ var qr = Q(0, "M"); qr.addData(a); qr.make(); if(q.isConnected) q.innerHTML = qr.createSvgTag({ cellSize:5, margin:2, scalable:true }); }, function(){ if(q.isConnected) q.hidden = true; });
     }
     p.onclick = function(e){ var b = e.target.closest("button"); if(!b || !DW) return; if(b.hasAttribute("data-net")){ cue("tick"); return list(); }
@@ -1359,15 +1357,17 @@
     function list(){
       var row = function(x){ return '<button type="button" class="p3-rw p3-rw-2" data-c="' + E(x[0]) + '" data-n="' + E(x[1]) + '"><i class="p3-dc-i">' + coinIc(x[0]) + "</i><span>" + E(x[0]) + "<small>" + E(x[1]) + "</small></span>" + (pick[0] === x[0] && pick[1] === x[1] ? I("check", "p3-tk") : "") + "</button>"; }, pop = DWP.filter(way), rest = [];
       DW.ways.forEach(function(w){ w.coins.forEach(function(c){ if(!pop.some(function(x){ return x[0] === c && x[1] === w.net; })) rest.push([c, w.net]); }); });
-      var g = F.page("Coin and network", '<div class="p3-gr">' + pop.map(row).join("") + "</div>" + (rest.length ? '<h4 class="p3-hd">More</h4><div class="p3-gr">' + rest.map(row).join("") + "</div>" : ""));
+      var g = F.page("Coin and network", '<div class="p3-gr">' + pop.map(row).join("") + "</div>" + (rest.length ? '<h4 class="p3-hd">More</h4><div class="p3-gr">' + rest.map(row).join("") + "</div>" : ""), { up:1 });
       g.onclick = function(e){ var b = e.target.closest("[data-c]"); if(!b) return; pick = [b.getAttribute("data-c"), b.getAttribute("data-n")]; try{ localStorage.setItem("p3-dep-coin", JSON.stringify(pick)); }catch(_){} draw(); F.back(); };
     }
     get();
   };
-  X.dep_bank = function(){ wsheet("Bank transfer", "deposit", { preferredMethodId:"bank" }); };
+  X.dep_bank = function(F){ wsheet("Bank transfer", "deposit", { preferredMethodId:"bank" }, F && F.page && F); };
   X.deposit = function(){
     if(!approved()) return OX.toast("Your agency is still being checked. This opens once you are approved.", true);
-    OX.sheet('<div class="p3-ways"><button type="button" onclick="OX.closeSheet(true);OXP3.dep_bank()"><b>Bank transfer</b><small>1 to 3 business days</small><span class="p3-ways-i">' + SV.bank + '</span></button><button type="button" onclick="OX.closeSheet(true);OXP3.dep_crypto()"><b>Crypto</b><small>Usually under a minute, from $10</small><span class="p3-ways-i" aria-hidden="true">' + COINS + "</span></button></div>", { title:"Add money" });
+    DWQ = DW && Date.now() - DW.at < 6e5 ? null : setup({ action:"deposit_ways" }); /* asked for while he reads the two ways, so the address is there when the page opens */
+    var F = flow("Add money"); F.el.classList.add("tall"); var p = F.page("Add money", '<div class="p3-ways"><button type="button" data-dep="bank"><b>Bank transfer</b><small>1 to 3 business days</small><span class="p3-ways-i">' + SV.bank + '</span></button><button type="button" data-dep="crypto"><b>Crypto</b><small>Usually under a minute, from $10</small><span class="p3-ways-i" aria-hidden="true">' + COINS + "</span></button></div>");
+    p.onclick = function(e){ var b = e.target.closest("[data-dep]"); if(!b || F.top() !== p) return; cue("tick"); X["dep_" + b.getAttribute("data-dep")](F); };
   };
   X.convert = function(){ wsheet("Convert", "convert"); };
   function MX(o){ return Object.assign({ ask:setup, key:"p", name:agencyName(), cls:"p3-push", go:{ cards:function(){ X.etab("cards"); }, ads:function(){ X.ads(); }, market:function(){ OX.go("market"); } } }, o || {}); }
@@ -1407,7 +1407,7 @@
   }
   function wdSure(F){
     var n = Number(WD.v), rw = function(a, b){ return '<div class="p3-rw"><span>' + a + "</span><em>" + E(b) + "</em></div>"; }, p = F.page("Confirm withdrawal", '<div class="p3-am-sm">' + amount("sm") + "<small>" + E(WD.to.n) + " \u00b7 " + E(WD.to.s) + '</small></div><div class="p3-gr p3-inf">' + rw("From", "USD balance") + rw("To", WD.to.n) + rw("Arrives", WD.to.k === "crypto" ? "Usually within the hour" : "1 to 3 business days") + rw("Fee", "Shown here before you confirm") + '</div><div class="p3-fw-ft"><button type="button" class="p3-btn p3-blue full"><span>Withdraw ' + E(usd2(n)) + "</span></button></div>", { cls:"p3-fw-more" });
-    roll(p.querySelector(".p3-am"), WD.v); p.querySelector(".p3-blue").onclick = function(){ cue("success"); var q = F.page("", '<div class="p3-end">' + PAIDTICK + "<h2>That is all it takes</h2><p>This is the demo account, so nothing was sent. In a real account " + E(usd2(n)) + ' would now be on its way.</p><div class="p3-fw-ft"><button type="button" class="p3-btn p3-blue full"><span>Done</span></button></div></div>', { end:1 }); q.querySelector(".p3-blue").onclick = function(){ OX.closeSheet(); }; };
+    roll(p.querySelector(".p3-am"), WD.v, true); p.querySelector(".p3-blue").onclick = function(){ cue("success"); var q = F.page("", '<div class="p3-end">' + PAIDTICK + "<h2>That is all it takes</h2><p>This is the demo account, so nothing was sent. In a real account " + E(usd2(n)) + ' would now be on its way.</p><div class="p3-fw-ft"><button type="button" class="p3-btn p3-blue full"><span>Done</span></button></div></div>', { end:1 }); q.querySelector(".p3-blue").onclick = function(){ OX.closeSheet(); }; };
   }
   /* ---------- Request money (22 Dec 2026, after the owner's recordings): amount on a keypad, then what it is for, ways to pay and
      "Make it a bill"; a bill goes to one person by our own email and says Sent, Opened, Paid by itself. ---------- */
@@ -1424,24 +1424,31 @@
   function cue(k){ try{ window.orbCue ? orbCue(k) : window.orbTap && orbTap(k); }catch(e){} }
   function setup(b){ if(demo() && b.action === "pay_book") return setupReal(b).then(function(d){ if(d && d.ok && d.available != null) d.available = Math.max(0, 2000 + DR.x); return d; }); if(demo() && /^(wallet(_line|_moves|_stats)?|money_now)$/.test(b.action)) return demoReal(b); return setupReal(b); }
   function setupReal(b){ return sb().functions.invoke("partner-setup", { body:b }).then(async function(r){ var d = r.data || {}; if(r.error && !r.data){ try{ d = await r.error.context.json(); }catch(e){ d = {}; } if(!d.error) d.error = "That didn\u2019t work. Check your internet and try again."; } return d; }, function(){ return { error:"That didn\u2019t work. Check your internet and try again." }; }); }
-  /* the big number: a new digit rolls in, a removed one rolls out, the rest stay still; long amounts get smaller */
-  function roll(el, v){
-    var p = String(v || "0").split("."), t = Number(p[0] || 0).toLocaleString("en-US") + (p.length > 1 ? "." + p[1] : ""), row = el.querySelector(".p3-am-n"), old = [].slice.call(row.querySelectorAll("b:not(.out)")), was = old.map(function(x){ return x.textContent; }).join("");
-    el.classList.toggle("z", !v); el.setAttribute("aria-label", t + " US dollars"); el.style.setProperty("--fs", t.length > 9 ? ".58" : t.length > 7 ? ".72" : t.length > 5 ? ".86" : "1"); if(was === t) return;
-    var a = 0; while(a < t.length && a < was.length && t[a] === was[a]) a++; var still = reduced();
-    old.slice(a).forEach(function(x){ x.remove(); });
-    t.slice(a).split("").forEach(function(c, i){ var b = document.createElement("b"); b.textContent = c; row.appendChild(b); if(!still && b.animate) b.animate([{ transform:"translateY(" + (t.length < was.length ? "-" : "") + ".42em)", opacity:0, filter:"blur(3px)" }, { transform:"none", opacity:1, filter:"none" }], { duration:260, delay:i * 14, easing:"cubic-bezier(.22,1.2,.36,1)", fill:"backwards" }); });
+  /* the big number, measured on his recording: the new digit grows out of a small soft one in 0.2 s, a removed one shrinks away, and the $ and the other digits glide to their new place */
+  function roll(el, v, still){
+    var p = String(v || "0").split("."), t = Number(p[0] || 0).toLocaleString("en-US") + (p.length > 1 ? "." + p[1] : ""), row = el.querySelector(".p3-am-n"), sg = el.querySelector("i"), old = [].slice.call(row.children), was = row.textContent;
+    el.classList.toggle("z", !v); el.setAttribute("aria-label", t + " US dollars"); if(was === t && old.length === t.length) return;
+    still = still || reduced() || !row.animate; var d = 0, commas = (t.split(".")[0].match(/,/g) || []).length, keys = t.split("").map(function(c){ return c === "," ? "c" + commas-- : "d" + d++; }), had = {}, box = el.getBoundingClientRect(), at = new Map();
+    old.concat(sg).forEach(function(x){ if(x.getAttribute("data-g")) had[x.getAttribute("data-g") + x.textContent] = x; at.set(x, x.getBoundingClientRect()); }); if(was === "0" && old[0]) had = {};
+    var fresh = [], now = keys.map(function(k, i){ var x = had[k + t[i]]; if(!x){ x = document.createElement("b"); x.setAttribute("data-g", k); x.textContent = t[i]; fresh.push(x); } return x; });
+    old.forEach(function(x){ if(now.indexOf(x) > -1) return; var a = at.get(x); x.remove(); if(still) return; x.className = "out"; x.setAttribute("aria-hidden", "true"); x.style.cssText = "left:" + (a.left - box.left) + "px;top:" + (a.top - box.top) + "px"; el.appendChild(x); var n = x.animate([{ transform:"none", opacity:1, filter:"blur(0)" }, { transform:"scale(.55)", opacity:0, filter:"blur(5px)" }], { duration:150, easing:"ease-in", fill:"forwards" }); n.onfinish = n.oncancel = function(){ x.remove(); }; });
+    now.forEach(function(x){ row.appendChild(x); }); el.style.setProperty("--fs", t.length > 9 ? ".58" : t.length > 7 ? ".72" : t.length > 5 ? ".86" : "1"); if(still) return;
+    now.concat(sg).forEach(function(x){ if(fresh.indexOf(x) > -1) return void x.animate([{ transform:"scale(.45)", opacity:0, filter:"blur(6px)" }, { transform:"scale(.86)", opacity:.75, filter:"blur(1.500px)", offset:.5 }, { transform:"none", opacity:1, filter:"blur(0)" }], { duration:210, delay:40, easing:"cubic-bezier(.25,.8,.3,1)", fill:"backwards" }); var m = at.get(x).left - x.getBoundingClientRect().left; if(Math.abs(m) > .5) x.animate([{ transform:"translateX(" + m + "px)" }, { transform:"none" }], { duration:240, easing:"cubic-bezier(.25,.8,.3,1)" }); });
   }
-  function amount(cls){ return '<div class="p3-am z ' + (cls || "") + '" role="status"><i>$</i><span class="p3-am-n"><b>0</b></span></div>'; }
+  function amount(cls){ return '<div class="p3-am z ' + (cls || "") + '" role="status"><i>$</i><span class="p3-am-n"><b data-g="d0">0</b></span></div>'; }
   /* pages inside one sheet: the next one slides in from the side, the back arrow slides it away again */
   function flow(title){
     OX.sheet('<div class="p3-fw"></div>', { title:title });
     var root = [].slice.call(document.querySelectorAll(".p3-fw")).pop(), sh = root.closest(".ox-sheet"), x = sh.querySelector(".ox-sh-h .ox-ib"), h = sh.querySelector(".ox-sh-h b"), st = [], F = { el:root };
     sh.classList.add("p3-flow"); root.closest(".ox-sh-b").classList.add("p3-flow-b");
-    function top(){ var c = st[st.length - 1], deep = st.length > 1 && !c.end; x.innerHTML = I(deep ? "back" : "x"); x.setAttribute("aria-label", deep ? "Back" : "Close"); x.setAttribute("onclick", deep ? "" : "OX.closeSheet()"); x.onclick = deep ? function(e){ e.preventDefault(); F.back(); } : function(){ OX.closeSheet(); }; if(h.textContent !== c.title){ h.textContent = c.title; if(h.animate && !reduced()) h.animate([{ opacity:0, transform:"translateY(5px)" }, { opacity:1, transform:"none" }], { duration:240, easing:"ease-out" }); } }
-    function slide(a, b, dir){ if(!a) return; if(reduced() || !b.animate){ a.style.display = "none"; return; } var o = { duration:380, easing:"cubic-bezier(.32,.72,0,1)" }; a.classList.add("p3-fw-go"); b.animate([{ transform:"translateX(" + (dir > 0 ? "100%" : "-28%") + ")", opacity:dir > 0 ? 1 : .3 }, { transform:"none", opacity:1 }], o); var an = a.animate([{ transform:"none", opacity:1 }, { transform:"translateX(" + (dir > 0 ? "-28%" : "100%") + ")", opacity:dir > 0 ? .2 : 1 }], o); an.onfinish = an.oncancel = function(){ a.classList.remove("p3-fw-go"); a.style.display = "none"; if(a.__gone) a.remove(); }; }
-    F.page = function(t, html, o){ var p = document.createElement("div"); p.className = "p3-fw-p " + ((o && o.cls) || ""); p.innerHTML = html; root.appendChild(p); var prev = st.length && st[st.length - 1].p; st.push({ p:p, title:t, end:o && o.end }); if(o && o.end) st = [st[st.length - 1]]; top(); slide(prev, p, 1); sh.scrollTop = 0; root.closest(".ox-sh-b").scrollTop = 0; return p; };
-    F.back = function(){ if(st.length < 2) return OX.closeSheet(); var c = st.pop(), n = st[st.length - 1]; n.p.style.display = ""; c.p.__gone = 1; if(c.p.__leave) c.p.__leave(); top(); cue("tick"); slide(c.p, n.p, -1); if(reduced()) c.p.remove(); if(n.p.__show) n.p.__show(); };
+    function top(){ var c = st[st.length - 1], deep = st.length > 1 && !c.end; x.innerHTML = I(deep && !c.up ? "back" : "x"); x.setAttribute("aria-label", deep && !c.up ? "Back" : "Close"); x.setAttribute("onclick", deep ? "" : "OX.closeSheet()"); x.onclick = deep ? function(e){ e.preventDefault(); F.back(); } : function(){ OX.closeSheet(); }; if(h.textContent !== c.title){ h.textContent = c.title; if(h.animate && !reduced()) h.animate([{ opacity:0, transform:st.length < 2 && !F.went ? "none" : c.up || F.up ? "translateY(14px)" : "translateX(" + (F.went < 0 ? -56 : 56) + "px)" }, { opacity:1, transform:"none" }], { duration:420, easing:"cubic-bezier(.32,.72,0,1)" }); } }
+    /* as in his recording: the new page is a solid sheet that comes over the old one from the side, the old one moves a little and goes darker. "up": it rises from below and the page behind steps back */
+    function slide(a, b, dir, up){ if(!a) return; if(reduced() || !b.animate){ a.style.display = "none"; return; }
+      var o = { duration:up ? 440 : 420, easing:"cubic-bezier(.32,.72,0,1)" }, on = dir > 0 ? b : a, un = dir > 0 ? a : b, far = up ? "translateY(calc(100% + 40px))" : "translateX(calc(100% + 24px))", near = up ? "scale(.95)" : "translateX(-30%)"; root.style.setProperty("--fw", getComputedStyle(sh).backgroundColor); a.classList.add("p3-fw-go"); on.classList.add("p3-fw-on"); if(up) on.classList.add("up");
+      var k = [{ transform:far }, { transform:"none" }], u = [{ transform:"none", opacity:1 }, { transform:near, opacity:.35 }]; if(dir < 0){ k.reverse(); u.reverse(); }
+      un.animate(u, o); var an = on.animate(k, o); an.onfinish = an.oncancel = function(){ a.classList.remove("p3-fw-go"); on.classList.remove("p3-fw-on", "up"); a.style.display = "none"; if(a.__gone) a.remove(); }; }
+    F.page = function(t, html, o){ var p = document.createElement("div"); p.className = "p3-fw-p " + ((o && o.cls) || ""); p.innerHTML = html; root.appendChild(p); var prev = st.length && st[st.length - 1].p; if(prev && !(o && o.end)) root.style.minHeight = root.offsetHeight + "px"; /* the sheet keeps its height while pages come and go */ st.push({ p:p, title:t, end:o && o.end, up:o && o.up }); F.went = prev ? 1 : 0; F.up = 0; if(o && o.end) st = [st[st.length - 1]]; top(); slide(prev, p, 1, o && o.up); sh.scrollTop = 0; root.closest(".ox-sh-b").scrollTop = 0; return p; };
+    F.back = function(){ if(st.length < 2) return OX.closeSheet(); var c = st.pop(), n = st[st.length - 1]; n.p.style.display = ""; c.p.__gone = 1; if(c.p.__leave) c.p.__leave(); F.went = -1; F.up = c.up; top(); cue("tick"); slide(c.p, n.p, -1, c.up); if(reduced()) c.p.remove(); if(n.p.__show) n.p.__show(); };
     F.at = function(){ return st.length; };
     F.top = function(){ return st.length ? st[st.length - 1].p : null; };
     F.swap = function(make){ var c = st.pop(); c.p.__gone = 1; c.p.remove(); make(); };
@@ -1478,7 +1485,7 @@
       + '<label class="p3-rw p3-rw-n">' + SV.edit + '<textarea class="p3-rq-n" maxlength="300" rows="1" placeholder="Add a note (optional)">' + E(RQ.note) + '</textarea></label>'
       + '<div class="p3-rw" data-w="fee">' + SV.card + '<span>They pay the fee<small class="p3-rq-f"></small></span>' + sw(RQ.fee, "fee", "They pay the fee") + '</div><div class="p3-rw" data-w="auto">' + I("bell") + '<span>Remind them by itself<small>3, 7 and 14 days after the pay-by day</small></span>' + sw(RQ.auto, "auto", "Remind them by itself") + "</div></div></div></div>"
       + '<div class="p3-fw-ft"><button type="button" class="p3-btn p3-blue full p3-rq-ok"></button></div>', { cls:"p3-fw-more" });
-    roll(p.querySelector(".p3-am"), RQ.v);
+    roll(p.querySelector(".p3-am"), RQ.v, true);
     var ex = p.querySelector(".p3-ex"), ok = p.querySelector(".p3-rq-ok");
     function draw(){
       var n = RQ.ways.length; p.querySelector(".p3-rq-ws").textContent = n === WAYS.length ? "All" : n === 1 ? WAYS.filter(function(w){ return w[0] === RQ.ways[0]; })[0][2] : n + " of " + WAYS.length;
