@@ -158,7 +158,7 @@
   var INFO = {
     commission:["How commission works", "You earn your rate on the service fee each student you referred pays to myORBUNI. It shows as <b>On the way</b> straight away and moves to <b>Paid to you</b> once the university confirms enrolment. If a payment is refunded, its commission is cancelled."],
     stages:["The six steps", "<b>Signed up</b> \u2192 <b>Documents</b> \u2192 <b>Applied</b> \u2192 <b>Offer</b> \u2192 <b>Visa</b> \u2192 <b>Enrolled</b>. Each student sits at the furthest step any of their applications has reached."],
-    wallet:["Your wallet", "This is your own myORBUNI wallet. Commission you withdraw from <b>Commission</b> arrives here once two people in our finance team approve it. From here you can withdraw to your bank, mobile money or crypto. You verify your identity once before your first withdrawal — it keeps your money safe."],
+    wallet:["Your wallet", "This is your own myORBUNI wallet. Commission you withdraw from <b>Commission</b> arrives here once our finance team approves it. From here you can withdraw to your bank, mobile money or crypto. You verify your identity once before your first withdrawal — it keeps your money safe."],
     payout:["Getting paid", "Ask for a withdrawal any time your balance is paid out. You see the commission, our part for processing and what you receive before you ask. myORBUNI sends it to your myORBUNI wallet, and from there to your bank or mobile money; two people on our finance team approve every payout."]
   };
   X.info = function(k){ var x = INFO[k]; if(!x) return; OX.sheet('<div class="p3-infos"><p>' + x[1] + "</p></div>", { title:x[0] }); };

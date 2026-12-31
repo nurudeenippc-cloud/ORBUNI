@@ -12,6 +12,8 @@
 // Whop says the money arrived (payout_transfer_state, also called by whop-webhook), never because the order was accepted.
 // v10 (24 Dec 2026): writes down what the transfer really cost (a real 50 cent transfer cost 0).
 // v14 (30 Dec 2026): a transfer that FAILED can be tried again as a new one (its own key per try). First we ask how the failed one really is; only a sure "failed" is sent again.
+// v15 (31 Dec 2026, owner: "It's only 1 person that has to approve it ... I can just command you to do everything"): how many approvals are needed comes from the
+// database (payout_approval_need). With the server's own secret an ALREADY APPROVED request can be sent without a browser; it is written down in the name of the person who approved it.
 // Auth: the caller's Supabase JWT (verify_jwt) + finance access (can_open('finance')) checked with the caller's own token.
 // Safe to retry: the request id is the Whop idempotence key, so a retry never pays twice.
 // The paid rows and the notification come from the database function. Never returns or logs the Whop key.
@@ -37,13 +39,12 @@ Deno.serve(async (req) => {
   const json = (s: number, b: unknown) => new Response(JSON.stringify(b), { status: s, headers: { ...h, "content-type": "application/json", "cache-control": "no-store" } });
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
   if (req.method !== "POST") return json(405, { error: "POST only" });
-  const auth = req.headers.get("authorization") || "";
-  if (!/^Bearer [A-Za-z0-9._-]{20,}$/.test(auth)) return json(401, { error: "Sign in first." });
+  const auth = req.headers.get("authorization") || "", CRON = env("ORB_CRON_SECRET"), server = CRON.length > 20 && req.headers.get("x-orb-secret") === CRON;
+  if (!server && !/^Bearer [A-Za-z0-9._-]{20,}$/.test(auth)) return json(401, { error: "Sign in first." });
   const asUser = createClient(URL_, ANON, { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
-  const { data: u } = await asUser.auth.getUser();
-  if (!u?.user) return json(401, { error: "Sign in first." });
-  const { data: fin } = await asUser.rpc("can_open", { p_section: "finance" });
-  if (fin !== true) return json(403, { error: "Only finance can pay withdrawals." });
+  let actor = server ? "" : (await asUser.auth.getUser()).data?.user?.id || "";
+  if (!server && !actor) return json(401, { error: "Sign in first." });
+  if (!server && (await asUser.rpc("can_open", { p_section: "finance" })).data !== true) return json(403, { error: "Only finance can pay withdrawals." });
 
   let body: any = {}; try { body = await req.json(); } catch (_) { /* empty */ }
   // v10: what is in the company account now, so finance sees it before approving
@@ -58,11 +59,12 @@ Deno.serve(async (req) => {
   const svc = createClient(URL_, SERVICE, { auth: { persistSession: false } });
   const { data: r } = await svc.from("payout_requests").select("*").eq("id", id).maybeSingle();
   if (!r) return json(404, { error: "Request not found." });
-  if (r.requester_id === u.user.id) return json(403, { error: "Someone else in finance must pay your own withdrawal." });
-  // two-person rule, check 1: distinct approvers other than the requester
-  const { data: ap } = await svc.from("payout_approvals").select("approver_id").eq("request_id", id);
-  const approvers = new Set((ap || []).map((a: any) => String(a.approver_id)).filter((a: string) => a !== String(r.requester_id)));
-  if (approvers.size < 2) return json(409, { error: "Two different people in finance must approve this withdrawal first (" + approvers.size + " of 2 so far).", approvals: approvers.size });
+  if (r.requester_id === actor) return json(403, { error: "Someone else in finance must pay your own withdrawal." });
+  // approvals, check 1: distinct approvers other than the requester
+  const [{ data: ap }, { data: nd }] = await Promise.all([svc.from("payout_approvals").select("approver_id").eq("request_id", id).order("approved_at"), svc.rpc("payout_approval_need")]);
+  const approvers = [...new Set((ap || []).map((a: any) => String(a.approver_id)).filter((a: string) => a !== String(r.requester_id)))] as string[], need = Number(nd) >= 1 ? Number(nd) : 2;
+  if (approvers.length < need) return json(409, { error: "Somebody in finance must approve this withdrawal first.", approvals: approvers.length });
+  if (server) actor = approvers[approvers.length - 1];
   if (r.status !== "approved" && r.status !== "paid") return json(409, { error: "Approve the request first." });
   if (r.method !== "whop") return json(409, { error: "This request is not a Whop payout. Pay it, then mark it paid." });
   if (String(r.currency || "USD").toUpperCase() !== "USD") return json(409, { error: "Whop payouts here are in USD only." });
@@ -70,8 +72,8 @@ Deno.serve(async (req) => {
   // Checked before the request is claimed, so a wrong amount never leaves it locked.
   const net = r.fee == null ? NaN : Math.round((Number(r.amount) - Number(r.fee)) * 100) / 100;
   if (!(net > 0 && net <= Number(r.amount))) return json(409, { error: "The amount of this withdrawal is not right." });
-  // two-person rule, check 2 (database, row locked): status, approvals, caller; claims the request unless dry run
-  const { data: cl, error: ce } = await svc.rpc("payout_whop_claim", { p_id: id, p_actor: u.user.id, p_dry: dry });
+  // approvals, check 2 (database, row locked): status, approvals, caller; claims the request unless dry run
+  const { data: cl, error: ce } = await svc.rpc("payout_whop_claim", { p_id: id, p_actor: actor, p_dry: dry });
   if (ce || !cl) return json(409, { error: (ce?.message || "This withdrawal cannot be paid now.").slice(0, 300) });
   if (cl.state === "already_paid") return json(200, { ok: true, already: true, transfer: cl.transfer });
 
