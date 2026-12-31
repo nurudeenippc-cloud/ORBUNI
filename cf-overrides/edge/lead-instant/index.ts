@@ -91,12 +91,45 @@ async function waOnce(phone: string, name: string, key: string, trigger: string,
   return res.ok ? "sent" : "failed: " + res.error;
 }
 
+/* owner, 31 Dec 2026: whoever finished the assessment has an account from that moment. Nothing is asked twice: name, email, WhatsApp, country, level, subject and start
+   come from the answers. Nobody can get in without the code that goes to that email address. Never for a team or partner address, and never a second account for the same number. */
+const LV: Record<string, string> = { bachelors: "Bachelor", masters: "Master", phd: "PhD" };
+async function makeAccount(l: any): Promise<string> {
+  const email = String(l.email || "").trim().toLowerCase(), q = (l.quiz || {}) as any;
+  if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(email)) return "no email";
+  const like = email.replace(/[\\%_]/g, "\\$&"), has = async (t: string) => { const { data, error } = await db.from(t).select("id").ilike("email", like).limit(1); if (error) throw error; return !!data?.length; };
+  for (let i = 0; i < 3; i++) {
+    if (i) await new Promise((r) => setTimeout(r, i * 4000));
+    try {
+      if (await has("profiles")) return "has one";
+      if (await has("team_invites") || await has("partners") || await has("partner_invites")) return "team or partner";
+      const { data: fresh } = await db.from("leads").select("student_id").eq("id", l.id).maybeSingle();
+      if (fresh?.student_id) return "has one";
+      const own = (q.role || q.who || "student") === "student", n = String(own ? l.name : q.student_name || l.name || "").trim().split(/\s+/);
+      const { data, error } = await db.auth.admin.createUser({ email, email_confirm: true, user_metadata: { from: "assessment", first_name: n[0] || "", last_name: n.slice(1).join(" "),
+        phone: l.phone || null, whatsapp: l.phone || null, country: l.country || null, level_of_study: LV[q.level] || null } });
+      if (error) { if (/already|exists/i.test(error.message)) return "has one"; throw error; }
+      const t = /^(February|September) (20\d\d)$/.exec(String(q.answers?.timeline || "")), f: Record<string, string> = {};
+      if (l.programme_interest) f.field_of_interest = l.programme_interest;
+      if (t) f.intake_preference = (t[1] === "February" ? "Spring " : "Autumn ") + t[2];
+      if (Object.keys(f).length) await db.from("student_details").update(f).eq("profile_id", data.user!.id);
+      return "made";
+    } catch (e) { console.error("lead-instant account", String((e as Error)?.message || e).slice(0, 200)); }
+  }
+  return "failed";
+}
+
 Deno.serve(async (req) => {
   if (!CRON || req.headers.get("x-orb-secret") !== CRON) return json(403, { error: "forbidden" });
   const body = await req.json().catch(() => ({}));
   const { data: tpls } = await db.from("wa_templates").select("key,content_sid,approval,body");
   const T: Record<string, any> = {}; for (const t of tpls || []) if (t.approval === "approved" && t.content_sid) T[t.key] = t;
   const out: Record<string, unknown> = {};
+
+  if (body.kind === "account") {
+    const { data: l } = await db.from("leads").select("*").eq("id", String(body.id || "")).maybeSingle();
+    return json(200, l && l.quiz ? { account: await makeAccount(l) } : { skipped: "no lead" });
+  }
 
   if (body.kind === "lead") {
     const { data: l } = await db.from("leads").select("*").eq("id", String(body.id || "")).maybeSingle();
@@ -109,6 +142,11 @@ Deno.serve(async (req) => {
     const pdf = `${SITE}/docs/Orbuni-Required-Documents-${LEVEL[lvl][1]}.pdf`;
     const { data: flag } = await db.from("app_flags").select("on_off").eq("key", "student_signups_open").maybeSingle();
     const open = !(flag && flag.on_off === false);
+
+    // ---- the account, before anything is sent (the new assessment only)
+    const acc = q.v === 2 && open ? await makeAccount(l) : "";
+    if (acc) out.account = acc;
+    const ready = acc === "made" || acc === "has one";
 
     // ---- WhatsApp, straight away
     const phone = intl(l.phone, l.country);
@@ -141,12 +179,15 @@ Deno.serve(async (req) => {
       lines.push(`Thank you for taking the myORBUNI assessment${role !== "student" && student ? " for " + student : ""}. Your result: ${verdict}.`, "");
       if (path !== "lower") {
         lines.push(`1. Get the documents ready. Here is the full checklist for a ${lv} — view it, screenshot it or download it:`, pdf, "");
-        lines.push(open
+        lines.push(ready
+          ? `2. ${role === "student" ? "Your account is ready" : "The account is ready"}. Open ${SITE}/app/ and sign in with this email address: we send you a code, and you go on where you stopped. Nothing has to be filled in twice. It's free, and you only pay our service fee after a university sends the offer letter.`
+          : open
           ? `2. Start ${poss} application — it's free, and you only pay our service fee after a university sends the offer letter: ${SITE}/#signup`
           : `2. ${poss.charAt(0).toUpperCase() + poss.slice(1)} place is on our priority list: we will message you the moment new accounts open, so the application can go in on day one.`, "");
         lines.push("3. Prefer to talk first? Reply to this email or message us on WhatsApp (+1 443 702 5942) and we'll book a free call with Nurudeen or Godfrey on Google Meet.", "");
       } else {
         lines.push("Your next step: join our free WhatsApp community for deadlines, scholarship news and answers, and if you'd like the whole process explained in one evening, the $10 Scholarship Masterclass:", `${SITE}/?buy=masterclass#start`, "");
+        if (ready) lines.push(`Your free account is ready too. Sign in with this email address whenever you like: ${SITE}/app/`, "");
         lines.push(`When you're ready, this is the document checklist for a ${lv}: ${pdf}`, "");
       }
       lines.push(role === "parent"
