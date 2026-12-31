@@ -46,12 +46,14 @@ const poke = (room: string, event = "look", payload: unknown = {}) => later(fetc
 const roomBy = async (code: unknown) => { const c = String(code ?? "").toLowerCase(); if (!CODE.test(c)) no(404, "nolink"); const r = (await db("meet_rooms?select=*&code=eq." + c))[0]; return r || no(404, "nolink"); };
 async function pass(b: any) {
   if (!UUID.test(String(b.sid)) || !KEY.test(String(b.key))) no(401, "pass");
-  const p = (await db("meet_people?select=*,room:meet_rooms(id,code,title,host_id,live_at,ended_at)&id=eq." + b.sid))[0];
+  const p = (await db("meet_people?select=*,room:meet_rooms(id,code,title,host_id,live_at,ended_at,meeting_id)&id=eq." + b.sid))[0];
   if (!p || p.key_hash !== await sha(b.key)) no(401, "pass");
   if (p.room.ended_at) no(410, "ended"); if (p.removed) no(410, "removed");
   return p;
 }
 const back = async (p: any) => { if (p.left_at) { await db("meet_people?id=eq." + p.id, "PATCH", { left_at: null, last_seen_at: iso() }); p.left_at = null; poke(p.room_id); } };
+/* the end is final: everybody is out, the link never opens again, and a planned meeting is over too */
+const finish = async (r: any, by: string | null) => { await db("meet_rooms?id=eq." + r.id + "&ended_at=is.null", "PATCH", { ended_at: iso(), ended_by: by }); await Promise.all([db("meet_people?room_id=eq." + r.id + "&left_at=is.null", "PATCH", { left_at: iso(), tracks: {} }), r.meeting_id ? db("meetings?id=eq." + r.meeting_id + "&status=eq.scheduled", "PATCH", { status: "ended", ended_at: iso(), ended_by: by }) : null]); poke(r.id, "end"); };
 const live = (room: string) => db("meet_people?select=id,name,photo,is_host,mic,cam,hand,tracks,sfu_session,joined_at&room_id=eq." + room + "&left_at=is.null&last_seen_at=gt." + encodeURIComponent(iso(-GONE)) + "&order=joined_at.asc&limit=" + MAX_PEOPLE);
 const seen = (p: any) => ({ id: p.id, name: p.name, photo: p.photo, host: p.is_host, mic: p.mic, cam: p.cam && !!p.tracks?.cam, hand: p.hand, s: p.sfu_session, t: Object.keys(p.tracks || {}), v: Object.fromEntries(Object.entries(p.tracks || {}).map(([k, x]: any) => [k, x.m])) });
 /* every publication gets its own name: a camera that is switched off and on again is a new one (the meeting server forgets a track after 30 seconds without pictures) */
@@ -74,6 +76,15 @@ export async function act(b: any, auth: string, ip: string, ua: string): Promise
       const r = await db("meet_rooms?select=id,code,title,host_id,created_at,live_at,host:profiles!meet_rooms_host_id_fkey(first_name)&ended_at=is.null&code=not.like.tst-*&last_seen_at=gt." + encodeURIComponent(iso(-43200000)) + "&order=created_at.desc&limit=20");
       const out = []; for (const x of r) { const l = await live(x.id); if (l.length || x.host_id === u!.id) out.push({ code: x.code, title: x.title, link: SITE + x.code, host: x.host?.first_name || "", me: x.host_id === u!.id, people: l.length, faces: l.slice(0, 4).map((p: any) => ({ name: p.name, photo: p.photo })), at: x.created_at }); }
       return { rooms: out };
+    }
+    case "links": { /* every link that still opens: the host's own, and all of them for an administrator */
+      const u = await who(auth); if (!u?.team) no(403, "team");
+      const r = await db("meet_rooms?select=id,code,title,host_id,created_at,host:profiles!meet_rooms_host_id_fkey(first_name)&ended_at=is.null&code=not.like.tst-*" + (u!.role === "admin" ? "" : "&host_id=eq." + u!.id) + "&order=created_at.desc&limit=20");
+      return { links: await Promise.all(r.map(async (x: any) => ({ code: x.code, title: x.title, host: x.host?.first_name || "", me: x.host_id === u!.id, at: x.created_at, people: (await live(x.id)).length }))) };
+    }
+    case "kill": { /* end a meeting without being inside it */
+      const u = await who(auth); if (!u?.team) no(403, "team"); const r = await roomBy(b.code); if (r.host_id !== u!.id && u!.role !== "admin") no(403, "host");
+      if (!r.ended_at) await finish(r, u!.id); return { ok: true };
     }
     case "planned": { /* the Join button of a planned meeting: the same room for everybody who belongs to it */
       const u = await who(auth); if (!u) no(401, "auth"); if (!UUID.test(String(b.meeting))) no(400, "meeting");
@@ -149,7 +160,7 @@ export async function act(b: any, auth: string, ip: string, ua: string): Promise
       delete now[b.name]; await db(me, "PATCH", { tracks: now }); poke(p.room_id); await cf("PUT", S + "/tracks/close", { tracks: [{ mid: x.m }], force: true }).catch(() => {}); return { ok: true };
     }
     case "leave": await db(me, "PATCH", { left_at: iso(), tracks: {}, mic: false, cam: false, hand: false }); poke(p.room_id); return { ok: true };
-    case "end": if (!p.is_host) no(403, "host"); await db("meet_rooms?id=eq." + p.room_id, "PATCH", { ended_at: iso(), ended_by: p.profile_id }); await db("meet_people?room_id=eq." + p.room_id + "&left_at=is.null", "PATCH", { left_at: iso(), tracks: {} }); poke(p.room_id, "end"); return { ok: true };
+    case "end": if (!p.is_host) no(403, "host"); await finish(p.room, p.profile_id); return { ok: true };
     case "mute": case "remove": {
       if (!p.is_host) no(403, "host"); if (b.action === "mute" && b.who === "all") { poke(p.room_id, "mute", { who: "all", by: p.id }); return { ok: true }; } if (!UUID.test(String(b.who)) || b.who === p.id) no(400, "who"); const o = (await db("meet_people?select=id,profile_id&id=eq." + b.who + "&room_id=eq." + p.room_id))[0] || no(404, "who");
       if (b.action === "mute") { poke(p.room_id, "mute", { who: o.id }); return { ok: true }; }

@@ -1,0 +1,12 @@
+/* Ending a meeting without being inside it: who may, what is written, and that the link is dead after. Database simulated. Run: node --experimental-transform-types tests/meet-kill.mjs */
+const R='11111111-1111-4111-8111-111111111111',H='22222222-2222-4222-8222-222222222222',M='33333333-3333-4333-8333-333333333333';let who=null,room,log=[],bad=0;
+const ok=(c,m)=>{if(!c)bad++;console.log((c?'✓ ':'✗ ')+m)};globalThis.Deno={env:{get:k=>/URL/.test(k)?'https://db.test':'k'.repeat(40)},serve(){}};globalThis.EdgeRuntime={waitUntil(){}};
+globalThis.fetch=async(u,o={})=>{u=String(u);const m=o.method||'GET',J=(x,s=200)=>new Response(JSON.stringify(x),{status:s,headers:{'content-type':'application/json'}});
+ if(/auth\/v1\/user/.test(u))return who?J({id:who.id,email:'x@example.com'}):J({},401);if(/\/profiles\?/.test(u))return J(who?[who]:[]);
+ if(m==='PATCH'){const b=JSON.parse(o.body);log.push([u.replace(/.*rest\/v1\//,''),b]);if(/meet_rooms/.test(u))Object.assign(room,b);return J([])}
+ if(/meet_rooms\?/.test(u))return J(/ended_at=is.null/.test(u)&&room.ended_at?[]:[room]);return J([])};
+const {act}=await import('../cf-overrides/edge/meet-room/index.ts');const go=(a,t='Bearer '+'a.'.repeat(2)+'x'.repeat(60))=>act({action:a,code:'gyi-qppj-jxq'},t,'1.1.1.1','t').then(r=>({r}),e=>({e:e.message}));
+const P=(id,role)=>({id,role,first_name:'A',last_name:'B',photo_path:null,status:'active',active:true}),fresh=()=>{room={id:R,code:'gyi-qppj-jxq',title:'T',host_id:H,meeting_id:M,created_at:new Date().toISOString(),live_at:null,ended_at:null};log=[]};
+fresh();who=null;ok((await go('kill')).e==='team'&&!log.length,'a stranger cannot end it');who=P(R,'student');ok((await go('kill')).e==='team','a student cannot');who=P(M,'staff');ok((await go('kill')).e==='host'&&!room.ended_at,'other staff cannot end somebody else\'s');
+who=P(H,'staff');let x=await go('links');ok(x.r&&x.r.links.length===1&&x.r.links[0].me,'the host sees the open link');x=await go('kill');ok(x.r&&x.r.ok&&room.ended_at&&room.ended_by===H,'the host ends it');ok(log.some(l=>/^meet_people/.test(l[0])&&l[1].left_at)&&log.some(l=>l[0].startsWith('meetings?id=eq.'+M)&&l[1].status==='ended'),'everybody out, the planned meeting is over');
+x=await go('info');ok(x.r.ended===true,'the link says ended');ok((await go('join')).e==='ended','nobody can join any more');x=await go('links');ok(x.r.links.length===0,'no longer listed');fresh();who=P(M,'admin');ok((await go('kill')).r?.ok&&room.ended_at,'an administrator can end any');process.exit(bad?1:0);
