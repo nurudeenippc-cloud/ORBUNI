@@ -65,10 +65,42 @@
     })();
     try{ return await BUSY; } finally { BUSY = null; }
   }
+  /* the demo agency only (owner, 31 Dec 2026, to show the portal in a meeting): sample numbers drawn on the screen. No real money, nothing written to the books, every other agency reads its own. */
+  var DEMO = "10784d62-e176-463f-8841-14361c358028";
+  function demo(){ return !!(C && C.ag && C.ag.id === DEMO); }
+  function demoMoney(){ var d = function(k){ return isoDay(-k); }; return [["Commission · Kwame Demo-Mensah", 80, "pending", 2], ["Commission · Amara Demo-Okafor", 120, "paid", 9]].map(function(x, i){ return { id:"demo-" + i, kind:"commission", amount:x[1], currency:"USD", status:x[2], description:x[0], occurred_on:d(x[3]), created_at:d(x[3]) + "T10:00:00Z" }; }); }
+  function demoWallet(b){
+    var D = 864e5, now = Date.now(), ago = function(d){ return new Date(now - d * D).toISOString(); }, a = b.action, rg = b.range || "1M";
+    var all = [["Payment received", "Fatima Demo-Bello", 450, 1, "payment"], ["Transfer received", "myORBUNI", 120, 9, "transfer"], ["Payment received", "Yusuf Demo-Diallo", 380, 16, "payment"], ["Payment received", "Amara Demo-Okafor", 350, 24, "payment"], ["Payment received", "Kwame Demo-Mensah", 400, 45, "payment"], ["Payment received", "Amara Demo-Okafor", 300, 80, "payment"]].map(function(x, i){ return { id:"demo-w" + i, of:"demo-w" + i, kind:x[4], what:x[0], name:x[1], amount:x[2], at:ago(x[3]), ready:null, note:"", status:"", local:null }; });
+    var by = { "1D":["hour", 25, D / 24], "1W":["day", 8, D], "1M":["day", 31, D], "1Y":["week", 53, 7 * D], ALL:["month", 13, 30 * D] }[rg] || ["day", 31, D];
+    var T = Array.from({ length:by[1] }, function(_, i){ return now - (by[1] - 1 - i) * by[2]; }), sum = function(f){ return all.filter(f).reduce(function(n, x){ return n + x.amount; }, 0); };
+    var line = function(){ var pts = T.map(function(t){ return { t:t, v:sum(function(x){ return Date.parse(x.at) <= t; }) }; }); return { range:rg, by:by[0], start:pts[0].v, end:2000, pts:pts }; };
+    if(a === "money_now") return { ok:true, total:2000 };
+    if(a === "wallet_line") return { ok:true, line:line() };
+    if(a === "wallet_moves") return { ok:true, act:all.filter(function(x){ return b.dir !== "out" || x.amount < 0; }), fees:[], next:"" };
+    if(a === "wallet_stats"){
+      var from = T[0], span = now - from, pay = function(x){ return x.kind === "payment"; }, at = function(x){ return Date.parse(x.at); };
+      var pts = function(f){ return T.map(function(t){ return { t:t, v:f(t - by[2], t) }; }); }, tot = function(p){ return p.reduce(function(n, x){ return n + x.v; }, 0); };
+      var pm = pts(function(u, v){ return sum(function(x){ return pay(x) && at(x) > u && at(x) <= v; }); }), pn = pts(function(u, v){ return all.filter(function(x){ return pay(x) && at(x) > u && at(x) <= v; }).length; }), zero = pts(function(){ return 0; }), prev = rg === "ALL" ? null : sum(function(x){ return pay(x) && at(x) > from - span && at(x) <= from; });
+      var one = function(k, money, p, pv){ return { k:k, money:money, total:tot(p), prev:pv, pts:p }; };
+      return { ok:true, stats:{ range:rg, by:by[0], list:[one("gross", true, pm, prev), one("net", true, pm, prev), one("mrr", true, zero, 0), one("arr", true, zero, 0), one("new", false, pn, rg === "ALL" ? null : 0), one("seen", false, zero, 0)] } };
+    }
+    return { ok:true, total:2000, hold:[{ symbol:"USD", name:"US Dollar", units:2000, usd:2000, ready:2000, pending:0, held:0, days:[] }], line:line(), act:all, fees:[], next:"", act_ok:true };
+  }
+  /* real money that arrives in the demo account from now on (a live deposit) is added on top of the sample, with its own line */
+  var DR = { x:0, act:[] };
+  async function demoReal(b){
+    var a = b.action, d = demoWallet(b);
+    if(a === "wallet" || a === "money_now"){ var r = await setupReal(b); if(r && r.ok && typeof r.total === "number") DR.x = Math.max(-2000, Math.round((r.total - .5) * 100) / 100); if(r && Array.isArray(r.act)) DR.act = r.act.filter(function(x){ return Date.parse(x.at) > Date.parse("2026-12-31T14:00:00Z"); }); }
+    if(d.total != null) d.total += DR.x; if(d.hold){ d.hold[0].units = d.hold[0].usd = d.hold[0].ready = d.total; }
+    if(d.line){ d.line.end += DR.x; d.line.pts[d.line.pts.length - 1].v += DR.x; }
+    if(d.act) d.act = DR.act.filter(function(x){ return !b.dir || (b.dir === "in") === (x.amount > 0); }).concat(d.act);
+    return d;
+  }
   async function moneyLoad(force){
     if(MON && !force && Date.now() - MON.at < 30000) return MON;
     await load();
-    var r = C && C.ag ? await sb().from("finance_transactions").select("id,kind,amount,currency,status,description,occurred_on,created_at").eq("partner_id", C.ag.id).order("occurred_on", { ascending:false }).limit(500) : { data:[] };
+    var r = demo() ? { data:demoMoney() } : C && C.ag ? await sb().from("finance_transactions").select("id,kind,amount,currency,status,description,occurred_on,created_at").eq("partner_id", C.ag.id).order("occurred_on", { ascending:false }).limit(500) : { data:[] };
     var t = (r.data || []).filter(function(x){ return x.status !== "void"; }), sum = function(f){ return t.filter(f).reduce(function(n, x){ return n + Number(x.amount || 0); }, 0); };
     MON = { at:Date.now(), t:t, all:r.data || [], paid:sum(function(x){ return x.status === "paid"; }), pending:sum(function(x){ return x.status !== "paid"; }), cur:(t[0] && t[0].currency) || "USD", err:r.error };
     MON.total = MON.paid + MON.pending;
@@ -1290,7 +1322,7 @@
     if(!approved()) return OX.toast("Your agency is still being checked. This opens once you are approved.", true);
     OX.sheet('<div id="p3-ws" class="p3-wslot tall"><div class="p3-wload"><span class="p3-spin"></span><div><b>Opening securely</b></div></div></div>', { title:title });
     var slot = [].slice.call(document.querySelectorAll("#p3-ws")).pop();
-    if(!WL.w){ var pg = document.getElementById("p3-w-act"); if(!pg){ OX.closeSheet(true); return X.go2(kind === "withdraw" ? "withdrawW" : kind); } await walletEls(pg.parentNode); }
+    if(!WL.w){ var pg = document.getElementById("p3-w-act"); if(!pg){ OX.closeSheet(true); return X.go2(kind === "withdraw" ? "withdrawW" : kind === "deposit" && opts ? opts.initialStep ? "dep_crypto" : "dep_bank" : kind); } await walletEls(pg.parentNode); }
     else try{ await freshToken(); }catch(e){}
     if(!slot.isConnected) return;
     if(!WL.w || kind === "convert" && WL.caps && WL.caps.convert === false){ slot.innerHTML = '<div class="p3-calm"><b>' + E(WL.w ? "Convert isn\u2019t open for your wallet yet" : WL.why || "Your wallet didn\u2019t load. Check your internet and try again.") + '</b><button type="button" class="p3-btn soft"><span>' + (WL.w ? "Close" : "Try again") + "</span></button></div>"; slot.querySelector("button").onclick = function(){ OX.closeSheet(true); if(!WL.w) setTimeout(function(){ wsheet(title, kind, opts); }, 60); }; return; }
@@ -1298,7 +1330,13 @@
     try{ if(WL.x && WL.x.destroy) WL.x.destroy(); }catch(e){}
     try{ WL.x = WL.w.create(kind, Object.assign(kind === "deposit" ? { confirmCryptoDeposit:true, onIdentityVerificationRequested:function(){ try{ OX.closeSheet(true); }catch(e){} setTimeout(X.verify, 60); }, onDepositConfirmed:function(){ try{ OX.closeSheet(true); }catch(e){} OX.toast("Thank you. It shows here as soon as it arrives."); } } : {}, { onDone:function(){ try{ OX.closeSheet(true); }catch(e){} OX.toast("Done"); X.wfresh && X.wfresh(); } }, opts || {})); WL.x.mount(slot); }catch(e){ OX.closeSheet(true); OX.toast("That couldn\u2019t open. Try again.", true); }
   }
-  X.deposit = function(){ wsheet("Add money", "deposit"); };
+  /* two plain ways first (owner, 31 Dec 2026: "I can't see an option to deposit crypto"): it used to sit behind the amount */
+  X.dep_crypto = function(){ wsheet("Add crypto", "deposit", { initialStep:"crypto", onDismissed:function(){ try{ OX.closeSheet(true); }catch(e){} setTimeout(X.deposit, 60); } }); };
+  X.dep_bank = function(){ wsheet("Bank transfer", "deposit", { preferredMethodId:"bank" }); };
+  X.deposit = function(){
+    if(!approved()) return OX.toast("Your agency is still being checked. This opens once you are approved.", true);
+    OX.sheet(sheetRows([["OX.closeSheet(true);OXP3.dep_crypto()", SV.coin, "Crypto", "USDT, USDC, Bitcoin, Ethereum, Solana and more. From $10"], ["OX.closeSheet(true);OXP3.dep_bank()", SV.bank, "Bank transfer", "Opens once your identity is verified"]]), { title:"Add money" });
+  };
   X.convert = function(){ wsheet("Convert", "convert"); };
   function MX(o){ return Object.assign({ ask:setup, key:"p", name:agencyName(), cls:"p3-push", go:{ cards:function(){ X.etab("cards"); }, ads:function(){ X.ads(); }, market:function(){ OX.go("market"); } } }, o || {}); }
   X.rules = function(){ if(!approved()) return OX.toast("Your agency is still being checked. This opens once you are approved.", true); orbMoneyGo("rules", MX()); };
@@ -1319,7 +1357,8 @@
   function isoDay(k){ var d = new Date(Date.now() + k * 864e5); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
   function dayWord(iso, long){ try{ return new Date(iso + (String(iso).length < 11 ? "T12:00:00" : "")).toLocaleDateString(undefined, long ? { day:"numeric", month:"long", year:"numeric" } : { day:"numeric", month:"short" }); }catch(e){ return iso; } }
   function cue(k){ try{ window.orbCue ? orbCue(k) : window.orbTap && orbTap(k); }catch(e){} }
-  function setup(b){ return sb().functions.invoke("partner-setup", { body:b }).then(async function(r){ var d = r.data || {}; if(r.error && !r.data){ try{ d = await r.error.context.json(); }catch(e){ d = {}; } if(!d.error) d.error = "That didn\u2019t work. Check your internet and try again."; } return d; }, function(){ return { error:"That didn\u2019t work. Check your internet and try again." }; }); }
+  function setup(b){ if(demo() && /^(wallet(_line|_moves|_stats)?|money_now)$/.test(b.action)) return demoReal(b); return setupReal(b); }
+  function setupReal(b){ return sb().functions.invoke("partner-setup", { body:b }).then(async function(r){ var d = r.data || {}; if(r.error && !r.data){ try{ d = await r.error.context.json(); }catch(e){ d = {}; } if(!d.error) d.error = "That didn\u2019t work. Check your internet and try again."; } return d; }, function(){ return { error:"That didn\u2019t work. Check your internet and try again." }; }); }
   /* the big number: a new digit rolls in, a removed one rolls out, the rest stay still; long amounts get smaller */
   function roll(el, v){
     var p = String(v || "0").split("."), t = Number(p[0] || 0).toLocaleString("en-US") + (p.length > 1 ? "." + p[1] : ""), row = el.querySelector(".p3-am-n"), old = [].slice.call(row.querySelectorAll("b:not(.out)")), was = old.map(function(x){ return x.textContent; }).join("");

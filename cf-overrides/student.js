@@ -3142,9 +3142,9 @@ window.ocConfetti=ocConfetti;
 (function(){var p=0,last=0,D=document;
  function team(){return window.OX&&OX.role==='team'&&window.innerWidth<700}
  function put(v,ease){p=Math.max(0,Math.min(1,v));var o=D.getElementById('ox');if(!o)return;o.style.setProperty('--xb',p.toFixed(3));o.classList.toggle('xb-ease',!!ease)}
- /* 30 Dec (owner: "the logo at the bottom keeps shaking"): never half way, never on a short page, never for a small move. One slide off, one slide back; in the new look the bar stands still */
+ /* 30 Dec (owner: "the logo at the bottom keeps shaking"): never half way, never on a short page, never for a small move. One slide off, one slide back, in every look (31 Dec: he missed it) */
  var run=0;function on(){if(!team())return;var y=window.scrollY||0,d=y-last,end=D.documentElement.scrollHeight-innerHeight;last=y;if(Math.abs(d)>260)return;run=d>0===run>0?run+d:d;
-  if(y<24||end<500||y>=end-1||D.documentElement.classList.contains('lk')){if(p)put(0,true);return}
+  if(y<24||end<500||y>=end-1){if(p)put(0,true);return}
   if(!p&&run>70)put(1,true);else if(p&&run<-20)put(0,true)}
  window.addEventListener('scroll',on,{passive:true});
  window.addEventListener('hashchange',function(){last=window.scrollY||0;put(0,true)});

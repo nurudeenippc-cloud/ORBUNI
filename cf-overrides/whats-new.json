@@ -2,6 +2,27 @@
  "updated": "2026-12-30",
  "items": [
   {
+   "slug": "add-money-with-crypto",
+   "date": "2026-12-31",
+   "who": "Partners",
+   "title": "Add money with crypto",
+   "short": "Deposit now shows both ways at once: crypto or a bank transfer.",
+   "what": [
+    "Deposit opens with two clear choices.",
+    "Crypto goes straight to your own address and its QR code.",
+    "A bank transfer opens once your identity is verified."
+   ],
+   "can": [
+    "Add USDT, USDC, Bitcoin, Ethereum, Solana and more, from $10",
+    "See it in your balance as soon as it arrives"
+   ],
+   "steps": [
+    "Open Earnings and press Deposit.",
+    "Choose Crypto, then the coin and the network.",
+    "Send to the address on the screen, on the same network."
+   ]
+  },
+  {
    "slug": "meetings-with-a-link",
    "date": "2026-12-30",
    "who": "The team and everyone they invite",
@@ -18,8 +39,8 @@
     "Meet the team or a partner face to face",
     "Share your screen or a file from a laptop. On a phone, share photos, a PDF or a video, and slide the pages with your finger",
     "See what is shared in full screen, pause a film, move it back, or let the slides go by themselves",
-     "Raise your hand from the three dots",
-     "Make the meeting small and keep using the app"
+    "Raise your hand from the three dots",
+    "Make the meeting small and keep using the app"
    ],
    "steps": [
     "Open Space and tap the camera at the top",

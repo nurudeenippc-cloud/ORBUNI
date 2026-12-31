@@ -152,7 +152,8 @@
   L.transfer = function(){ orbTransfer("business"); };
   /* calm (owner, 30 Dec: "I hate the animation … make it look like X"): nothing pops, floats or shakes; a menu is X's action sheet, something to choose or write is its own page.
      Only the new look, so he can try it first. The rules: calm.css (made by tests/tools-calm.py) */
-  (function(){ if(!H.classList.contains("lk")) return; var l = D.createElement("link"), v = /[?&]v=[^&]*/.exec((D.currentScript || {}).src || "") || ["?v=1"]; l.rel = "stylesheet"; l.href = "/assets/claude/x/calm.css" + v[0]; H.appendChild(l);
+  var ON = H.classList.contains("lk"), CALM = null;
+  (function(){ if(!ON) return; var l = CALM = D.createElement("link"), v = /[?&]v=[^&]*/.exec((D.currentScript || {}).src || "") || ["?v=1"]; l.rel = "stylesheet"; l.href = "/assets/claude/x/calm.css" + v[0]; H.appendChild(l);
     function kind(){ var w = D.getElementById("ox-sheet"), s = w && w.querySelector(".ox-sheet"), b = s && s.querySelector(".ox-sh-b"); if(!b) return; var all = b.querySelectorAll("button,a[href]"), txt = 0;
       b.querySelectorAll("button,a[href]").forEach(function(x){ txt += x.textContent.trim().length; });
       var menu = all.length > 0 && all.length < 12 && !b.querySelector("input,textarea,select,img,video,canvas,table,p,h2,h3,label,small,.ta-tpl") && b.textContent.trim().length - txt < 4;
@@ -160,9 +161,12 @@
     var mo = new MutationObserver(function(ms){ for(var i = 0; i < ms.length; i++) for(var a = ms[i].addedNodes, k = 0; k < a.length; k++) if(a[k].nodeType === 1 && (a[k].id === "ox-sheet" || (a[k].closest && a[k].closest("#ox-sheet")))){ kind(); return; } });
     (function go(){ if(!D.body) return setTimeout(go, 30); mo.observe(D.body, { childList:true, subtree:true }); })();
   })();
+  /* the partner portal is the real one again on the owner's devices too (31 Dec: "there are some animations that have been removed, especially the partners"): same screens, moving bar and
+     animations as every partner sees. The preview Home for partners stays reachable: localStorage orb-look-partner = new */
+  function side(){ var w = true; try{ if(window.OX && OX.role === "partner" && localStorage.getItem("orb-look-partner") !== "new") w = false; }catch(e){} if(H.classList.contains("lk") !== w){ H.classList.toggle("lk", w); H.classList.toggle("lkd", !w); } if(CALM && CALM.disabled === w) CALM.disabled = !w; return w; }
   (function hook(n){
-    if(!H.classList.contains("lk")) return; /* everybody sees the sign-in; the rest of the new look only the owner's own devices, until he launches it */
-    try{ if(window.OX && OX.role === "partner" && window.OXP3 && OXP3.lk && OX.R && OX.R.byId && OX.R.byId.overview && !OX.R.byId.overview.__lk){ var s = OX.R.byId.overview; s.__lk = 1; s.render = function(c){ return L.home(c); }; if(OX.cur === "overview") OX.refresh(); } }catch(e){}
+    if(!ON) return; /* everybody sees the sign-in; the rest of the new look only the owner's own devices, until he launches it */
+    try{ if(side() && window.OX && OX.role === "partner" && window.OXP3 && OXP3.lk && OX.R && OX.R.byId && OX.R.byId.overview && !OX.R.byId.overview.__lk){ var s = OX.R.byId.overview; s.__lk = 1; s.render = function(c){ return L.home(c); }; if(OX.cur === "overview") OX.refresh(); } }catch(e){}
     setTimeout(function(){ hook(n + 1); }, n < 200 ? 60 : 1000);
   })(0);
 })();

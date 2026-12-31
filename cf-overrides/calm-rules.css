@@ -1,11 +1,9 @@
 /* ---- the rules; calm.css is made from this file and the list of keyframes ---- */
 html.lk{--om-spring:cubic-bezier(.25,.1,.25,1);--p3-sp:cubic-bezier(.25,.1,.25,1)}
 html.lk :is(.ox,.ox-sheetwrap,.ox-drawer){--om-spring:cubic-bezier(.25,.1,.25,1)!important;--p3-sp:cubic-bezier(.25,.1,.25,1)!important}
-/* the bottom bar: always there, always the same size, nothing in it moves */
+/* the bottom bar: nothing in it moves by itself; scrolling down puts it away and scrolling up brings it back (owner, 31 Dec) */
 html.lk #ox#ox .ox-tabs a,html.lk #ox#ox .ox-tabs a *{transform:none!important;transition:none!important}
 html.lk #ox#ox .ox-tabs .ox-bub{transition:none!important}
-html.lk.fx-bars-off:not(.ox-deep):not(.aix-on):not(.p3-deep):not(.bk-in) #ox#ox:not(.p3) .ox-tabs{transform:none!important;opacity:1!important;pointer-events:auto!important}
-html.lk.fx-bars-off:not(.ox-deep):not(.aix-on) #ox#ox:not(.p3) :is(.ox-fab,.fx-fab){transform:none!important;opacity:1!important;pointer-events:auto!important}
 html.lk #ox#ox .ox-tabs a:active{opacity:.55}
 html.lk:not(.ox-deep):not(.aix-on):not(.bk-in) #ox#ox .ox-tabs.np-hide{transform:none!important;opacity:1!important;pointer-events:auto!important}
 /* what used to float in is simply there */
@@ -32,5 +30,4 @@ html.lk #ox-sheet .ox-sheet.lk-page{padding-top:env(safe-area-inset-top)!importa
 html.lk .ox-sheet.lk-page .ox-sh-b{padding-top:14px!important;max-height:none!important}html.lk .ox-sheet.lk-page .om-grab{display:none!important}html.lk .ox-sheet.lk-page .ox-sh-h{min-height:53px!important;border-bottom:.5px solid var(--ox-line)!important}
 html.lk .ox-sheet.lk-page .ta-tpls{display:block!important;margin:0 -16px!important}html.lk .ox-sheet.lk-page .ta-tpl{border:0!important;border-bottom:.5px solid var(--ox-line)!important;border-radius:0!important;background:none!important;padding:16px!important;margin:0!important;width:100%!important}
 }
-html.lk #ox#ox .ox-tabs,html.lk #ox#ox :is(.ox-fab,.fx-fab){transition:none!important}
 html.lk .myc-c{transition:transform .26s cubic-bezier(.32,.72,0,1)!important}
