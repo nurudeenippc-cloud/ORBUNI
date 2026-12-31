@@ -371,6 +371,13 @@ async function walletPass(acc: string): Promise<{ token: string; expires_at: str
   for (const [name, scopes] of TIERS) { const t = await whop("/access_tokens", { account_id: acc, scoped_actions: scopes, expires_at: exp }); if (t.ok && t.j?.token) return { token: String(t.j.token), expires_at: t.j.expires_at || exp, tier: name }; if (t.status < 400 || t.status >= 500) break; }
   return null;
 }
+/* where crypto can be sent to fill one wallet. The caller passes an account it looked up itself, never one named in a request */
+async function depositWays(acc: string): Promise<{ status: number; body: any }> {
+  let r = await whopCall("POST", "/deposits", { destination: acc }); if (r.status === 429) { await new Promise((z) => setTimeout(z, 900)); r = await whopCall("POST", "/deposits", { destination: acc }); }
+  if (!r.ok || r.j?.account_id !== acc) return { status: 502, body: { error: "The addresses couldn't be read right now. Try again in a minute." } };
+  const ways = ((r.j?.methods?.crypto || []) as any[]).map((m) => ({ net: String(m.name || "").slice(0, 40), address: String(m.deposit_address || ""), coins: ((m.supported_currencies || []) as any[]).map((c) => String(c.name || "").slice(0, 12)).filter(Boolean) })).filter((m) => m.net && /^[A-Za-z0-9:]{20,120}$/.test(m.address) && m.coins.length);
+  return { status: 200, body: { ok: true, ways, min: 10 } };
+}
 async function teamWallet(svc: any, uid: string, action: string, body: any): Promise<{ status: number; body: any }> {
   const { data: me } = await svc.from("profiles").select("id, first_name, last_name, email, role, job_title, is_owner").eq("id", uid).maybeSingle();
   if (!me || !["staff", "admin"].includes(me.role)) return { status: 403, body: { error: "Team only." } };
@@ -447,6 +454,7 @@ async function teamWallet(svc: any, uid: string, action: string, body: any): Pro
   if (action === "wallet") { const r = await walletHome(acc, String(body.range || "1M")); if (r.body?.ok) Object.assign(r.body, { label: company ? "Company" : biz ? "Business" : jobLabel(me.job_title), owner: !!me.is_owner }); return r; }
   if (action === "wallet_line") { const l = await balanceLine(acc, String(body.range || "1M")); return l ? { status: 200, body: { ok: true, line: l } } : { status: 502, body: { error: "That couldn't be read right now." } }; }
   if (action === "wallet_moves") { const c = String(body.cursor || ""); if (c.length > 600) return { status: 400, body: { error: "Nothing more to show." } }; const m = await moneyMoves(acc, c, String(body.dir || "")); return m.ok ? { status: 200, body: m } : { status: 502, body: { error: "That couldn't be read right now." } }; }
+  if (action === "deposit_ways") return company ? { status: 403, body: { error: "View only." } } : depositWays(acc);
   if (action === "token") { if (company) return { status: 403, body: { error: "View only." } }; const t = await walletPass(acc); return t ? { status: 200, body: { ready: true, account_id: acc, token: t.token, expires_at: t.expires_at, caps: { send: ["plus", "full", "send"].includes(t.tier), convert: ["plus", "full"].includes(t.tier) } } } : { status: 502, body: { error: "Your wallet couldn't open. Try again in a minute." } }; }
   if (MONEYX.includes(action)) { /* the rules of a wallet are set by whoever it belongs to; the company's by the owner */ const r = await moneyX(acc, action, body, XD, null); if (action === "statement" && r.body?.ok) r.body.since = company ? null : (biz ? mine?.biz_opened_at : mine?.opened_at) || null; return r; }
   return { status: 400, body: { error: "Unknown action." } };
@@ -515,6 +523,7 @@ async function partnerOwn(svc: any, asUser: any, me: any, action: string, body: 
   if (action === "wallet") return walletHome(acc, String(body.range || "1M"));
   if (action === "wallet_line") { const l = await balanceLine(acc, String(body.range || "1M")); return l ? { status: 200, body: { ok: true, line: l } } : { status: 502, body: { error: "That couldn't be read right now." } }; }
   if (action === "wallet_moves") { const c = String(body.cursor || ""); if (c.length > 600) return { status: 400, body: { error: "Nothing more to show." } }; const m = await moneyMoves(acc, c, String(body.dir || "")); return m.ok ? { status: 200, body: m } : { status: 502, body: { error: "That couldn't be read right now." } }; }
+  if (action === "deposit_ways") return depositWays(acc);
   if (action === "token") { const k = await walletPass(acc); return k ? { status: 200, body: { ready: true, account_id: acc, token: k.token, expires_at: k.expires_at, caps: { send: ["plus", "full", "send"].includes(k.tier), convert: ["plus", "full"].includes(k.tier) } } } : { status: 502, body: { error: "Your account couldn't open. Try again in a minute." } }; }
   if (MONEYX.includes(action)) { const r = await moneyX(acc, action, body, XD, null); if (action === "statement" && r.body?.ok) r.body.since = w?.opened_at || null; return r; }
   return { status: 400, body: { error: "Unknown action." } };
@@ -825,7 +834,7 @@ const pay = /^pay_[A-Za-z0-9]{4,40}$/.test(String(body.payment || "")) ? String(
   if (!me) return json(403, { error: "No profile." });
 
   /* ---------- our own team's personal wallets ---------- */
-  if (["tw_list", "tw_open", "tw_ask", "tw_mine"].includes(action) || (["staff", "admin"].includes(me.role) && ["wallet", "wallet_line", "wallet_moves", "token", "move_own", ...MONEYX].includes(action))) { if (!WHOP_KEY) return json(503, { error: "Payments are not connected right now." }); const r = await teamWallet(svc, me.id, action, body); return json(r.status, r.body); }
+  if (["tw_list", "tw_open", "tw_ask", "tw_mine"].includes(action) || (["staff", "admin"].includes(me.role) && ["wallet", "wallet_line", "wallet_moves", "token", "move_own", "deposit_ways", ...MONEYX].includes(action))) { if (!WHOP_KEY) return json(503, { error: "Payments are not connected right now." }); const r = await teamWallet(svc, me.id, action, body); return json(r.status, r.body); }
 
   /* ---------- a partner's own personal account, next to the agency's ---------- */
   if (["pp_mine", "pp_ask", "move_own"].includes(action) || (me.role === "partner" && body.of === "personal")) { if (!WHOP_KEY) return json(503, { error: "Payments are not connected right now." }); const r = await partnerOwn(svc, asUser, me, action, body); return json(r.status, r.body); }
@@ -970,10 +979,7 @@ const pay = /^pay_[A-Za-z0-9]{4,40}$/.test(String(body.payment || "")) ? String(
     /* 31 Dec 2026: where crypto can be sent to fill this wallet: one address per network, and the coins each network takes. Always the caller's own account, never one named in the request */
     if (action === "deposit_ways") {
       if (!p.whop_account_id) return json(409, { error: "Your wallet is still being set up.", setup: true });
-      const r = await whop("/deposits", { destination: p.whop_account_id });
-      if (!r.ok || r.j?.account_id !== p.whop_account_id) return json(502, { error: "The addresses couldn't be read right now. Try again in a minute." });
-      const ways = ((r.j?.methods?.crypto || []) as any[]).map((m) => ({ net: String(m.name || "").slice(0, 40), address: String(m.deposit_address || ""), coins: ((m.supported_currencies || []) as any[]).map((c) => String(c.name || "").slice(0, 12)).filter(Boolean) })).filter((m) => m.net && /^[A-Za-z0-9:]{20,120}$/.test(m.address) && m.coins.length);
-      return json(200, { ok: true, ways, min: 10 });
+      const d = await depositWays(p.whop_account_id); return json(d.status, d.body);
     }
     if (["wallet", "wallet_line", "wallet_moves", "wallet_stats"].includes(action)) {
       if (!p.whop_account_id) return json(409, { error: "Your wallet is still being set up.", setup: true });

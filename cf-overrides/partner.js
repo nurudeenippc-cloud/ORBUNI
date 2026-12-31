@@ -1329,23 +1329,23 @@
     if(!WL.w || kind === "convert" && WL.caps && WL.caps.convert === false){ slot.innerHTML = '<div class="p3-calm"><b>' + E(WL.w ? "Convert isn\u2019t open for your wallet yet" : WL.why || "Your wallet didn\u2019t load. Check your internet and try again.") + '</b><button type="button" class="p3-btn soft"><span>' + (WL.w ? "Close" : "Try again") + "</span></button></div>"; slot.querySelector("button").onclick = function(){ OX.closeSheet(true); if(!WL.w) setTimeout(function(){ wsheet(title, kind, opts); }, 60); }; return; }
     slot.innerHTML = "";
     try{ if(WL.x && WL.x.destroy) WL.x.destroy(); }catch(e){}
-    try{ WL.x = WL.w.create(kind, Object.assign(kind === "deposit" ? { confirmCryptoDeposit:true, onIdentityVerificationRequested:function(){ try{ OX.closeSheet(true); }catch(e){} setTimeout(X.verify, 60); }, onDepositConfirmed:function(){ try{ OX.closeSheet(true); }catch(e){} OX.toast("Thank you. It shows here as soon as it arrives."); } } : {}, { onDone:function(){ try{ OX.closeSheet(true); }catch(e){} OX.toast("Done"); X.wfresh && X.wfresh(); } }, opts || {})); WL.x.mount(slot); }catch(e){ OX.closeSheet(true); OX.toast("That couldn\u2019t open. Try again.", true); }
+    try{ WL.x = WL.w.create(kind, Object.assign(kind === "deposit" ? { confirmCryptoDeposit:true, onIdentityVerificationRequested:function(){ try{ if(!document.getElementById("ox-sheet")) return; }catch(e){} X.verify(); }, onDepositConfirmed:function(){ try{ OX.closeSheet(true); }catch(e){} OX.toast("Thank you. It shows here as soon as it arrives."); } } : {}, { onDone:function(){ try{ OX.closeSheet(true); }catch(e){} OX.toast("Done"); X.wfresh && X.wfresh(); } }, opts || {})); WL.x.mount(slot); }catch(e){ OX.closeSheet(true); OX.toast("That couldn\u2019t open. Try again.", true); }
   }
   /* two plain ways first (owner, 31 Dec 2026: "I can't see an option to deposit crypto"): it used to sit behind the amount */
   var CO = function(bg, d){ return '<svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="12" fill="' + bg + '"/>' + d + "</svg>"; }, CT = function(t){ return '<text x="12" y="16.600" text-anchor="middle" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#fff">' + t + "</text>"; };
   var COINS = CO("#26a17b", CT("\u20ae")) + CO("#2775ca", CT("$")) + CO("#f7931a", CT("\u20bf")) + CO("#627eea", '<path d="M12 4.500 7.500 12.200 12 14.900l4.500-2.700zM7.500 13.300 12 19.500l4.500-6.200L12 16z" fill="#fff"/>') + CO("#111", '<path d="M8.600 7h8.400l-1.800 2H6.800zM6.800 11h8.400l1.800 2H8.600zM8.600 15h8.400l-1.800 2H6.800z" fill="#4fe3b2"/>') + CO("#e5232b", '<path d="m6.500 7 11 2-5.500 9.500zM12 18.500l1-7.500 4.500-2M13 11 6.500 7" fill="none" stroke="#fff" stroke-width="1.300" stroke-linejoin="round"/>');
   /* our own crypto page (31 Dec 2026, "the deposit of crypto is still not working"): the addresses come from our server, so nothing of another window has to load. Coin and network, QR code, the whole
      address, copy. A coin sent on the wrong network is lost, so the network is named three times. */
-  var DW = null, DWQ = null, DWP = [["USDT","Tron"],["USDT","Ethereum"],["USDT","BNB Smart Chain"],["USDC","Solana"],["USDC","Base"],["BTC","Bitcoin"],["ETH","Ethereum"],["SOL","Solana"]], CICO = { USDT:0, USDC:1, BTC:2, ETH:3, SOL:4, TRX:5 };
+  var DWS = {}, DWP = [["USDT","Tron"],["USDT","Ethereum"],["USDT","BNB Smart Chain"],["USDC","Solana"],["USDC","Base"],["BTC","Bitcoin"],["ETH","Ethereum"],["SOL","Solana"]], CICO = { USDT:0, USDC:1, BTC:2, ETH:3, SOL:4, TRX:5 };
   function coinIc(c){ var l = COINS.split(/(?=<svg)/); return CICO[c] != null ? l[CICO[c]] : CO("#3a3a42", CT(E(c.charAt(0)))); }
-  X.dep_crypto = async function(F0){
-    if(!approved()) return OX.toast("Your agency is still being checked. This opens once you are approved.", true);
+  X.dep_crypto = function(F0){ if(!approved()) return OX.toast("Your agency is still being checked. This opens once you are approved.", true); depCrypto(F0, DEP); };
+  async function depCrypto(F0, o){ var S = DWS[o.key] = DWS[o.key] || {}, DW = S.d || null;
     var F = F0 && F0.page ? F0 : flow("Deposit crypto"), pick = null, p; F.el.classList.add("tall"); try{ pick = JSON.parse(localStorage.getItem("p3-dep-coin")); }catch(e){} if(!(pick && pick[0] && pick[1])) pick = null;
     /* the whole page is there at once, only the code itself is still loading: nothing jumps when it arrives */
     function face(a){ var n = pick ? pick[0] + " on " + pick[1] : "Loading\u2026"; return '<button type="button" class="p3-dc-p"' + (a ? "" : " disabled") + ' data-net aria-label="Coin and network: ' + E(n) + '. Change">' + (pick ? coinIc(pick[0]) : "") + "<span>" + E(n) + "</span>" + chev() + '</button><div class="p3-qr p3-dc-q' + (a ? " in" : "") + '"><span class="p3-spin"></span></div><button type="button" class="p3-dc-a"' + (a ? "" : " disabled") + ' data-copy><code>' + (a ? E(a) : "&nbsp;") + "</code><span>" + I("copy") + "<b>Copy address</b></span></button>"
         + '<div class="p3-gr p3-inf"><div class="p3-rw"><span>Send only</span><em>' + E(pick ? pick[0] : "\u2026") + '</em></div><div class="p3-rw"><span>Network</span><em>' + E(pick ? pick[1] : "\u2026") + '</em></div><div class="p3-rw"><span>Smallest amount</span><em>' + E(usd(DW && DW.min || 10)) + '</em></div><div class="p3-rw"><span>Arrives</span><em>Usually in a few minutes</em></div></div><p class="p3-hint">Another coin or another network can be lost for good. Check both before you send.</p><div class="p3-fw-ft"><button type="button" class="p3-btn p3-blue full"' + (a ? "" : " disabled") + ' data-sent><span>I have sent it</span></button></div>'; }
     p = F.page("Deposit crypto", face(), { cls:"p3-dc" });
-    async function get(){ var ask = DWQ; DWQ = null; var d = DW && Date.now() - DW.at < 6e5 ? DW : await (ask || setup({ action:"deposit_ways" })); if(!p.isConnected) return; if(!d.ok || !(d.ways || []).length){ p.innerHTML = '<div class="p3-calm"><b>' + E(d.error || "Your address didn\u2019t load. Check your internet and try again.") + '</b><button type="button" class="p3-btn soft"><span>Try again</span></button></div>'; p.querySelector("button").onclick = function(){ p.innerHTML = face(); get(); }; return; } d.at = d.at || Date.now(); DW = d; if(!pick || !way(pick)) pick = DWP.filter(way)[0] || [d.ways[0].coins[0], d.ways[0].net]; draw(); }
+    async function get(){ var ask = S.q; S.q = null; var d = DW && Date.now() - DW.at < 6e5 ? DW : await (ask || o.ask({ action:"deposit_ways" })); if(!p.isConnected) return; if(!d.ok || !(d.ways || []).length){ p.innerHTML = '<div class="p3-calm"><b>' + E(d.error || "Your address didn\u2019t load. Check your internet and try again.") + '</b><button type="button" class="p3-btn soft"><span>Try again</span></button></div>'; p.querySelector("button").onclick = function(){ p.innerHTML = face(); get(); }; return; } d.at = d.at || Date.now(); DW = S.d = d; if(!pick || !way(pick)) pick = DWP.filter(way)[0] || [d.ways[0].coins[0], d.ways[0].net]; draw(); }
     function way(x){ return DW.ways.filter(function(w){ return w.net === x[1] && w.coins.indexOf(x[0]) > -1; })[0]; }
     function draw(){
       var a = way(pick).address; p.innerHTML = face(a);
@@ -1353,7 +1353,7 @@
     }
     p.onclick = function(e){ var b = e.target.closest("button"); if(!b || !DW) return; if(b.hasAttribute("data-net")){ cue("tick"); return list(); }
       if(b.hasAttribute("data-copy")){ var a = way(pick).address, t = b.querySelector("b"), ok = function(){ cue("success"); t.textContent = "Copied"; setTimeout(function(){ if(t.isConnected) t.textContent = "Copy address"; }, 1800); }, no = function(){ var r = document.createRange(); r.selectNodeContents(b.querySelector("code")); var s = getSelection(); s.removeAllRanges(); s.addRange(r); OX.toast("Press and hold the address to copy it"); }; try{ navigator.clipboard.writeText(a).then(ok, no); }catch(_){ no(); } return; }
-      if(b.hasAttribute("data-sent")){ OX.closeSheet(true); OX.toast("Thank you. It shows here as soon as it arrives."); X.wfresh && X.wfresh(); } };
+      if(b.hasAttribute("data-sent")){ OX.closeSheet(true); OX.toast("Thank you. It shows here as soon as it arrives."); o.fresh && o.fresh(); } };
     function list(){
       var row = function(x){ return '<button type="button" class="p3-rw p3-rw-2" data-c="' + E(x[0]) + '" data-n="' + E(x[1]) + '"><i class="p3-dc-i">' + coinIc(x[0]) + "</i><span>" + E(x[0]) + "<small>" + E(x[1]) + "</small></span>" + (pick[0] === x[0] && pick[1] === x[1] ? I("check", "p3-tk") : "") + "</button>"; }, pop = DWP.filter(way), rest = [];
       DW.ways.forEach(function(w){ w.coins.forEach(function(c){ if(!pop.some(function(x){ return x[0] === c && x[1] === w.net; })) rest.push([c, w.net]); }); });
@@ -1361,13 +1361,18 @@
       g.onclick = function(e){ var b = e.target.closest("[data-c]"); if(!b) return; pick = [b.getAttribute("data-c"), b.getAttribute("data-n")]; try{ localStorage.setItem("p3-dep-coin", JSON.stringify(pick)); }catch(_){} draw(); F.back(); };
     }
     get();
-  };
+  }
   X.dep_bank = function(F){ wsheet("Bank transfer", "deposit", { preferredMethodId:"bank" }, F && F.page && F); };
   X.deposit = function(){
     if(!approved()) return OX.toast("Your agency is still being checked. This opens once you are approved.", true);
-    DWQ = DW && Date.now() - DW.at < 6e5 ? null : setup({ action:"deposit_ways" }); /* asked for while he reads the two ways, so the address is there when the page opens */
+    X.addMoney(DEP);
+  };
+  var DEP = { key:"p", ask:setup, bank:X.dep_bank, fresh:function(){ X.wfresh && X.wfresh(); } };
+  /* the same Add money for every wallet (owner, 31 Dec 2026: "also for the team and all accounts"): o = { key, ask, bank(F), fresh } */
+  X.addMoney = function(o){
+    var S = DWS[o.key] = DWS[o.key] || {}; S.q = S.d && Date.now() - S.d.at < 6e5 ? null : o.ask({ action:"deposit_ways" }); /* asked for while they read the two ways, so the address is there when the page opens */
     var F = flow("Add money"); F.el.classList.add("tall"); var p = F.page("Add money", '<div class="p3-ways"><button type="button" data-dep="bank"><b>Bank transfer</b><small>1 to 3 business days</small><span class="p3-ways-i">' + SV.bank + '</span></button><button type="button" data-dep="crypto"><b>Crypto</b><small>Usually under a minute, from $10</small><span class="p3-ways-i" aria-hidden="true">' + COINS + "</span></button></div>");
-    p.onclick = function(e){ var b = e.target.closest("[data-dep]"); if(!b || F.top() !== p) return; cue("tick"); X["dep_" + b.getAttribute("data-dep")](F); };
+    p.onclick = function(e){ var b = e.target.closest("[data-dep]"); if(!b || F.top() !== p) return; cue("tick"); if(b.getAttribute("data-dep") === "bank") o.bank(F); else depCrypto(F, o); };
   };
   X.convert = function(){ wsheet("Convert", "convert"); };
   function MX(o){ return Object.assign({ ask:setup, key:"p", name:agencyName(), cls:"p3-push", go:{ cards:function(){ X.etab("cards"); }, ads:function(){ X.ads(); }, market:function(){ OX.go("market"); } } }, o || {}); }

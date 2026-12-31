@@ -4490,3 +4490,19 @@ try{if(window.OX&&!OX.__bub){OX.__bub=1;var _obv=OX.bub||null;Object.definePrope
 /* 30 Dec 2026: the WhatsApp button on the pages before sign-in behaves like on the website: not over the first screen, away while reading down, back when you go up or reach the end */
 (function(){var ly=0;function place(){var a=document.getElementById('orb-wa');if(!a)return;var y=Math.max(0,scrollY),h=innerHeight,H=document.documentElement.scrollHeight,end=y+h>H-260,d=y-ly;if(Math.abs(d)<6&&!end&&y>h*.6)return;ly=y;a.classList.toggle('away',H>h*1.4&&!end&&(y<h*.6||d>0))}
 addEventListener('scroll',place,{passive:true});addEventListener('hashchange',function(){setTimeout(place,300)});if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',place);else place();setTimeout(place,1500)})();
+/* ===== One window (owner, 31 Dec 2026, his Whop recording: "also for the team and all accounts"). When a pop-up leads to the next one, the window stays where it is: the next page comes over the old one from the side,
+   the old one moves a little and goes darker, and the window grows or shrinks to fit. Going back to the page before turns it round. The same page drawn again just changes, it does not come up from below again. ===== */
+(function hook(){if(!window.OX||!OX.sheet)return setTimeout(hook,300);if(OX.sheet.__one)return;var prev=OX.sheet,D=document,TR=[],EZ='cubic-bezier(.32,.72,0,1)';
+ function calm(){try{return matchMedia('(prefers-reduced-motion:reduce)').matches}catch(e){return false}}
+ function name(s){var b=s&&s.querySelector('.ox-sh-h b');return b?b.textContent:''}
+ OX.sheet=function(){var w=D.getElementById('ox-sheet'),os=w&&w.classList.contains('on')&&w.querySelector('.ox-sheet'),ob=os&&os.querySelector('.ox-sh-b');
+  if(!ob||calm()||!ob.animate||os.style.transform){if(!w)TR=[];return prev.apply(this,arguments)}
+  var was=name(os),oh=os.offsetHeight,ow=os.offsetWidth,g=ob.cloneNode(true),top=ob.offsetTop,bh=ob.offsetHeight,sc=ob.scrollTop;var r=prev.apply(this,arguments),n=D.getElementById('ox-sheet'),ns=n&&n!==w&&n.querySelector('.ox-sheet'),nb=ns&&ns.querySelector('.ox-sh-b');if(!nb)return r;
+  /* already open: no second rise from below */
+  n.classList.add('ox-now','on');var now=name(ns),same=now===was,back=TR.length&&TR[TR.length-1]===now;if(!same){if(back)TR.pop();else TR.push(was)}
+  requestAnimationFrame(function(){if(!ns.isConnected)return;var o={duration:420,easing:EZ},nh=ns.offsetHeight,end=function(){ns.classList.remove('ox-one');n.classList.remove('ox-now');if(g.parentNode)g.remove();nb.classList.remove('ox-over')};
+   if(Math.abs(nh-oh)>2&&ow===ns.offsetWidth)ns.animate([{height:oh+'px'},{height:nh+'px'}],o);if(same){setTimeout(end,440);return}
+   g.querySelectorAll('[id]').forEach(function(x){x.removeAttribute('id')});g.removeAttribute('id');g.setAttribute('aria-hidden','true');g.inert=true;g.className+=' ox-ghost';g.style.cssText+=';top:'+top+'px;height:'+bh+'px';ns.classList.add('ox-one');ns.style.setProperty('--one',getComputedStyle(ns).backgroundColor);nb.parentNode.insertBefore(g,nb);g.scrollTop=sc;
+   var on=back?g:nb,un=back?nb:g,k=[{transform:'translateX(calc(100% + 24px))'},{transform:'none'}],u=[{transform:'none',opacity:1},{transform:'translateX(-30%)',opacity:.35}];if(back){k.reverse();u.reverse()}on.classList.add('ox-over');on.animate(k,Object.assign({fill:'both'},o));var a=un.animate(u,Object.assign({fill:'both'},o));
+   var h=ns.querySelector('.ox-sh-h b');h&&h.animate([{opacity:0,transform:'translateX('+(back?-56:56)+'px)'},{opacity:1,transform:'none'}],o);setTimeout(function(){end();[on,un].forEach(function(x){x.getAnimations&&x.getAnimations().forEach(function(y){y.cancel()})})},440)});return r};
+ for(var k in prev)try{OX.sheet[k]=prev[k]}catch(e){}OX.sheet.__one=1})();

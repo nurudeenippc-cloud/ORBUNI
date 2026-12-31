@@ -144,7 +144,7 @@ Deno.serve(async (req) => {
     const open = !(flag && flag.on_off === false);
 
     // ---- the account, before anything is sent (the new assessment only)
-    const acc = q.v === 2 && open ? await makeAccount(l) : "";
+    const acc = q.v === 2 && open && !q.check /* looks made up: the account comes when the email is confirmed */ ? await makeAccount(l) : "";
     if (acc) out.account = acc;
     const ready = acc === "made" || acc === "has one";
 
