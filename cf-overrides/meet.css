@@ -59,3 +59,4 @@ button.tl.more{border:0;padding:0;font-family:inherit;cursor:pointer}.tl.more{fo
 /* small window inside the portal */
 html.mini .bar,html.mini header,html.mini .lone,html.mini .nt{display:none!important}html.mini .rm{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}html.mini .st{margin:0}html.mini .tl{border-radius:0}
 @media(prefers-reduced-motion:reduce){.sd,.sh{transition:none}}
+.tl canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.row .ri{width:44px;height:44px;border-radius:50%;background:rgba(139,152,165,.16);display:grid;place-items:center;flex:none}.row .ri svg{width:22px;height:22px}
