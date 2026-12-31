@@ -155,9 +155,16 @@ Deno.serve(async (req) => {
       const subject = role === "student" ? (path === "lower" ? "Your myORBUNI result and your next step" : "Your myORBUNI result + the documents you need")
         : role === "parent" ? `${student ? student + "'s" : "Your child's"} myORBUNI result + the documents needed`
         : `${student ? student + "'s" : "The"} myORBUNI result + the documents needed`;
-      const ins = await db.from("email_outbox").insert({ to_email: String(l.email).toLowerCase(), template: "custom_notice",
-        vars: { subject, body: lines.join("\n"), first_name: name }, dedupe_key: `lead_instant:${l.id}` });
-      out.email = ins.error ? (/duplicate/.test(ins.error.message) ? "already sent" : ins.error.message) : "queued";
+      // 31 Dec 2026: the database dropped out for a minute, the email was lost and the error page became the note. Now: four tries, plain words.
+      for (let i = 0; i < 4; i++) {
+        if (i) await new Promise((r) => setTimeout(r, i * 5000));
+        const ins = await db.from("email_outbox").insert({ to_email: String(l.email).toLowerCase(), template: "custom_notice",
+          vars: { subject, body: lines.join("\n"), first_name: name }, dedupe_key: `lead_instant:${l.id}` });
+        if (!ins.error) { out.email = "queued"; break; }
+        if (/duplicate/.test(ins.error.message)) { out.email = i ? "queued" : "already sent"; break; }
+        console.error("lead-instant email", ins.error.message.slice(0, 200));
+        out.email = "not sent, please write to them yourself";
+      }
     } else out.email = "no email";
     await db.from("lead_events").insert({ lead_id: l.id, kind: "note", body: `First reply sent automatically — WhatsApp: ${out.whatsapp ?? "-"}; email: ${out.email}` }).then(() => {}, () => {});
     return json(200, out);
