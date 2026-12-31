@@ -74,3 +74,7 @@ html.lk-door #acard.lk-s .fld{margin:0 0 14px!important}html.lk-door #acard.lk-s
 .lk-tr{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;text-align:center;padding:6px 4px 10px;font-family:var(--lk-f)}.lk-tr small{display:block;color:var(--lk-dim);margin-bottom:8px}.lk-tr .lk-ic{margin:0 auto 8px;width:54px;height:54px}.lk-tr p,.lk-tr .lk-go{grid-column:1/-1}.lk-tr p{color:var(--lk-dim);margin:12px 0 0;font-size:15px;line-height:1.5}.lk-tr i{color:var(--lk-dim)}
 .lk-k{display:block;border-radius:8px;background:var(--lk-fill);height:16px;margin:8px 0;animation:lkk 1.2s ease-in-out infinite alternate}.lk-k.big{height:46px;width:190px;margin-bottom:26px}.lk-k.t{height:74px;margin:0;border-radius:13px}.lk-k.c{height:104px;border-radius:14px;margin:16px 0 28px}.lk-k.r{height:44px;margin:14px 0}@keyframes lkk{to{opacity:.45}}
 @media(min-width:1000px){.lk-h{max-width:760px;margin-top:0;padding-top:8px}.lk-n{font-size:52px}}
+/* 31 Dec 2026, partner on every screen: bars that stay while scrolling have the page's own colour (they were black boxes on a dark grey page), the phone Home lines up with the buttons above it, no small tips over the content */
+html.lk #ox.p3 :is(.oxm-rin,.og-top,.osv-top,#th-pills,.om-tabbar.ox-tabbar){background:var(--lk-bg)!important}
+html.lk :is(#oc-tip,.oc-tip){display:none!important}
+@media(max-width:700px){html.lk #ox.p3 .lk-h{padding-inline:0}}html.lk #ox.p3 .lk-h .lk-st{margin-inline:-6px}
