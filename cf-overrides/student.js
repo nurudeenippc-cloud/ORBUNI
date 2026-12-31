@@ -3720,11 +3720,17 @@ window.ocConfetti=ocConfetti;
 })();
 
 /* ===== WhatsApp inside the team portal (22 Dec 2026): the app itself (whatsapp.js) is only downloaded when somebody opens it.
-   Doors: More tools, every WhatsApp alert, and every WhatsApp button on a lead, a student or an enquiry. ===== */
+   Doors: More tools and every WhatsApp alert. ===== */
 (function(){var D=document,P=null;function base(){var s=D.querySelector('script[src*="/x/student.js"]')||D.querySelector('script[src*="/claude/student.js"]');var u=s?s.src:'/assets/claude/x/student.js';return function(f){return u.replace('student.js',f)}}
  function load(){return P||(P=new Promise(function(ok,no){var b=base(),n=0,done=function(){if(++n===2)window.OXWA?ok():no(new Error('x'))},l=D.createElement('link');l.rel='stylesheet';l.href=b('whatsapp.css');l.onload=l.onerror=done;D.head.appendChild(l);var s=D.createElement('script');s.src=b('whatsapp.js');s.onload=done;s.onerror=function(){P=null;no(new Error('x'))};D.head.appendChild(s)}))}
  async function page(box,arg){D.documentElement.classList.remove('orb-splash');if(!window.OXWA)box.innerHTML=OX.skel(6);try{await load()}catch(e){box.innerHTML=OX.fail(new Error('WhatsApp did not load. Check your internet and try again.'));return}return OXWA.page(box,arg)}
- window.orbWa=function(ph,name){load().then(function(){OXWA.open(ph,name)},function(){OX.toast('WhatsApp did not load. Try again.',true)})};
+ /* owner, 31 Dec 2026: "when you click the WhatsApp button, go directly to his WhatsApp on his phone, not the inbuilt WhatsApp". So every WhatsApp button on a person opens the phone's own WhatsApp in that chat.
+    The portal stays open behind it on the same page: the phone's back arrow leads here again. On a computer it is a new tab. The team's shared WhatsApp stays under More tools */
+ window.orbWa=function(ph,name,text){text=text?encodeURIComponent(text):'';ph=String(ph||'').replace(/\D/g,'').replace(/^00/,'');if(ph.length<8)return OX.toast('This number does not look right.',true);window.__orbAway=Date.now();
+  if(!/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)&&!(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform)))return void window.open('https://wa.me/'+ph+(text?'?text='+text:''),'_blank','noopener');
+  var left=0,f=function(){left=1};addEventListener('blur',f);D.addEventListener('visibilitychange',f);location.href='whatsapp://send?phone='+ph+(text?'&text='+text:'');
+  /* no WhatsApp on this phone: say so and offer the browser */
+  setTimeout(function(){removeEventListener('blur',f);D.removeEventListener('visibilitychange',f);if(left||D.hidden)return;OX.sheet('<p class="ox-p">If WhatsApp did not open, try it in the browser.</p><a class="ox-btn wide" data-own href="https://wa.me/'+ph+(text?'?text='+text:'')+'" target="_blank" rel="noopener">Open in the browser</a>',{title:'WhatsApp'})},3000)};
  function hook(){if(!window.OX||!OX.roles)return;var R=OX.roles.team;if(R&&R.byId&&R.sections&&!R.byId.wa){var s={id:'wa',label:'WhatsApp',title:'WhatsApp',icon:'wa',nav:false,hidden:true,noHead:true,wide:true,render:page};R.sections.push(s);R.byId.wa=s}
   if(window.OXTMX&&OXTMX.open&&!OXTMX.open.__wa){var o=OXTMX.open;OXTMX.open=function(k){if(k==='wa')return OX.go('wa');return o.apply(this,arguments)};OXTMX.open.__wa=1}
   /* whoever still reaches the old WhatsApp screen (an early tap, an old link) lands in the app */
@@ -3732,8 +3738,8 @@ window.ocConfetti=ocConfetti;
   if(OX.role==='team'){if(/^#x\/m(\/wa)?$/.test(location.hash)&&D.querySelector('#ox .tw'))location.replace('#x/wa');
    /* the brand is spelled the same way in every tool */
    D.querySelectorAll('#ox .tmm-t b,#ox .tmm-t small').forEach(function(n){var t=n.textContent;if(/(^|[^y])orbuni/i.test(t))n.textContent=t.replace(/(^|[^y])orbuni/gi,'$1myORBUNI')})}}
- D.addEventListener('click',function(e){if(!window.OX||OX.role!=='team')return;var a=e.target.closest&&e.target.closest('a[href^="https://wa.me/"]');if(!a)return;var m=/^https:\/\/wa\.me\/(\d{8,16})/.exec(a.href);if(!m)return;e.preventDefault();e.stopPropagation();
-  var r=a.closest('.ox-row,.ta-card,article,.ox-li'),b=r&&r.querySelector('b');orbWa(m[1],b?b.textContent.trim():'')},true);
+ D.addEventListener('click',function(e){if(!window.OX||OX.role!=='team')return;var a=e.target.closest&&e.target.closest('a[href^="https://wa.me/"]');if(!a||a.dataset.own!=null)return;var m=/^https:\/\/wa\.me\/(\d{8,16})/.exec(a.href);if(!m)return;e.preventDefault();e.stopPropagation();
+  var r=a.closest('.ox-row,.ta-card,article,.ox-li'),b=r&&r.querySelector('b');var q='';try{q=new URL(a.href).searchParams.get('text')||''}catch(x){}orbWa(m[1],b?b.textContent.trim():'',q)},true);
  /* the row in More tools is ours from the first moment, however early the finger is */
  D.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.tmm-row[onclick*="\'wa\'"]');if(!b||b.classList.contains('lock')||!window.OX||OX.role!=='team')return;hook();if(!(OX.R&&OX.R.byId&&OX.R.byId.wa))return;e.preventDefault();e.stopImmediatePropagation();OX.go('wa')},true);
  var lost=0;function there(){if(!window.OX||OX.role!=='team'||!OX.el||!OX.R||!OX.R.byId||!OX.R.byId.wa)return;if(/^#x\/(m\/)?wa(\/|$)/.test(location.hash)&&!D.getElementById('wx-app')&&!OX.depth){if(!lost)lost=Date.now();else if(Date.now()-lost>900){lost=Date.now()+4000;OX.go('wa',(/^#x\/wa\/([\w-]+)/.exec(location.hash)||[])[1])}}else lost=0}

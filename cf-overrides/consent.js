@@ -65,7 +65,7 @@ try{(function(){var L=location,S=localStorage,P=sessionStorage,now=Date.now,TK=/
  function tabs(){var o={};try{o=JSON.parse(S.getItem('orb-tabs')||'{}')||{}}catch(e){}for(var k in o)if(!(now()-o[k]<LIM))delete o[k];return o}
  function beat(gone){var o=tabs();if(gone)delete o[ID];else o[ID]=now();S.setItem('orb-tabs',JSON.stringify(o))}
  function others(){var o=tabs();return Object.keys(o).some(function(k){return k!==ID})}
- function busy(){/* in a meeting (own frame), maybe sharing another window: that is not leaving */if(D.getElementById('orbmeet'))return 864e5;var w=D.getElementById('wsx');if(W.__orbPayReturn||w&&w.classList.contains('on')||D.getElementById('pay-ov'))return 36e5;return[].some.call(D.querySelectorAll('video,audio'),function(v){return v.srcObject&&v.srcObject.active})?864e5:0}
+ function busy(){/* in a meeting (own frame), maybe sharing another window: that is not leaving */if(D.getElementById('orbmeet'))return 864e5;/* writing to somebody on WhatsApp is work, not leaving */if(now()-(W.__orbAway||0)<36e5)return 36e5;var w=D.getElementById('wsx');if(W.__orbPayReturn||w&&w.classList.contains('on')||D.getElementById('pay-ov'))return 36e5;return[].some.call(D.querySelectorAll('video,audio'),function(v){return v.srcObject&&v.srcObject.active})?864e5:0}
  function wipe(){toks().forEach(function(k){S.removeItem(k)});['orb-last-active','orb-me','orb-at'].forEach(function(k){S.removeItem(k)});P.setItem('orb-out',String(now()))}
  var held=0;function hold(){if(held||!toks().length||!navigator.locks)return;held=1;try{navigator.locks.request('orb-tab',{mode:'shared'},function(){return new Promise(function(){})}).catch(function(){})}catch(e){}}
  function gone(){var l=+P.getItem('orb-left')||0;return l?now()-l:0}
