@@ -2954,8 +2954,7 @@ window.ocConfetti=ocConfetti;
  async function stale(){if(!REL||!/^https?:/.test(location.protocol))return false;try{var c=new AbortController(),t=setTimeout(function(){c.abort()},4000),r=await fetch('/version.txt?t='+Date.now(),{cache:'no-store',signal:c.signal});clearTimeout(t);var v=(await r.text()).trim();return r.ok&&/^[0-9a-f]{8}r$/.test(v)&&v!==REL}catch(e){return false}}
  async function renew(){if(H.classList.contains('ox-on')||Date.now()-RL<20000)return false;RL=Date.now();if(!await stale())return false;try{if(sessionStorage.getItem('orb-renew')===REL)return false;sessionStorage.setItem('orb-renew',REL);var e=D.querySelector('#acard input[type=email]');if(e&&e.value)sessionStorage.setItem('orb-renew-em',e.value)}catch(x){}var u=new URL(location.href);u.searchParams.set('fresh',Date.now().toString(36));location.replace(u.pathname+u.search+u.hash);return true}
  setTimeout(renew,1500);D.addEventListener('visibilitychange',function(){if(!D.hidden)renew()});
- /* the installed app, signed in (31 Dec 2026, owner's screenshot: hours after a release his phone still showed the one before): it looks which release is live, lets the phone fetch it in full, and changes over
-    while the app is in the background or as it comes back, never under somebody's fingers, never with something open, half typed or in a meeting. Same page, same place. */
+ /* installed app, signed in: changes over to a new release in the background or as it comes back, never while somebody is busy (31 Dec) */
  (function change(){if(!(navigator.standalone===true||matchMedia('(display-mode:standalone)').matches))return;var got='',at=0,hid=0;
   async function live(){try{var r=await fetch('/version.txt?t='+Date.now(),{cache:'no-store'}),v=(await r.text()).trim();return r.ok&&/^[0-9a-f]{8}r$/.test(v)?v:''}catch(e){return ''}}
   async function kept(v){try{var c=await (await caches.open('orbuni-shell-1')).match('/app/');return !!c&&(await c.text()).indexOf('student.js?v='+v)>-1}catch(e){return false}}
@@ -2966,7 +2965,7 @@ window.ocConfetti=ocConfetti;
    if([].some.call(D.querySelectorAll('#ox textarea,#ox-stack input:not([type=search]):not([type=checkbox]):not([type=radio]):not([type=hidden])'),function(i){return i.offsetWidth&&i.value&&i.value!==i.defaultValue}))return true;
    return !!D.querySelector('#ox-sheet .ox-sheet,#wsx.on,.oxpk.on,.do-sheet,iframe[src*="/meet/"],.cx-pre,.ox-viewer,.oxv')||[].some.call(D.querySelectorAll('video,audio'),function(v){return !v.paused&&!v.muted})}
   function go(){if(!got||!navigator.onLine||busy())return;try{if(sessionStorage.getItem('orb-change')===got)return;sessionStorage.setItem('orb-change',got)}catch(e){return}location.reload()}
-  window.__orbChange={look:function(){at=0;return look()},busy:busy,got:function(){return got}};
+  window.__orbChange={look:function(){at=0;return look()},got:function(){return got}};
   D.addEventListener('visibilitychange',function(){if(D.hidden){hid=Date.now();go()}else{if(Date.now()-hid>8000)go();look()}});addEventListener('pageshow',function(e){if(e.persisted)look()});setTimeout(look,5000);setInterval(look,3e5)})();addEventListener('pageshow',function(e){if(e.persisted)renew()});
  (function back(n){var em='';try{em=sessionStorage.getItem('orb-renew-em')||''}catch(e){}if(!em||n>60)return;var i=D.querySelector('#acard input[type=email]');if(!i)return setTimeout(function(){back(n+1)},250);if(!i.value)i.value=em;try{sessionStorage.removeItem('orb-renew-em')}catch(e){}})(0);
  /* the check really cannot finish here (an in-app browser, a blocked network): say so, and point at the ways that work */
