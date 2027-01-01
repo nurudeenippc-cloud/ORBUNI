@@ -4,7 +4,7 @@
 //   info, join                   anybody who has the link (the code cannot be guessed: 26^10). A guest types a name; somebody signed in keeps their own name and photo
 //   everything else              the pass (sid + key) that join gave to this one person. Only its hash is kept
 //   end, mute, remove            the person who started the meeting, or an administrator
-// Sound and pictures travel through Cloudflare's meeting server; its secret stays in the vault and never leaves this function. Nothing is recorded.
+// Sound and pictures travel through Cloudflare's meeting server; its secret stays in the vault and never leaves this function. The server records nothing: a host may record on their own computer (rec.js), and then everybody is told.
 const env = (k: string) => Deno.env.get(k) ?? "";
 const URL_ = env("SUPABASE_URL"), SERVICE = env("SUPABASE_SERVICE_ROLE_KEY"), ANON = env("SUPABASE_ANON_KEY");
 const CF = "https://rtc.live.cloudflare.com/v1/apps/", SITE = "https://myorbuni.com/meet/";
@@ -46,7 +46,7 @@ const poke = (room: string, event = "look", payload: unknown = {}) => later(fetc
 const roomBy = async (code: unknown) => { const c = String(code ?? "").toLowerCase(); if (!CODE.test(c)) no(404, "nolink"); const r = (await db("meet_rooms?select=*&code=eq." + c))[0]; return r || no(404, "nolink"); };
 async function pass(b: any) {
   if (!UUID.test(String(b.sid)) || !KEY.test(String(b.key))) no(401, "pass");
-  const p = (await db("meet_people?select=*,room:meet_rooms(id,code,title,host_id,live_at,ended_at,meeting_id)&id=eq." + b.sid))[0];
+  const p = (await db("meet_people?select=*,room:meet_rooms(id,code,title,host_id,live_at,ended_at,meeting_id,rec_by,rec_at)&id=eq." + b.sid))[0];
   if (!p || p.key_hash !== await sha(b.key)) no(401, "pass");
   if (p.room.ended_at) no(410, "ended"); if (p.removed) no(410, "removed");
   return p;
@@ -61,6 +61,8 @@ const base = (n: unknown) => String(n || "").split("-")[0];
 const simul = (rid: unknown) => ({ preferredRid: RIDS.includes(String(rid)) ? rid : "h", priorityOrdering: "asciibetical", ridNotAvailable: "asciibetical" });
 const newCode = () => { const a = crypto.getRandomValues(new Uint32Array(10)), s = [...a].map((x) => "abcdefghijkmnopqrstuvwxyz"[x % 25]).join(""); return s.slice(0, 3) + "-" + s.slice(3, 7) + "-" + s.slice(7); };
 const face = async (path: string | null) => { if (!path) return null; try { const r = await fetch(URL_ + "/storage/v1/object/sign/avatars/" + path.split("/").map(encodeURIComponent).join("/"), { method: "POST", headers: { apikey: SERVICE, authorization: "Bearer " + SERVICE, "content-type": "application/json" }, body: JSON.stringify({ expiresIn: 28800 }) }); const j = await r.json(); return r.ok && j.signedURL ? URL_ + "/storage/v1" + j.signedURL : null; } catch { return null; } };
+/* recorded only while the person who records is really there */
+const recOf = (r: any, l: any[]) => { const x = r.rec_by && l.find((y: any) => y.id === r.rec_by); return x ? { at: r.rec_at, by: String(x.name).split(" ")[0] } : null; };
 const session = async () => { const s = await cf("POST", "/sessions/new"); return CFID.test(String(s.sessionId)) ? s.sessionId as string : no(502, "media"); };
 
 export async function act(b: any, auth: string, ip: string, ua: string): Promise<any> {
@@ -69,7 +71,7 @@ export async function act(b: any, auth: string, ip: string, ua: string): Promise
       const u = await who(auth); if (!u?.team) no(403, "team");
       const n = await db("meet_rooms?select=id&host_id=eq." + u!.id + "&created_at=gt." + encodeURIComponent(iso(-3600000))); if (n.length >= 20) no(429, "slow");
       const title = clean(b.title, 80) || (u!.first_name ? clean(u!.first_name, 40) + "\u2019s meeting" : "Team meeting");
-      for (let i = 0; ; i++) try { const r = (await db("meet_rooms?select=*", "POST", { code: newCode(), title, host_id: u!.id }, true))[0]; return { code: r.code, title: r.title, link: SITE + r.code }; } catch (e) { if (i > 2) throw e; }
+      for (let i = 0; ; i++) try { const r = (await db("meet_rooms?select=*", "POST", { code: newCode(), title, host_id: u!.id, rec_auto: b.rec === true }, true))[0]; return { code: r.code, title: r.title, link: SITE + r.code }; } catch (e) { if (i > 2) throw e; }
     }
     case "mine": {
       const u = await who(auth); if (!u?.team) no(403, "team");
@@ -104,7 +106,7 @@ export async function act(b: any, auth: string, ip: string, ua: string): Promise
       later(fetch(URL_ + "/functions/v1/send-alerts", { method: "POST", headers: { apikey: ANON, "content-type": "application/json", "x-orb-secret": env("ORB_CRON_SECRET") }, body: "{}" }));
       return { ok: true, sent: t.length };
     }
-    case "info": { const r = await roomBy(b.code); if (r.ended_at) return { ended: true, title: r.title }; const l = await live(r.id); return { title: r.title, people: l.length, faces: l.slice(0, 5).map((p: any) => ({ name: p.name.split(" ")[0], photo: p.photo })) }; }
+    case "info": { const r = await roomBy(b.code); if (r.ended_at) return { ended: true, title: r.title }; const l = await live(r.id); return { title: r.title, rec: !!recOf(r, l), people: l.length, faces: l.slice(0, 5).map((p: any) => ({ name: p.name.split(" ")[0], photo: p.photo })) }; }
     case "join": {
       const [r, u] = await Promise.all([roomBy(b.code), who(auth)]); if (r.ended_at) no(410, "ended");
       const name = u ? u.name : clean(b.name, 40); if (!name) no(400, "name");
@@ -115,7 +117,7 @@ export async function act(b: any, auth: string, ip: string, ua: string): Promise
       const p = (await db("meet_people?select=id", "POST", { room_id: r.id, profile_id: u?.id || null, name, photo, key_hash: await sha(key), is_host: host, sfu_session: s, mic: b.mic === true, cam: b.cam === true, ip_hash: h, ua }, true))[0];
       /* the same signed-in person who comes back (a refresh, a second phone) is one person, not two */
       await Promise.all([u ? db("meet_people?room_id=eq." + r.id + "&profile_id=eq." + u.id + "&id=neq." + p.id + "&left_at=is.null", "PATCH", { left_at: iso() }) : null, db("meet_rooms?id=eq." + r.id, "PATCH", { last_seen_at: iso(), ...(r.live_at ? {} : { live_at: iso() }) })]); poke(r.id);
-      return { sid: p.id, key, room: r.id, title: r.title, host, team: !!u?.team, name, session: s, mode: bd.mode, since: r.live_at || iso(), people: l.filter((x: any) => x.id !== p.id).map(seen) };
+      return { sid: p.id, key, room: r.id, title: r.title, host, team: !!u?.team, name, session: s, mode: bd.mode, rec: recOf(r, l), auto: !!r.rec_auto && !!u && u.id === r.host_id, since: r.live_at || iso(), people: l.filter((x: any) => x.id !== p.id).map(seen) };
     }
   }
   /* ---- from here on: only with the pass ---- */
@@ -128,7 +130,7 @@ export async function act(b: any, auth: string, ip: string, ua: string): Promise
       const news = p.left_at || ["mic", "cam", "hand"].some((k) => k in c && c[k] !== p[k]); if (p.left_at) c.left_at = null;
       await db(me, "PATCH", c); if (news) poke(p.room_id);
       if (Math.random() < .1) later(db("meet_rooms?id=eq." + p.room_id, "PATCH", { last_seen_at: iso() }));
-      return { people: (await live(p.room_id)).map(seen), title: p.room.title, mode: (await budget()).mode };
+      const l = await live(p.room_id); return { people: l.map(seen), title: p.room.title, rec: recOf(p.room, l), mode: (await budget()).mode };
     }
     case "session": { const s = await session(); await db(me, "PATCH", { sfu_session: s, tracks: {}, left_at: null, last_seen_at: iso() }); return { session: s }; }
     case "publish": {
@@ -160,6 +162,9 @@ export async function act(b: any, auth: string, ip: string, ua: string): Promise
       delete now[b.name]; await db(me, "PATCH", { tracks: now }); poke(p.room_id); await cf("PUT", S + "/tracks/close", { tracks: [{ mid: x.m }], force: true }).catch(() => {}); return { ok: true };
     }
     case "leave": await db(me, "PATCH", { left_at: iso(), tracks: {}, mic: false, cam: false, hand: false }); poke(p.room_id); return { ok: true };
+    case "rec": { /* the host's computer records: everybody is told at once */
+      if (!p.is_host) no(403, "host"); await db("meet_rooms?id=eq." + p.room_id + (b.on === true ? "" : "&rec_by=eq." + p.id), "PATCH", b.on === true ? { rec_by: p.id, rec_at: iso() } : { rec_by: null }); poke(p.room_id); return { ok: true };
+    }
     case "end": if (!p.is_host) no(403, "host"); await finish(p.room, p.profile_id); return { ok: true };
     case "mute": case "remove": {
       if (!p.is_host) no(403, "host"); if (b.action === "mute" && b.who === "all") { poke(p.room_id, "mute", { who: "all", by: p.id }); return { ok: true }; } if (!UUID.test(String(b.who)) || b.who === p.id) no(400, "who"); const o = (await db("meet_people?select=id,profile_id&id=eq." + b.who + "&room_id=eq." + p.room_id))[0] || no(404, "who");
