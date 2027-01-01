@@ -1954,7 +1954,7 @@
   function hook(){
     if(!window.OX || !OX.roles || !OX.roles.student || OX.roles.student.__ref) return;
     var R = OX.roles.student; R.__ref = 1;
-    var s = { id:"refer", label:"Refer & earn", icon:"heart", nav:false, render:async function(box){ box.innerHTML = '<div style="padding:16px"><span class="orb-loader"></span></div>'; try{ await data(); box.innerHTML = '<div style="padding:12px 16px 40px">' + card(false) + "</div>"; }catch(e){ box.innerHTML = '<p style="padding:20px">Couldn\u2019t load your referrals. Try again.</p>'; } } };
+    var s = { id:"refer", label:"Refer & earn", icon:"heart", nav:false, render:async function(box){ box.innerHTML = window.orbSk ? orbSk(4) : ""; try{ await data(); box.innerHTML = '<div style="padding:12px 16px 40px">' + card(false) + "</div>"; }catch(e){ box.innerHTML = '<p style="padding:20px">Couldn\u2019t load your referrals. Try again.</p>'; } } };
     if(!R.byId.refer){ R.sections.push(s); R.byId.refer = s; }
     var lib = R.byId.library; if(lib && !lib.__ref){ lib.__ref = 1; var o = lib.render; lib.render = async function(box, arg, col){ var out = await o.apply(this, arguments); try{ if(!arg){ await data(); if(D.code){ var d = document.createElement("div"); d.className = "rf-lib"; d.innerHTML = card(true); box.appendChild(d); } } }catch(e){} return out; }; }
   }
