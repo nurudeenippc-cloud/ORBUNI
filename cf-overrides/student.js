@@ -784,21 +784,21 @@ function fxCard(p,i){var long=(p.body||'').length>420;
   +'<span class="fx-a vw" aria-label="Views">'+FXI.views+'<span>'+fxNum(p.view_count)+'</span></span>'
   +'<button type="button" class="fx-a" data-a="share" aria-label="Share">'+FXI.share+'</button></div></div></article>';}
 function fxCaught(){return '<div class="fx-caught">'+FXI.done+'<b>You’re all caught up</b><span>Earlier posts you’ve already seen</span></div>'}
-async function fxPage(){if(FX.busy||FX.done)return;FX.busy=true;var list=FX.box&&FX.box.querySelector('.fx-list');var sp=FX.box&&FX.box.querySelector('.fx-spin');if(sp)sp.hidden=false;
- try{var grp=/^group:/.test(FX.tab)?FX.tab.slice(6):null;var r=await sb().rpc('feed_for_you',{p_mode:FX.tab==='foryou'?'foryou':'latest',p_offset:FX.off,p_limit:8,p_group:grp});if(r.error)throw r.error;var rows=r.data||[];
-  if(!FX.box||!list)return;var html='';rows.forEach(function(p,k){var prev=FX.posts[FX.posts.length-1];if(FX.tab==='foryou'&&p.seen&&(!prev||!prev.seen)&&FX.posts.length)html+=fxCaught();FX.posts.push(p);html+=fxCard(p,FX.off+k)});
+function fxEnd(){return '<div class="fx-end">You’ve seen every post · '+FX.posts.length+'</div>'}
+function fxAsk(t,off,n){return sb().rpc('feed_for_you',{p_mode:t==='foryou'?'foryou':'latest',p_offset:off,p_limit:n,p_group:/^group:/.test(t)?t.slice(6):null})}
+if(window.ORBFEED)ORBFEED.use({FX:FX,ask:fxAsk,card:fxCard,av:fxAv,num:fxNum,ago:fxAgo,handle:fxHandle,caught:fxCaught,end:fxEnd,watch:fxWatch,vids:fxVids,up:FXI.up});
+async function fxPage(){if(FX.busy||FX.done)return;FX.busy=true;var run=FX.run=(FX.run||0)+1,list=FX.box&&FX.box.querySelector('.fx-list');var sp=FX.box&&FX.box.querySelector('.fx-spin');if(sp)sp.hidden=false;
+ try{var tab=FX.tab,grp=/^group:/.test(tab),r=await fxAsk(tab,FX.off,8);if(r.error)throw r.error;var rows=r.data||[];
+  if(!FX.box||!list||FX.run!==run||!list.isConnected)return;var sk=list.querySelector('.fx-sk');if(sk)sk.remove();var html='';rows.forEach(function(p,k){var prev=FX.posts[FX.posts.length-1];if(FX.tab==='foryou'&&p.seen&&(!prev||!prev.seen)&&FX.posts.length)html+=fxCaught();if(fxFind(p.id))return;FX.posts.push(p);html+=fxCard(p,FX.off+k)});
   if(!FX.posts.length)html='<div class="fx-empty"><b>Nothing here yet</b><span>'+(grp?'Be the first to post in this community.':'Posts from myORBUNI appear here as they are shared.')+'</span></div>';
-  list.insertAdjacentHTML('beforeend',html);FX.off+=rows.length;if(rows.length<8){FX.done=true;if(FX.posts.length)list.insertAdjacentHTML('beforeend','<div class="fx-end">You’ve seen every post · '+FX.posts.length+'</div>')}
-  FX.posts.forEach(function(p){if(!FX.newest||p.created_at>FX.newest)FX.newest=p.created_at});fxWatch(list);fxVids(list);}
- catch(e){if(list&&!FX.posts.length)list.innerHTML='<div class="fx-empty"><b>The feed did not load</b><span>'+E(OX.err?OX.err(e):String(e.message||e))+'</span></div>';FX.done=true;}
- finally{FX.busy=false;if(sp)sp.hidden=true;}}
+  list.insertAdjacentHTML('beforeend',html);FX.off+=rows.length;if(rows.length<8){FX.done=true;if(FX.posts.length)list.insertAdjacentHTML('beforeend',fxEnd())}
+  FX.posts.forEach(function(p){if(!FX.newest||p.created_at>FX.newest)FX.newest=p.created_at});fxWatch(list);fxVids(list);if(window.ORBFEED)ORBFEED.saved()}
+ catch(e){if(FX.run!==run)return;if(list&&!FX.posts.length)list.innerHTML='<div class="fx-empty"><b>The feed did not load</b><span>'+E(OX.err?OX.err(e):String(e.message||e))+'</span></div>';FX.done=true;}
+ finally{if(FX.run===run)FX.busy=false;if(sp)sp.hidden=true;}}
 function fxWatch(list){if(!('IntersectionObserver' in window))return;if(!FX.io)FX.io=new IntersectionObserver(function(es){es.forEach(function(e){var id=e.target.dataset.id;if(e.isIntersecting&&e.intersectionRatio>=.5&&id){FX.seenQ[id]=1;clearTimeout(FX.seenT);FX.seenT=setTimeout(fxFlushSeen,1200)}})},{threshold:[.5]});
  list.querySelectorAll('.fx-post:not([data-w])').forEach(function(a){a.dataset.w=1;FX.io.observe(a)});}
 function fxFlushSeen(){var ids=Object.keys(FX.seenQ);FX.seenQ={};if(!ids.length)return;try{sb().rpc('feed_seen',{p_ids:ids}).then(function(){},function(){})}catch(e){}}
-async function fxCheckNew(){if(!FX.box||!document.body.contains(FX.box)){clearInterval(FX.poll);FX.poll=null;return}if(!FX.newest)return;
- try{var r=await sb().from('feed_posts').select('id,author_photo,author_name',{count:'exact'}).is('deleted_at',null).is('group_id',null).gt('created_at',FX.newest).order('created_at',{ascending:false}).limit(3);var n=r.count||0;var pill=FX.box.querySelector('.fx-new');
-  if(n>0&&pill){pill.innerHTML=FXI.up+(r.data||[]).map(function(p){return fxAv(p)}).join('')+'<span>'+n+' new post'+(n>1?'s':'')+'</span>';pill.classList.add('on')}}catch(e){}}
-function fxReset(){FX.posts=[];FX.off=0;FX.done=false;FX.newest=null;var l=FX.box&&FX.box.querySelector('.fx-list');if(l)l.innerHTML='';}
+function fxReset(){FX.run=(FX.run||0)+1;FX.busy=false;FX.posts=[];FX.off=0;FX.done=false;FX.newest=null;var l=FX.box&&FX.box.querySelector('.fx-list');if(l)l.innerHTML='';}
 function fxFind(id){return FX.posts.filter(function(p){return p.id===id})[0]}
 async function fxAct(btn,art){var id=art.dataset.id,p=fxFind(id);if(!p)return;var a=btn.dataset.a,uid=(me()||{}).id;
  if(a==='like'){var on=!p.liked;p.liked=on;p.like_count=Math.max(0,(p.like_count||0)+(on?1:-1));btn.classList.toggle('on',on);btn.classList.remove('pop');void btn.offsetWidth;if(on)btn.classList.add('pop');btn.querySelector('span').textContent=fxNum(p.like_count);
@@ -827,17 +827,16 @@ function fxTabs(cur){var t=OX.role==='partner'?[['foryou','For you'],['latest','
 function fxCanPost(){try{return OX.role==='team'||OX.role==='partner'}catch(e){return false}}
 function feedHome(c,arg,col,orig){var cur=FX.tab||(OX.role==='partner'?'foryou':'today');if(OX.role==='partner'&&cur==='today')cur='foryou';FX.tab=cur;document.documentElement.classList.toggle('fx-feed',cur!=='today');
  c.innerHTML=fxTabs(cur)+'<div class="fx-pane"></div>';var pane=c.querySelector('.fx-pane');
- c.querySelector('.fx-tabs').onclick=function(e){var b=e.target.closest('[data-t]');if(!b)return;var t=b.dataset.t;if(t===FX.tab){if(t!=='today'){window.scrollTo({top:0,behavior:'smooth'})}return}FX.tab=t;feedHome(c,arg,col,orig);try{window.scrollTo(0,0)}catch(_){}};
+ c.querySelector('.fx-tabs').onclick=function(e){var b=e.target.closest('[data-t]');if(!b)return;var t=b.dataset.t;if(t===FX.tab){if(t!=='today'&&window.ORBFEED)ORBFEED.top();return}FX.tab=t;feedHome(c,arg,col,orig);try{window.scrollTo(0,0)}catch(_){}};
  if(cur==='today'){clearInterval(FX.poll);FX.poll=null;pane.innerHTML=orbSk(4,'t')+orbSk(4);return orig.call(this,pane,arg,col);}
  fxMount(pane,fxCanPost()?{}:null);}
 function fxMount(pane,post){pane.classList.add('fx-pane');setTimeout(function(){fxAutoHide(pane)},50);pane.innerHTML='<button type="button" class="fx-new" aria-live="polite"></button><div class="fx-list"></div><div class="fx-spin" hidden></div><div class="fx-sent" aria-hidden="true"></div>'+(post?'<button type="button" class="fx-fab" aria-label="New post">'+FXI.plus+'</button>':'');
  FX.box=pane;fxReset();
  sb().from('feed_badges').select('profile_id,verified').then(function(r){(r.data||[]).forEach(function(x){if(!x.verified)FX.badgeOff[x.profile_id]=1})},function(){});
- fxPage();
+ if(!(window.ORBFEED&&ORBFEED.open(pane)))fxPage();
  if('IntersectionObserver' in window){var so=new IntersectionObserver(function(es){if(es[0].isIntersecting)fxPage()},{rootMargin:'900px 0px'});so.observe(pane.querySelector('.fx-sent'));}
- clearInterval(FX.poll);FX.poll=setInterval(fxCheckNew,60000);
- pane.onclick=function(e){var t=e.target;var art=t.closest('.fx-post');
-  if(t.closest('.fx-new')){var pl=pane.querySelector('.fx-new');pl.classList.remove('on');fxReset();fxPage();window.scrollTo({top:0,behavior:'smooth'});return}
+  pane.onclick=function(e){var t=e.target;var art=t.closest('.fx-post');
+  if(t.closest('.fx-new')){ORBFEED.top();return}
   if(t.closest('.fx-fab')){fxCompose(post||{});return}
   var gg=t.closest('[data-gid]');if(gg){commOpen(gg.dataset.gid);return}
   var pp=t.closest('[data-pid]');if(pp&&pp.dataset.pid){fxProfile(pp.dataset.pid);return}

@@ -2,6 +2,28 @@
  "updated": "2027-01-01",
  "items": [
   {
+   "slug": "feed-at-once",
+   "date": "2027-01-01",
+   "who": "Students",
+   "title": "The feed is there at once",
+   "short": "The feed opens with its posts already there, keeps your place and shows new posts by itself.",
+   "what": [
+    "The feed no longer starts empty. The posts you saw last are there at once.",
+    "Change the tab and come back: you are where you left.",
+    "A new post shows as a small button with a face. Likes and replies count up by themselves."
+   ],
+   "can": [
+    "Read on where you stopped",
+    "See new posts without reloading",
+    "Pull down to bring the newest posts in"
+   ],
+   "steps": [
+    "Open the feed",
+    "When \"1 new post\" shows, tap it to go to the top",
+    "Tap the open tab again to go back to the top"
+   ]
+  },
+  {
    "slug": "university-films-and-filters",
    "date": "2027-01-01",
    "who": "Students",

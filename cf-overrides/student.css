@@ -3564,3 +3564,16 @@ html:is(.ofx-pre,:has(>body>#ofx)) #ox#ox :is(.ox-tabs,.ox-tabs *,.ox-fab,.fx-fa
 html.ox-on:not(.orb-splash)::after{transition:none!important}
 /* one window: see the end of student.js */
 .ox-now .om-dim,.ox-now .ox-sheet{transition:none!important}.ox-one{overflow:hidden!important}.ox-one>.ox-sh-h{position:relative;z-index:4}.ox-ghost{position:absolute!important;left:0;right:0;pointer-events:none;margin:0!important;overflow:hidden!important}.ox-over{position:relative;z-index:3;background:var(--one,#16181c)!important;box-shadow:-8px 0 34px rgba(0,0,0,.24)}.ox-ghost.ox-over{position:absolute!important}
+
+/* 1 Jan 2027 (owner): "a small black something at the bottom" while signing in and out. Behind the app lay a dark blue page colour; iPhones show it under the bar when the
+   screen changes its height. The page behind is now exactly the app's colour, and the bar reaches below the screen. */
+html:is(.ox-on,.ox-gate,.ox-auth,.portal-open):not(.ofx-pre),html:is(.ox-on,.ox-gate,.ox-auth,.portal-open):not(.ofx-pre) body{background:#000!important}
+html[data-theme=light]:is(.ox-gate,.ox-auth,.portal-open):not(.ofx-pre):not(.ox-on),html[data-theme=light]:is(.ox-gate,.ox-auth,.portal-open):not(.ofx-pre):not(.ox-on) body{background:#f5f5f7!important}
+html[data-theme=light].ox-on:not(.ofx-pre),html[data-theme=light].ox-on:not(.ofx-pre) body{background:#fff!important}
+@media(max-width:999px){html.lk #ox.role-student nav.ox-tabs.ox-tabs,#ox#ox.role-team .ox-tabs{box-shadow:0 60px 0 0 var(--ox-bg,#000)!important}}
+/* the feed (feed.js): there at once, nothing blinks in one after the other, pictures keep their place, numbers roll */
+#ox .fx-new{margin:10px auto -46px}#ox .fx-post{animation:none}#ox .fx-media.n1 .fx-m img{min-height:0}
+.fx-rl{display:inline-block;animation:fxRl .34s cubic-bezier(.32,.72,0,1)}@keyframes fxRl{from{transform:translateY(9px);opacity:0}}
+.fx-bn{display:flex;gap:12px;padding:12px 16px 18px;border-bottom:1px solid var(--fx-line)}.fx-bn>i{flex:none;width:40px;height:40px;border-radius:50%}.fx-bn>div{flex:1;min-width:0}.fx-bn :is(b,p,u){display:block;margin:0 0 9px;height:12px;border-radius:6px}.fx-bn b{width:46%;margin:3px 0 13px}.fx-bn p:nth-of-type(3){width:62%}.fx-bn u{height:auto;aspect-ratio:16/10;border-radius:16px;margin-top:12px}
+.fx-bn :is(b,p,u),.fx-bn>i{background:color-mix(in srgb,currentColor 9%,transparent);animation:fxBn 1.3s ease-in-out infinite alternate}@keyframes fxBn{to{opacity:.5}}
+@media(prefers-reduced-motion:reduce){.fx-rl,.fx-bn *{animation:none!important}}
