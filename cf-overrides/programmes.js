@@ -38,7 +38,7 @@
    +sel('f','Subject',[['','Any subject']].concat(FD.map(function(x,i){return[i,x[0],f[i]||0]}).filter(function(x){return x[2]||String(x[0])===F.f})))
    +sel('lang','Language',[['','Any language']].concat(by(b).map(function(x){return[x,x,b[x]]})))
    +sel('place','Place',[['','Anywhere']].concat(by(n).map(function(x){return[x,'All of '+x,n[x]]}),by(c).map(function(x){return[x,x,c[x]]})))
-   +sel('max','Yearly fee',[['','Any fee']].concat([1500,2500,3500,5000,7500,10000,20000].map(function(x){return[x,'Up to '+money(x)]})))
+   +sel('max','Fee',[['','Any fee']].concat([1500,2500,3500,5000,7500,10000,20000].map(function(x){return[x,'Up to '+money(x)]})))
    +sel('sort','Sort',[['soon','Closing soonest'],['fee','Lowest fee'],['disc','Biggest discount'],['az','A to Z']])}
  function sel(k,t,L){var on=k!=='sort'&&F[k]!=='';if(on&&!L.some(function(x){return String(x[0])===String(F[k])}))L.push([F[k],F[k],0]);return '<label class="og-se'+(on?' on':'')+'"><span>'+t+'</span><select data-k="'+k+'" aria-label="'+t+'">'+opt(L,F[k])+'</select></label>'}
  function page(box){box.innerHTML='<div class="og"><div class="og-top"><label class="og-q">'+I('search')+'<input type="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="Course, university or city" aria-label="Search programmes" value="'+E(F.q)+'"></label><div class="og-seg" role="tablist"></div></div><div class="og-g"><div class="og-fi"></div><div class="og-c"><p class="og-n" role="status"></p><div class="og-list">'+sk()+'</div><button type="button" class="og-b soft og-more" hidden>Show more</button></div></div></div>';

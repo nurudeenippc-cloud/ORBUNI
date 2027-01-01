@@ -960,8 +960,8 @@ html.p3-on[data-theme="light"] #pth-feeds{background:#f2f2f5;color:#111114}
 .p3-card header .p3-lnk{white-space:nowrap;flex:none}
 @media (max-width:480px){.p3-tile span{white-space:normal;overflow:visible}}
 /* content fades out under the floating pieces at the top instead of running behind them */
-@media (max-width:899px){.p3-top::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:calc(-8px - env(safe-area-inset-top,0px));height:calc(84px + env(safe-area-inset-top,0px));pointer-events:none;opacity:0;transition:opacity .25s;background:linear-gradient(var(--p3-bg) 34%,transparent)}
- .p3-top.p3-sc::before{opacity:.94}}
+@media (max-width:899px){.p3-top::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:calc(-8px - env(safe-area-inset-top,0px));bottom:-12px;pointer-events:none;opacity:0;transition:opacity .2s;background:linear-gradient(0deg,transparent,var(--p3-bg) 12px)}/* 1 Jan 2027: solid, no card shines through */
+ .p3-top.p3-sc::before{opacity:1}}
 /* ---------- one voice for all words (21 Dec 2026, owner's Whop recordings): one font, Apple's own on Apple devices and Inter elsewhere;
    near-black (or white) for what matters, one grey for details, green only for money coming in. Titles and numbers are tight. ---------- */
 #ox.p3,#ox.p3 button,#ox.p3 input,#ox-sheet.role-partner,#ox-sheet.role-partner button,#ox-sheet.role-partner input,#ox.p3 .p3-tl{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Inter',system-ui,'Segoe UI',sans-serif}

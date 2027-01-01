@@ -1,6 +1,29 @@
 {
- "updated": "2026-12-30",
+ "updated": "2027-01-01",
  "items": [
+  {
+   "slug": "university-films-and-filters",
+   "date": "2027-01-01",
+   "who": "Students",
+   "title": "A film of every university, and better filters",
+   "short": "See the campus without leaving the page, and find the university that really fits.",
+   "what": [
+    "Every university page now has a short About with the university’s own film. Tap it and it plays right there.",
+    "Filters for level, language, fee, open now and discount now look at one and the same programme, so what you see really exists.",
+    "The number of universities is on the button before you tap it, and you can take one choice away with one tap."
+   ],
+   "can": [
+    "Watch the campus before you choose",
+    "Find, for example, only bachelor programmes in English up to $5,000 that are open now",
+    "Change or clear a filter at any time"
+   ],
+   "steps": [
+    "Open More, then Universities",
+    "Tap the filter button next to the search",
+    "Choose what matters to you and tap Show",
+    "Open a university and tap the film under About"
+   ]
+  },
   {
    "slug": "simple-student-portal",
    "date": "2027-01-01",
