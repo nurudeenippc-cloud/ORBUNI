@@ -78,3 +78,5 @@ html.lk-door #acard.lk-s .fld{margin:0 0 14px!important}html.lk-door #acard.lk-s
 html.lk #ox.p3 :is(.oxm-rin,.og-top,.osv-top,#th-pills,.om-tabbar.ox-tabbar){background:var(--lk-bg)!important}
 html.lk :is(#oc-tip,.oc-tip){display:none!important}
 @media(max-width:700px){html.lk #ox.p3 .lk-h{padding-inline:0}}html.lk #ox.p3 .lk-h .lk-st{margin-inline:-6px}
+/* keyboard open on a phone: the picture shrinks to a strip, the heading and the field move up */
+@media(max-width:860px){#lk-sc{transition:flex-grow .26s cubic-bezier(.2,.8,.2,1),flex-basis .26s cubic-bezier(.2,.8,.2,1)}html.lk-kb #lk-sc{flex:0 0 84px}html.lk-kb.lk-door #auth #acard.lk-c{padding-top:calc(58px + env(safe-area-inset-top,0px))!important;min-height:0!important;padding-bottom:45vh!important}html.lk-kb .lk-code h2{font-size:23px;margin-bottom:6px}html.lk-kb .lk-c .v2-head{margin-bottom:12px!important}html.lk-kb .lk-bx i{height:54px}}
