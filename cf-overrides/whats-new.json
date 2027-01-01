@@ -2,6 +2,28 @@
  "updated": "2026-12-30",
  "items": [
   {
+   "slug": "simple-student-portal",
+   "date": "2027-01-01",
+   "who": "Students",
+   "title": "A simpler student portal",
+   "short": "One photo, one next step, and plain lists for your documents and payments.",
+   "what": [
+    "Home shows your application and the one thing to do next.",
+    "Journey shows the five steps from your application to your arrival.",
+    "Documents and Payments are plain lists, so you see at once what is done and what is missing."
+   ],
+   "can": [
+    "See your next step without searching",
+    "Add a missing document in one tap",
+    "Follow your application step by step"
+   ],
+   "steps": [
+    "Sign in to your portal.",
+    "Look at the card on Home and tap its button.",
+    "Open Journey or Documents to see the rest."
+   ]
+  },
+  {
    "slug": "account-from-assessment",
    "date": "2026-12-31",
    "who": "Students",

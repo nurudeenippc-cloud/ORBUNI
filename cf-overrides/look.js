@@ -162,20 +162,21 @@
   L.transfer = function(){ orbTransfer("business"); };
   /* calm (owner, 30 Dec: "I hate the animation … make it look like X"): nothing pops, floats or shakes; a menu is X's action sheet, something to choose or write is its own page.
      Only the new look, so he can try it first. The rules: calm.css (made by tests/tools-calm.py) */
-  var ON = H.classList.contains("lk"), CALM = null;
-  (function(){ if(!ON) return; var l = CALM = D.createElement("link"), v = /[?&]v=[^&]*/.exec((D.currentScript || {}).src || "") || ["?v=1"]; l.rel = "stylesheet"; l.href = "/assets/claude/x/calm.css" + v[0]; H.appendChild(l);
+  var CALM = null, VER = /[?&]v=[^&]*/.exec((D.currentScript || {}).src || "") || ["?v=1"];
+  function calm(){ if(CALM) return; var l = CALM = D.createElement("link"), v = VER; l.rel = "stylesheet"; l.href = "/assets/claude/x/calm.css" + v[0]; H.appendChild(l);
     function kind(){ var w = D.getElementById("ox-sheet"), s = w && w.querySelector(".ox-sheet"), b = s && s.querySelector(".ox-sh-b"); if(!b) return; var all = b.querySelectorAll("button,a[href]"), txt = 0;
       b.querySelectorAll("button,a[href]").forEach(function(x){ txt += x.textContent.trim().length; });
       var menu = all.length > 0 && all.length < 12 && !b.querySelector("input,textarea,select,img,video,canvas,table,p,h2,h3,label,small,.ta-tpl") && b.textContent.trim().length - txt < 4;
       s.classList.toggle("lk-menu", menu); s.classList.toggle("lk-page", !menu && (!!b.querySelector("textarea,.ta-tpl,iframe") || b.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]),select').length > 1)); }
     var mo = new MutationObserver(function(ms){ for(var i = 0; i < ms.length; i++) for(var a = ms[i].addedNodes, k = 0; k < a.length; k++) if(a[k].nodeType === 1 && (a[k].id === "ox-sheet" || (a[k].closest && a[k].closest("#ox-sheet")))){ kind(); return; } });
     (function go(){ if(!D.body) return setTimeout(go, 30); mo.observe(D.body, { childList:true, subtree:true }); })();
-  })();
+  }
   /* partner: the Home of his references stays; the still look is off there, so the bar and every animation move as they do for all partners (31 Dec: "there are some animations that have been removed, especially the partners") */
   function side(){ var still = !(window.OX && OX.role === "partner"); if(CALM && CALM.disabled === still) CALM.disabled = !still; }
-  (function hook(n){
-    if(!ON) return; /* everybody sees the sign-in; the rest of the new look only the owner's own devices, until he launches it */
+  function hook(n){
     try{ side(); if(window.OX && OX.role === "partner" && window.OXP3 && OXP3.lk && OX.R && OX.R.byId && OX.R.byId.overview && !OX.R.byId.overview.__lk){ var s = OX.R.byId.overview; s.__lk = 1; s.render = function(c){ return L.home(c); }; if(OX.cur === "overview") OX.refresh(); } }catch(e){}
     setTimeout(function(){ hook(n + 1); }, n < 200 ? 60 : 1000);
-  })(0);
+  }
+  /* everybody sees the sign-in; every student the rest (1 Jan 2027: student.js puts the class on when the portal is a student's); team and partners only on the owner's own devices, until he launches it */
+  (function on(){ if(H.classList.contains("lk")){ calm(); return hook(0); } var m = new MutationObserver(function(){ if(H.classList.contains("lk")){ m.disconnect(); calm(); hook(0); } }); m.observe(H, { attributes:true, attributeFilter:["class"] }); })();
 })();

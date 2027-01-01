@@ -1,4 +1,4 @@
-/* The new student portal (owner's yes on the Figma design, 31 Dec 2026). Private preview: student.js loads it only where the new look is on (html.lk), so students still see the old one.
+/* The new student portal (owner's yes on the Figma design, 31 Dec 2026). For every student since 1 Jan 2027 (owner: "make it for all students").
    It draws Home, Journey, Documents and Payments again, very simply: one photo, one next step, plain lists. What the student has, needs and pays comes from road.js, which also does every action. */
 (function(){
   "use strict"; var R = window.ORBROAD, X = R && R._; if(!X || R.two) return; R.two = 1; var D = document, H = D.documentElement, E = X.E, I = X.I;
