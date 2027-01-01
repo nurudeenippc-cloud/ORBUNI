@@ -29,3 +29,5 @@ D.addEventListener('visibilitychange',function(){if(!D.hidden&&want)ask()});wind
 window.ORBFAR={got:got,n:N,tables:TB}})();
 /* meetings with a link (meets.js): the button in Space, the room on top of the app */
 (function(){var q=document.querySelector('script[src*="live.js"]'),l=document.createElement('script');l.src=(q?q.src:'/assets/claude/x/live.js').replace('live.js','meets.js');l.async=true;document.head.appendChild(l)})();
+/* one person, everything they did with us (track.js): for the team */
+(function(){var q=document.querySelector('script[src*="live.js"]'),l=document.createElement('script');l.src=(q?q.src:'/assets/claude/x/live.js').replace('live.js','track.js');l.async=true;document.head.appendChild(l)})();

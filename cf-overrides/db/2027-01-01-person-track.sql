@@ -1,0 +1,4 @@
+-- Applied 1 Jan 2027 as migration "person_track_and_students_next". Read-only, security invoker (every table keeps its own row rules):
+-- person_track(student)  since when we know them, what they bought, everything that happened (team only)
+-- students_next()        one row per student the asker may see: documents to check, things missing, furthest application status
+-- Checked as owner (17), Ibrahim (2, own), Lenns (3, own), Hafsat (0), a partner (0), a student (0).
